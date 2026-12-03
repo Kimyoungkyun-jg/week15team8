@@ -13,6 +13,7 @@ FString FEditorFileUtils::CurrentScenePath = "";
 
 namespace
 {
+	constexpr const char* DefaultSceneTemplatePath = "EngineResources/Scenes/DefaultScene.scene";
 	constexpr const char* FbxImportOptionsPopup = "FBX Import Options";
 
 	struct FPendingFbxImport
@@ -116,14 +117,35 @@ void FEditorFileUtils::DrawFbxImportOptions()
 	if (Accepted) RunFbxImport(Accepted->Path, Accepted->Options);
 }
 
-bool FEditorFileUtils::NewScene(UWorld* World)
+bool FEditorFileUtils::NewScene(UWorld* World, bool bEmptyScene)
 {
 	if (!World)
 		return false;
 
-	World->ClearWorld();
+	if (bEmptyScene)
+	{
+		World->ClearWorld();
+	}
+	else if (!FJsonArchive::LoadWorld(World, FPaths::EngineFileUtf8(DefaultSceneTemplatePath)))
+	{
+		KRS_LOG(Error, "Failed to load scene template: {}", DefaultSceneTemplatePath);
+		return false;
+	}
 
+	// 새 씬의 저장 경로는 처음 저장할 때 정한다.
 	CurrentScenePath.clear();
+
+	return true;
+}
+
+bool FEditorFileUtils::CopyDefaultSceneTemplate(const std::filesystem::path& TargetPath, FString& OutError)
+{
+	std::error_code Error;
+	if (!std::filesystem::copy_file(FPaths::EngineFile(DefaultSceneTemplatePath), TargetPath, Error))
+	{
+		OutError = "Failed to copy the default scene template.";
+		return false;
+	}
 
 	return true;
 }

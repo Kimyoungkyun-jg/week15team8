@@ -19,7 +19,7 @@ public:
 	bool HasFocusedSubWindow() const override { return BottomBar.IsFocused() || EditorDock::HasFocusedPanel(Panels); }
 	void DrawMenuBar() override;
 
-	TDelegate<> OnNewScene;
+	TDelegate<bool> OnNewScene;
 	TDelegate<> OnOpenScene;
 	TDelegate<> OnSaveScene;
 	TDelegate<> OnSaveSceneAs;

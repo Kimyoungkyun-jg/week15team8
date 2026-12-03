@@ -14,7 +14,6 @@ APlayerStart::APlayerStart()
 	CapsuleComponent->CapsuleRadius = 0.5f;
 	CapsuleComponent->CapsuleHalfHeight = 1.0f;
 	CapsuleComponent->ShapeColor = FColor(80, 190, 255, 255);
-	CapsuleComponent->bDrawOnlyIfSelected = true;
 	CapsuleComponent->bGenerateOverlapEvents = false;
 
 	BillboardComponent = CreateDefaultSubobject<UBillboardComponent>("BillboardComponent");
@@ -23,12 +22,11 @@ APlayerStart::APlayerStart()
 	BillboardComponent->SetEditorIcon(true);
 	BillboardComponent->SetIconSize(1.5f);
 	BillboardComponent->SetHiddenInGame(true);
-	BillboardComponent->SetHiddenInDetails(true);
 	BillboardComponent->bCastShadow = false;
 	BillboardComponent->bReceiveShadow = false;
 
 	UMaterial* Base = UAssetManager::GetAssetByPath<UMaterial>("BillboardMaterial");
-	UTexture2D* Icon = UAssetManager::Get().LoadTexture("Engine/Icons/Toolbar/Play.png");
+	UTexture2D* Icon = UAssetManager::Get().LoadTexture("Engine/Icons/PlayerStart.png");
 	if (Base && Icon)
 	{
 		UMaterial* IconMaterial = UMaterial::CreateInstance(Base);
@@ -41,14 +39,17 @@ APlayerStart::APlayerStart()
 
 	ArrowComponent = CreateDefaultSubobject<UStaticMeshComponent>("ForwardArrowComponent");
 	ArrowComponent->SetupAttachment(CapsuleComponent);
-	ArrowComponent->SetEditorIcon(true);
-	ArrowComponent->SetStaticMesh(UAssetManager::GetAssetByPath<UStaticMesh>("Arrow"));
-	ArrowComponent->SetMaterial(0, UAssetManager::GetAssetByPath<UMaterial>("EditorArrowMaterial"));
-	// Arrow 메시는 로컬 +Z 방향이므로 +X Forward에 맞춘다
-	ArrowComponent->SetRelativeRotation(FRotator(90.0f, 0.0f, 0.0f));
-	ArrowComponent->SetRelativeScale3D(FVector(0.35f, 0.35f, 0.7f));
-	ArrowComponent->SetHiddenInGame(true);
-	ArrowComponent->SetHiddenInDetails(true);
-	ArrowComponent->SetCastShadow(false);
-	ArrowComponent->SetReceiveShadow(false);
+	ArrowComponent->SetEditorArrow();
+}
+
+void APlayerStart::Serialize(FStructuredArchive::FRecord Record)
+{
+	Super::Serialize(Record);
+
+	const FArchive& Ar = Record.GetUnderlyingArchive();
+	if (Ar.IsLoading() && !Ar.HasAnyPortFlags(EPropertyPortFlags::PPF_Duplicate))
+	{
+		// 기존 씬의 선택 전용 표시 설정을 해제한다.
+		CapsuleComponent->bDrawOnlyIfSelected = false;
+	}
 }

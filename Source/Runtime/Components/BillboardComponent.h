@@ -55,7 +55,11 @@ public:
 	virtual void Serialize(FStructuredArchive::FRecord Record) override;
 
 	bool IsEditorIcon() const { return bEditorIcon; }
-	void SetEditorIcon(bool IsEditorIcon) { bEditorIcon = IsEditorIcon; }
+	void SetEditorIcon(bool IsEditorIcon)
+	{
+		bEditorIcon = IsEditorIcon;
+		SetHiddenInDetails(IsEditorIcon);
+	}
 	void SetIconSize(float S) { IconSize = S; }
 	float GetIconSize() const { return IconSize; }
 

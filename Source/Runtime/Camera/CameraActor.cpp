@@ -18,7 +18,6 @@ ACameraActor::ACameraActor()
 	BillboardComponent->SetIconSize(2.0f);
 	BillboardComponent->SetHiddenInGame(true);
 	BillboardComponent->SetupAttachment(CameraComponent);
-	BillboardComponent->SetHiddenInDetails(true);
 
 	UMaterial* Base = UAssetManager::GetAssetByPath<UMaterial>("BillboardMaterial");
 	UTexture2D* Icon = UAssetManager::Get().LoadTexture("Engine/Icons/Camera.png");

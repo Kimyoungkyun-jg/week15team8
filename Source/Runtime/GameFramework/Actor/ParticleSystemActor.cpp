@@ -15,7 +15,6 @@ AParticleSystemActor::AParticleSystemActor()
 	BillboardComponent->SetIconSize(2.0f);
 	BillboardComponent->SetHiddenInGame(true);
 	BillboardComponent->SetupAttachment(ParticleSystemComponent);
-	BillboardComponent->SetHiddenInDetails(true);
 
 	UMaterial* Base = UAssetManager::GetAssetByPath<UMaterial>("BillboardMaterial");
 	UTexture2D* Icon = UAssetManager::Get().LoadTexture("Engine/Icons/Emitter.png");

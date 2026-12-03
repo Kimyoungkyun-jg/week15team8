@@ -14,6 +14,7 @@ public:
 
 	virtual void BeginPlay();
 	virtual void TickComponent(float DeltaTime);
+	void Serialize(FStructuredArchive::FRecord Record) override;
 
 	virtual const FStaticMeshData* GetMeshData() const override { return StaticMesh ? &StaticMesh->GetMeshData() : nullptr; }
 
@@ -34,6 +35,7 @@ public:
 	bool IsEditorIcon() const { return bEditorIcon; }
 
 	void SetEditorIcon(bool IsEditorIcon) { bEditorIcon = IsEditorIcon; }
+	void SetEditorArrow();
 	UPROPERTY(EditAnywhere)
 	bool bUseComplexAsSimpleCollision = false;
 

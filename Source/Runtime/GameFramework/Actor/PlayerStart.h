@@ -13,6 +13,7 @@ class APlayerStart : public AActor
 	GENERATED_BODY()
 public:
 	APlayerStart();
+	void Serialize(FStructuredArchive::FRecord Record) override;
 
 private:
 	UCapsuleComponent* CapsuleComponent = nullptr;

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <filesystem>
+
 #include "Engine/World.h"
 
 enum class EFbxImportMode : uint32;
@@ -7,7 +9,8 @@ enum class EFbxImportMode : uint32;
 class FEditorFileUtils
 {
 public:
-	static bool NewScene(UWorld* World);
+	static bool NewScene(UWorld* World, bool bEmptyScene);
+	static bool CopyDefaultSceneTemplate(const std::filesystem::path& TargetPath, FString& OutError);
 	static bool SaveScene(UWorld* World);
 	static bool SaveSceneAs(UWorld* World);
 	static bool LoadScene(UWorld* World);

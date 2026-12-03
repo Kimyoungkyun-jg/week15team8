@@ -738,7 +738,7 @@ void UEditorEngine::InitCommands()
 	NewScene = { "New Scene", "Create a new scene", nullptr, White, { EKeyCode::N, true } };
 
 	NewScene.CanExecute = [this]()->bool {return !PlayWorld; };
-	NewScene.Execute = [this]() { CreateNewScene(); };
+	NewScene.Execute = [this]() { CreateNewScene(false); };
 
 	OpenSceneCommand = { "Open Scene", "Load an existing scene", nullptr, White, { EKeyCode::O, true } };
 
@@ -1674,14 +1674,15 @@ void UEditorEngine::UpdateGizmoAndPicking()
 					Landscape->GetName(), Chunk->GetName(), P.X, P.Y, P.Z, N.X, N.Y, N.Z, Slope);
 			}
 		}
-		OutlinerPanel->SelectActor(HitComponent ? HitComponent->GetOwner() : nullptr, bCtrlToggle);
+		AActor* HitActor = HitComponent ? HitComponent->GetOwner() : nullptr;
+		OutlinerPanel->SelectActor(HitActor, bCtrlToggle);
 		if (HitComponent && !bCtrlToggle)
 		{
 			// 에디터 아이콘은 Details에 표시되는 부모 컴포넌트로 편집한다.
 			USceneComponent* Editable = HitComponent;
-			while (Editable && Editable->IsHiddenInDetails())
+			while (Editable && Editable->GetOwner() == HitActor && Editable->IsHiddenInDetails())
 				Editable = Editable->GetAttachParent();
-			if (Editable)
+			if (Editable && Editable->GetOwner() == HitActor)
 			{
 				DetailsPanel->SelectComponent(Editable);
 				DetailsPanel->RevealComponentRow(Editable);
@@ -2291,14 +2292,14 @@ void UEditorEngine::ResetSceneSelection()
 }
 
 // 새 씬 생성이 성공하면 에디터 선택 상태를 초기화한다.
-void UEditorEngine::CreateNewScene()
+void UEditorEngine::CreateNewScene(bool bEmptyScene)
 {
 	if (IsPlaying())
 	{
 		KRS_LOG(Warning, "Cannot create a new scene during PIE. Stop the play session first.");
 		return;
 	}
-	if (!FEditorFileUtils::NewScene(EditorWorld))
+	if (!FEditorFileUtils::NewScene(EditorWorld, bEmptyScene))
 		return;
 
 	bTrackingGizmoDrag = false;
