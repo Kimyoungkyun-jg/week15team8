@@ -1,0 +1,58 @@
+#pragma once
+
+#include "Components/ActorComponent.h"
+#include "Game/GameTypes.h"
+#include "WeaponComponent.generated.h"
+
+class ASurvivorCharacter;
+struct FItemDef;
+
+// 들고 있는 무기로 하는 행동: 발사, 근접 공격, 재장전, 밀치기, 정조준.
+// 회복 아이템 사용은 InteractionComponent가 맡는다.
+UCLASS()
+class UWeaponComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UWeaponComponent();
+
+	// 좌클릭. 자동 무기는 누르는 동안 연사, 장탄 0이면 자동 재장전.
+	void SetTrigger(bool bDown);
+	void Reload();
+	void CancelReload();                 // 슬롯이 바뀌면 호출 (OnCurrentChanged)
+	void TryShove();                     // 쿨타임 1초. 재장전 중에도 가능하고 재장전은 끊기지 않는다
+	void SetAiming(bool bValue);         // 휠 클릭. bCanAim 무기만, 카메라 FOV만 바꾼다
+
+	bool IsReloading() const { return ReloadTimeLeft > 0.0f; }
+	float GetReloadProgress() const;     // 0~1, HUD용
+	bool IsAiming() const { return bAiming; }
+
+	// 빈사인데 보조 슬롯이 근접무기일 때 쓰는 임시 권총. 빈사에서 벗어나면 사라진다.
+	void SetDownedPistol(bool bEnable);
+
+	virtual void TickComponent(float DeltaTime) override;  // 연사·재장전·휘두르기·밀치기 타이머
+
+private:
+	ASurvivorCharacter* GetSurvivor() const;
+	FInventorySlot* GetActiveWeaponSlot();     // 빈사 임시 권총이 있으면 그것, 아니면 현재 슬롯
+	void TryFireOnce();
+	void FireGun(const FItemDef& Def, FInventorySlot& Slot);  // 펠릿 수만큼 카메라에서 탄퍼짐 원뿔 안으로 레이캐스트
+	void SwingMelee(const FItemDef& Def);                     // 구 오버랩 + 각도 검사로 여러 마리 타격
+	void FinishReload();
+	float GetSpreadDeg(const FItemDef& Def) const;            // Def.SpreadDeg에 Spread 스탯(앉기 포함) 적용
+
+	// ★ 피해를 주는 유일한 통로. 지금은 FindHealth(Target)->ApplyDamage를 바로 부른다.
+	//   멀티플레이를 붙일 때 이 함수만 "호스트에 적중 보고"로 바꾼다.
+	void DealDamage(AActor* Target, float Amount);
+
+	bool bTriggerDown = false;
+	bool bAiming = false;
+	float FireCooldown = 0.0f;
+	float ReloadTimeLeft = 0.0f;
+	float ReloadDuration = 0.0f;
+	float ShoveCooldown = 0.0f;
+
+	bool bUseDownedPistol = false;
+	FInventorySlot DownedPistol;
+};

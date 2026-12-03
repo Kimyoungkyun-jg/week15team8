@@ -1,0 +1,50 @@
+#pragma once
+
+#include "Game/World/InteractableActor.h"
+#include "Game/GameTypes.h"
+#include "PickupActor.generated.h"
+
+class UStaticMeshComponent;
+class UWorld;
+
+enum class EPickupType : uint8
+{
+	Item,      // 무기·회복 아이템 (투척물은 추가 구현)
+	Ammo,      // 탄약 더미 (항상 무한)
+	Augment,   // 증강 (플레이어마다 따로 사라진다)
+};
+
+// 맵에 놓인 픽업. 모두 0초 상호작용으로 즉시 획득한다.
+//   Item    일회용: 집으면 사라진다. 장탄·탄약은 이 인스턴스가 따로 가진다
+//           무한:   사라지지 않고 항상 꽉 찬 상태 (회복 아이템은 무한으로 배치하지 않는다)
+//           슬롯에 원래 있던 물건은 일회용 픽업으로 그 자리에 떨어진다 (SpawnDropped)
+//   Ammo    FillAmmo
+//   Augment 집은 플레이어에게만 사라진다 (TakenBy)
+UCLASS()
+class APickupActor : public AInteractableActor
+{
+	GENERATED_BODY()
+
+public:
+	APickupActor();
+
+	virtual bool GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction) override;
+
+	// 교체로 떨어지는 물건을 일회용 픽업으로 만든다.
+	static APickupActor* SpawnDropped(UWorld* World, const FVector& Location, const FInventorySlot& Item);
+
+	void SetItem(const FInventorySlot& InItem);   // 메시도 함께 바꾼다
+	bool IsTakenBy(const ASurvivorCharacter* User) const;   // 증강: 이미 집은 플레이어에게는 안 보인다
+
+	EPickupType Type = EPickupType::Item;
+	FInventorySlot Item;
+
+	UPROPERTY(EditAnywhere)
+	bool bInfinite = false;
+
+private:
+	void Take(ASurvivorCharacter* User);
+
+	UStaticMeshComponent* MeshComponent = nullptr;
+	TArray<const ASurvivorCharacter*> TakenBy;
+};

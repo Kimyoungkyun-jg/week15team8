@@ -1,0 +1,68 @@
+#include "EnginePCH.h"
+#include "Game/ItemTable.h"
+
+// 수치는 PLAN.md 무기 수치표의 초안 값이다. 테스트하면서 여기만 고친다.
+// MeshPath는 에셋이 정해지면 채운다.
+namespace
+{
+	const FItemDef GItemDefs[] =
+	{
+		{ .Id = EItemId::None },
+
+		// ---------------- 총기 ----------------
+		{ .Id = EItemId::Pistol, .Kind = EItemKind::Gun, .Slot = ESlot::Secondary, .Name = "권총",
+		  .Damage = 20.0f, .FireRate = 4.0f, .bAuto = false, .MagSize = 15, .MaxReserve = -1,
+		  .ReloadTime = 1.5f, .SpreadDeg = 1.5f, .Pellets = 1 },
+		{ .Id = EItemId::SMG, .Kind = EItemKind::Gun, .Slot = ESlot::Primary, .Name = "SMG",
+		  .Damage = 15.0f, .FireRate = 12.0f, .bAuto = true, .MagSize = 50, .MaxReserve = 300,
+		  .ReloadTime = 2.0f, .SpreadDeg = 2.5f, .Pellets = 1 },
+		{ .Id = EItemId::AssaultRifle, .Kind = EItemKind::Gun, .Slot = ESlot::Primary, .Name = "돌격소총",
+		  .Damage = 25.0f, .FireRate = 10.0f, .bAuto = true, .MagSize = 40, .MaxReserve = 240,
+		  .ReloadTime = 2.2f, .SpreadDeg = 2.0f, .Pellets = 1 },
+		{ .Id = EItemId::Shotgun, .Kind = EItemKind::Gun, .Slot = ESlot::Primary, .Name = "샷건",
+		  .Damage = 15.0f, .FireRate = 1.2f, .bAuto = false, .MagSize = 8, .MaxReserve = 64,
+		  .ReloadTime = 3.0f, .SpreadDeg = 7.0f, .Pellets = 8 },
+		{ .Id = EItemId::Sniper, .Kind = EItemKind::Gun, .Slot = ESlot::Primary, .Name = "저격소총",
+		  .Damage = 90.0f, .FireRate = 1.0f, .bAuto = false, .MagSize = 10, .MaxReserve = 60,
+		  .ReloadTime = 3.0f, .SpreadDeg = 0.5f, .Pellets = 1, .bCanAim = true },
+
+		// ---------------- 근접 ----------------
+		{ .Id = EItemId::Axe, .Kind = EItemKind::Melee, .Slot = ESlot::Secondary, .Name = "도끼",
+		  .Damage = 60.0f, .SwingTime = 1.0f, .Range = 2.0f, .ArcDeg = 90.0f },
+		{ .Id = EItemId::Katana, .Kind = EItemKind::Melee, .Slot = ESlot::Secondary, .Name = "카타나",
+		  .Damage = 50.0f, .SwingTime = 0.7f, .Range = 2.2f, .ArcDeg = 110.0f },
+		{ .Id = EItemId::Machete, .Kind = EItemKind::Melee, .Slot = ESlot::Secondary, .Name = "마체테",
+		  .Damage = 45.0f, .SwingTime = 0.6f, .Range = 1.8f, .ArcDeg = 90.0f },
+
+		// ---------------- 회복 아이템 ----------------
+		{ .Id = EItemId::Medkit, .Kind = EItemKind::Medkit, .Slot = ESlot::MainHeal, .Name = "체력 회복 키트",
+		  .Heal = 70.0f, .UseTime = 5.0f },
+		{ .Id = EItemId::Pills, .Kind = EItemKind::Pills, .Slot = ESlot::SubHeal, .Name = "진통제",
+		  .TempHeal = 80.0f, .UseTime = 0.0f },
+		{ .Id = EItemId::Adrenaline, .Kind = EItemKind::Adrenaline, .Slot = ESlot::SubHeal, .Name = "아드레날린",
+		  .TempHeal = 30.0f, .UseTime = 0.0f },
+	};
+
+	static_assert(sizeof(GItemDefs) / sizeof(GItemDefs[0]) == static_cast<size_t>(EItemId::Count),
+		"GItemDefs must have one entry per EItemId, in enum order");
+}
+
+const FItemDef& GetItemDef(EItemId Id)
+{
+	const size_t Index = static_cast<size_t>(Id);
+	if (Index >= static_cast<size_t>(EItemId::Count)) return GItemDefs[0];
+	return GItemDefs[Index];
+}
+
+FInventorySlot MakeFullSlot(EItemId Id)
+{
+	const FItemDef& Def = GetItemDef(Id);
+	FInventorySlot Slot;
+	Slot.Id = Id;
+	if (Def.IsGun())
+	{
+		Slot.Clip = Def.MagSize;
+		Slot.Reserve = Def.HasInfiniteReserve() ? 0 : Def.MaxReserve;
+	}
+	return Slot;
+}
