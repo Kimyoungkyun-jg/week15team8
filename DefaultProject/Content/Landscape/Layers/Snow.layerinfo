@@ -1,0 +1,17 @@
+{
+    "Class": "ULandscapeLayerInfoObject",
+    "Object": {
+        "Properties": {
+            "LayerName": "Snow",
+            "LayerUsageDebugColor": {
+                "A": 1.0,
+                "B": 0.98,
+                "G": 0.95,
+                "R": 0.95
+            },
+          "bNoWeightBlend": false,
+          "NavigationAreaId": 2
+        }
+    },
+    "Version": 1
+}
