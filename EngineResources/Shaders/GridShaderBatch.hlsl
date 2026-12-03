@@ -67,6 +67,8 @@ PS_INPUT mainVS(VS_INPUT input)
     float2 offset = float2(-direction.y, direction.x) / lineLength * radius * 2.0f / ViewportSize;
     float4 position = input.shape.x < 0.5f ? a : b;
     position.xy += offset * input.shape.y * position.w;
+    // 직교 Grid 선이 평면 위 메시와 같은 깊이로 Z-fighting하지 않도록 NDC 깊이를 살짝 뒤로 민다.
+    position.z = min(position.z + 8.0f / 16777216.0f * position.w, position.w);
     output.pos = position;
     output.edge = float2(input.shape.y * radius, input.shape.z);
     output.color = input.color;

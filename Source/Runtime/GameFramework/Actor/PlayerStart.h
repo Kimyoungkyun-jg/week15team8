@@ -3,7 +3,7 @@
 #include "GameFramework/Actor.h"
 #include "PlayerStart.generated.h"
 
-class UCapsuleComponent;
+class FLineBatcher;
 class UBillboardComponent;
 class UStaticMeshComponent;
 
@@ -13,10 +13,9 @@ class APlayerStart : public AActor
 	GENERATED_BODY()
 public:
 	APlayerStart();
-	void Serialize(FStructuredArchive::FRecord Record) override;
+	void DrawDebug(FLineBatcher& LineBatcher) const;
 
 private:
-	UCapsuleComponent* CapsuleComponent = nullptr;
 	UBillboardComponent* BillboardComponent = nullptr;
 	UStaticMeshComponent* ArrowComponent = nullptr;
 };

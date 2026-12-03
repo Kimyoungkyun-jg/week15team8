@@ -13,6 +13,7 @@
 #include "Components/PathFollowingComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/Actor/DecalActor.h"
+#include "GameFramework/Actor/PlayerStart.h"
 #include "GameFramework/Actor/PointLightActor.h"
 #include "GameFramework/Actor/SpotLightActor.h"
 #include "Engine/World.h"
@@ -201,6 +202,14 @@ void FLevelEditorViewportClient::Draw(const FSceneView* View, FScenePassCallback
 
 				// 이 뷰포트가 보고 있는 월드의 것을 그린다. PIE와 SIE 중에는 PIE 월드다.
 				DrawCollisionShapes(GetWorld(), LineBatcher, SelectedActor);
+				for (const ULevel* Level : GetWorld()->GetLevels())
+				{
+					for (AActor* Actor : Level->GetActors())
+					{
+						if (const APlayerStart* PlayerStart = Cast<APlayerStart>(Actor))
+							PlayerStart->DrawDebug(*LineBatcher);
+					}
+				}
 				DrawSpringArms(GetWorld(), LineBatcher, SelectedActor);
 				if (Settings.bShowPhysicsBodies)
 				{

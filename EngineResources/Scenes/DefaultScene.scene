@@ -460,60 +460,6 @@
                                     "Location": {
                                         "X": 0.0,
                                         "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bHiddenInGame": false,
-                                "bVisible": true
-                            }
-                        },
-                        {
-                            "Class": "UCapsuleComponent",
-                            "DefaultSubobjectName": "CapsuleComponent",
-                            "Name": "CapsuleComponent",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "BodyInstance": {
-                                    "AngularDamping": 0.05000000074505806,
-                                    "CollisionEnabled": "QueryOnly",
-                                    "CollisionResponses": {
-                                        "Camera": "Overlap",
-                                        "Destructible": "Overlap",
-                                        "Pawn": "Overlap",
-                                        "PhysicsBody": "Overlap",
-                                        "Vehicle": "Overlap",
-                                        "Visibility": "Overlap",
-                                        "Weapon": "Overlap",
-                                        "WorldDynamic": "Overlap",
-                                        "WorldStatic": "Overlap"
-                                    },
-                                    "LinearDamping": 0.009999999776482582,
-                                    "MassInKgOverride": 0.0,
-                                    "ObjectType": "WorldDynamic",
-                                    "bEnableGravity": true,
-                                    "bSimulatePhysics": false,
-                                    "bUseTriangleMesh": false
-                                },
-                                "CapsuleHalfHeight": 1.0,
-                                "CapsuleRadius": 0.5,
-                                "ShapeColor": 4294950480,
-                                "Transform": {
-                                    "Location": {
-                                        "X": 0.0,
-                                        "Y": 0.0,
                                         "Z": 1.1
                                     },
                                     "Rotation": {
@@ -529,12 +475,7 @@
                                     }
                                 },
                                 "bAutoActivate": true,
-                                "bCastShadow": false,
-                                "bDrawOnlyIfSelected": true,
-                                "bGenerateOverlapEvents": false,
                                 "bHiddenInGame": false,
-                                "bReceiveShadow": false,
-                                "bReceivesDecals": true,
                                 "bVisible": true
                             }
                         },
@@ -543,7 +484,7 @@
                             "DefaultSubobjectName": "BillboardComponent",
                             "Material": {},
                             "Name": "BillboardComponent",
-                            "Parent": "CapsuleComponent",
+                            "Parent": "DefaultSceneRoot",
                             "Properties": {
                                 "AttachSocketName": "",
                                 "BodyInstance": {
@@ -603,7 +544,7 @@
                                     "Asset": "EditorArrowMaterial"
                                 }
                             ],
-                            "Parent": "CapsuleComponent",
+                            "Parent": "DefaultSceneRoot",
                             "Properties": {
                                 "AttachSocketName": "",
                                 "BodyInstance": {
@@ -665,7 +606,7 @@
                         "ScriptPath": "",
                         "bActorEnableCollision": false
                     },
-                    "RootComponentName": "CapsuleComponent"
+                    "RootComponentName": "DefaultSceneRoot"
                 }
             ],
             "Properties": {}

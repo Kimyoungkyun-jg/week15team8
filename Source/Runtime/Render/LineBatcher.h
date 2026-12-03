@@ -32,6 +32,10 @@ public:
 	void AddPyramid(const FVector& BaseCenter, const FVector& Tip, float HalfWidth, const FVector4& Color);
 	// 서로 직교하는 세 원으로 와이어 구를 그립니다.
 	void AddSphere(const FVector& Center, float Radius, const FVector4& Color, int32 Segments = 16);
+	void AddWireArc(const FVector& Center, const FVector& AxisA, const FVector& AxisB,
+		float Radius, float StartRad, float EndRad, const FVector4& Color, int32 Segments = 24);
+	void AddWireCapsule(const FVector& Top, const FVector& Bottom, const FVector& AxisX, const FVector& Up,
+		float Radius, const FVector4& Color);
 
 	void Flush();
 	void OnRender(const FMatrix& ViewProjection);

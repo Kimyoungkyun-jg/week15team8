@@ -173,6 +173,39 @@ void FLineBatcher::AddSphere(const FVector& Center, float Radius, const FVector4
 	}
 }
 
+void FLineBatcher::AddWireArc(const FVector& Center, const FVector& AxisA, const FVector& AxisB,
+	float Radius, float StartRad, float EndRad, const FVector4& Color, int32 Segments)
+{
+	const auto PointAt = [&](float Angle) {
+		return Center + AxisA * (std::cos(Angle) * Radius) + AxisB * (std::sin(Angle) * Radius);
+	};
+
+	FVector Previous = PointAt(StartRad);
+	for (int32 Index = 1; Index <= Segments; ++Index)
+	{
+		const FVector Point = PointAt(StartRad + (EndRad - StartRad) * Index / Segments);
+		AddLine(Previous, Point, Color);
+		Previous = Point;
+	}
+}
+
+void FLineBatcher::AddWireCapsule(const FVector& Top, const FVector& Bottom, const FVector& AxisX, const FVector& Up,
+	float Radius, const FVector4& Color)
+{
+	const FVector AxisY = Up.Cross(AxisX).GetSafeNormal();
+
+	// 위·아래 고리와 반구를 그린다.
+	AddWireArc(Top, AxisX, AxisY, Radius, 0.0f, 2.0f * PI, Color);
+	AddWireArc(Bottom, AxisX, AxisY, Radius, 0.0f, 2.0f * PI, Color);
+	AddWireArc(Top, AxisX, Up, Radius, 0.0f, PI, Color);
+	AddWireArc(Top, AxisY, Up, Radius, 0.0f, PI, Color);
+	AddWireArc(Bottom, AxisX, Up, Radius, 0.0f, -PI, Color);
+	AddWireArc(Bottom, AxisY, Up, Radius, 0.0f, -PI, Color);
+
+	for (const FVector& Side : { AxisX, AxisX * -1.0f, AxisY, AxisY * -1.0f })
+		AddLine(Top + Side * Radius, Bottom + Side * Radius, Color);
+}
+
 void FLineBatcher::Flush()
 {
 	RenderCommand::BindPipelineState(PipelineState);
