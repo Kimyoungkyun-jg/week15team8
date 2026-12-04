@@ -37,12 +37,19 @@ void USurvivorHealthComponent::ApplyDamage(const FDamageInfo& Info)
 	bool bShouldDie = false;
 	if (State == ELifeState::Alive)
 	{
-		// 체력부터 깎고, 넘친 피해는 임시 체력에서 깎는다
+		// 체력부터 깎는다. 단 임시 체력이 남아 있으면 체력은 1까지만 깎고 (원래 1보다 낮았으면 그 값까지),
+		// 남은 피해는 임시 체력에서, 임시 체력이 0이 되면 마지막 남은 체력에서 깎는다
 		float Remaining = Scaled.Amount;
-		const float FromHealth = std::min(Health, Remaining);
+		const float HealthFloor = TempHealth > 0.0f ? std::min(Health, GameTuning::TempHealthKeepHealth) : 0.0f;
+		const float FromHealth = std::min(Health - HealthFloor, Remaining);
 		Health -= FromHealth;
 		Remaining -= FromHealth;
-		TempHealth = std::max(0.0f, TempHealth - Remaining);
+
+		const float FromTemp = std::min(TempHealth, Remaining);
+		TempHealth -= FromTemp;
+		Remaining -= FromTemp;
+
+		Health = std::max(0.0f, Health - Remaining);
 
 		// 둘 다 0이면 빈사 (낙하 피해도 빈사, 사망 X)
 		bShouldDown = Health <= 0.0f && TempHealth <= 0.0f;

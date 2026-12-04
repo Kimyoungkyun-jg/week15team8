@@ -26,7 +26,7 @@ namespace
 #define TUNING_FIELD(N) { #N, &GameTuning::N },
 		TUNING_FIELD(MoveSpeed) TUNING_FIELD(CrouchMoveSpeed) TUNING_FIELD(JumpHeight) TUNING_FIELD(CrouchSpreadBonus)
 		TUNING_FIELD(LowHealthThreshold) TUNING_FIELD(LowHealthSpeedScale) TUNING_FIELD(ZombieHitSlowTime) TUNING_FIELD(ZombieHitSlowScale)
-		TUNING_FIELD(DefaultMaxHealth) TUNING_FIELD(TempHealthDecayPerSec) TUNING_FIELD(FriendlyFireScale)
+		TUNING_FIELD(DefaultMaxHealth) TUNING_FIELD(TempHealthDecayPerSec) TUNING_FIELD(TempHealthKeepHealth) TUNING_FIELD(FriendlyFireScale)
 		TUNING_FIELD(FallDamageMinSpeed) TUNING_FIELD(FallDamagePerSpeed)
 		TUNING_FIELD(ZombieMaxHealth) TUNING_FIELD(ZombieAttackDamage) TUNING_FIELD(ZombieDetectionRadius)
 		TUNING_FIELD(ZombieAttackRadius) TUNING_FIELD(ZombieChaseStopDistance) TUNING_FIELD(ZombieAttackCooldown) TUNING_FIELD(ZombieWalkSpeed)

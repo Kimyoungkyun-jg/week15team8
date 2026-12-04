@@ -17,6 +17,7 @@ Tuning = {
     -- 체력
     DefaultMaxHealth = 100,
     TempHealthDecayPerSec = 1,
+    TempHealthKeepHealth = 1,       -- 임시 체력이 남아 있으면 체력은 이 값까지만 깎인다
     FriendlyFireScale = 0.2,        -- 아군 사격 80% 감소
     FallDamageMinSpeed = 8.0,       -- 낙하 피해 = (착지 속도 - 이 값) * FallDamagePerSpeed. 8 = 약 3.3m
     FallDamagePerSpeed = 10,
