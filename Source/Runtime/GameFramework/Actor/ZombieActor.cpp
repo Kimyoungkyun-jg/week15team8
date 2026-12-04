@@ -16,8 +16,10 @@
 #include "Engine/World.h"
 #include "Game/EscapeGameMode.h"
 #include "Game/GameTypes.h"
+#include "Game/GameTuningLua.h"
 #include "Game/Survivor/HealthComponent.h"
 #include <cmath>
+#include <limits>
 
 namespace
 {
@@ -139,11 +141,15 @@ void AZombieActor::ConfigureZombieAssets(
 
 void AZombieActor::BeginPlay()
 {
+	const bool bUseEscapeGameTuning = HasServerAuthority() && UsesEscapeGameTuning();
+	if (bUseEscapeGameTuning) DisableDefaultCombatTuningScript();
+
 	Super::BeginPlay();
 	BindStatusCallbacks();
-	if (HasServerAuthority() && UsesEscapeGameTuning())
+	if (bUseEscapeGameTuning)
 	{
-		SetHealth(static_cast<int32>(GameTuning::ZombieMaxHealth));
+		GameTuningLua::Update();
+		ApplyGameTuning();
 	}
 
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
@@ -158,6 +164,24 @@ bool AZombieActor::UsesEscapeGameTuning() const
 {
 	UWorld* World = GetWorld();
 	return GetClass() == AZombieActor::StaticClass() && World && Cast<AEscapeGameMode>(World->GetGameMode());
+}
+
+void AZombieActor::ApplyGameTuning()
+{
+	AppliedTuningVersion = GameTuningLua::GetVersion();
+	if (!SetCombatTuning(GameTuning::ZombieDetectionRadius, GameTuning::ZombieAttackRadius,
+		GameTuning::ZombieAttackCooldown, GameTuning::ZombieWalkSpeed * WorldToCm))
+	{
+		KRS_LOG(Warning, "[Zombie] GameTuning 좀비 전투 수치가 잘못돼 무시한다");
+	}
+
+	// 같은 최대 체력을 다시 읽어도 현재 체력을 채우지 않는다.
+	const double TunedMaxHealth = GameTuning::ZombieMaxHealth;
+	if (StatusComponent && !IsDead() && TunedMaxHealth >= 1.0 && TunedMaxHealth <= std::numeric_limits<int32>::max())
+	{
+		const int32 NewMaxHealth = static_cast<int32>(std::lround(TunedMaxHealth));
+		if (StatusComponent->GetMaxHealth() != NewMaxHealth) StatusComponent->InitializeHealth(NewMaxHealth);
+	}
 }
 
 void AZombieActor::EndPlay()
@@ -406,6 +430,8 @@ void AZombieActor::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	UWorld* World = GetWorld();
 	if (!World || !World->IsGameWorld() || !HasServerAuthority()) return;
+	if (AppliedTuningVersion != GameTuningLua::GetVersion() && UsesEscapeGameTuning()) ApplyGameTuning();
+
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent->GetAnimInstance());
 	if (IsDead())

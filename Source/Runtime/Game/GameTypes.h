@@ -111,56 +111,62 @@ struct FDamageInfo
 
 // ---------------- 튜닝 값 ----------------
 // 엔진 길이 단위는 미터(m), 시간은 초(s).
+// 여기 값은 기본값이다. 게임이 시작되면 Content/Scripts/GameTuning.lua의 Tuning 표로 덮어쓰고,
+// 에디터 플레이 중 그 파일을 저장하면 다시 읽는다 (GameTuningLua.h). 밸런스 조정은 Lua 파일에서 한다.
 
 namespace GameTuning
 {
 	// 이동
-	constexpr float MoveSpeed = 3.0f;             // m/s
-	constexpr float CrouchMoveSpeed = 1.5f;       // m/s
-	constexpr float JumpHeight = 1.0f;            // m. JumpZVelocity = sqrt(2 * 9.81 * JumpHeight)
-	constexpr float CrouchSpreadBonus = 0.1f;     // 앉으면 탄퍼짐 * (1 - 0.1)
-	constexpr float LowHealthThreshold = 40.0f;   // 체력 + 임시 체력이 이보다 낮으면
-	constexpr float LowHealthSpeedScale = 0.7f;   // 이동 속도 70%
-	constexpr float ZombieHitSlowTime = 1.5f;     // 좀비에게 맞으면 이 시간 동안 (중첩 없이 갱신)
-	constexpr float ZombieHitSlowScale = 0.2f;    // 이동 속도 20% (저체력 감속과 곱한다)
+	inline float MoveSpeed = 3.0f;             // m/s
+	inline float CrouchMoveSpeed = 1.5f;       // m/s
+	inline float JumpHeight = 1.0f;            // m. JumpZVelocity = sqrt(2 * 9.81 * JumpHeight)
+	inline float CrouchSpreadBonus = 0.1f;     // 앉으면 탄퍼짐 * (1 - 0.1)
+	inline float LowHealthThreshold = 40.0f;   // 체력 + 임시 체력이 이보다 낮으면
+	inline float LowHealthSpeedScale = 0.7f;   // 이동 속도 70%
+	inline float ZombieHitSlowTime = 1.5f;     // 좀비에게 맞으면 이 시간 동안 (중첩 없이 갱신)
+	inline float ZombieHitSlowScale = 0.2f;    // 이동 속도 20% (저체력 감속과 곱한다)
 
 	// 체력
-	constexpr float DefaultMaxHealth = 100.0f;
-	constexpr float TempHealthDecayPerSec = 1.0f;
-	constexpr float FriendlyFireScale = 0.2f;     // 아군 사격 80% 감소
+	inline float DefaultMaxHealth = 100.0f;
+	inline float TempHealthDecayPerSec = 1.0f;
+	inline float FriendlyFireScale = 0.2f;     // 아군 사격 80% 감소
 	// 낙하 피해 = (착지 속도 - Min) * PerSpeed. 착지 속도 = sqrt(2 * 9.81 * 높이)
 	//   점프(1m) 4.4m/s 0 / 3m 7.7m/s 0 / 5m 9.9m/s 19 / 8m 12.5m/s 45 / 12m 15.3m/s 73 / 16m 17.7m/s 97
-	constexpr float FallDamageMinSpeed = 8.0f;    // m/s. 약 3.3m 높이까지는 피해 없음
-	constexpr float FallDamagePerSpeed = 10.0f;
+	inline float FallDamageMinSpeed = 8.0f;    // m/s. 약 3.3m 높이까지는 피해 없음
+	inline float FallDamagePerSpeed = 10.0f;
 
 	// 좀비
-	constexpr float ZombieMaxHealth = 100.0f;     // 기획서: 좀비 체력 100 기준
-	constexpr float ZombieAttackDamage = 5.0f;    // TODO 조정: 좀비 한 대 피해
+	inline float ZombieMaxHealth = 100.0f;     // 기획서: 좀비 체력 100 기준
+	inline float ZombieAttackDamage = 5.0f;    // 좀비 한 대 피해
+	inline float ZombieDetectionRadius = 100.0f;  // m. 이 안의 가장 가까운 생존자를 쫓는다
+	inline float ZombieAttackRadius = 1.2f;    // m
+	inline float ZombieAttackCooldown = 1.5f;  // 초
+	inline float ZombieWalkSpeed = 6.0f;       // m/s
 
 	// 빈사·부활
-	constexpr float DownedMaxHealth = 100.0f;
-	constexpr float DownedDecayPerSec = 2.0f;
-	constexpr float ReviveTime = 5.0f;
-	constexpr float ReviveHealth = 1.0f;
-	constexpr float ReviveTempHealth = 19.0f;
-	constexpr float RespawnDelay = 10.0f;
+	inline float DownedMaxHealth = 100.0f;
+	inline float DownedDecayPerSec = 2.0f;
+	inline float ReviveTime = 5.0f;
+	inline float ReviveHealth = 1.0f;
+	inline float ReviveTempHealth = 19.0f;
+	inline float RespawnDelay = 10.0f;
 
 	// 인벤토리
-	constexpr float SlotSwitchTime = 0.5f;
+	inline float SlotSwitchTime = 0.5f;
 
 	// 밀치기 (테스트 후 조정)
-	constexpr float ShoveRange = 2.0f;            // m
-	constexpr float ShoveAngleDeg = 90.0f;        // 전방 부채꼴 전체 각도
-	constexpr float ShoveStunTime = 1.0f;
-	constexpr float ShovePushDistance = 1.5f;     // m
-	constexpr float ShoveCooldown = 1.0f;
+	inline float ShoveRange = 2.0f;            // m
+	inline float ShoveAngleDeg = 90.0f;        // 전방 부채꼴 전체 각도
+	inline float ShoveStunTime = 1.0f;
+	inline float ShovePushDistance = 1.5f;     // m
+	inline float ShoveCooldown = 1.0f;
 
 	// 상호작용
-	constexpr float InteractTraceDistance = 2.0f;   // TODO 조정: 크로스헤어 레이 길이 (m)
-	constexpr float InteractCancelDistance = 0.1f;  // 시작 위치에서 10cm 밀려나면 취소
+	inline float InteractTraceDistance = 2.0f;   // TODO 조정: 크로스헤어 레이 길이 (m)
+	inline float InteractCancelDistance = 0.1f;  // 시작 위치에서 10cm 밀려나면 취소
 
 	// 아이템 효과
-	constexpr float AdrenalineDuration = 30.0f;
-	constexpr float AdrenalineMoveBonus = 0.2f;
-	constexpr float AdrenalineInteractBonus = 1.0f;  // 상호작용 시간 / 2
+	inline float AdrenalineDuration = 30.0f;
+	inline float AdrenalineMoveBonus = 0.2f;
+	inline float AdrenalineInteractBonus = 1.0f;  // 상호작용 시간 / 2
 }

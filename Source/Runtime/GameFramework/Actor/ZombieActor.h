@@ -108,7 +108,9 @@ protected:
 
 private:
 	bool UsesEscapeGameTuning() const;
+	void ApplyGameTuning();
 	void OnRightHandOverlap(UPrimitiveComponent* Self, AActor* OtherActor, UPrimitiveComponent* OtherComponent);
+	uint32 AppliedTuningVersion = 0;
 	bool bAttackLanded = false;
 	bool bRemoveCorpse = false;
 };

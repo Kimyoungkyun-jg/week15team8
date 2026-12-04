@@ -1,11 +1,12 @@
 #include "EnginePCH.h"
 #include "Game/ItemTable.h"
 
-// 수치는 PLAN.md 무기 수치표의 초안 값이다. 테스트하면서 여기만 고친다.
+// 수치는 기본값이다. 게임이 시작되면 Content/Scripts/GameTuning.lua의 Items 표로 덮어쓴다 (GameTuningLua.cpp).
+// 밸런스 조정은 Lua 파일에서 한다. 종류·슬롯·이름·메시처럼 수치가 아닌 칸만 여기서 정한다.
 // MeshPath는 에셋이 정해지면 채운다.
 namespace
 {
-	const FItemDef GItemDefs[] =
+	FItemDef GItemDefs[] =   // GameTuning.lua가 수치를 덮어쓰므로 const가 아니다
 	{
 		{ .Id = EItemId::None },
 
@@ -52,6 +53,13 @@ const FItemDef& GetItemDef(EItemId Id)
 	const size_t Index = static_cast<size_t>(Id);
 	if (Index >= static_cast<size_t>(EItemId::Count)) return GItemDefs[0];
 	return GItemDefs[Index];
+}
+
+FItemDef* GetMutableItemDef(EItemId Id)
+{
+	const size_t Index = static_cast<size_t>(Id);
+	if (Id == EItemId::None || Index >= static_cast<size_t>(EItemId::Count)) return nullptr;
+	return &GItemDefs[Index];
 }
 
 FInventorySlot MakeFullSlot(EItemId Id)

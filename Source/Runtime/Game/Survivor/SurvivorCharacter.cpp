@@ -10,6 +10,7 @@
 #include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/World/InteractableActor.h"
 #include "Game/ItemTable.h"
+#include "Game/GameTuningLua.h"
 #include "Animation/AnimGraphInstance.h"
 #include "Asset/AssetManager.h"
 #include "Camera/CameraComponent.h"
@@ -121,6 +122,7 @@ ASurvivorCharacter::ASurvivorCharacter()
 void ASurvivorCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	GameTuningLua::Update();   // 처음이면 GameTuning.lua를 읽는다
 
 	Health->OnDowned = [this]() { HandleDowned(); };
 	Health->OnRevived = [this]() { HandleRevived(); };
@@ -193,6 +195,7 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	GameTuningLua::Update();   // 에디터 플레이 중 GameTuning.lua를 저장하면 0.5초 안에 다시 읽는다
 	HitSlowTimeLeft = std::max(0.0f, HitSlowTimeLeft - DeltaTime);
 
 	// 사망: RespawnDelay 뒤 부활 지점에서 다시 시작한다
@@ -903,6 +906,8 @@ void ASurvivorCharacter::UpdateMovementSpeed()
 	if (HitSlowTimeLeft > 0.0f)
 		Speed *= GameTuning::ZombieHitSlowScale;
 	Movement->MaxWalkSpeed = Speed * WorldToCm; // m/s → cm/s (이동 컴포넌트는 cm/s)
+	// 점프 높이도 GameTuning.lua에서 바뀔 수 있어 매 프레임 맞춘다
+	Movement->JumpZVelocity = std::sqrt(2.0f * Gravity * GameTuning::JumpHeight) * WorldToCm;
 }
 
 void ASurvivorCharacter::UpdateAnimationVariables(float DeltaTime)

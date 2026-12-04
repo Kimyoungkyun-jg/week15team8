@@ -2,7 +2,8 @@
 
 #include "Game/GameTypes.h"
 
-// 무기·회복 아이템 수치표. 밸런스 조정은 ItemTable.cpp의 표 하나만 고친다.
+// 무기·회복 아이템 수치표. 밸런스 조정은 Content/Scripts/GameTuning.lua의 Items 표에서 한다.
+// ItemTable.cpp의 표는 기본값과 종류·슬롯·이름 같은 수치가 아닌 칸을 갖는다.
 // 쓰지 않는 칸은 0으로 둔다.
 struct FItemDef
 {
@@ -43,6 +44,9 @@ struct FItemDef
 
 // 없는 Id면 EItemId::None 항목을 돌려준다.
 const FItemDef& GetItemDef(EItemId Id);
+
+// GameTuning.lua 로더만 쓴다: 수치를 덮어쓸 항목. None이나 없는 Id면 nullptr
+FItemDef* GetMutableItemDef(EItemId Id);
 
 // 픽업을 처음 만들 때 쓰는 꽉 찬 상태 (장탄 가득, 탄약 최대).
 FInventorySlot MakeFullSlot(EItemId Id);
