@@ -16,7 +16,8 @@ public:
 	virtual void EndPlay() override;
 
 private:
-	void SetRespawnVignette(bool bEnabled);
+	// 부활 대기·정조준 중에 화면 가장자리를 어둡게 한다. 0이면 원래 값으로 되돌린다
+	void SetHudVignette(float Intensity);
 
-	std::optional<float> VignetteBeforeRespawn;
+	std::optional<float> VignetteBeforeHud;
 };

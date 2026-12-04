@@ -281,12 +281,14 @@ void UWeaponComponent::FireGun(const FItemDef& Def, FInventorySlot& Slot)
 	if (!Survivor || !World) return;
 
 	Slot.Clip -= 1;
+	// 조준 방향은 반동을 넣기 전에 읽는다. OnGunFired가 시점(ControlRotation)을 바로 꺾으므로
+	// 순서가 바뀌면 총알이 반동만큼 위로 나가 먼 거리에서 전부 빗나간다 (저격소총 5° = 35m에서 약 3m)
+	const FVector Origin = Survivor->GetAimOrigin();
+	const FVector AimDir = Survivor->GetAimDirection();
+
 	// TODO 몽타주 Fire: UAL2에 총 클립이 없다 (SurvivorMontage 참고)
 	UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel();
 	if (Feel) Feel->OnGunFired(Def);
-
-	const FVector Origin = Survivor->GetAimOrigin();
-	const FVector AimDir = Survivor->GetAimDirection();
 	const float Spread = GetSpreadDeg(Def);
 	const int32 Pellets = FMath::Max(1, Def.Pellets);
 	float Damage = Def.Damage;

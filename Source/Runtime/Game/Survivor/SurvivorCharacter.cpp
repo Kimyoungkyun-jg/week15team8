@@ -564,7 +564,9 @@ void ASurvivorCharacter::UpdateCameraLocation()
 
 void ASurvivorCharacter::OnAim(bool bDown)
 {
-	if (!bDown)
+	// 토글: 휠 클릭할 때마다 정조준을 켜고 끈다. 버튼을 놓는 건 무시한다
+	if (!bDown) return;
+	if (Weapon->IsAiming())
 	{
 		Weapon->SetAiming(false);
 		return;

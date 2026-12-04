@@ -46,7 +46,7 @@ public:
 	void OnInteract(bool bDown);       // E: 크로스헤어 레이 → 픽업·물체·빈사 동료
 	void OnReload();                   // R
 	void OnCrouch(bool bDown);         // Ctrl (누르는 동안)
-	void OnAim(bool bDown);            // 휠 클릭: 저격소총 정조준
+	void OnAim(bool bDown);            // 휠 클릭: 저격소총 정조준 토글 (누를 때마다 켜고 끈다)
 	void OnSelectSlot(int32 Index);    // 1~5 (0부터)
 	void OnWheel(int32 Direction);     // 휠: 다음·이전 슬롯
 	void OnLastSlot();                 // Q
