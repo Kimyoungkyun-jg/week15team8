@@ -2,6 +2,7 @@
 #include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Game/Survivor/WeaponComponent.h"
+#include "Game/Survivor/InteractionComponent.h"
 #include "Game/ItemTable.h"
 #include "Asset/AssetManager.h"
 #include "Audio/SoundWave.h"
@@ -38,7 +39,225 @@ namespace
 	constexpr float ViewModelMeshRight = 0.18f;
 	constexpr float ViewModelMeshDown = -0.18f;
 	constexpr float KickRecoverSpeed = 14.0f;   // 뷰모델 반동이 돌아오는 속도 (1/s)
-	constexpr float SwingDuration = 0.25f;
+	constexpr float SwingDuration = 0.32f;      // 근접 휘두르기 연출 길이 (초)
+	constexpr float ShoveDuration = 0.36f;      // 밀치기 연출 길이 (초)
+	constexpr float UseItemDuration = 0.48f;    // 진통제·아드레날린 즉시 사용 연출 길이 (초)
+	constexpr float PoseBlendSpeed = 10.0f;     // 재장전·회복 키트 자세 진입·복귀 속도 (1/s)
+
+	float SmoothStep(float T)
+	{
+		const float C = FMath::Clamp(T, 0.0f, 1.0f);
+		return C * C * (3.0f - 2.0f * C);
+	}
+
+	// 실제 StaticMesh가 있는 아이템의 1인칭 기본 파지 위치·회전
+	void GetViewModelBasePose(EItemId Id, FVector& OutPos, FRotator& OutRot)
+	{
+		switch (Id)
+		{
+		case EItemId::AssaultRifle:
+		case EItemId::Shotgun:
+		case EItemId::Sniper:
+			OutPos = FVector(ViewModelMeshLongNear, ViewModelMeshRight, ViewModelMeshDown);
+			OutRot = FRotator(0.0f, 0.0f, 0.0f);
+			return;
+
+		case EItemId::Axe:
+		case EItemId::Katana:
+		case EItemId::Machete:
+			OutPos = FVector(0.45f, 0.24f, -0.34f);
+			OutRot = FRotator(12.0f, -10.0f, -8.0f);
+			return;
+
+		case EItemId::Medkit:
+			OutPos = FVector(0.38f, 0.22f, -0.22f);
+			OutRot = FRotator(0.0f, -25.0f, 0.0f);
+			return;
+
+		case EItemId::Pills:
+			OutPos = FVector(0.36f, 0.18f, -0.20f);
+			OutRot = FRotator(0.0f, 0.0f, 0.0f);
+			return;
+
+		case EItemId::Adrenaline:
+			OutPos = FVector(0.36f, 0.18f, -0.18f);
+			OutRot = FRotator(-15.0f, -20.0f, 0.0f);
+			return;
+
+		default:
+			OutPos = FVector(ViewModelMeshShortNear, ViewModelMeshRight, ViewModelMeshDown);
+			OutRot = FRotator(0.0f, 0.0f, 0.0f);
+			return;
+		}
+	}
+
+	// 근접무기 휘두르기: 예비 동작(들어 올림) → 앞으로 뻗으며 대각선 베기 → 회수
+	void ComputeSwingOffset(float T, bool bLeftToRight, FVector& OutPos, FRotator& OutRot)
+	{
+		const float Dir = bLeftToRight ? -1.0f : 1.0f;
+
+		const FVector WindPos(-0.05f, 0.06f * Dir, 0.08f);
+		const FRotator WindRot(-28.0f, 25.0f * Dir, 15.0f * Dir);
+
+		const FVector StrikePos(0.18f, -0.34f * Dir, -0.08f);
+		const FRotator StrikeRot(68.0f, -75.0f * Dir, -45.0f * Dir);
+
+		if (T < 0.22f)
+		{
+			const float A = SmoothStep(T / 0.22f);
+			OutPos = WindPos * A;
+			OutRot = FRotator(WindRot.Pitch * A, WindRot.Yaw * A, WindRot.Roll * A);
+		}
+		else if (T < 0.58f)
+		{
+			const float A = SmoothStep((T - 0.22f) / 0.36f);
+			OutPos = FMath::Lerp(WindPos, StrikePos, A);
+			OutRot = FRotator(
+				FMath::Lerp(WindRot.Pitch, StrikeRot.Pitch, A),
+				FMath::Lerp(WindRot.Yaw, StrikeRot.Yaw, A),
+				FMath::Lerp(WindRot.Roll, StrikeRot.Roll, A));
+		}
+		else
+		{
+			const float A = 1.0f - SmoothStep((T - 0.58f) / 0.42f);
+			OutPos = StrikePos * A;
+			OutRot = FRotator(StrikeRot.Pitch * A, StrikeRot.Yaw * A, StrikeRot.Roll * A);
+		}
+	}
+
+	// 우클릭 밀치기: 무기를 가로로 뉘어 앞으로 강하게 밀어낸 뒤 탄력 있게 복귀
+	void ComputeShoveOffset(float T, FVector& OutPos, FRotator& OutRot)
+	{
+		float Weight = 0.0f;
+		if (T < 0.28f)
+			Weight = SmoothStep(T / 0.28f);
+		else
+			Weight = 1.0f - SmoothStep((T - 0.28f) / 0.72f);
+
+		OutPos = FVector(0.22f * Weight, -0.14f * Weight, 0.04f * Weight);
+		OutRot = FRotator(10.0f * Weight, -42.0f * Weight, -28.0f * Weight);
+	}
+
+	// 재장전: 아래로 기울여 탄창 교체 → 중간 체결 톡 → 복귀 시 노리쇠 킥
+	void ComputeReloadOffset(float Progress, FVector& OutPos, FRotator& OutRot)
+	{
+		float Hold = 1.0f;
+		if (Progress < 0.18f)
+			Hold = SmoothStep(Progress / 0.18f);
+		else if (Progress > 0.82f)
+			Hold = 1.0f - SmoothStep((Progress - 0.82f) / 0.18f);
+
+		// 탄창을 끼워 넣는 순간(중반)의 짧은 상향 반동
+		float MagBump = 0.0f;
+		if (Progress >= 0.44f && Progress <= 0.62f)
+			MagBump = std::sin(((Progress - 0.44f) / 0.18f) * PI);
+
+		// 장전 완료 직전(후반)의 노리쇠 체결 킥
+		float BoltKick = 0.0f;
+		if (Progress >= 0.84f && Progress <= 0.96f)
+			BoltKick = std::sin(((Progress - 0.84f) / 0.12f) * PI);
+
+		OutPos = FVector(
+			-0.02f * Hold - 0.025f * BoltKick,
+			-0.06f * Hold,
+			-0.14f * Hold + 0.035f * MagBump);
+
+		OutRot = FRotator(
+			22.0f * Hold - 7.0f * MagBump - 6.0f * BoltKick,
+			-18.0f * Hold,
+			-40.0f * Hold);
+	}
+
+	// 체력 회복 키트 5초 사용: 화면 중앙 아래로 당겨 붕대를 감듯 천천히 반복 흔들림
+	void ComputeMedkitOffset(float Time, FVector& OutPos, FRotator& OutRot)
+	{
+		const float Sway = std::sin(Time * 5.0f);
+		const float CosSway = std::cos(Time * 5.0f);
+		const float Bob = std::sin(Time * 10.0f);
+
+		OutPos = FVector(-0.04f, -0.20f + 0.045f * Sway, 0.04f + 0.025f * Bob);
+		OutRot = FRotator(18.0f + 10.0f * Sway, 20.0f * CosSway, 12.0f * Sway);
+	}
+
+	// 진통제·아드레날린 즉시 사용 연출
+	void ComputeInstantUseOffset(EItemId Id, float T, FVector& OutPos, FRotator& OutRot)
+	{
+		if (Id == EItemId::Adrenaline)
+		{
+			// 아드레날린: 중앙으로 들어 올림 → 몸 쪽으로 푹 찌름 → 아래로 빼냄
+			const FVector PrepPos(-0.02f, -0.18f, 0.08f);
+			const FRotator PrepRot(45.0f, -25.0f, 35.0f);
+
+			const FVector JabPos(-0.18f, -0.18f, -0.06f);
+			const FRotator JabRot(55.0f, -25.0f, 35.0f);
+
+			const FVector ExitPos(-0.12f, -0.10f, -0.24f);
+			const FRotator ExitRot(20.0f, -10.0f, 10.0f);
+
+			if (T < 0.34f)
+			{
+				const float A = SmoothStep(T / 0.34f);
+				OutPos = PrepPos * A;
+				OutRot = FRotator(PrepRot.Pitch * A, PrepRot.Yaw * A, PrepRot.Roll * A);
+			}
+			else if (T < 0.64f)
+			{
+				const float A = SmoothStep((T - 0.34f) / 0.30f);
+				OutPos = FMath::Lerp(PrepPos, JabPos, A);
+				OutRot = FRotator(
+					FMath::Lerp(PrepRot.Pitch, JabRot.Pitch, A),
+					FMath::Lerp(PrepRot.Yaw, JabRot.Yaw, A),
+					FMath::Lerp(PrepRot.Roll, JabRot.Roll, A));
+			}
+			else
+			{
+				const float A = SmoothStep((T - 0.64f) / 0.36f);
+				OutPos = FMath::Lerp(JabPos, ExitPos, A);
+				OutRot = FRotator(
+					FMath::Lerp(JabRot.Pitch, ExitRot.Pitch, A),
+					FMath::Lerp(JabRot.Yaw, ExitRot.Yaw, A),
+					FMath::Lerp(JabRot.Roll, ExitRot.Roll, A));
+			}
+			return;
+		}
+
+		// 진통제: 입 쪽(화면 중앙 위)으로 들어 올림 → 뒤로 기울여 털어 넣음 → 아래로 내림
+		const FVector LiftPos(-0.12f, -0.18f, 0.14f);
+		const FRotator LiftRot(-35.0f, 0.0f, -20.0f);
+
+		const FVector TipPos(-0.16f, -0.18f, 0.18f);
+		const FRotator TipRot(-75.0f, 0.0f, -25.0f);
+
+		const FVector ExitPos(-0.08f, -0.08f, -0.22f);
+		const FRotator ExitRot(-10.0f, 0.0f, 0.0f);
+
+		if (T < 0.32f)
+		{
+			const float A = SmoothStep(T / 0.32f);
+			OutPos = LiftPos * A;
+			OutRot = FRotator(LiftRot.Pitch * A, LiftRot.Yaw * A, LiftRot.Roll * A);
+		}
+		else if (T < 0.72f)
+		{
+			const float SubT = (T - 0.32f) / 0.40f;
+			const float A = SmoothStep(FMath::Min(1.0f, SubT * 2.0f));
+			const float Shake = std::sin(SubT * PI * 4.0f) * 10.0f;
+			OutPos = FMath::Lerp(LiftPos, TipPos, A);
+			OutRot = FRotator(
+				FMath::Lerp(LiftRot.Pitch, TipRot.Pitch, A) - Shake,
+				0.0f,
+				FMath::Lerp(LiftRot.Roll, TipRot.Roll, A));
+		}
+		else
+		{
+			const float A = SmoothStep((T - 0.72f) / 0.28f);
+			OutPos = FMath::Lerp(TipPos, ExitPos, A);
+			OutRot = FRotator(
+				FMath::Lerp(TipRot.Pitch, ExitRot.Pitch, A),
+				0.0f,
+				FMath::Lerp(TipRot.Roll, ExitRot.Roll, A));
+		}
+	}
 	// 반동 복구: 마지막 발사 후 RecoilRecoverDelay가 지나면 올라간 시점을 초당 RecoilRecoverSpeed도씩 되돌린다
 	// (연사하면 조금씩 올라가고, 멈추면 원래 조준점으로 돌아온다)
 	constexpr float RecoilRecoverDelay = 0.12f;
@@ -182,9 +401,9 @@ void UWeaponFeelComponent::InitializePresentation()
 	SetHeldItem(HeldItem);
 }
 
-void UWeaponFeelComponent::SetHeldItem(EItemId Id)
+void UWeaponFeelComponent::ApplyViewModelMesh(EItemId Id)
 {
-	HeldItem = Id;
+	DisplayedItem = Id;
 	bViewModelHasMesh = false;
 	if (!ViewModel) return;
 
@@ -198,10 +417,6 @@ void UWeaponFeelComponent::SetHeldItem(EItemId Id)
 			ViewModel->SetRelativeScale3D(FVector(1.0f, 1.0f, 1.0f));
 			bViewModelHasMesh = true;
 			ViewModel->SetVisibility(bFirstPerson);
-			KickBack = 0.0f;
-			KickPitch = 0.0f;
-			SwingTime = 0.0f;
-			UpdateViewModelTransform();
 			return;
 		}
 	}
@@ -212,6 +427,7 @@ void UWeaponFeelComponent::SetHeldItem(EItemId Id)
 		ViewModel->SetVisibility(false);
 		return;
 	}
+
 	ViewModel->SetStaticMesh(UAssetManager::GetAssetByPath<UStaticMesh>("Cube"));
 	if (Shape.MaterialPath[0] != '\0')
 	{
@@ -220,9 +436,24 @@ void UWeaponFeelComponent::SetHeldItem(EItemId Id)
 	}
 	ViewModel->SetRelativeScale3D(Shape.Size);
 	ViewModel->SetVisibility(bFirstPerson);
+}
+
+void UWeaponFeelComponent::SetHeldItem(EItemId Id)
+{
+	HeldItem = Id;
+	if (!ViewModel) return;
+
+	// 진통제·아드레날린 즉시 사용 연출 중이면 끝날 때까지 해당 아이템 메시를 유지한다
+	if (UseItemTime > 0.0f)
+		return;
+
+	ApplyViewModelMesh(Id);
 	KickBack = 0.0f;
 	KickPitch = 0.0f;
 	SwingTime = 0.0f;
+	ReloadBlend = 0.0f;
+	MedkitBlend = 0.0f;
+	MedkitAnimTime = 0.0f;
 	UpdateViewModelTransform();
 }
 
@@ -230,37 +461,103 @@ void UWeaponFeelComponent::SetFirstPersonVisible(bool bVisible)
 {
 	if (bFirstPerson == bVisible) return;
 	bFirstPerson = bVisible;
-	if (ViewModel) ViewModel->SetVisibility(bVisible && GetWeaponPlaceholderShape(HeldItem).Size.X > 0.0f);
+	if (ViewModel)
+		ViewModel->SetVisibility(bVisible && (bViewModelHasMesh || GetWeaponPlaceholderShape(DisplayedItem).Size.X > 0.0f));
 }
 
 void UWeaponFeelComponent::UpdateViewModelTransform()
 {
 	if (!ViewModel) return;
-	const FWeaponPlaceholderShape& Shape = GetWeaponPlaceholderShape(HeldItem);
 
-	// 휘두르기: 0.25초 동안 오른쪽 위에서 왼쪽 아래로 쓸어내린다
-	float SwingYaw = 0.0f;
-	float SwingPitch = 0.0f;
-	if (SwingTime > 0.0f)
-	{
-		const float T = 1.0f - SwingTime / SwingDuration;   // 0 → 1
-		SwingYaw = 40.0f - 80.0f * T;
-		SwingPitch = -60.0f * std::sin(T * PI);
-	}
-
+	FVector BasePos;
+	FRotator BaseRot;
 	if (bViewModelHasMesh)
 	{
-		// 실제 무기 메시: 긴 총기(소총·샷건·저격)는 몸 쪽으로 더 당겨 배치한다
-		const bool bLongGun = (HeldItem == EItemId::AssaultRifle || HeldItem == EItemId::Shotgun || HeldItem == EItemId::Sniper);
-		const float Near = bLongGun ? ViewModelMeshLongNear : ViewModelMeshShortNear;
-		ViewModel->SetRelativeLocation(FVector(Near - KickBack, ViewModelMeshRight, ViewModelMeshDown));
-		ViewModel->SetRelativeRotation(FRotator(KickPitch + SwingPitch, SwingYaw, 0.0f));
-		return;
+		GetViewModelBasePose(DisplayedItem, BasePos, BaseRot);
+	}
+	else
+	{
+		const FWeaponPlaceholderShape& Shape = GetWeaponPlaceholderShape(DisplayedItem);
+		BasePos = FVector(ViewModelNear + Shape.Size.X * 0.5f, ViewModelRight, ViewModelDown);
+		BaseRot = FRotator(Shape.PitchDeg, 0.0f, 0.0f);
 	}
 
-	const float HalfLength = Shape.Size.X * 0.5f;
-	ViewModel->SetRelativeLocation(FVector(ViewModelNear + HalfLength - KickBack, ViewModelRight, ViewModelDown));
-	ViewModel->SetRelativeRotation(FRotator(Shape.PitchDeg + KickPitch + SwingPitch, SwingYaw, 0.0f));
+	FVector OffsetPos(-KickBack, 0.0f, 0.0f);
+	FRotator OffsetRot(KickPitch, 0.0f, 0.0f);
+
+	// 1) 진통제·아드레날린 즉시 사용 연출
+	if (UseItemTime > 0.0f && UsingItemId != EItemId::None)
+	{
+		const float T = 1.0f - UseItemTime / UseItemDuration;
+		FVector UsePos;
+		FRotator UseRot;
+		ComputeInstantUseOffset(UsingItemId, T, UsePos, UseRot);
+		OffsetPos += UsePos;
+		OffsetRot.Pitch += UseRot.Pitch;
+		OffsetRot.Yaw += UseRot.Yaw;
+		OffsetRot.Roll += UseRot.Roll;
+	}
+	else
+	{
+		// 2) 근접 휘두르기
+		if (SwingTime > 0.0f)
+		{
+			const float T = 1.0f - SwingTime / SwingDuration;
+			FVector SwingPos;
+			FRotator SwingRot;
+			ComputeSwingOffset(T, bSwingLeftToRight, SwingPos, SwingRot);
+			OffsetPos += SwingPos;
+			OffsetRot.Pitch += SwingRot.Pitch;
+			OffsetRot.Yaw += SwingRot.Yaw;
+			OffsetRot.Roll += SwingRot.Roll;
+		}
+
+		// 3) 재장전 (무기별 재장전 진행도에 동기화)
+		if (ReloadBlend > 0.001f)
+		{
+			ASurvivorCharacter* Survivor = GetSurvivor();
+			UWeaponComponent* WeaponComp = Survivor ? Survivor->GetWeapon() : nullptr;
+			const float Progress = (WeaponComp && WeaponComp->IsReloading()) ? WeaponComp->GetReloadProgress() : 1.0f;
+			FVector ReloadPos;
+			FRotator ReloadRot;
+			ComputeReloadOffset(Progress, ReloadPos, ReloadRot);
+			OffsetPos += ReloadPos * ReloadBlend;
+			OffsetRot.Pitch += ReloadRot.Pitch * ReloadBlend;
+			OffsetRot.Yaw += ReloadRot.Yaw * ReloadBlend;
+			OffsetRot.Roll += ReloadRot.Roll * ReloadBlend;
+		}
+
+		// 4) 체력 회복 키트 5초 사용
+		if (MedkitBlend > 0.001f)
+		{
+			FVector MedPos;
+			FRotator MedRot;
+			ComputeMedkitOffset(MedkitAnimTime, MedPos, MedRot);
+			OffsetPos += MedPos * MedkitBlend;
+			OffsetRot.Pitch += MedRot.Pitch * MedkitBlend;
+			OffsetRot.Yaw += MedRot.Yaw * MedkitBlend;
+			OffsetRot.Roll += MedRot.Roll * MedkitBlend;
+		}
+	}
+
+	// 5) 우클릭 밀치기: 재장전 등 다른 동작 위에도 겹쳐서 재생된다
+	if (ShoveTime > 0.0f)
+	{
+		const float T = 1.0f - ShoveTime / ShoveDuration;
+		FVector ShovePos;
+		FRotator ShoveRot;
+		ComputeShoveOffset(T, ShovePos, ShoveRot);
+		OffsetPos += ShovePos;
+		OffsetRot.Pitch += ShoveRot.Pitch;
+		OffsetRot.Yaw += ShoveRot.Yaw;
+		OffsetRot.Roll += ShoveRot.Roll;
+	}
+
+	ViewModel->SetRelativeLocation(BasePos + OffsetPos);
+	ViewModel->SetRelativeRotation(FRotator(
+		BaseRot.Pitch + OffsetRot.Pitch,
+		BaseRot.Yaw + OffsetRot.Yaw,
+		BaseRot.Roll + OffsetRot.Roll));
 }
 
 void UWeaponFeelComponent::TickComponent(float DeltaTime)
@@ -271,25 +568,53 @@ void UWeaponFeelComponent::TickComponent(float DeltaTime)
 	KickBack *= Recover;
 	KickPitch *= Recover;
 	SwingTime = FMath::Max(0.0f, SwingTime - DeltaTime);
+	ShoveTime = FMath::Max(0.0f, ShoveTime - DeltaTime);
 	TimeSinceShot += DeltaTime;
+
+	// 진통제·아드레날린 즉시 사용 연출이 끝나면 대기 중이던 실제 슬롯 무기로 전환한다
+	if (UseItemTime > 0.0f)
+	{
+		UseItemTime = FMath::Max(0.0f, UseItemTime - DeltaTime);
+		if (UseItemTime <= 0.0f)
+		{
+			UsingItemId = EItemId::None;
+			if (DisplayedItem != HeldItem)
+				ApplyViewModelMesh(HeldItem);
+		}
+	}
+
+	ASurvivorCharacter* Survivor = GetSurvivor();
+	UWeaponComponent* WeaponComp = Survivor ? Survivor->GetWeapon() : nullptr;
+	UInteractionComponent* InteractComp = Survivor ? Survivor->GetInteraction() : nullptr;
+
+	// 재장전 자세 블렌드 갱신
+	const bool bReloading = (UseItemTime <= 0.0f) && WeaponComp && WeaponComp->IsReloading();
+	const float ReloadTarget = bReloading ? 1.0f : 0.0f;
+	ReloadBlend += (ReloadTarget - ReloadBlend) * FMath::Min(1.0f, PoseBlendSpeed * DeltaTime);
+
+	// 체력 회복 키트 사용 자세 블렌드 갱신
+	const bool bUsingMedkit = (UseItemTime <= 0.0f) && (DisplayedItem == EItemId::Medkit) && InteractComp && InteractComp->IsBusy();
+	const float MedkitTarget = bUsingMedkit ? 1.0f : 0.0f;
+	MedkitBlend += (MedkitTarget - MedkitBlend) * FMath::Min(1.0f, PoseBlendSpeed * DeltaTime);
+	if (bUsingMedkit) MedkitAnimTime += DeltaTime;
+	else if (MedkitBlend < 0.01f) MedkitAnimTime = 0.0f;
 
 	if (RecoilDebt > 0.0f && TimeSinceShot >= RecoilRecoverDelay)
 	{
 		const float Step = FMath::Min(RecoilDebt, RecoilRecoverSpeed * DeltaTime);
 		RecoilDebt -= Step;
-		ASurvivorCharacter* Owner = GetSurvivor();
-		if (APlayerController* PC = Owner ? Owner->GetController() : nullptr)
+		if (APlayerController* PC = Survivor ? Survivor->GetController() : nullptr)
 			PC->ControlRotation.Pitch = FMath::Clamp(PC->ControlRotation.Pitch + Step, -89.9f, 89.9f);
 	}
 
 	// 저격 정조준 중에는 뷰모델을 숨긴다 (화면 가림)
 	if (ViewModel && bFirstPerson)
 	{
-		ASurvivorCharacter* Survivor = GetSurvivor();
-		const bool bAiming = Survivor && Survivor->GetWeapon() && Survivor->GetWeapon()->IsAiming();
-		const bool bShow = !bAiming && GetWeaponPlaceholderShape(HeldItem).Size.X > 0.0f;
-		ViewModel->SetVisibility(bShow);
+		const bool bAiming = WeaponComp && WeaponComp->IsAiming();
+		const bool bHasVisual = bViewModelHasMesh || GetWeaponPlaceholderShape(DisplayedItem).Size.X > 0.0f;
+		ViewModel->SetVisibility(!bAiming && bHasVisual);
 	}
+
 	UpdateViewModelTransform();
 }
 
@@ -364,7 +689,28 @@ void UWeaponFeelComponent::OnMeleeSwing()
 {
 	if (ASurvivorCharacter* Survivor = GetSurvivor())
 		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::Melee);
+	bSwingLeftToRight = !bSwingLeftToRight;
 	SwingTime = SwingDuration;
+}
+
+void UWeaponFeelComponent::OnShove()
+{
+	if (ASurvivorCharacter* Survivor = GetSurvivor())
+		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::Shove);
+	ShoveTime = ShoveDuration;
+}
+
+void UWeaponFeelComponent::OnItemUsed(EItemId Id)
+{
+	if (Id != EItemId::Pills && Id != EItemId::Adrenaline) return;
+
+	if (ASurvivorCharacter* Survivor = GetSurvivor())
+		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::UseItem, Id);
+
+	UsingItemId = Id;
+	UseItemTime = UseItemDuration;
+	ApplyViewModelMesh(Id);
+	UpdateViewModelTransform();
 }
 
 void UWeaponFeelComponent::PlayPooled(TArray<UParticleSystemComponent*>& Pool, int32& NextIndex, const FVector& Location)

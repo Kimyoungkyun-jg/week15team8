@@ -203,6 +203,8 @@ namespace
 		case EEscapeEffect::Impact: Feel->OnBulletImpact(Location, false); break;
 		case EEscapeEffect::FleshImpact: Feel->OnBulletImpact(Location, true); break;
 		case EEscapeEffect::Melee: Feel->OnMeleeSwing(); break;
+		case EEscapeEffect::Shove: Feel->OnShove(); break;
+		case EEscapeEffect::UseItem: Feel->OnItemUsed(static_cast<EItemId>(Item)); break;
 		case EEscapeEffect::ZombieHit:
 			if (World.GetPlayerPawn() == &Survivor) Survivor.PlayZombieHitShake();
 			break;

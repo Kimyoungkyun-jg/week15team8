@@ -940,10 +940,11 @@ void ASurvivorCharacter::UseHealItemOnSelf()
 	Info.Duration = Def.UseTime;
 	Info.bCancelOnZombieHit = true;
 	PlayAnimMontage(SurvivorMontage::UseItem);
+	const EItemId ItemId = Def.Id;
 	const EItemKind Kind = Def.Kind;
 	const float HealAmount = Def.Heal;
 	const float TempHealAmount = Def.TempHeal;
-	Info.OnComplete = [this, Kind, HealAmount, TempHealAmount]()
+	Info.OnComplete = [this, ItemId, Kind, HealAmount, TempHealAmount]()
 	{
 		if (GetLifeState() != ELifeState::Alive) return;
 		switch (Kind)
@@ -953,12 +954,14 @@ void ASurvivorCharacter::UseHealItemOnSelf()
 			break;
 		case EItemKind::Pills:
 			Health->AddTempHealth(TempHealAmount);
+			if (WeaponFeel) WeaponFeel->OnItemUsed(ItemId);
 			break;
 		case EItemKind::Adrenaline:
 			Health->AddTempHealth(TempHealAmount);
 			// 같은 출처로 다시 넣으면 교체 → 중첩 없이 30초 재시작
 			Stats->AddModifier(EStatSource::Adrenaline, EStat::MoveSpeed, GameTuning::AdrenalineMoveBonus, GameTuning::AdrenalineDuration);
 			Stats->AddModifier(EStatSource::Adrenaline, EStat::InteractSpeed, GameTuning::AdrenalineInteractBonus, GameTuning::AdrenalineDuration);
+			if (WeaponFeel) WeaponFeel->OnItemUsed(ItemId);
 			break;
 		default:
 			return;

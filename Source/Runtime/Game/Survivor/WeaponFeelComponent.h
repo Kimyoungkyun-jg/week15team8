@@ -38,9 +38,12 @@ public:
 	void OnGunFired(const FItemDef& Def);  // 총구 화염, 총소리, 반동
 	void OnBulletImpact(const FVector& Location, bool bFlesh);   // 맞은 자리 효과 (좀비·생존자 = 피)
 	void OnMeleeSwing();                   // 뷰모델 휘두르기 흔들림
+	void OnShove();                        // 우클릭 밀치기 뷰모델 모션 (재장전 위에 겹쳐 재생)
+	void OnItemUsed(EItemId Id);           // 진통제·아드레날린 즉시 사용 뷰모델 모션
 
 private:
 	ASurvivorCharacter* GetSurvivor() const;
+	void ApplyViewModelMesh(EItemId Id);   // 실제 뷰모델에 표시할 메시 교체
 	void UpdateViewModelTransform();
 	void PlayPooled(TArray<UParticleSystemComponent*>& Pool, int32& NextIndex, const FVector& Location);
 
@@ -52,11 +55,23 @@ private:
 	int32 NextBlood = 0;
 
 	EItemId HeldItem = EItemId::None;
+	EItemId DisplayedItem = EItemId::None;   // 현재 뷰모델에 띄운 아이템 (즉시 사용 연출 중 잠시 유지)
 	bool bFirstPerson = false;
-	bool bViewModelHasMesh = false;   // 실제 무기 StaticMesh 사용 여부 (false면 임시 큐브)
-	float KickBack = 0.0f;      // 뷰모델이 뒤로 밀린 거리 (m), 매 프레임 0으로 돌아온다
-	float KickPitch = 0.0f;     // 뷰모델이 들린 각도 (도)
-	float SwingTime = 0.0f;     // 근접 휘두르기 흔들림 남은 시간
-	float RecoilDebt = 0.0f;    // 반동으로 올라간 시점 중 아직 되돌리지 않은 각도 (도)
+	bool bViewModelHasMesh = false;          // 실제 무기 StaticMesh 사용 여부 (false면 임시 큐브)
+
+	float KickBack = 0.0f;                   // 뷰모델이 뒤로 밀린 거리 (m), 매 프레임 0으로 돌아온다
+	float KickPitch = 0.0f;                  // 뷰모델이 들린 각도 (도)
+	float SwingTime = 0.0f;                  // 근접 휘두르기 남은 시간
+	bool bSwingLeftToRight = false;          // 근접 휘두르기 좌↔우 교차 방향
+
+	float ShoveTime = 0.0f;                  // 밀치기 모션 남은 시간
+	float ReloadBlend = 0.0f;                // 재장전 자세 부드러운 진입·복귀 가중치 (0~1)
+	float MedkitBlend = 0.0f;                // 체력 회복 키트 사용 자세 가중치 (0~1)
+	float MedkitAnimTime = 0.0f;             // 체력 회복 키트 사용 중 누적 시간
+
+	EItemId UsingItemId = EItemId::None;     // 진통제·아드레날린 즉시 사용 연출 대상
+	float UseItemTime = 0.0f;                // 즉시 사용 연출 남은 시간
+
+	float RecoilDebt = 0.0f;                 // 반동으로 올라간 시점 중 아직 되돌리지 않은 각도 (도)
 	float TimeSinceShot = 0.0f;
 };

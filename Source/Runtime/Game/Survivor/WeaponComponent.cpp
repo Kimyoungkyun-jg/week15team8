@@ -124,6 +124,7 @@ void UWeaponComponent::TryShove()
 	ShoveCooldown = GameTuning::ShoveCooldown;
 	// 재장전은 건드리지 않는다
 	Survivor->PlayAnimMontage(SurvivorMontage::Shove);
+	if (UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel()) Feel->OnShove();
 
 	const FVector Origin = Survivor->GetActorLocation();
 	const FVector Forward = Flatten(Survivor->GetAimDirection());
