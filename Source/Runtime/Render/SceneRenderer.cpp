@@ -12,6 +12,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SceneManagement.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "Components/SkySphereComponent.h"
 #include "Render/PostProcess/HeightFogRenderer.h"
 #include "Render/PostProcess/CameraOverlayRenderer.h"
 #include "Render/PostProcess/FXAARenderer.h"
@@ -162,6 +163,24 @@ bool FSceneRenderer::RenderHeightFog(FRenderer* Renderer, FTexture2D* DepthTarge
 			return true;
 	}
 	return false;
+}
+
+// 이 월드에 배치된 ASkySphere 중 텍스처가 지정된 첫 번째의 GPU 리소스를 돌려준다. 없으면 기본 스카이를 쓴다.
+FTexture2D* FSceneRenderer::FindLevelSkyTexture() const
+{
+	if (!World)
+		return nullptr;
+
+	for (TObjectIterator<USkySphereComponent> Sky; Sky; ++Sky)
+	{
+		if (!Sky || !Sky->IsRegistered() || !Sky->GetOwner() || Sky->GetOwner()->GetWorld() != World)
+			continue;
+
+		UTexture2D* Texture = Sky->GetSkyTexture();
+		if (Texture && Texture->GetResource())
+			return Texture->GetResource();
+	}
+	return nullptr;
 }
 
 void FSceneRenderer::RenderSceneText(FRenderer* Renderer)
@@ -420,15 +439,18 @@ bool FSceneRenderer::AddCorePasses(FRenderGraphBuilder& Graph, FRenderer* Render
 	const bool bDrawSkybox = Options.bShowSkybox && Skybox && Skybox->IsValid() && View.bIsPerspective;
 	if (bDrawSkybox)
 	{
+		// 레벨의 스카이박스는 프리뷰 스카이를 쓰지 않는 뷰에서만 바꾼다.
+		FTexture2D* SkyTexture = Skybox == Renderer->GetSkybox() ? FindLevelSkyTexture() : nullptr;
+
 		FRenderGraphRasterPassDesc Sky{};
 		Sky.Name = "Skybox";
 		Sky.ColorAttachments = {
 			{ LightingHDR, ERenderGraphLoadAction::Clear, { 0.0f, 0.0f, 0.0f, 1.0f } }
 		};
-		if (!Graph.AddRasterPass(std::move(Sky), [this, Skybox]
+		if (!Graph.AddRasterPass(std::move(Sky), [this, Skybox, SkyTexture]
 			{
 				if (bCorePassSucceeded)
-					Skybox->OnRender(View.ViewProjectionMatrix, View.ViewLocation);
+					Skybox->OnRender(View.ViewProjectionMatrix, View.ViewLocation, SkyTexture);
 			})) return false;
 	}
 

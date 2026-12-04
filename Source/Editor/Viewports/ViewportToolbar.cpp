@@ -11,6 +11,7 @@
 #include "GameFramework/Actor/TextRenderActor.h"
 #include "GameFramework/Actor/ParticleSystemActor.h"
 #include "GameFramework/Actor/ExponentialHeightFogActor.h"
+#include "GameFramework/Actor/SkySphere.h"
 #include "GameFramework/Actor/DirectionalLightActor.h"
 #include "GameFramework/Actor/PointLightActor.h"
 #include "GameFramework/Actor/SpotLightActor.h"
@@ -490,6 +491,7 @@ void FViewportsPanel::DrawSpawnMenu(FEditorViewportClient& Client)
     ImGui::SeparatorText("Effects");
     Spawn("Decal", ADecalActor::StaticClass());
     Spawn("Height Fog", AExponentialHeightFogActor::StaticClass());
+    Spawn("Sky Sphere", ASkySphere::StaticClass());
     Spawn("Particle System", AParticleSystemActor::StaticClass());
     Spawn("Particle Event Manager", AParticleEventManager::StaticClass());
     Spawn("Particle Hit Effect", AParticleHitEffectActor::StaticClass());

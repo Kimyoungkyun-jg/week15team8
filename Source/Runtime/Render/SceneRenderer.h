@@ -130,6 +130,7 @@ private:
 
 	bool RenderHeightFog(FRenderer* Renderer, FTexture2D* DepthTarget, FTexture2D* ColorTarget);
 	void RenderSceneText(FRenderer* Renderer);
+	FTexture2D* FindLevelSkyTexture() const;
 
 
 	UWorld* World = nullptr;

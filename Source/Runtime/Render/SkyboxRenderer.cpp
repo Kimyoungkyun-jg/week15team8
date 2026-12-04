@@ -78,20 +78,23 @@ bool FSkyboxRenderer::Init(const FString& PanoramaPath)
 	return true;
 }
 
-void FSkyboxRenderer::OnRender(const FMatrix& ViewProjection, const FVector& CameraPosition)
+void FSkyboxRenderer::OnRender(const FMatrix& ViewProjection, const FVector& CameraPosition, FTexture2D* OverrideTexture)
 {
 	if (!IsValid()) return;
+
+	FTexture2D* Texture = OverrideTexture ? OverrideTexture : PanoramaTexture.get();
+	const bool bDecodeSRGB = OverrideTexture ? !IsSampledAsLinear(OverrideTexture->GetFormat()) : bDecodeSRGBInShader;
 
 	FSkyboxConstants Constants;
 	// 업로드할 때 전치한다. HLSL은 mul(벡터, 행렬) 규약을 쓴다 (Renderer.cpp와 동일).
 	Constants.InverseViewProjection = ViewProjection.Inverse();
 	Constants.CameraPosition = CameraPosition;
-	Constants.DecodeSRGB = bDecodeSRGBInShader ? 1.0f : 0.0f;
+	Constants.DecodeSRGB = bDecodeSRGB ? 1.0f : 0.0f;
 
 	RenderCommand::BindPipelineState(PipelineState);
 	RenderCommand::UpdateBufferData(ConstantBuffer.get(), &Constants);
 	RenderCommand::BindConstantBuffer(0, ConstantBuffer.get(), EShaderBindFlagBits::Pixel);
-	RenderCommand::BindShaderResource(0, PanoramaTexture.get(), EShaderBindFlagBits::Pixel);
+	RenderCommand::BindShaderResource(0, Texture, EShaderBindFlagBits::Pixel);
 	// 경도(U)가 0<->1에서 감기므로 Clamp가 아니라 Wrap이어야 이음매가 안 보인다.
 	RenderCommand::BindSamplerState(0, ESamplerState::LinearWrap, EShaderBindFlagBits::Pixel);
 
