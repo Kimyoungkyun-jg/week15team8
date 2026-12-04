@@ -391,9 +391,16 @@ void AZombieActor::Tick(float DeltaTime)
 	}
 
 	AttackTimer = FMath::Max(0.0f, AttackTimer - DeltaTime);
-	Target = FindTarget();
-
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	if (IsStunned())
+	{
+		StunTimeLeft = FMath::Max(0.0f, StunTimeLeft - DeltaTime);
+		if (RightHandHitCapsule) RightHandHitCapsule->bGenerateOverlapEvents = false;
+		if (Movement && Movement->IsMovingOnGround() && !Movement->IsLaunchActive()) Movement->StopMovementImmediately();
+		return;
+	}
+
+	Target = FindTarget();
 	if (!Target || (Anim && (Anim->IsStateActiveOrPending("Attack") || Anim->IsStateActiveOrPending("Hit"))))
 	{
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
@@ -515,6 +522,26 @@ void AZombieActor::OnRep_IsDead()
 void AZombieActor::OnRep_AbilityState()
 {
 	OnAbilityStateReplicated();
+}
+
+void AZombieActor::Stun(float Seconds, const FVector& Push)
+{
+	if (!HasServerAuthority() || IsDead() || !std::isfinite(Seconds) || Seconds <= 0.0f) return;
+	StunTimeLeft = FMath::Max(StunTimeLeft, Seconds);
+	if (RightHandHitCapsule) RightHandHitCapsule->bGenerateOverlapEvents = false;
+	// 경로 이동을 먼저 취소해 새로 적용할 밀치기 속도가 사라지지 않게 한다.
+	if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+
+	FVector Horizontal = Push;
+	Horizontal.Z = 0.0f;
+	const float Distance = Horizontal.Size();
+	if (!std::isfinite(Distance) || Distance <= 0.001f) return;
+	// 짧게 띄워서 AirTime 동안 Distance만큼 날아가게 한다 (착지 후 약간 미끄러짐)
+	constexpr float AirTime = 0.3f;
+	constexpr float Gravity = 9.81f;
+	FVector LaunchVelocity = Horizontal * (1.0f / AirTime);
+	LaunchVelocity.Z = Gravity * AirTime * 0.5f;
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement()) Movement->Launch(LaunchVelocity);
 }
 
 bool AZombieActor::SetHealth(int32 InHealth)

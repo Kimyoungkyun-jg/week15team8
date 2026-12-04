@@ -37,8 +37,9 @@ public:
 	APawn* GetPawn() const { return PossessedPawn; }
 	virtual void InputKey(int32 Key, bool bDown);
 	bool IsKeyDown(int32 Key) const { return Key >= 0 && Key < 256 && bKeyDown[Key]; }
-	void InputAxis(EGameInputAxis Axis, float Delta);
-	void ClearInputState();
+	// MouseX/MouseY는 시점 회전에 쓴다. MouseWheel(칸 단위, 위 +)은 기본 처리 없음 — 필요한 컨트롤러가 재정의한다.
+	virtual void InputAxis(EGameInputAxis Axis, float Delta);
+	virtual void ClearInputState();
 	AGameHUD* GetHUD() const { return HUD; }
 	void SetHUD(AGameHUD* InHUD);
 	void SetCursorMode(ECursorMode Mode);

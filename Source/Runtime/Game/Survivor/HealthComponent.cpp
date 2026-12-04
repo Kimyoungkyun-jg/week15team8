@@ -10,12 +10,22 @@ void UHealthComponent::BeginPlay()
 
 void UHealthComponent::ApplyDamage(const FDamageInfo& Info)
 {
-	// TODO Health -= Info.Amount, OnDamaged, 0이면 Die
+	if (IsDead()) return;
+
+	Health -= Info.Amount;
+	if (Health < 0.0f) Health = 0.0f;
+
+	if (OnDamaged) OnDamaged(Info);
+
+	if (Health <= 0.0f) Die();
 }
 
 void UHealthComponent::Die()
 {
-	// TODO bDead = true, OnDied
+	if (bDead) return;   // OnDied는 한 번만
+
+	bDead = true;
+	if (OnDied) OnDied();
 }
 
 UHealthComponent* FindHealth(AActor* Actor)

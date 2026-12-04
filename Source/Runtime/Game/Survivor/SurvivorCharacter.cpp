@@ -5,20 +5,75 @@
 #include "Game/Survivor/InventoryComponent.h"
 #include "Game/Survivor/WeaponComponent.h"
 #include "Game/Survivor/InteractionComponent.h"
+#include "Game/World/InteractableActor.h"
+#include "Game/ItemTable.h"
+#include "Animation/AnimGraphInstance.h"
+#include "Asset/AssetManager.h"
 #include "Camera/CameraComponent.h"
+#include "Collision/CollisionQueryParams.h"
+#include "Collision/HitResult.h"
+#include "Collision/Ray.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/CharacterMovementComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "Input/KeyCode.h"
+#include "Render/Mesh.h"
+#include <algorithm>
+#include <cmath>
+
+namespace
+{
+	// 캡슐 중심 기준 카메라(눈) 높이. 캡슐 HalfHeight = 1m, 메시 발끝 = -1m
+	constexpr float StandEyeHeight = 0.65f;    // TODO 조정: 캐릭터 메시 눈 높이에 맞춘다
+	constexpr float CrouchEyeHeight = 0.15f;   // TODO 조정: 앉았을 때 카메라 높이 (캡슐은 그대로)
+	constexpr float Gravity = 9.81f;
+	const char* const HandSocketName = "hand_r";   // TODO 조정: 무기를 붙일 손 소켓(본) 이름
+
+	constexpr int32 KeyLButton = static_cast<int32>(EKeyCode::LButton);
+	constexpr int32 KeyRButton = static_cast<int32>(EKeyCode::RButton);
+	constexpr int32 KeyE = static_cast<int32>(EKeyCode::E);
+
+	// 손에 든 물건 메시 교체. MeshPath가 비었거나 로드 실패면 숨긴다
+	void ApplyWeaponMesh(UStaticMeshComponent* WeaponMesh, const FItemDef& Def)
+	{
+		if (!WeaponMesh) return;
+		UStaticMesh* Mesh = nullptr;
+		if (Def.MeshPath && Def.MeshPath[0] != '\0')
+			Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(Def.MeshPath);
+		if (Mesh)
+		{
+			WeaponMesh->SetStaticMesh(Mesh);
+			WeaponMesh->SetVisibility(true);
+		}
+		else
+		{
+			WeaponMesh->SetVisibility(false);
+		}
+	}
+}
 
 ASurvivorCharacter::ASurvivorCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
+	// 1인칭: 몸통은 Yaw만 컨트롤러를 따르고(ACharacter 기본값), 카메라는 ControlRotation(Pitch 포함)을 그대로 쓴다
+	bUseControllerRotationPitch = false;
+	bUseControllerRotationYaw = true;
+	bUseControllerRotationRoll = false;
+
 	Camera = CreateDefaultSubobject<UCameraComponent>("Camera");
 	Camera->SetupAttachment(GetCapsuleComponent());
-	// TODO 눈 높이, bUsePawnControlRotation 같은 1인칭 설정
+	Camera->SetRelativeLocation(FVector(0.0f, 0.0f, StandEyeHeight));
+	Camera->bUsePawnControlRotation = true;
+	Camera->SetExternalInputManaged(true);   // 에디터식 카메라 자체 입력 끄기
 
 	WeaponMesh = CreateDefaultSubobject<UStaticMeshComponent>("WeaponMesh");
-	// TODO 손 소켓에 붙이기 (SetupAttachmentToSocket)
+	WeaponMesh->SetupAttachmentToSocket(GetSkeletalMeshComponent(), HandSocketName, EAttachmentRule::KeepRelative);
+	WeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	WeaponMesh->SetVisibility(false);   // 기본 큐브 메시가 보이지 않게
 
 	Health = CreateDefaultSubobject<USurvivorHealthComponent>("Health");
 	Stats = CreateDefaultSubobject<UStatComponent>("Stats");
@@ -30,61 +85,310 @@ ASurvivorCharacter::ASurvivorCharacter()
 void ASurvivorCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-	// TODO 컴포넌트 콜백 연결 (OnDowned, OnRevived, OnDied, OnDamaged, OnCurrentChanged)
-	//      JumpZVelocity = sqrt(2 * 9.81 * JumpHeight), 기본 장비(권총) 지급, 애니 그래프 설정
+
+	Health->OnDowned = [this]() { HandleDowned(); };
+	Health->OnRevived = [this]() { HandleRevived(); };
+	Health->OnDied = [this]() { HandleDied(); };
+	Health->OnDamaged = [this](const FDamageInfo& Info) { HandleDamaged(Info); };
+	Inventory->OnCurrentChanged = [this](ESlot Slot) { HandleCurrentSlotChanged(Slot); };
+
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+		Movement->JumpZVelocity = std::sqrt(2.0f * Gravity * GameTuning::JumpHeight) * WorldToCm; // 이동 컴포넌트는 cm/s
+
+	// 스켈레탈 메시가 준비된 뒤 소켓에 다시 붙인다 (TestCharacter와 같은 방식)
+	if (WeaponMesh)
+		WeaponMesh->SetupAttachmentToSocket(GetSkeletalMeshComponent(), HandSocketName, EAttachmentRule::KeepRelative);
+
+	const char* AnimPath = GetAnimationBlueprintPath();
+	UWorld* World = GetWorld();
+	if (AnimPath && AnimPath[0] != '\0' && World && World->IsGameWorld())
+	{
+		if (USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent())
+		{
+			if (!MeshComponent->SetAnimBlueprint(AnimPath))
+				KRS_LOG(Error, "Failed to assign anim blueprint to ASurvivorCharacter ({})", MeshComponent->GetAnimBlueprintError());
+		}
+	}
+
+	// 기본 장비: 권총
+	Inventory->Give(MakeFullSlot(EItemId::Pistol), false);
+	if (!Inventory->Select(ESlot::Secondary))
+		HandleCurrentSlotChanged(Inventory->GetCurrentSlot());   // 이미 보조 슬롯이면 Select가 false라 직접 갱신
 }
 
 void ASurvivorCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	// 캡슐은 항상 세워 둔다. PlayerStart가 없으면 GameMode가 기울어진 메인 카메라 방향으로 스폰하므로 Yaw만 남긴다
+	if (USceneComponent* Root = GetRootComponent())
+	{
+		const FRotator Rotation = GetActorRotation();
+		if (Rotation.Pitch != 0.0f || Rotation.Roll != 0.0f)
+		{
+			Root->SetWorldRotation(FRotator(0.0f, Rotation.Yaw, 0.0f), false, ETeleportType::TeleportPhysics);
+			// Possess 때 그 기울어진 회전이 ControlRotation으로 복사되므로 시점도 수평으로 맞춘다
+			if (APlayerController* PC = GetController())
+				PC->ControlRotation = FRotator(0.0f, Rotation.Yaw, 0.0f);
+		}
+	}
+
+	// 낙하 피해용: 공중에 있는 동안 아래 방향 속도를 기록한다
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		if (Movement->IsFalling())
+			LastFallSpeed = std::max(0.0f, -Movement->Velocity.Z);
+		else
+			LastFallSpeed = 0.0f;   // Landed가 이미 썼거나, 순간이동 등으로 착지 없이 바닥에 선 경우
+	}
+
 	UpdateMovementSpeed();
 	UpdateAnimationVariables(DeltaTime);
-	// TODO 공중이면 LastFallSpeed 기록
 }
 
 void ASurvivorCharacter::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);
-	// TODO LastFallSpeed >= FallDamageMinSpeed면 낙하 피해 (Source = Fall)
+
+	const float FallSpeed = LastFallSpeed;
+	LastFallSpeed = 0.0f;
+	if (GetLifeState() == ELifeState::Dead) return;
+	if (FallSpeed >= GameTuning::FallDamageMinSpeed)
+	{
+		const float Damage = (FallSpeed - GameTuning::FallDamageMinSpeed) * GameTuning::FallDamagePerSpeed;
+		if (Damage > 0.0f)
+			Health->ApplyDamage(FDamageInfo{ Damage, EDamageSource::Fall, this });
+	}
 }
 
-void ASurvivorCharacter::OnPrimary(bool bDown) { /* TODO */ }
-void ASurvivorCharacter::OnSecondary(bool bDown) { /* TODO */ }
-void ASurvivorCharacter::OnInteract(bool bDown) { /* TODO */ }
-void ASurvivorCharacter::OnReload() { /* TODO */ }
-void ASurvivorCharacter::OnCrouch(bool bDown) { /* TODO */ }
-void ASurvivorCharacter::OnAim(bool bDown) { /* TODO */ }
-void ASurvivorCharacter::OnSelectSlot(int32 Index) { /* TODO */ }
-void ASurvivorCharacter::OnWheel(int32 Direction) { /* TODO */ }
-void ASurvivorCharacter::OnLastSlot() { /* TODO */ }
+// ---------------- 입력 ----------------
+
+void ASurvivorCharacter::OnPrimary(bool bDown)
+{
+	if (!bDown)
+	{
+		// 떼기는 상태와 관계없이 항상 전달한다
+		Weapon->SetTrigger(false);
+		Interaction->Release(KeyLButton);
+		return;
+	}
+
+	// 빈사: 보조 무기(또는 임시 권총) 발사만 가능
+	if (GetLifeState() == ELifeState::Downed)
+	{
+		if (!Interaction->IsBusy() && !Inventory->IsSwitching())
+			Weapon->SetTrigger(true);
+		return;
+	}
+
+	if (!CanAct()) return;
+
+	const FItemDef& Def = GetItemDef(Inventory->GetCurrent().Id);
+	if (Def.IsGun() || Def.IsMelee())
+		Weapon->SetTrigger(true);
+	else if (Def.IsHealItem())
+		UseHealItemOnSelf();
+}
+
+void ASurvivorCharacter::OnSecondary(bool bDown)
+{
+	if (!bDown)
+	{
+		Interaction->Release(KeyRButton);
+		return;
+	}
+	if (!CanAct()) return;   // 빈사 중 밀치기 불가
+
+	const FItemDef& Def = GetItemDef(Inventory->GetCurrent().Id);
+	if (Def.IsHealItem())
+	{
+		ASurvivorCharacter* Target = TraceSurvivor(GameTuning::InteractTraceDistance);
+		if (Target && Target->GetLifeState() == ELifeState::Alive)
+		{
+			// 건네주기 실패(동료 슬롯이 참)면 아무 일도 일어나지 않는다
+			UseHealItemOnTarget(Target);
+			return;
+		}
+	}
+	Weapon->TryShove();
+}
+
+void ASurvivorCharacter::OnInteract(bool bDown)
+{
+	if (!bDown)
+	{
+		Interaction->Release(KeyE);
+		return;
+	}
+	if (!CanAct()) return;
+
+	AActor* Target = TraceInteractTarget(GameTuning::InteractTraceDistance);
+	if (!Target) return;
+
+	if (AInteractableActor* Interactable = Cast<AInteractableActor>(Target))
+	{
+		if (Interactable->IsInUse()) return;
+
+		FInteraction Info;
+		if (!Interactable->GetInteraction(this, Info)) return;
+
+		// 한 번에 한 사람만: 시작하면 점유, 끝나거나 취소되면 해제
+		// (Duration 0이면 Begin 안에서 바로 OnComplete가 불리므로 Begin 전에 점유한다)
+		std::function<void()> OriginalComplete = std::move(Info.OnComplete);
+		std::function<void()> OriginalCancel = std::move(Info.OnCancel);
+		Info.OnComplete = [Interactable, OriginalComplete]()
+		{
+			Interactable->SetCurrentUser(nullptr);   // 완료 콜백이 액터를 지울 수 있으니 먼저 해제
+			if (OriginalComplete) OriginalComplete();
+		};
+		Info.OnCancel = [Interactable, OriginalCancel]()
+		{
+			Interactable->SetCurrentUser(nullptr);
+			if (OriginalCancel) OriginalCancel();
+		};
+
+		Interactable->SetCurrentUser(this);
+		Interaction->Begin(Info, KeyE);
+		return;
+	}
+
+	if (ASurvivorCharacter* Teammate = Cast<ASurvivorCharacter>(Target))
+	{
+		FInteraction Info;
+		if (!Teammate->MakeReviveInteraction(this, Info)) return;
+		Teammate->GetHealth()->SetBeingRevived(true);   // 일으키는 동안 빈사 체력 감소 정지
+		Interaction->Begin(Info, KeyE);
+	}
+}
+
+void ASurvivorCharacter::OnReload()
+{
+	// 빈사 중에도 재장전은 가능
+	if (GetLifeState() == ELifeState::Downed)
+	{
+		if (!Interaction->IsBusy() && !Inventory->IsSwitching())
+			Weapon->Reload();
+		return;
+	}
+	if (!CanAct()) return;
+	Weapon->Reload();
+}
+
+void ASurvivorCharacter::OnCrouch(bool bDown)
+{
+	if (bDown && !CanAct()) return;
+	if (bDown == bCrouching) return;
+
+	bCrouching = bDown;
+	if (bCrouching)
+		Stats->AddModifier(EStatSource::Crouch, EStat::Spread, GameTuning::CrouchSpreadBonus);
+	else
+		Stats->RemoveSource(EStatSource::Crouch);
+
+	// 캡슐 크기는 그대로 두고 카메라 높이만 바꾼다
+	if (Camera)
+		Camera->SetRelativeLocation(FVector(0.0f, 0.0f, bCrouching ? CrouchEyeHeight : StandEyeHeight));
+}
+
+void ASurvivorCharacter::OnAim(bool bDown)
+{
+	if (!bDown)
+	{
+		Weapon->SetAiming(false);
+		return;
+	}
+	if (!CanAct()) return;
+	Weapon->SetAiming(true);
+}
+
+void ASurvivorCharacter::OnSelectSlot(int32 Index)
+{
+	if (!CanAct()) return;
+	if (Index < 0 || Index >= static_cast<int32>(ESlot::Count)) return;
+	Inventory->Select(static_cast<ESlot>(Index));
+}
+
+void ASurvivorCharacter::OnWheel(int32 Direction)
+{
+	if (!CanAct() || Direction == 0) return;
+	Inventory->SelectNext(Direction);
+}
+
+void ASurvivorCharacter::OnLastSlot()
+{
+	if (!CanAct()) return;
+	Inventory->SelectLast();
+}
+
+// ---------------- 조회 ----------------
 
 FVector ASurvivorCharacter::GetAimOrigin() const
 {
-	// TODO 카메라 위치
-	return GetActorLocation();
+	return Camera ? Camera->GetWorldLocation() : GetActorLocation();
 }
 
 FVector ASurvivorCharacter::GetAimDirection() const
 {
-	// TODO 카메라 정면
-	return FVector(1.0f, 0.0f, 0.0f);
+	// 카메라 뷰 회전 = 컨트롤러 ControlRotation (bUsePawnControlRotation)
+	if (const APlayerController* PC = GetController())
+		return PC->ControlRotation.Quaternion().GetForwardVector();
+	if (Camera)
+		return FQuat(Camera->GetWorldRotation()).GetForwardVector();
+	return GetActorQuat().GetForwardVector();
 }
 
 ASurvivorCharacter* ASurvivorCharacter::TraceSurvivor(float MaxDistance) const
 {
-	// TODO
-	return nullptr;
+	UWorld* World = GetWorld();
+	if (!World) return nullptr;
+
+	// 캡슐(Pawn 프로필)은 Visibility를 무시하므로 Pawn 채널로 쏜다. 벽·좀비도 막는다
+	FHitResult Hit;
+	const FRay Ray{ GetAimOrigin(), GetAimDirection() };
+	if (!World->RaycastSingle(Ray, Hit, MaxDistance, ECollisionChannel::Pawn, FCollisionQueryParams(this)))
+		return nullptr;
+	if (!Hit.HitComponent) return nullptr;
+	return Cast<ASurvivorCharacter>(Hit.HitComponent->GetOwner());
 }
 
 AActor* ASurvivorCharacter::TraceInteractTarget(float MaxDistance) const
 {
-	// TODO
+	UWorld* World = GetWorld();
+	if (!World) return nullptr;
+
+	const FRay Ray{ GetAimOrigin(), GetAimDirection() };
+	const FCollisionQueryParams Params(this);
+
+	// 픽업·물체는 Visibility에만 Block, 생존자 캡슐은 Pawn에만 Block이라 두 번 쏘고 가까운 쪽을 고른다
+	FHitResult VisibilityHit;
+	FHitResult PawnHit;
+	const bool bVisibilityHit = World->RaycastSingle(Ray, VisibilityHit, MaxDistance, ECollisionChannel::Visibility, Params)
+		&& VisibilityHit.HitComponent;
+	const bool bPawnHit = World->RaycastSingle(Ray, PawnHit, MaxDistance, ECollisionChannel::Pawn, Params)
+		&& PawnHit.HitComponent;
+
+	if (bVisibilityHit && bPawnHit)
+	{
+		const FHitResult& Nearest = VisibilityHit.Distance <= PawnHit.Distance ? VisibilityHit : PawnHit;
+		return Nearest.HitComponent->GetOwner();
+	}
+	if (bVisibilityHit) return VisibilityHit.HitComponent->GetOwner();
+	if (bPawnHit) return PawnHit.HitComponent->GetOwner();
 	return nullptr;
+}
+
+bool ASurvivorCharacter::CanJump() const
+{
+	if (GetLifeState() != ELifeState::Alive) return false;
+	if (Interaction && Interaction->IsBusy()) return false;
+	return Super::CanJump();
 }
 
 bool ASurvivorCharacter::CanAct() const
 {
-	// TODO
+	if (GetLifeState() != ELifeState::Alive) return false;
+	if (Interaction && Interaction->IsBusy()) return false;
+	if (Inventory && Inventory->IsSwitching()) return false;
 	return true;
 }
 
@@ -95,34 +399,256 @@ ELifeState ASurvivorCharacter::GetLifeState() const
 
 bool ASurvivorCharacter::MakeReviveInteraction(ASurvivorCharacter* Reviver, FInteraction& OutInteraction)
 {
-	// TODO Duration = ReviveTime, bCancelOnZombieHit = false, OnComplete = Revive
-	return false;
+	if (!Health || !Health->IsDowned()) return false;
+	if (Health->IsBeingRevived()) return false;   // 이미 다른 동료가 일으키는 중
+	if (Reviver == this) return false;
+
+	USurvivorHealthComponent* DownedHealth = Health;
+	OutInteraction = FInteraction();
+	OutInteraction.Text = "일으키는 중";
+	OutInteraction.Duration = GameTuning::ReviveTime;
+	OutInteraction.bCancelOnZombieHit = false;
+	OutInteraction.OnComplete = [DownedHealth]()
+	{
+		DownedHealth->SetBeingRevived(false);
+		if (DownedHealth->IsDowned())   // 그사이 사망했으면 무시
+			DownedHealth->Revive();
+	};
+	OutInteraction.OnCancel = [DownedHealth]()
+	{
+		DownedHealth->SetBeingRevived(false);
+	};
+	// SetBeingRevived(true)는 Begin 직전에 호출한 쪽(OnInteract)이 한다
+	return true;
 }
 
 void ASurvivorCharacter::Respawn(const FVector& Location, const FRotator& Rotation)
 {
-	// TODO
+	StopRagdoll();
+
+	if (USceneComponent* Root = GetRootComponent())
+		Root->SetWorldLocationAndRotation(Location, FRotator(0.0f, Rotation.Yaw, 0.0f), false, ETeleportType::TeleportPhysics);
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+		Movement->StopMovementImmediately();
+	if (APlayerController* PC = GetController())
+		PC->ControlRotation = Rotation;
+
+	LastFallSpeed = 0.0f;
+	bCrouching = false;
+	if (Camera)
+		Camera->SetRelativeLocation(FVector(0.0f, 0.0f, StandEyeHeight));
+
+	Interaction->Cancel();
+	Weapon->SetTrigger(false);
+	Weapon->SetAiming(false);
+	Weapon->SetDownedPistol(false);
+	Stats->ClearAll();
+	Inventory->Clear();
+	Health->ResetForRespawn();
+
+	// 기본 장비: 권총
+	Inventory->Give(MakeFullSlot(EItemId::Pistol), false);
+	if (!Inventory->Select(ESlot::Secondary))
+		HandleCurrentSlotChanged(Inventory->GetCurrentSlot());
 }
 
-void ASurvivorCharacter::HandleDowned() { /* TODO */ }
-void ASurvivorCharacter::HandleRevived() { /* TODO */ }
-void ASurvivorCharacter::HandleDied() { /* TODO */ }
-void ASurvivorCharacter::HandleDamaged(const FDamageInfo& Info) { /* TODO Interaction->NotifyDamaged */ }
-void ASurvivorCharacter::HandleCurrentSlotChanged(ESlot Slot) { /* TODO */ }
-void ASurvivorCharacter::UseHealItemOnSelf() { /* TODO */ }
+// ---------------- 상태 전환 ----------------
+
+void ASurvivorCharacter::HandleDowned()
+{
+	Interaction->Cancel();
+	Weapon->SetTrigger(false);
+	Weapon->SetAiming(false);
+	if (bCrouching)
+	{
+		bCrouching = false;
+		Stats->RemoveSource(EStatSource::Crouch);
+		if (Camera) Camera->SetRelativeLocation(FVector(0.0f, 0.0f, StandEyeHeight));
+	}
+	// TODO 눕는 자세 카메라 높이 (애니메이션이 붙으면 조정)
+
+	const FInventorySlot& Secondary = Inventory->GetSlot(ESlot::Secondary);
+	if (Secondary.IsEmpty() || GetItemDef(Secondary.Id).IsMelee())
+	{
+		Weapon->SetDownedPistol(true);
+		ApplyWeaponMesh(WeaponMesh, GetItemDef(EItemId::Pistol));
+	}
+	else if (Inventory->GetCurrentSlot() != ESlot::Secondary)
+	{
+		Inventory->Select(ESlot::Secondary);
+	}
+}
+
+void ASurvivorCharacter::HandleRevived()
+{
+	Weapon->SetDownedPistol(false);
+	HandleCurrentSlotChanged(Inventory->GetCurrentSlot());   // 임시 권총 메시를 원래 물건으로 되돌린다
+}
+
+void ASurvivorCharacter::HandleDied()
+{
+	Interaction->Cancel();
+	Weapon->SetTrigger(false);
+	Weapon->SetAiming(false);
+	Weapon->SetDownedPistol(false);
+	bCrouching = false;
+	LastFallSpeed = 0.0f;
+
+	StartRagdoll();
+	Inventory->Clear();
+	Stats->ClearAll();
+	// TODO 부활 예약은 GameMode가 한다 (RespawnDelay 후 Respawn 호출)
+}
+
+void ASurvivorCharacter::HandleDamaged(const FDamageInfo& Info)
+{
+	Interaction->NotifyDamaged(Info);
+}
+
+void ASurvivorCharacter::HandleCurrentSlotChanged(ESlot Slot)
+{
+	Weapon->CancelReload();
+	Weapon->SetAiming(false);
+	Weapon->SetTrigger(false);   // 연사 중 전환 시 다음 무기가 바로 발사되지 않게
+
+	// 빈사 임시 권총을 쓰는 중이면 권총 메시 유지
+	if (GetLifeState() == ELifeState::Downed)
+	{
+		const FInventorySlot& Secondary = Inventory->GetSlot(ESlot::Secondary);
+		if (Secondary.IsEmpty() || GetItemDef(Secondary.Id).IsMelee())
+		{
+			ApplyWeaponMesh(WeaponMesh, GetItemDef(EItemId::Pistol));
+			return;
+		}
+	}
+	ApplyWeaponMesh(WeaponMesh, GetItemDef(Inventory->GetSlot(Slot).Id));
+}
+
+// ---------------- 회복 아이템 ----------------
+
+void ASurvivorCharacter::UseHealItemOnSelf()
+{
+	const FItemDef& Def = GetItemDef(Inventory->GetCurrent().Id);
+	if (!Def.IsHealItem()) return;
+
+	// 진통제·아드레날린은 UseTime 0 → Begin 안에서 즉시 완료된다
+	FInteraction Info;
+	Info.Text = "치료 중";
+	Info.Duration = Def.UseTime;
+	Info.bCancelOnZombieHit = true;
+	const EItemKind Kind = Def.Kind;
+	const float HealAmount = Def.Heal;
+	const float TempHealAmount = Def.TempHeal;
+	Info.OnComplete = [this, Kind, HealAmount, TempHealAmount]()
+	{
+		if (GetLifeState() != ELifeState::Alive) return;
+		switch (Kind)
+		{
+		case EItemKind::Medkit:
+			Health->Heal(HealAmount);
+			break;
+		case EItemKind::Pills:
+			Health->AddTempHealth(TempHealAmount);
+			break;
+		case EItemKind::Adrenaline:
+			Health->AddTempHealth(TempHealAmount);
+			// 같은 출처로 다시 넣으면 교체 → 중첩 없이 30초 재시작
+			Stats->AddModifier(EStatSource::Adrenaline, EStat::MoveSpeed, GameTuning::AdrenalineMoveBonus, GameTuning::AdrenalineDuration);
+			Stats->AddModifier(EStatSource::Adrenaline, EStat::InteractSpeed, GameTuning::AdrenalineInteractBonus, GameTuning::AdrenalineDuration);
+			break;
+		default:
+			return;
+		}
+		Inventory->ConsumeCurrent();
+	};
+	Interaction->Begin(Info, KeyLButton);
+}
 
 bool ASurvivorCharacter::UseHealItemOnTarget(ASurvivorCharacter* Target)
 {
-	// TODO
-	return false;
+	if (!Target || Target == this) return false;
+	if (Target->GetLifeState() != ELifeState::Alive) return false;   // 빈사 동료에게는 일으키기만
+
+	const FInventorySlot Item = Inventory->GetCurrent();
+	const FItemDef& Def = GetItemDef(Item.Id);
+	if (!Def.IsHealItem()) return false;
+
+	if (Def.Kind == EItemKind::Medkit)
+	{
+		FInteraction Info;
+		Info.Text = "치료 중";
+		Info.Duration = Def.UseTime;
+		Info.bCancelOnZombieHit = true;
+		const float HealAmount = Def.Heal;
+		Info.OnComplete = [this, Target, HealAmount]()
+		{
+			if (GetLifeState() != ELifeState::Alive) return;
+			if (Target->GetLifeState() == ELifeState::Alive)
+				Target->GetHealth()->Heal(HealAmount);
+			// TODO 그사이 동료가 빈사·사망하면 키트를 쓰지 않고 끝낼지 결정 (지금은 회복 없이 소모)
+			Inventory->ConsumeCurrent();
+		};
+		Interaction->Begin(Info, KeyRButton);
+		return true;
+	}
+
+	// 진통제·아드레날린: 동료의 보조 회복 슬롯이 비었을 때만 건네준다
+	UInventoryComponent* TargetInventory = Target->GetInventory();
+	if (!TargetInventory || !TargetInventory->GetSlot(ESlot::SubHeal).IsEmpty()) return false;
+	TargetInventory->Give(Item, false);
+	Inventory->ConsumeCurrent();
+	return true;
 }
+
+// ---------------- 매 프레임 ----------------
 
 void ASurvivorCharacter::UpdateMovementSpeed()
 {
-	// TODO 헤더 주석의 공식
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	if (!Movement) return;
+
+	if (GetLifeState() != ELifeState::Alive || Interaction->IsBusy())
+	{
+		Movement->MaxWalkSpeed = 0.0f;
+		return;
+	}
+
+	float Speed = bCrouching ? GameTuning::CrouchMoveSpeed : GameTuning::MoveSpeed;
+	Speed *= Stats->Get(EStat::MoveSpeed);
+	if (Health->GetTotalHealth() < GameTuning::LowHealthThreshold)
+		Speed *= GameTuning::LowHealthSpeedScale;
+	Movement->MaxWalkSpeed = Speed * WorldToCm; // m/s → cm/s (이동 컴포넌트는 cm/s)
 }
 
 void ASurvivorCharacter::UpdateAnimationVariables(float DeltaTime)
 {
-	// TODO 헤더 주석의 변수 목록
+	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
+	UAnimGraphInstance* AnimGraph = MeshComponent ? Cast<UAnimGraphInstance>(MeshComponent->GetAnimInstance()) : nullptr;
+	if (!AnimGraph) return;
+
+	const FVector Velocity = GetVelocity();
+	const FVector Horizontal(Velocity.X, Velocity.Y, 0.0f);
+	float Direction = 0.0f;
+	if (Horizontal.SizeSquared() > SMALL_NUMBER)
+	{
+		const FQuat Facing = GetActorQuat();
+		Direction = FMath::RadiansToDegrees(std::atan2(Horizontal.Dot(Facing.GetRightVector()), Horizontal.Dot(Facing.GetForwardVector())));
+	}
+
+	float AimPitch = 0.0f;
+	if (const APlayerController* PC = GetController())
+		AimPitch = std::clamp(-PC->ControlRotation.Pitch, -90.0f, 90.0f);   // 엔진 AimPitch와 같은 부호
+
+	const ELifeState State = GetLifeState();
+	float WeaponPose = 0.0f;
+	if (State == ELifeState::Alive && GetItemDef(Inventory->GetCurrent().Id).IsMelee())
+		WeaponPose = 1.0f;
+
+	AnimGraph->SetFloat("Speed", Horizontal.Size());   // m/s
+	AnimGraph->SetFloat("Direction", Direction);
+	AnimGraph->SetBool("bCrouch", bCrouching);
+	AnimGraph->SetBool("bFalling", IsFalling());
+	AnimGraph->SetBool("bDowned", State == ELifeState::Downed);
+	AnimGraph->SetFloat("AimPitch", AimPitch);
+	AnimGraph->SetFloat("WeaponPose", WeaponPose);
 }

@@ -1,6 +1,9 @@
 #include "EnginePCH.h"
 #include "Game/Survivor/SurvivorHealthComponent.h"
 #include "Game/Survivor/StatComponent.h"
+#include "GameFramework/Actor.h"
+
+#include <algorithm>
 
 USurvivorHealthComponent::USurvivorHealthComponent()
 {
@@ -9,28 +12,94 @@ USurvivorHealthComponent::USurvivorHealthComponent()
 
 void USurvivorHealthComponent::ApplyDamage(const FDamageInfo& Info)
 {
-	// TODO 헤더 주석의 피해 순서대로
+	if (State == ELifeState::Dead) return;
+
+	// 1. 맵 사망 트리거는 즉시 사망
+	if (Info.Source == EDamageSource::KillVolume)
+	{
+		Kill();
+		return;
+	}
+
+	// 2. 아군 사격 (자기 피해 포함)
+	FDamageInfo Scaled = Info;
+	if (Scaled.Source == EDamageSource::Survivor)
+		Scaled.Amount *= GameTuning::FriendlyFireScale;
+
+	// 3. 받는 피해 스탯
+	if (UStatComponent* Stats = GetStats())
+		Scaled.Amount = Stats->ApplyReduce(EStat::DamageTaken, Scaled.Amount);
+
+	if (Scaled.Amount <= 0.0f) return;
+
+	// 4. 체력 차감
+	bool bShouldDown = false;
+	bool bShouldDie = false;
+	if (State == ELifeState::Alive)
+	{
+		// 체력부터 깎고, 넘친 피해는 임시 체력에서 깎는다
+		float Remaining = Scaled.Amount;
+		const float FromHealth = std::min(Health, Remaining);
+		Health -= FromHealth;
+		Remaining -= FromHealth;
+		TempHealth = std::max(0.0f, TempHealth - Remaining);
+
+		// 둘 다 0이면 빈사 (낙하 피해도 빈사, 사망 X)
+		bShouldDown = Health <= 0.0f && TempHealth <= 0.0f;
+	}
+	else // Downed
+	{
+		DownedHealth = std::max(0.0f, DownedHealth - Scaled.Amount);
+		bShouldDie = DownedHealth <= 0.0f;
+	}
+
+	// 5. 피해 알림 (상태 전환 전에 호출)
+	if (OnDamaged) OnDamaged(Scaled);
+
+	if (bShouldDown) EnterDowned();
+	else if (bShouldDie) Kill();
 }
 
 float USurvivorHealthComponent::GetMaxHealth() const
 {
-	// TODO UStatComponent::Get(EStat::MaxHealth)
+	if (UStatComponent* Stats = GetStats())
+		return Stats->Get(EStat::MaxHealth);
 	return GameTuning::DefaultMaxHealth;
 }
 
 void USurvivorHealthComponent::Heal(float Amount)
 {
-	// TODO
+	if (State != ELifeState::Alive || Amount <= 0.0f) return;
+
+	const float Max = GetMaxHealth();
+	Health = std::min(Health + Amount, Max);
+
+	// 체력 + 임시 체력이 최대를 넘으면 넘친 만큼 임시 체력을 깎는다
+	const float Overflow = Health + TempHealth - Max;
+	if (Overflow > 0.0f)
+		TempHealth = std::max(0.0f, TempHealth - Overflow);
 }
 
 void USurvivorHealthComponent::AddTempHealth(float Amount)
 {
-	// TODO
+	if (State != ELifeState::Alive || Amount <= 0.0f) return;
+
+	// 체력 + 임시 체력이 최대를 넘으면 넘친 만큼 버린다
+	const float Max = GetMaxHealth();
+	TempHealth = std::min(TempHealth + Amount, std::max(0.0f, Max - Health));
 }
 
 void USurvivorHealthComponent::Revive()
 {
-	// TODO 체력 ReviveHealth, 임시 ReviveTempHealth, Alive, OnRevived
+	if (State != ELifeState::Downed) return;
+
+	Health = GameTuning::ReviveHealth;
+	TempHealth = GameTuning::ReviveTempHealth;
+	DownedHealth = 0.0f;
+	State = ELifeState::Alive;
+	bBeingRevived = false;
+
+	if (OnRevived) OnRevived();
 }
 
 void USurvivorHealthComponent::SetBeingRevived(bool bValue)
@@ -40,27 +109,61 @@ void USurvivorHealthComponent::SetBeingRevived(bool bValue)
 
 void USurvivorHealthComponent::Kill()
 {
-	// TODO State = Dead, Die()
+	if (State == ELifeState::Dead) return;
+
+	State = ELifeState::Dead;
+	bBeingRevived = false;
+	Die();
 }
 
 void USurvivorHealthComponent::ResetForRespawn()
 {
-	// TODO
+	Health = GetMaxHealth();
+	TempHealth = 0.0f;
+	DownedHealth = 0.0f;
+	bBeingRevived = false;
+	State = ELifeState::Alive;
+	bDead = false;
 }
 
 void USurvivorHealthComponent::TickComponent(float DeltaTime)
 {
 	Super::TickComponent(DeltaTime);
-	// TODO Alive: 임시 체력 감소 / Downed: 일으키는 중이 아니면 빈사 체력 감소, 0이면 사망
+
+	if (State == ELifeState::Alive)
+	{
+		if (TempHealth > 0.0f)
+			TempHealth = std::max(0.0f, TempHealth - GameTuning::TempHealthDecayPerSec * DeltaTime);
+	}
+	else if (State == ELifeState::Downed)
+	{
+		if (bBeingRevived) return;
+
+		DownedHealth = std::max(0.0f, DownedHealth - GameTuning::DownedDecayPerSec * DeltaTime);
+		if (DownedHealth <= 0.0f) Kill();
+	}
 }
 
 void USurvivorHealthComponent::EnterDowned()
 {
-	// TODO State = Downed, DownedHealth = DownedMaxHealth, OnDowned
+	State = ELifeState::Downed;
+	Health = 0.0f;
+	TempHealth = 0.0f;
+	DownedHealth = GameTuning::DownedMaxHealth;
+	bBeingRevived = false;
+
+	if (OnDowned) OnDowned();
 }
 
 UStatComponent* USurvivorHealthComponent::GetStats() const
 {
-	// TODO 같은 액터의 UStatComponent 찾기
+	AActor* OwnerActor = GetOwner();
+	if (!OwnerActor) return nullptr;
+
+	for (UActorComponent* Component : OwnerActor->GetComponents())
+	{
+		if (UStatComponent* Stats = Cast<UStatComponent>(Component))
+			return Stats;
+	}
 	return nullptr;
 }

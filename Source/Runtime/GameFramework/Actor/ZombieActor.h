@@ -21,6 +21,9 @@ public:
 	void EndPlay() override;
 	void ReactToHit();
 	virtual void ApplyDamage(int32 DamageAmount, AActor* DamageInstigator);
+	// 밀치기: Seconds 동안 공격·이동을 멈추고 Push(월드 m) 방향·거리만큼 밀려난다
+	void Stun(float Seconds, const FVector& Push);
+	bool IsStunned() const { return StunTimeLeft > 0.0f; }
 	bool SetHealth(int32 InHealth);
 	int32 GetHealth() const;
 	bool IsDead() const;
@@ -77,6 +80,7 @@ protected:
 	int32 RightHandBoneIndex = -1;
 	ACharacter* Target = nullptr;
 	float AttackTimer = 0.0f;
+	float StunTimeLeft = 0.0f;
 	float PathRepathTimer = 0.0f;
 	bool bUseBaseRightHandMelee = true;
 	bool bClientDeathPresentationApplied = false;

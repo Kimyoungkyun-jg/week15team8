@@ -63,6 +63,9 @@ public:
 	// 사망 후 부활 지점에서 다시 시작할 때 GameMode가 호출한다. 기본 장비 = 권총
 	void Respawn(const FVector& Location, const FRotator& Rotation);
 
+	// 빈사·사망·상호작용 중에는 점프할 수 없다
+	virtual bool CanJump() const override;
+
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 	// MaxWalkSpeed = (앉음 ? 1.5 : 3.0) × Stat(MoveSpeed) × (체력 + 임시 < 40 ? 0.6 : 1)

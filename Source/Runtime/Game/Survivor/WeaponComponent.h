@@ -48,6 +48,7 @@ private:
 
 	bool bTriggerDown = false;
 	bool bAiming = false;
+	float SavedFov = 0.0f;               // 정조준 전 FOV (끌 때 되돌린다)
 	float FireCooldown = 0.0f;
 	float ReloadTimeLeft = 0.0f;
 	float ReloadDuration = 0.0f;

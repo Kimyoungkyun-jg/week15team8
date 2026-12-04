@@ -42,6 +42,10 @@ public:
         return Delta;
     }
 
+    // 이번 프레임에 들어온 휠 이동량 (WHEEL_DELTA=120 단위 합). GetWheelDelta와 달리 소비하지 않으므로
+    // 에디터 카메라 등 다른 곳이 GetWheelDelta로 먼저 읽어 가도 게임 입력 전달에 그대로 쓸 수 있다.
+    static inline int32 GetFrameWheelDelta() { return FrameWheelDelta; }
+
 private:
     FInputSystem() = delete;
 
@@ -56,5 +60,6 @@ private:
     static inline int32 DeltaX = 0, DeltaY = 0;
 
     static inline int32 WheelDelta = 0;
+    static inline int32 FrameWheelDelta = 0;
 	static inline bool bRelativeMouseMode = false;
 };

@@ -1,31 +1,96 @@
 #include "EnginePCH.h"
 #include "Game/World/PickupActor.h"
 #include "Game/Survivor/InteractionComponent.h"
+#include "Game/Survivor/InventoryComponent.h"
 #include "Game/Survivor/SurvivorCharacter.h"
+#include "Game/ItemTable.h"
 #include "Components/StaticMeshComponent.h"
+#include "Asset/AssetManager.h"
+#include "Engine/World.h"
+
+namespace
+{
+	// 메시 경로가 비어 있을 때 쓰는 임시 큐브 크기 (m)
+	constexpr float PickupPlaceholderScale = 0.3f;
+	// 교체로 떨어진 물건을 원래 픽업과 겹치지 않게 살짝 옆에 둔다 (m)
+	constexpr float PickupDropOffset = 0.4f;
+}
 
 APickupActor::APickupActor()
 {
 	MeshComponent = CreateDefaultSubobject<UStaticMeshComponent>("Mesh");
-	// TODO 루트 설정, 레이캐스트에 맞도록 충돌 설정
+	SetRootComponent(MeshComponent);
+
+	// 크로스헤어 레이(Visibility)에만 맞고, 플레이어·좀비·총알은 통과한다
+	MeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	MeshComponent->SetCollisionObjectType(ECollisionChannel::WorldDynamic);
+	MeshComponent->SetCollisionResponseToAllChannels(ECollisionResponse::Ignore);
+	MeshComponent->SetCollisionResponseToChannel(ECollisionChannel::Visibility, ECollisionResponse::Block);
+
+	// 기본 메시(Cube)는 1m라서 임시로 줄여 둔다
+	MeshComponent->SetRelativeScale3D(FVector(PickupPlaceholderScale, PickupPlaceholderScale, PickupPlaceholderScale));
 }
 
 bool APickupActor::GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction)
 {
-	// TODO Duration 0, OnComplete = Take(User). 증강은 이미 집은 플레이어면 false
-	return false;
+	if (!User) return false;
+
+	switch (Type)
+	{
+	case EPickupType::Item:
+		if (Item.IsEmpty()) return false;
+		OutInteraction.Text = FString(GetItemDef(Item.Id).Name) + " 줍기";
+		break;
+	case EPickupType::Ammo:
+		OutInteraction.Text = "탄약 보충";
+		break;
+	case EPickupType::Augment:
+		if (IsTakenBy(User)) return false;
+		OutInteraction.Text = "증강 선택";
+		break;
+	}
+
+	OutInteraction.Duration = 0.0f;
+	OutInteraction.OnComplete = [this, User]() { Take(User); };
+	return true;
 }
 
 APickupActor* APickupActor::SpawnDropped(UWorld* World, const FVector& Location, const FInventorySlot& InItem)
 {
-	// TODO World->SpawnActor로 만들고 SetItem, bInfinite = false
-	return nullptr;
+	if (!World || InItem.IsEmpty()) return nullptr;
+
+	FTransform SpawnTransform;
+	SpawnTransform.Location = Location;
+	APickupActor* Pickup = Cast<APickupActor>(World->SpawnActor(APickupActor::StaticClass(), NAME_None, &SpawnTransform));
+	if (!Pickup) return nullptr;
+
+	Pickup->Type = EPickupType::Item;
+	Pickup->bInfinite = false;
+	Pickup->SetItem(InItem);
+	return Pickup;
 }
 
 void APickupActor::SetItem(const FInventorySlot& InItem)
 {
 	Item = InItem;
-	// TODO 메시 교체 (GetItemDef(Item.Id).MeshPath)
+	if (!MeshComponent) return;
+
+	const char* MeshPath = GetItemDef(Item.Id).MeshPath;
+	if (!MeshPath || MeshPath[0] == '\0')
+	{
+		// 아직 메시가 없다: 생성자의 임시 큐브를 그대로 쓴다
+		return;
+	}
+
+	if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(MeshPath))
+	{
+		MeshComponent->SetStaticMesh(Mesh);
+		MeshComponent->SetRelativeScale3D(FVector(1.0f, 1.0f, 1.0f));
+	}
+	else
+	{
+		KRS_LOG(Error, "APickupActor: failed to load mesh {}", MeshPath);
+	}
 }
 
 bool APickupActor::IsTakenBy(const ASurvivorCharacter* User) const
@@ -39,6 +104,38 @@ bool APickupActor::IsTakenBy(const ASurvivorCharacter* User) const
 
 void APickupActor::Take(ASurvivorCharacter* User)
 {
-	// TODO Type별: Item → Inventory->Give, 떨군 물건은 SpawnDropped, 일회용이면 Destroy
-	//               Ammo → FillAmmo / Augment → 증강 선택 UI, TakenBy에 추가
+	if (!User) return;
+	UInventoryComponent* Inventory = User->GetInventory();
+
+	switch (Type)
+	{
+	case EPickupType::Item:
+	{
+		if (!Inventory || Item.IsEmpty()) return;
+
+		// 무한 픽업은 항상 꽉 찬 상태로 준다
+		const FInventorySlot Given = bInfinite ? MakeFullSlot(Item.Id) : Item;
+		const FInventorySlot Dropped = Inventory->Give(Given, bInfinite);
+
+		if (!Dropped.IsEmpty())
+		{
+			const FVector DropLocation = GetActorLocation() + FVector(0.0f, PickupDropOffset, 0.0f);
+			SpawnDropped(GetWorld(), DropLocation, Dropped);
+		}
+
+		if (!bInfinite)
+		{
+			Destroy();
+		}
+		break;
+	}
+	case EPickupType::Ammo:
+		if (Inventory) Inventory->FillAmmo();
+		break;
+	case EPickupType::Augment:
+		if (IsTakenBy(User)) return;
+		TakenBy.Add(User);
+		// TODO 증강 선택 UI: 여기서 User의 증강 선택 화면을 연다 (아직 미구현)
+		break;
+	}
 }

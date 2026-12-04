@@ -339,10 +339,9 @@ void UEditorEngine::TickPIEInput(float DeltaTime)
 			static_cast<int32>(V * GameViewport.GetHeight()));
 	}
 
-	constexpr EMouseButton MouseButtons[] = { EMouseButton::Left, EMouseButton::Right };
-	for (EMouseButton Button : MouseButtons)
+	for (EMouseButton Button : GameMouseButtons)
 	{
-		const int32 Key = Button == EMouseButton::Left ? static_cast<int32>(EKeyCode::LButton) : static_cast<int32>(EKeyCode::RButton);
+		const int32 Key = GetGameMouseButtonKey(Button);
 		if (FInputSystem::IsMousePressed(Button) && !bCaptureStartedThisFrame)
 			GameViewport.InputKey(nullptr, Key, true);
 		if (FInputSystem::IsMouseReleased(Button))
@@ -365,6 +364,8 @@ void UEditorEngine::TickPIEInput(float DeltaTime)
 	}
 	GameViewport.InputAxis(nullptr, 0, EGameInputAxis::MouseX, MouseX, DeltaTime);
 	GameViewport.InputAxis(nullptr, 0, EGameInputAxis::MouseY, MouseY, DeltaTime);
+	// 휠은 에디터 뷰포트가 GetWheelDelta로 먼저 소비하므로 소비하지 않는 프레임 값을 넘긴다.
+	DispatchGameWheelInput([&](float Wheel) { GameViewport.InputAxis(nullptr, 0, EGameInputAxis::MouseWheel, Wheel, DeltaTime); });
 }
 
 bool UEditorEngine::GetPIECaptureScreenRect(int32& OutLeft, int32& OutTop, int32& OutRight, int32& OutBottom) const

@@ -2,7 +2,69 @@
 #include "Game/Survivor/WeaponComponent.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Game/Survivor/HealthComponent.h"
+#include "Game/Survivor/InventoryComponent.h"
+#include "Game/Survivor/StatComponent.h"
 #include "Game/ItemTable.h"
+#include "GameFramework/Actor/ZombieActor.h"
+#include "Camera/CameraComponent.h"
+#include "Components/PrimitiveComponent.h"
+#include "Collision/HitResult.h"
+#include "Collision/Ray.h"
+#include "Engine/Level.h"
+#include "Engine/World.h"
+#include "Math/RandomStream.h"
+#include <cmath>
+
+namespace
+{
+	constexpr float GunTraceDistance = 200.0f;   // m. 거리 감소가 없으므로 충분히 길게
+	constexpr float AimFovScale = 0.35f;         // 정조준 시 FOV 배율 (테스트 후 조정)
+
+	FRandomStream& GetWeaponRandom()
+	{
+		static FRandomStream Stream(20261204);
+		return Stream;
+	}
+
+	// Dir을 축으로 하는 반각 HalfAngleDeg 원뿔 안의 무작위 방향 (원뿔 면적에 고르게)
+	FVector RandomDirectionInCone(const FVector& Dir, float HalfAngleDeg)
+	{
+		const FVector Forward = Dir.GetSafeNormal();
+		if (HalfAngleDeg <= 0.0f || Forward.SizeSquared() <= SMALL_NUMBER) return Forward;
+
+		FRandomStream& Random = GetWeaponRandom();
+		const float CosHalf = std::cos(FMath::DegreesToRadians(HalfAngleDeg));
+		const float CosTheta = Random.FRandRange(CosHalf, 1.0f);
+		const float SinTheta = std::sqrt(FMath::Max(0.0f, 1.0f - CosTheta * CosTheta));
+		const float Phi = Random.FRandRange(0.0f, 2.0f * PI);
+
+		// Forward에 수직인 두 축
+		const FVector Helper = std::fabs(Forward.Z) < 0.99f ? FVector(0.0f, 0.0f, 1.0f) : FVector(1.0f, 0.0f, 0.0f);
+		const FVector Right = Forward.Cross(Helper).GetSafeNormal();
+		const FVector Up = Right.Cross(Forward).GetSafeNormal();
+
+		return (Forward * CosTheta + Right * (SinTheta * std::cos(Phi)) + Up * (SinTheta * std::sin(Phi))).GetSafeNormal();
+	}
+
+	// 수평 전방 부채꼴(전체 각도 ArcDeg, 반경 Range) 안의 액터인지
+	bool IsInFrontArc(const FVector& Origin, const FVector& Forward2D, const AActor* Target, float Range, float ArcDeg)
+	{
+		FVector ToTarget = Target->GetActorLocation() - Origin;
+		ToTarget.Z = 0.0f;
+		const float DistSq = ToTarget.SizeSquared();
+		if (DistSq > Range * Range) return false;
+		if (DistSq <= SMALL_NUMBER) return true;   // 겹쳐 있으면 맞은 것으로 친다
+		const float CosHalf = std::cos(FMath::DegreesToRadians(ArcDeg * 0.5f));
+		return ToTarget.GetSafeNormal().Dot(Forward2D) >= CosHalf;
+	}
+
+	FVector Flatten(const FVector& V)
+	{
+		FVector Out = V;
+		Out.Z = 0.0f;
+		return Out.GetSafeNormal();
+	}
+}
 
 UWeaponComponent::UWeaponComponent()
 {
@@ -11,29 +73,99 @@ UWeaponComponent::UWeaponComponent()
 
 void UWeaponComponent::SetTrigger(bool bDown)
 {
+	const bool bPressed = bDown && !bTriggerDown;
 	bTriggerDown = bDown;
-	// TODO 단발 무기는 누른 순간 한 번 TryFireOnce
+	// 누른 순간 한 번. 자동 무기·근접은 이후 Tick에서 누르고 있는 동안 반복한다
+	if (bPressed) TryFireOnce();
 }
 
 void UWeaponComponent::Reload()
 {
-	// TODO
+	if (IsReloading()) return;
+	ASurvivorCharacter* Survivor = GetSurvivor();
+	FInventorySlot* Slot = GetActiveWeaponSlot();
+	if (!Survivor || !Slot) return;
+	if (UInventoryComponent* Inventory = Survivor->GetInventory(); Inventory && Inventory->IsSwitching()) return;
+
+	const FItemDef& Def = GetItemDef(Slot->Id);
+	if (!Def.IsGun()) return;
+	if (Slot->Clip >= Def.MagSize) return;
+	if (!Def.HasInfiniteReserve() && Slot->Reserve <= 0) return;
+
+	float Duration = Def.ReloadTime;
+	if (UStatComponent* Stats = Survivor->GetStats()) Duration = Stats->ApplyTime(EStat::ReloadSpeed, Def.ReloadTime);
+	if (Duration <= 0.0f)
+	{
+		FinishReload();
+		return;
+	}
+	ReloadDuration = Duration;
+	ReloadTimeLeft = Duration;
+	// TODO 몽타주 "Reload" (애셋 경로 미정): Survivor->PlayAnimMontage(...)
 }
 
 void UWeaponComponent::CancelReload()
 {
 	ReloadTimeLeft = 0.0f;
+	// 슬롯이 바뀌면 정조준도 푼다
+	SetAiming(false);
 }
 
 void UWeaponComponent::TryShove()
 {
-	// TODO 쿨타임 확인, 전방 2m·90° 좀비 기절(1초)·밀어내기(1.5m), 헌터 구출. 보스 제외
-	//      좀비 쪽에 Stun(Seconds, PushVector) 같은 함수가 필요하다
+	if (ShoveCooldown > 0.0f) return;
+	ASurvivorCharacter* Survivor = GetSurvivor();
+	UWorld* World = GetWorld();
+	if (!Survivor || !World || !World->GetPersistentLevel()) return;
+
+	ShoveCooldown = GameTuning::ShoveCooldown;
+	// 재장전은 건드리지 않는다
+	// TODO 몽타주 "Shove" (애셋 경로 미정): Survivor->PlayAnimMontage(...)
+
+	const FVector Origin = Survivor->GetActorLocation();
+	const FVector Forward = Flatten(Survivor->GetAimDirection());
+	if (Forward.SizeSquared() <= SMALL_NUMBER) return;
+
+	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
+	{
+		if (!IsValid(Actor) || Actor == Survivor) continue;
+		if (!IsInFrontArc(Origin, Forward, Actor, GameTuning::ShoveRange, GameTuning::ShoveAngleDeg)) continue;
+
+		// TODO 보스는 밀치기 면역 (보스 클래스가 생기면 여기서 continue)
+		// TODO 특수 좀비 기절 (특수 좀비 클래스가 생기면 여기서 처리)
+		// TODO 헌터에게 덮쳐진 동료 구출: 대상이 생존자이고 헌터에게 붙잡혀 있으면 헌터를 떼어낸다
+		if (AZombieActor* Zombie = Cast<AZombieActor>(Actor))
+		{
+			if (Zombie->IsDead()) continue;
+			FVector PushDir = Zombie->GetActorLocation() - Origin;
+			PushDir.Z = 0.0f;
+			PushDir = PushDir.GetSafeNormal();
+			if (PushDir.SizeSquared() <= SMALL_NUMBER) PushDir = Forward;
+			Zombie->Stun(GameTuning::ShoveStunTime, PushDir * GameTuning::ShovePushDistance);
+		}
+	}
 }
 
 void UWeaponComponent::SetAiming(bool bValue)
 {
-	// TODO bCanAim 무기일 때만, 카메라 FOV 변경
+	if (bValue == bAiming) return;
+	ASurvivorCharacter* Survivor = GetSurvivor();
+	UCameraComponent* Camera = Survivor ? Survivor->GetCamera() : nullptr;
+
+	if (bValue)
+	{
+		FInventorySlot* Slot = GetActiveWeaponSlot();
+		if (!Slot || !GetItemDef(Slot->Id).bCanAim || !Camera) return;
+		SavedFov = Camera->GetFieldOfView();
+		Camera->SetFieldOfView(SavedFov * AimFovScale);
+		bAiming = true;
+	}
+	else
+	{
+		// 끌 때는 무기와 상관없이 정조준 전 FOV로 되돌린다
+		if (Camera && SavedFov > 0.0f) Camera->SetFieldOfView(SavedFov);
+		bAiming = false;
+	}
 }
 
 float UWeaponComponent::GetReloadProgress() const
@@ -44,13 +176,41 @@ float UWeaponComponent::GetReloadProgress() const
 
 void UWeaponComponent::SetDownedPistol(bool bEnable)
 {
-	// TODO 켤 때 DownedPistol = MakeFullSlot(Pistol)
+	if (bEnable == bUseDownedPistol) return;
+	// 쓰는 무기가 바뀌므로 진행 중인 재장전·정조준은 끊는다
+	ReloadTimeLeft = 0.0f;
+	SetAiming(false);
+	if (bEnable) DownedPistol = MakeFullSlot(EItemId::Pistol);
+	else DownedPistol.Reset();
+	bUseDownedPistol = bEnable;
 }
 
 void UWeaponComponent::TickComponent(float DeltaTime)
 {
 	Super::TickComponent(DeltaTime);
-	// TODO 쿨타임·재장전 타이머, 자동 무기 연사
+
+	FireCooldown = FMath::Max(0.0f, FireCooldown - DeltaTime);
+	ShoveCooldown = FMath::Max(0.0f, ShoveCooldown - DeltaTime);
+
+	if (ReloadTimeLeft > 0.0f)
+	{
+		ReloadTimeLeft -= DeltaTime;
+		if (ReloadTimeLeft <= 0.0f)
+		{
+			ReloadTimeLeft = 0.0f;
+			FinishReload();
+		}
+	}
+
+	FInventorySlot* Slot = GetActiveWeaponSlot();
+	const FItemDef* Def = Slot ? &GetItemDef(Slot->Id) : nullptr;
+
+	// 들고 있는 무기가 정조준 불가로 바뀌었으면 FOV 복구
+	if (bAiming && (!Def || !Def->bCanAim)) SetAiming(false);
+
+	// 자동 무기·근접무기는 누르고 있는 동안 반복
+	if (bTriggerDown && Def && FireCooldown <= 0.0f && ((Def->IsGun() && Def->bAuto) || Def->IsMelee()))
+		TryFireOnce();
 }
 
 ASurvivorCharacter* UWeaponComponent::GetSurvivor() const
@@ -60,45 +220,164 @@ ASurvivorCharacter* UWeaponComponent::GetSurvivor() const
 
 FInventorySlot* UWeaponComponent::GetActiveWeaponSlot()
 {
-	// TODO
-	return nullptr;
+	FInventorySlot* Slot = nullptr;
+	if (bUseDownedPistol)
+	{
+		Slot = &DownedPistol;
+	}
+	else
+	{
+		ASurvivorCharacter* Survivor = GetSurvivor();
+		UInventoryComponent* Inventory = Survivor ? Survivor->GetInventory() : nullptr;
+		if (!Inventory) return nullptr;
+		Slot = &Inventory->GetCurrent();
+	}
+	if (Slot->IsEmpty()) return nullptr;
+	const FItemDef& Def = GetItemDef(Slot->Id);
+	// 회복 아이템은 InteractionComponent 몫
+	if (!Def.IsGun() && !Def.IsMelee()) return nullptr;
+	return Slot;
 }
 
 void UWeaponComponent::TryFireOnce()
 {
-	// TODO
+	if (FireCooldown > 0.0f || IsReloading()) return;
+	ASurvivorCharacter* Survivor = GetSurvivor();
+	if (!Survivor) return;
+	if (UInventoryComponent* Inventory = Survivor->GetInventory(); Inventory && Inventory->IsSwitching()) return;
+
+	FInventorySlot* Slot = GetActiveWeaponSlot();
+	if (!Slot) return;
+	const FItemDef& Def = GetItemDef(Slot->Id);
+	UStatComponent* Stats = Survivor->GetStats();
+
+	if (Def.IsGun())
+	{
+		if (Slot->Clip <= 0)
+		{
+			Reload();
+			return;
+		}
+		const float Interval = Def.FireRate > 0.0f ? 1.0f / Def.FireRate : 0.0f;
+		FireCooldown = Stats ? Stats->ApplyTime(EStat::AttackSpeed, Interval) : Interval;
+		FireGun(Def, *Slot);
+	}
+	else if (Def.IsMelee())
+	{
+		FireCooldown = Stats ? Stats->ApplyTime(EStat::AttackSpeed, Def.SwingTime) : Def.SwingTime;
+		SwingMelee(Def);
+	}
 }
 
 void UWeaponComponent::FireGun(const FItemDef& Def, FInventorySlot& Slot)
 {
-	// TODO
+	ASurvivorCharacter* Survivor = GetSurvivor();
+	UWorld* World = GetWorld();
+	if (!Survivor || !World) return;
+
+	Slot.Clip -= 1;
+	// TODO 몽타주 "Fire" (애셋 경로 미정): Survivor->PlayAnimMontage(...)
+
+	const FVector Origin = Survivor->GetAimOrigin();
+	const FVector AimDir = Survivor->GetAimDirection();
+	const float Spread = GetSpreadDeg(Def);
+	const int32 Pellets = FMath::Max(1, Def.Pellets);
+	float Damage = Def.Damage;
+	if (UStatComponent* Stats = Survivor->GetStats()) Damage *= Stats->Get(EStat::Damage);
+
+	const FCollisionQueryParams Params(Survivor);
+	for (int32 i = 0; i < Pellets; ++i)
+	{
+		FRay Ray;
+		Ray.Origin = Origin;
+		Ray.Direction = RandomDirectionInCone(AimDir, Spread);
+		if (Ray.Direction.SizeSquared() <= SMALL_NUMBER) continue;
+
+		FHitResult Hit;
+		if (!World->RaycastSingle(Ray, Hit, GunTraceDistance, ECollisionChannel::Weapon, Params)) continue;
+		AActor* HitActor = Hit.HitComponent ? Hit.HitComponent->GetOwner() : nullptr;
+		if (HitActor && HitActor != Survivor) DealDamage(HitActor, Damage);
+	}
 }
 
 void UWeaponComponent::SwingMelee(const FItemDef& Def)
 {
-	// TODO
+	ASurvivorCharacter* Survivor = GetSurvivor();
+	UWorld* World = GetWorld();
+	if (!Survivor || !World || !World->GetPersistentLevel()) return;
+
+	// TODO 몽타주 "Swing" (애셋 경로 미정): Survivor->PlayAnimMontage(...)
+
+	const FVector Origin = Survivor->GetActorLocation();
+	const FVector Forward = Flatten(Survivor->GetAimDirection());
+	if (Forward.SizeSquared() <= SMALL_NUMBER) return;
+
+	float Damage = Def.Damage;
+	if (UStatComponent* Stats = Survivor->GetStats()) Damage *= Stats->Get(EStat::Damage);
+
+	// 다중 오버랩 쿼리가 없어서 레벨 액터를 돌며 거리(구) + 각도 검사를 한다.
+	// 피해 중 액터 목록이 바뀔 수 있으므로 대상을 먼저 모은다.
+	TArray<AActor*> Targets;
+	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
+	{
+		if (!IsValid(Actor) || Actor == Survivor) continue;
+		// TODO 좀비가 UHealthComponent를 갖게 되면 AZombieActor 예외는 지운다
+		if (!FindHealth(Actor) && !Cast<AZombieActor>(Actor)) continue;
+		if (!IsInFrontArc(Origin, Forward, Actor, Def.Range, Def.ArcDeg)) continue;
+		Targets.Add(Actor);
+	}
+	for (AActor* Target : Targets)
+		DealDamage(Target, Damage);
 }
 
 void UWeaponComponent::FinishReload()
 {
-	// TODO 탄약에서 장탄을 채운다. 기존 장탄은 버리지 않는다. 권총은 탄약 무제한
+	ReloadTimeLeft = 0.0f;
+	FInventorySlot* Slot = GetActiveWeaponSlot();
+	if (!Slot) return;
+	const FItemDef& Def = GetItemDef(Slot->Id);
+	if (!Def.IsGun()) return;
+
+	const int32 Needed = Def.MagSize - Slot->Clip;
+	if (Needed <= 0) return;
+	// 기존 장탄은 버리지 않고 모자란 만큼만 채운다. 샷건 포함 한 번에 장전
+	if (Def.HasInfiniteReserve())
+	{
+		Slot->Clip = Def.MagSize;
+		return;
+	}
+	const int32 Taken = FMath::Min(Needed, Slot->Reserve);
+	Slot->Clip += Taken;
+	Slot->Reserve -= Taken;
 }
 
 float UWeaponComponent::GetSpreadDeg(const FItemDef& Def) const
 {
-	// TODO Stats->ApplyReduce(EStat::Spread, Def.SpreadDeg)
-	return Def.SpreadDeg;
+	ASurvivorCharacter* Survivor = GetSurvivor();
+	UStatComponent* Stats = Survivor ? Survivor->GetStats() : nullptr;
+	return Stats ? Stats->ApplyReduce(EStat::Spread, Def.SpreadDeg) : Def.SpreadDeg;
 }
 
 void UWeaponComponent::DealDamage(AActor* Target, float Amount)
 {
-	// TODO 대미지 스탯 적용, Source는 맞은 쪽이 생존자면 Survivor(아군 사격)
+	if (!IsValid(Target) || Amount <= 0.0f) return;
+
 	if (UHealthComponent* Health = FindHealth(Target))
 	{
+		// 생존자가 맞으면 아군 사격 (감소는 생존자 체력 컴포넌트가 한다).
+		// 좀비 쪽은 Source를 보지 않으므로 그대로 Survivor로 둔다.
 		FDamageInfo Info;
 		Info.Amount = Amount;
 		Info.Source = EDamageSource::Survivor;
 		Info.Instigator = GetOwner();
 		Health->ApplyDamage(Info);
+		return;
+	}
+
+	// TODO 임시: 기존 AZombieActor는 아직 UHealthComponent가 없어서 정수 체력을 1 깎는다.
+	//      좀비에 UHealthComponent가 붙으면 이 분기는 지운다.
+	if (AZombieActor* Zombie = Cast<AZombieActor>(Target))
+	{
+		if (!Zombie->IsDead()) Zombie->ReactToHit();
 	}
 }

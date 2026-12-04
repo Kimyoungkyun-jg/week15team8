@@ -100,6 +100,14 @@ void FGameViewportClient::DispatchFreeCursorInput(
 	if (FInputSystem::IsMouseReleased(EMouseButton::Left))
 		InputKey(nullptr, LeftKey, false);
 
+	const int32 MiddleKey = static_cast<int32>(EKeyCode::MButton);
+	if (bPointerInside && FInputSystem::IsMousePressed(EMouseButton::Middle))
+		InputKey(nullptr, MiddleKey, true);
+	if (FInputSystem::IsMouseReleased(EMouseButton::Middle))
+		InputKey(nullptr, MiddleKey, false);
+	if (bPointerInside || bDragging)
+		DispatchGameWheelInput([&](float Wheel) { InputAxis(nullptr, 0, EGameInputAxis::MouseWheel, Wheel, DeltaTime); });
+
 	// 캡처 시작, 해제 프레임의 델타는 버린다.
 	if (bWasDragging && bDragging)
 	{

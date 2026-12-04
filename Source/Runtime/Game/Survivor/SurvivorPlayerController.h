@@ -12,8 +12,8 @@ class ASurvivorCharacter;
 //   좌클릭 OnPrimary   우클릭 OnSecondary   휠 클릭 OnAim
 //   1~5 슬롯 선택   휠 슬롯 변경
 //
-// TODO 입력 전달: Input/GameKeyboardInput.h의 키 목록에 Num1~Num5, LControl, MButton이 없다.
-//      휠은 FInputSystem::GetWheelDelta()로 읽어야 한다. 둘 다 추가해야 이 컨트롤러에 들어온다.
+// 입력 전달: Input/GameKeyboardInput.h가 Num1~Num5·Control·MButton을 InputKey로,
+//      휠을 InputAxis(MouseWheel, 칸 단위)로 PIE와 독립 실행 양쪽에서 넘긴다.
 UCLASS()
 class ASurvivorPlayerController : public APlayerController
 {
@@ -21,8 +21,11 @@ class ASurvivorPlayerController : public APlayerController
 
 public:
 	virtual void InputKey(int32 Key, bool bDown) override;
-	virtual void Tick(float DeltaTime) override;   // 휠 입력 처리
+	virtual void InputAxis(EGameInputAxis Axis, float Delta) override;   // 휠 → OnWheel
+	// 포커스를 잃으면 눌려 있던 버튼의 놓기를 캐릭터에 전달한 뒤 부모가 상태를 비운다
+	virtual void ClearInputState() override;
 
 private:
 	ASurvivorCharacter* GetSurvivor() const;
+	bool IsInputAllowed() const;
 };

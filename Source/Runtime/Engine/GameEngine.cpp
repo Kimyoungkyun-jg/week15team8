@@ -365,17 +365,16 @@ void UGameEngine::DispatchInput(FGameViewportClient& Viewport, float DeltaTime)
 
 	Viewport.MouseMove(nullptr, FInputSystem::GetMouseX(), FInputSystem::GetMouseY());
 
-	constexpr EMouseButton MouseButtons[] = { EMouseButton::Left, EMouseButton::Right };
-	for (EMouseButton Button : MouseButtons)
+	for (EMouseButton Button : GameMouseButtons)
 	{
-		const int32 Key = Button == EMouseButton::Left
-			? static_cast<int32>(EKeyCode::LButton) : static_cast<int32>(EKeyCode::RButton);
+		const int32 Key = GetGameMouseButtonKey(Button);
 		if (FInputSystem::IsMousePressed(Button))  Viewport.InputKey(nullptr, Key, true);
 		if (FInputSystem::IsMouseReleased(Button)) Viewport.InputKey(nullptr, Key, false);
 	}
 
 	Viewport.InputAxis(nullptr, 0, EGameInputAxis::MouseX, static_cast<float>(FInputSystem::GetMouseDeltaX()), DeltaTime);
 	Viewport.InputAxis(nullptr, 0, EGameInputAxis::MouseY, static_cast<float>(FInputSystem::GetMouseDeltaY()), DeltaTime);
+	DispatchGameWheelInput([&](float Wheel) { Viewport.InputAxis(nullptr, 0, EGameInputAxis::MouseWheel, Wheel, DeltaTime); });
 }
 
 // 게임 뷰포트를 다시 그린다. UE의 UGameEngine::RedrawViewports와 같은 자리다.

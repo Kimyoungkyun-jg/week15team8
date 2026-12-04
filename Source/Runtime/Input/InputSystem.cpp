@@ -97,6 +97,7 @@ void FInputSystem::OnMouseMove(int32 x, int32 y)
 void FInputSystem::OnMouseWheelDelta(int32 Wheel)
 {
     WheelDelta = Wheel;
+    FrameWheelDelta += Wheel;
 }
 
 void FInputSystem::SyncMousePosition(int32 x, int32 y)
@@ -117,6 +118,7 @@ void FInputSystem::ClearAllStates()
     std::memset(bMouseStates, 0, sizeof(bMouseStates));
 
     WheelDelta = 0;
+    FrameWheelDelta = 0;
     DeltaX = 0;
     DeltaY = 0;
 }
@@ -130,6 +132,7 @@ void FInputSystem::UpdateInputStates()
     // 현재 프레임 델타는 OnMouseMove가 메시지를 처리하면서 누적한다.
     DeltaX = 0;
     DeltaY = 0;
+    FrameWheelDelta = 0;
     PrevMouseX = MouseX;
     PrevMouseY = MouseY;
 }

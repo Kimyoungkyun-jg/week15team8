@@ -39,6 +39,7 @@ public:
 
 	ELifeState GetState() const { return State; }
 	bool IsDowned() const { return State == ELifeState::Downed; }
+	bool IsBeingRevived() const { return bBeingRevived; }   // 한 번에 한 사람만 일으킨다
 	float GetTempHealth() const { return TempHealth; }
 	float GetDownedHealth() const { return DownedHealth; }
 	float GetTotalHealth() const { return Health + TempHealth; }   // 저체력 감속 판정용

@@ -4,17 +4,44 @@
 
 // PIE and standalone play must forward the same movement keys, including releases.
 // Escape is handled separately by each host's play-session controls.
+// Ctrl은 WM_KEYDOWN이 VK_CONTROL(EKeyCode::Control)로 보고한다 (Shift와 같음). LControl/RControl은 오지 않는다.
 template <typename TReceiver>
 void DispatchGameKeyboardInput(TReceiver&& Receive)
 {
 	constexpr EKeyCode Keys[] = {
 		EKeyCode::W, EKeyCode::A, EKeyCode::S, EKeyCode::D,
 		EKeyCode::Q, EKeyCode::E, EKeyCode::F, EKeyCode::Space, EKeyCode::Shift,
-		EKeyCode::C, EKeyCode::R, EKeyCode::K, EKeyCode::L
+		EKeyCode::C, EKeyCode::R, EKeyCode::K, EKeyCode::L,
+		EKeyCode::Control,
+		EKeyCode::Num1, EKeyCode::Num2, EKeyCode::Num3, EKeyCode::Num4, EKeyCode::Num5
 	};
 	for (EKeyCode Key : Keys)
 	{
 		if (FInputSystem::IsKeyPressed(Key)) Receive(static_cast<int32>(Key), true);
 		if (FInputSystem::IsKeyReleased(Key)) Receive(static_cast<int32>(Key), false);
 	}
+}
+
+// 게임에 넘기는 마우스 버튼과 그 키 코드. PIE와 독립 실행이 같은 목록을 쓴다.
+inline constexpr EMouseButton GameMouseButtons[] = { EMouseButton::Left, EMouseButton::Right, EMouseButton::Middle };
+
+inline int32 GetGameMouseButtonKey(EMouseButton Button)
+{
+	switch (Button)
+	{
+	case EMouseButton::Left:   return static_cast<int32>(EKeyCode::LButton);
+	case EMouseButton::Right:  return static_cast<int32>(EKeyCode::RButton);
+	case EMouseButton::Middle: return static_cast<int32>(EKeyCode::MButton);
+	default:                   return -1;
+	}
+}
+
+// 이번 프레임의 휠 이동량을 칸 단위(위 +1, 아래 -1)로 넘긴다. 움직임이 없으면 호출하지 않는다.
+// GetWheelDelta는 에디터 뷰포트 카메라·UCameraComponent가 소비하므로 소비하지 않는 프레임 값을 쓴다.
+template <typename TReceiver>
+void DispatchGameWheelInput(TReceiver&& Receive)
+{
+	const int32 Wheel = FInputSystem::GetFrameWheelDelta();
+	if (Wheel != 0)
+		Receive(static_cast<float>(Wheel) / 120.0f);
 }
