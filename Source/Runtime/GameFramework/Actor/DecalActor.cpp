@@ -14,7 +14,6 @@ ADecalActor::ADecalActor() {
 	BillboardComponent->SetIconSize(2.0f);
 	BillboardComponent->SetHiddenInGame(true);
 	BillboardComponent->SetupAttachment(DecalComponent);
-	BillboardComponent->SetHiddenInDetails(true);
 
 	UMaterial* Base = UAssetManager::GetAssetByPath<UMaterial>("BillboardMaterial");
 	UTexture2D* Icon = UAssetManager::Get().LoadTexture("Engine/Icons/Decal.png");

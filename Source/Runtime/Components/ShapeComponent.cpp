@@ -55,19 +55,6 @@ FVector4 UShapeComponent::GetDebugColor() const
 	return FVector4(ShapeColor.R / 255.0f, ShapeColor.G / 255.0f, ShapeColor.B / 255.0f, 1.0f);
 }
 
-void UShapeComponent::AddWireArc(FLineBatcher* LineBatcher, const FVector& Center, const FVector& AxisA, const FVector& AxisB,
-	float Radius, float StartRad, float EndRad, const FVector4& Color, int32 Segments)
-{
-	auto PointAt = [&](float T) { return Center + AxisA * (std::cos(T) * Radius) + AxisB * (std::sin(T) * Radius); };
-	FVector Prev = PointAt(StartRad);
-	for (int32 i = 1; i <= Segments; ++i)
-	{
-		const FVector P = PointAt(StartRad + (EndRad - StartRad) * i / Segments);
-		LineBatcher->AddLine(Prev, P, Color);
-		Prev = P;
-	}
-}
-
 void DrawCollisionShapes(UWorld* World, FLineBatcher* LineBatcher, const AActor* Selected)
 {
 	if (!World || !LineBatcher) return;

@@ -1,11 +1,17 @@
 #include "EnginePCH.h"
 #include "StaticMeshComponent.h"
 #include "Asset/AssetManager.h"
+#include "Render/Material.h"
 #include "Render/RenderCommand.h"
 
 #include "Engine/PrimitiveSceneProxy.h"
 #include "Engine/World.h"
 
+namespace
+{
+	// 라이트와 PlayerStart에 쓰던 두 스케일의 중간값을 2배로 키운다.
+	const FVector EditorArrowScale(0.65f, 0.65f, 1.2f);
+}
 
 // StaticMesh 컴포넌트를 초기화한다.
 UStaticMeshComponent::UStaticMeshComponent()
@@ -35,6 +41,33 @@ void UStaticMeshComponent::BeginPlay()
 void UStaticMeshComponent::TickComponent(float DeltaTime)
 {
 	Super::TickComponent(DeltaTime);
+}
+
+void UStaticMeshComponent::SetEditorArrow()
+{
+	SetEditorIcon(true);
+	SetStaticMesh(UAssetManager::GetAssetByPath<UStaticMesh>("Arrow"));
+	SetMaterial(0, UAssetManager::GetAssetByPath<UMaterial>("EditorArrowMaterial"));
+	// 메시의 로컬 +Z를 액터의 전방인 +X에 맞춘다.
+	SetRelativeRotation(FRotator(90.0f, 0.0f, 0.0f));
+	SetRelativeScale3D(EditorArrowScale);
+	SetHiddenInGame(true);
+	SetHiddenInDetails(true);
+	SetCastShadow(false);
+	SetReceiveShadow(false);
+}
+
+void UStaticMeshComponent::Serialize(FStructuredArchive::FRecord Record)
+{
+	Super::Serialize(Record);
+
+	const FArchive& Ar = Record.GetUnderlyingArchive();
+	if (Ar.IsLoading() && !Ar.HasAnyPortFlags(EPropertyPortFlags::PPF_Duplicate) &&
+		bEditorIcon && StaticMesh && StaticMesh == UAssetManager::GetAssetByPath<UStaticMesh>("Arrow"))
+	{
+		// 기존 씬에 저장된 화살표 스케일에도 공통 크기를 적용한다.
+		SetRelativeScale3D(EditorArrowScale);
+	}
 }
 
 void UStaticMeshComponent::OnCreatePhysicsState()

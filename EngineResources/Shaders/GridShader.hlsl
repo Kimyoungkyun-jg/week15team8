@@ -37,6 +37,8 @@ static const float MinorHalfWidth = 0.5f;  // 픽셀
 static const float MajorHalfWidth = 0.75f; // 픽셀
 static const float AxisHalfWidth = 1.5f;   // 픽셀
 static const float MinCellPixels = 8.0f;   // 보조선 간격이 이보다 좁아지면 한 단계 위 LOD로 넘어간다.
+static const float GridDepthSlopeBias = 1.0f;            // 픽셀당 깊이 변화량의 배수
+static const float GridDepthConstantBias = 8.0f / 16777216.0f; // D24 기준 8 ULP
 
 // 가장 가까운 격자선까지의 화면 픽셀 거리로 반두께 선의 커버리지를 구한다.
 float LineCoverage(float2 coords, float step, float2 derivative, float halfWidth)
@@ -112,8 +114,12 @@ PS_OUTPUT mainPS(PS_INPUT input)
         discard;
 
     // 교점의 실제 깊이를 기록해 씬 물체에 가려지게 한다. 원평면 너머는 원평면 직전으로 고정한다.
+    // Z=0에 놓인 메시와 깊이가 같아 Z-fighting이 나지 않도록, 그리드를 살짝 뒤로 민다.
+    // 기울기 비례 항(fwidth)은 평면을 비스듬히 볼 때 커지는 오차를, 상수 항은 D24 양자화 오차를 덮는다.
     float4 clip = mul(float4(worldPos, 1.0f), ViewProj);
-    o.depth = min(clip.z / clip.w, 0.999999f);
+    float depth = clip.z / clip.w;
+    depth += fwidth(depth) * GridDepthSlopeBias + GridDepthConstantBias;
+    o.depth = min(depth, 0.999999f);
     o.color = color;
     return o;
 }

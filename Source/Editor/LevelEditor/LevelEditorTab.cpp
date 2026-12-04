@@ -26,7 +26,8 @@ void FLevelEditorTab::DrawMenuBar()
 
 	if (ImGui::BeginMenu("File"))
 	{
-		if (ImGui::MenuItem("New Scene")) { OnNewScene.Broadcast(); }
+		if (ImGui::MenuItem("New Scene")) { OnNewScene.Broadcast(false); }
+		if (ImGui::MenuItem("Empty Scene")) { OnNewScene.Broadcast(true); }
 		if (ImGui::MenuItem("Open Scene...")) { OnOpenScene.Broadcast(); }
 
 		ImGui::Separator();

@@ -82,6 +82,7 @@ private:
 	bool bOpenCreateWidget = false;
 	bool bOpenCreateFolder = false;
 	bool bOpenCreateScene = false;
+	bool bCreateEmptyScene = false;
 	bool bOpenCreateParticleSystem = false;
 	bool bOpenCreateLandscapeLayerInfo = false;
 	bool bOpenCreateNavigationFilter = false;

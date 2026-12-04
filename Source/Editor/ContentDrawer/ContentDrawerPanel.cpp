@@ -15,6 +15,7 @@
 #include "Asset/FbxImporter/FbxMeshBake.h"
 #include "Text/Font.h"
 #include "Editor/KurisuEd/EditorDragDrop.h"
+#include "Editor/KurisuEd/EditorFileUtils.h"
 #include "Animation/AnimSequenceFile.h"
 #include "Animation/BlendSpace1D.h"
 #include "Animation/BlendSpace2D.h"
@@ -1078,6 +1079,13 @@ void FContentDrawerPanel::RenderContents()
 			if (ImGui::MenuItem("Create Scene"))
 			{
 				strcpy_s(NewAssetName, "NewScene");
+				bCreateEmptyScene = false;
+				bOpenCreateScene = true;
+			}
+			if (ImGui::MenuItem("Create Empty Scene"))
+			{
+				strcpy_s(NewAssetName, "NewScene");
+				bCreateEmptyScene = true;
 				bOpenCreateScene = true;
 			}
 			if (ImGui::MenuItem("Create Widget"))
@@ -1183,7 +1191,8 @@ void FContentDrawerPanel::RenderContents()
 			}
 			ImGui::EndPopup();
 		}
-		if (bOpenCreateScene) { ImGui::OpenPopup("Create Scene"); bOpenCreateScene = false; }
+		const char* CreateSceneTitle = bCreateEmptyScene ? "Create Empty Scene" : "Create Scene";
+		if (bOpenCreateScene) { ImGui::OpenPopup(CreateSceneTitle); bOpenCreateScene = false; }
 		if (bOpenCreateParticleSystem) { ImGui::OpenPopup("Create Particle System"); bOpenCreateParticleSystem = false; }
 		if (bOpenCreateLandscapeLayerInfo) { ImGui::OpenPopup("Create Landscape Layer Info"); bOpenCreateLandscapeLayerInfo = false; }
 		if (bOpenCreateNavigationFilter) { ImGui::OpenPopup("Create Navigation Query Filter"); bOpenCreateNavigationFilter = false; }
@@ -1198,7 +1207,7 @@ void FContentDrawerPanel::RenderContents()
 		if (bOpenCreateLevelSequence) { ImGui::OpenPopup("Create LevelSequence"); bOpenCreateLevelSequence = false; }
 
 		DrawCreateAssetModal(
-			"Create Scene",
+			CreateSceneTitle,
 			".scene",
 			CurrentPath,
 			NewAssetName,
@@ -1206,9 +1215,11 @@ void FContentDrawerPanel::RenderContents()
 			false,
 			SkeletalMeshCandidates,
 			SelectedSkeletalMeshIndex,
-			[](const fs::path& TargetPath, const FString&, FString& OutError)
+			[this](const fs::path& TargetPath, const FString&, FString& OutError)
 			{
-				return CreateEmptySceneFile(TargetPath, OutError);
+				return bCreateEmptyScene
+					? CreateEmptySceneFile(TargetPath, OutError)
+					: FEditorFileUtils::CopyDefaultSceneTemplate(TargetPath, OutError);
 			});
 
 		DrawCreateAssetModal(

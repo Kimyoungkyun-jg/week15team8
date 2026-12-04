@@ -33,7 +33,7 @@ void USphereComponent::DrawDebug(FLineBatcher* LineBatcher, const FVector4& Colo
 	const FVector C = GetWorldLocation();
 	const float R = GetScaledSphereRadius();
 	constexpr float TwoPi = 2.0f * PI;
-	AddWireArc(LineBatcher, C, FVector(1, 0, 0), FVector(0, 1, 0), R, 0, TwoPi, Color);
-	AddWireArc(LineBatcher, C, FVector(1, 0, 0), FVector(0, 0, 1), R, 0, TwoPi, Color);
-	AddWireArc(LineBatcher, C, FVector(0, 1, 0), FVector(0, 0, 1), R, 0, TwoPi, Color);
+	LineBatcher->AddWireArc(C, FVector(1, 0, 0), FVector(0, 1, 0), R, 0, TwoPi, Color);
+	LineBatcher->AddWireArc(C, FVector(1, 0, 0), FVector(0, 0, 1), R, 0, TwoPi, Color);
+	LineBatcher->AddWireArc(C, FVector(0, 1, 0), FVector(0, 0, 1), R, 0, TwoPi, Color);
 }

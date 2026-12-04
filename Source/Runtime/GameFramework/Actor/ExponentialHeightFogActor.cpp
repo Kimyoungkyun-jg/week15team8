@@ -14,7 +14,6 @@ AExponentialHeightFogActor::AExponentialHeightFogActor()
 	BillboardComponent->SetEditorIcon(true);
 	BillboardComponent->SetHiddenInGame(true);
 	BillboardComponent->SetupAttachment(ExponentialHeightFogComponent);
-	BillboardComponent->SetHiddenInDetails(true);
 
 	UMaterial* Base = UAssetManager::GetAssetByPath<UMaterial>("BillboardMaterial");
     UTexture2D* Icon = UAssetManager::Get().LoadTexture("Engine/Icons/Fog.png");

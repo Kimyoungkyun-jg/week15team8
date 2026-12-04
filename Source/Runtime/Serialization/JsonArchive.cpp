@@ -210,18 +210,21 @@ bool FJsonArchive::SaveWorld(UWorld* World, const FString& Path)
 
 bool FJsonArchive::LoadWorld(UWorld* World, const FString& Path)
 {
-	if (!std::filesystem::exists(FPaths::FromUtf8(FPaths::ResolveContentPath(Path))))
+	const std::filesystem::path FilePath = FPaths::FromUtf8(FPaths::ResolveContentPath(Path));
+	std::error_code Error;
+	const auto FileSize = std::filesystem::file_size(FilePath, Error);
+	if (Error || FileSize == 0 || FileSize > std::numeric_limits<int32>::max())
 	{
-		KRS_LOG(Warning, "{} is Not Exist!", Path);
+		KRS_LOG(Warning, "Cannot read scene file: {}", Path);
 		return false;
 	}
 
-	std::ifstream File(FPaths::FromUtf8(FPaths::ResolveContentPath(Path)), std::ios::binary);
+	std::ifstream File(FilePath, std::ios::binary);
 	if (!File.is_open())
 		return false;
 
 	TArray<uint8> Bytes;
-	Bytes.SetNum(static_cast<int32>(std::filesystem::file_size(Path)));
+	Bytes.SetNum(static_cast<int32>(FileSize));
 	File.read(reinterpret_cast<char*>(Bytes.GetData()), Bytes.Num());
 	if (File.fail())
 		return false;

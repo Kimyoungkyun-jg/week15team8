@@ -43,19 +43,5 @@ void UCapsuleComponent::DrawDebug(FLineBatcher* LineBatcher, const FVector4& Col
 	const FVector Up = (Cap.A - Cap.B).Length() > 1e-4f ? (Cap.A - Cap.B).GetSafeNormal()
 		: FVector(M.M[2][0], M.M[2][1], M.M[2][2]).GetSafeNormal();
 	const FVector X = FVector(M.M[0][0], M.M[0][1], M.M[0][2]).GetSafeNormal();
-	const FVector Y = Up.Cross(X).GetSafeNormal();
-	const float R = Cap.Radius;
-	constexpr float Pi = PI;
-
-	// 위·아래 고리
-	AddWireArc(LineBatcher, Cap.A, X, Y, R, 0, 2 * Pi, Color);
-	AddWireArc(LineBatcher, Cap.B, X, Y, R, 0, 2 * Pi, Color);
-	// 위 반구 (0 → π: X → Up → -X), 아래 반구 (0 → -π: X → -Up → -X)
-	AddWireArc(LineBatcher, Cap.A, X, Up, R, 0, Pi, Color);
-	AddWireArc(LineBatcher, Cap.A, Y, Up, R, 0, Pi, Color);
-	AddWireArc(LineBatcher, Cap.B, X, Up, R, 0, -Pi, Color);
-	AddWireArc(LineBatcher, Cap.B, Y, Up, R, 0, -Pi, Color);
-	// 옆선 4개
-	for (const FVector& Side : { X, X * -1.0f, Y, Y * -1.0f })
-		LineBatcher->AddLine(Cap.A + Side * R, Cap.B + Side * R, Color);
+	LineBatcher->AddWireCapsule(Cap.A, Cap.B, X, Up, Cap.Radius, Color);
 }
