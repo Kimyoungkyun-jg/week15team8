@@ -202,7 +202,9 @@ namespace
 		case EEscapeEffect::Gunshot: Feel->OnGunFired(GetItemDef(static_cast<EItemId>(Item))); break;
 		case EEscapeEffect::Impact: Feel->OnBulletImpact(Location, false); break;
 		case EEscapeEffect::FleshImpact: Feel->OnBulletImpact(Location, true); break;
-		case EEscapeEffect::Melee: Feel->OnMeleeSwing(); break;
+		case EEscapeEffect::Melee: Feel->OnMeleeSwing(static_cast<EItemId>(Item)); break;
+		case EEscapeEffect::MeleeHit: Feel->OnMeleeHit(static_cast<EItemId>(Item), Location); break;
+		case EEscapeEffect::DryFire: Feel->OnDryFire(static_cast<EItemId>(Item)); break;
 		case EEscapeEffect::Shove: Feel->OnShove(); break;
 		case EEscapeEffect::UseItem: Feel->OnItemUsed(static_cast<EItemId>(Item)); break;
 		case EEscapeEffect::ZombieHit:

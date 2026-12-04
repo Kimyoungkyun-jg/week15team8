@@ -4,9 +4,12 @@
 #include "Game/Survivor/WeaponComponent.h"
 #include "Game/Survivor/InteractionComponent.h"
 #include "Game/ItemTable.h"
+#include "Game/WeaponSoundTable.h"
 #include "Asset/AssetManager.h"
+#include "Audio/SoundAttenuation.h"
 #include "Audio/SoundWave.h"
 #include "Camera/CameraComponent.h"
+#include "Components/AudioComponent.h"
 #include "Components/ParticleSystemComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/GameplayStatics.h"
@@ -26,7 +29,14 @@ namespace
 	const char* const MuzzleParticle = "Particles/MuzzleFlash.particle";
 	const char* const SparkParticle = "Particles/HitParticles.particle";
 	const char* const BloodParticle = "Particles/BloodSplatter.particle";
-	const char* const GunSound = "Sounds/GunFire.wav";   // TODO 총마다 소리 애셋이 오면 FGunFeel에 경로를 둔다
+	const char* const GunSound = "Sounds/GunFire.wav";   // 무기 소리 표(WeaponSoundTable)에 총소리가 없을 때만 쓴다
+
+	// 다른 생존자가 낸 소리의 거리 감쇠 (m). 엔진 기본값(400/3600)은 UE의 cm 기준이라 미터 월드에서는 줄지 않는다
+	constexpr float GunshotInnerRadius = 8.0f;     // 총소리: 이 안은 그대로
+	constexpr float GunshotFalloff = 90.0f;        // 바깥으로 이만큼에서 0
+	constexpr float FoleyInnerRadius = 2.0f;       // 재장전·꺼내기·휘두르기
+	constexpr float FoleyFalloff = 20.0f;
+	constexpr float ReloadFinishThreshold = 0.7f;  // 재장전이 여기까지 왔다가 끝나면 완료로 보고 남은 소리를 낸다
 
 	constexpr int32 ImpactPoolSize = 8;
 
@@ -269,19 +279,17 @@ namespace
 	{
 		float CameraKickDeg = 0.0f;   // 쏠 때 시점이 위로 튀는 각도
 		float ViewKickBack = 0.0f;    // 뷰모델이 뒤로 밀리는 거리 (m)
-		float SoundPitch = 1.0f;
-		float SoundVolume = 1.0f;
 	};
 
 	FGunFeel GetGunFeel(EItemId Id)
 	{
 		switch (Id)
 		{
-		case EItemId::Pistol:       return { 1.2f, 0.04f, 1.35f, 0.7f };
-		case EItemId::SMG:          return { 0.45f, 0.025f, 1.2f, 0.6f };
-		case EItemId::AssaultRifle: return { 0.7f, 0.035f, 1.0f, 0.8f };
-		case EItemId::Shotgun:      return { 4.0f, 0.10f, 0.7f, 1.0f };
-		case EItemId::Sniper:       return { 5.0f, 0.12f, 0.6f, 1.0f };
+		case EItemId::Pistol:       return { 1.2f, 0.04f };
+		case EItemId::SMG:          return { 0.45f, 0.025f };
+		case EItemId::AssaultRifle: return { 0.7f, 0.035f };
+		case EItemId::Shotgun:      return { 4.0f, 0.10f };
+		case EItemId::Sniper:       return { 5.0f, 0.12f };
 		default:                    return {};
 		}
 	}
@@ -374,6 +382,15 @@ void UWeaponFeelComponent::InitializePresentation()
 		Muzzle->Deactivate();
 	}
 
+	// 회복 키트 붕대 소리: 사용을 취소하면 끊어야 해서 PlaySound2D(재생 후 잊음) 대신 컴포넌트로 둔다
+	ItemAudio = Cast<UAudioComponent>(Survivor->AddComponent(UAudioComponent::StaticClass(), FName("ItemAudio")));
+	if (ItemAudio)
+	{
+		ItemAudio->SetupAttachment(Survivor->GetRootComponent(), EAttachmentRule::KeepRelative);
+		ItemAudio->AttenuationInnerRadius = FoleyInnerRadius;
+		ItemAudio->AttenuationFalloffDistance = FoleyFalloff;
+	}
+
 	// 탄착은 월드 좌표를 사용하며 수명은 생존자와 함께 관리한다
 	const auto MakePool = [Survivor](TArray<UParticleSystemComponent*>& Pool, const char* Path)
 	{
@@ -440,6 +457,8 @@ void UWeaponFeelComponent::ApplyViewModelMesh(EItemId Id)
 
 void UWeaponFeelComponent::SetHeldItem(EItemId Id)
 {
+	// 꺼내는 소리는 실제로 바뀔 때만 (InitializePresentation이 같은 Id로 다시 부른다)
+	if (Id != HeldItem && Id != EItemId::None) PlayCue(GetWeaponSounds(Id).Deploy, ESoundRange::Foley);
 	HeldItem = Id;
 	if (!ViewModel) return;
 
@@ -615,6 +634,7 @@ void UWeaponFeelComponent::TickComponent(float DeltaTime)
 		ViewModel->SetVisibility(!bAiming && bHasVisual);
 	}
 
+	TickSounds();
 	UpdateViewModelTransform();
 }
 
@@ -667,12 +687,17 @@ void UWeaponFeelComponent::OnGunFired(const FItemDef& Def)
 		Muzzle->ActivateSystem(true);
 	}
 
-	if (USoundWave* Sound = UAssetManager::Get().LoadSound(GunSound))
+	// 총소리: 연사할 때 똑같은 소리가 기계적으로 반복되지 않게 피치를 조금씩 흔든다 (원작 PITCH_NORM 범위와 비슷)
+	const FWeaponSoundCue& FireCue = GetWeaponSounds(Def.Id).Fire;
+	if (FireCue.IsSet())
 	{
-		if (Survivor->GetController() && Survivor->GetController()->IsLocalController())
-			UGameplayStatics::PlaySound2D(World, Sound, Feel.SoundVolume, Feel.SoundPitch);
-		else
-			UGameplayStatics::PlaySoundAtLocation(World, Sound, Survivor->GetActorLocation(), Feel.SoundVolume, Feel.SoundPitch);
+		PlayCue(FireCue, ESoundRange::Gunshot, 0.03f);
+	}
+	else
+	{
+		FWeaponSoundCue Fallback;
+		Fallback.Paths[0] = GunSound;
+		PlayCue(Fallback, ESoundRange::Gunshot);
 	}
 }
 
@@ -685,12 +710,28 @@ void UWeaponFeelComponent::OnBulletImpact(const FVector& Location, bool bFlesh)
 	else PlayPooled(SparkPool, NextSpark, Location);
 }
 
-void UWeaponFeelComponent::OnMeleeSwing()
+void UWeaponFeelComponent::OnMeleeSwing(EItemId Id)
 {
 	if (ASurvivorCharacter* Survivor = GetSurvivor())
-		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::Melee);
+		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::Melee, Id);
 	bSwingLeftToRight = !bSwingLeftToRight;
 	SwingTime = SwingDuration;
+	PlayCue(GetWeaponSounds(Id).Swing, ESoundRange::Foley, 0.05f);
+}
+
+void UWeaponFeelComponent::OnMeleeHit(EItemId Id, const FVector& Location)
+{
+	if (ASurvivorCharacter* Survivor = GetSurvivor())
+		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::MeleeHit, Id, Location);
+	// 맞은 자리에서 나는 소리다. 내가 휘둘렀으면 바로 앞이라 2D와 차이가 없다
+	PlayCueAt(GetWeaponSounds(Id).HitFlesh, ESoundRange::Foley, Location);
+}
+
+void UWeaponFeelComponent::OnDryFire(EItemId Id)
+{
+	if (ASurvivorCharacter* Survivor = GetSurvivor())
+		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::DryFire, Id);
+	PlayCue(GetWeaponSounds(Id).DryFire, ESoundRange::Foley);
 }
 
 void UWeaponFeelComponent::OnShove()
@@ -707,6 +748,7 @@ void UWeaponFeelComponent::OnItemUsed(EItemId Id)
 	if (ASurvivorCharacter* Survivor = GetSurvivor())
 		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::UseItem, Id);
 
+	PlayCue(GetWeaponSounds(Id).Use, ESoundRange::Foley);
 	UsingItemId = Id;
 	UseItemTime = UseItemDuration;
 	ApplyViewModelMesh(Id);
@@ -721,4 +763,100 @@ void UWeaponFeelComponent::PlayPooled(TArray<UParticleSystemComponent*>& Pool, i
 	Comp->SetWorldLocation(Location, false);
 	Comp->SetVisibility(true);
 	Comp->ActivateSystem(true);
+}
+
+bool UWeaponFeelComponent::IsLocallyViewed() const
+{
+	ASurvivorCharacter* Survivor = GetSurvivor();
+	APlayerController* PC = Survivor ? Survivor->GetController() : nullptr;
+	return PC && PC->IsLocalController();
+}
+
+void UWeaponFeelComponent::PlayCue(const FWeaponSoundCue& Cue, ESoundRange Range, float PitchJitter)
+{
+	if (!Cue.IsSet()) return;
+	ASurvivorCharacter* Survivor = GetSurvivor();
+	UWorld* World = GetWorld();
+	if (!Survivor || !World || !World->IsGameWorld()) return;
+
+	if (IsLocallyViewed())
+	{
+		FRandomStream& Random = GetFeelRandom();
+		USoundWave* Sound = UAssetManager::Get().LoadSound(Cue.Paths[Random.RandRange(0, Cue.Num() - 1)]);
+		if (!Sound) return;
+		const float Pitch = PitchJitter > 0.0f ? Random.FRandRange(1.0f - PitchJitter, 1.0f + PitchJitter) : 1.0f;
+		UGameplayStatics::PlaySound2D(World, Sound, Cue.Volume, Pitch, 0.0f, false);
+		return;
+	}
+	PlayCueAt(Cue, Range, Survivor->GetActorLocation());
+}
+
+void UWeaponFeelComponent::PlayCueAt(const FWeaponSoundCue& Cue, ESoundRange Range, const FVector& Location)
+{
+	if (!Cue.IsSet()) return;
+	UWorld* World = GetWorld();
+	if (!World || !World->IsGameWorld()) return;
+
+	FRandomStream& Random = GetFeelRandom();
+	USoundWave* Sound = UAssetManager::Get().LoadSound(Cue.Paths[Random.RandRange(0, Cue.Num() - 1)]);
+	if (!Sound) return;
+
+	FSoundAttenuationSettings Attenuation;
+	Attenuation.InnerRadius = Range == ESoundRange::Gunshot ? GunshotInnerRadius : FoleyInnerRadius;
+	Attenuation.FalloffDistance = Range == ESoundRange::Gunshot ? GunshotFalloff : FoleyFalloff;
+	UGameplayStatics::PlaySoundAtLocation(World, Sound, Location, Cue.Volume, 1.0f, 0.0f, &Attenuation);
+}
+
+void UWeaponFeelComponent::TickSounds()
+{
+	ASurvivorCharacter* Survivor = GetSurvivor();
+	UWeaponComponent* WeaponComp = Survivor ? Survivor->GetWeapon() : nullptr;
+	if (!WeaponComp) return;
+
+	// 1) 재장전: 진행도가 큐 지점을 지나는 프레임에 소리를 낸다 (UE의 재장전 몽타주 AnimNotify_PlaySound).
+	//    클라이언트는 진행도를 패킷으로 띄엄띄엄 받으므로 "정확히 그 값"이 아니라 "지나갔는지"로 본다.
+	const bool bReloading = WeaponComp->IsReloading();
+	if (bReloading && LastReloadProgress < 0.0f)
+		ReloadSoundItem = HeldItem;   // 재장전 시작
+	const float Progress = bReloading ? WeaponComp->GetReloadProgress()
+		: (LastReloadProgress >= ReloadFinishThreshold ? 1.01f : -1.0f);   // 끝까지 갔으면 남은 큐를 마저 낸다, 취소면 버린다
+	if (LastReloadProgress >= 0.0f || bReloading)
+	{
+		const float From = FMath::Max(LastReloadProgress, 0.0f);
+		for (const FReloadSoundCue& Step : GetWeaponSounds(ReloadSoundItem).Reload)
+		{
+			if (!Step.Cue.IsSet()) break;
+			const bool bCrossed = (LastReloadProgress < 0.0f ? Step.Progress >= From : Step.Progress > From) && Step.Progress <= Progress;
+			if (bCrossed) PlayCue(Step.Cue, ESoundRange::Foley);
+		}
+	}
+	LastReloadProgress = bReloading ? Progress : -1.0f;
+
+	// 2) 정조준을 켜는 순간 (저격소총 스코프 소리)
+	const bool bAiming = WeaponComp->IsAiming();
+	if (bAiming && !bWasAiming) PlayCue(GetWeaponSounds(HeldItem).Zoom, ESoundRange::Foley);
+	bWasAiming = bAiming;
+
+	// 3) 체력 회복 키트: 사용을 시작하면 붕대 소리, 취소하거나 끝나면 끊는다
+	UInteractionComponent* InteractComp = Survivor->GetInteraction();
+	const bool bUsingMedkit = HeldItem == EItemId::Medkit && InteractComp && InteractComp->IsBusy();
+	if (ItemAudio && bUsingMedkit != bWasUsingMedkit)
+	{
+		if (bUsingMedkit)
+		{
+			const FWeaponSoundCue& Cue = GetWeaponSounds(EItemId::Medkit).Use;
+			if (USoundWave* Sound = Cue.IsSet() ? UAssetManager::Get().LoadSound(Cue.Paths[0]) : nullptr)
+			{
+				ItemAudio->SetSound(Sound);
+				ItemAudio->SetVolumeMultiplier(Cue.Volume);
+				ItemAudio->bAllowSpatialization = !IsLocallyViewed();
+				ItemAudio->Play();
+			}
+		}
+		else
+		{
+			ItemAudio->Stop();
+		}
+	}
+	bWasUsingMedkit = bUsingMedkit;
 }

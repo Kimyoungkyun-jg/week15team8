@@ -261,6 +261,12 @@ void UWeaponComponent::TryFireOnce()
 		if (Slot->Clip <= 0)
 		{
 			Reload();
+			// 예비 탄약도 없어서 재장전이 안 되면 빈 방아쇠 소리. 자동 무기를 누르고 있어도 매 프레임 나지 않게 간격을 둔다
+			if (!IsReloading())
+			{
+				FireCooldown = 0.3f;
+				if (UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel()) Feel->OnDryFire(Def.Id);
+			}
 			return;
 		}
 		const float Interval = Def.FireRate > 0.0f ? 1.0f / Def.FireRate : 0.0f;
@@ -317,7 +323,8 @@ void UWeaponComponent::SwingMelee(const FItemDef& Def)
 	if (!Survivor || !World || !World->GetPersistentLevel()) return;
 
 	Survivor->PlayAnimMontage(SurvivorMontage::Swing);
-	if (UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel()) Feel->OnMeleeSwing();
+	UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel();
+	if (Feel) Feel->OnMeleeSwing(Def.Id);
 
 	const FVector Origin = Survivor->GetActorLocation();
 	const FVector Forward = Flatten(Survivor->GetAimDirection());
@@ -336,6 +343,8 @@ void UWeaponComponent::SwingMelee(const FItemDef& Def)
 		if (!IsInFrontArc(Origin, Forward, Actor, Def.Range, Def.ArcDeg)) continue;
 		Targets.Add(Actor);
 	}
+	// 여러 마리를 베도 소리는 한 번 (가장 먼저 찾은 대상 위치)
+	if (Feel && !Targets.IsEmpty()) Feel->OnMeleeHit(Def.Id, Targets[0]->GetActorLocation());
 	for (AActor* Target : Targets)
 		DealDamage(Target, Damage);
 }
