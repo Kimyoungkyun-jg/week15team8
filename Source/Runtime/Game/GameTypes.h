@@ -121,7 +121,7 @@ namespace GameTuning
 	constexpr float CrouchSpreadBonus = 0.1f;     // 앉으면 탄퍼짐 * (1 - 0.1)
 	constexpr float LowHealthThreshold = 40.0f;   // 체력 + 임시 체력이 이보다 낮으면
 	constexpr float LowHealthSpeedScale = 0.7f;   // 이동 속도 70%
-	constexpr float ZombieHitSlowTime = 1.0f;     // 좀비에게 맞으면 이 시간 동안 (중첩 없이 갱신)
+	constexpr float ZombieHitSlowTime = 1.5f;     // 좀비에게 맞으면 이 시간 동안 (중첩 없이 갱신)
 	constexpr float ZombieHitSlowScale = 0.2f;    // 이동 속도 20% (저체력 감속과 곱한다)
 
 	// 체력

@@ -98,7 +98,7 @@ public:
 	void PlayZombieHitShake();
 	uint32 GetNetworkAimPickupId() const { return NetworkAimPickupId; }
 	virtual void Tick(float DeltaTime) override;
-	// MaxWalkSpeed = (앉음 ? 1.5 : 3.0) × Stat(MoveSpeed) × (체력 + 임시 < 40 ? 0.7 : 1) × (좀비 피격 1초 ? 0.5 : 1)
+	// MaxWalkSpeed = (앉음 ? 1.5 : 3.0) × Stat(MoveSpeed) × (체력 + 임시 < 40 ? 0.7 : 1) × (좀비 피격 1.5초 ? 0.2 : 1)
 	virtual void Landed(const FHitResult& Hit) override;   // 낙하 피해 (Tick에서 기록한 직전 낙하 속도 사용)
 
 protected:
