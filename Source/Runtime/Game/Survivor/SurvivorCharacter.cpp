@@ -30,6 +30,9 @@ namespace
 	constexpr float StandEyeHeight = 0.65f;    // TODO 조정: 캐릭터 메시 눈 높이에 맞춘다
 	constexpr float CrouchEyeHeight = 0.15f;   // TODO 조정: 앉았을 때 카메라 높이 (캡슐은 그대로)
 	constexpr float Gravity = 9.81f;
+	const char* const SurvivorMeshPath = "FBX/UAL2_Standard/UAL2_Standard.fbx.bin";   // Content 기준 경로
+	constexpr float SurvivorMeshScale = 0.01f;
+	constexpr float SurvivorMeshYaw = 180.0f;
 	const char* const HandSocketName = "hand_r";   // TODO 조정: 무기를 붙일 손 소켓(본) 이름
 
 	constexpr int32 KeyLButton = static_cast<int32>(EKeyCode::LButton);
@@ -64,6 +67,18 @@ ASurvivorCharacter::ASurvivorCharacter()
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
 
+	// 임시 모델: UAL2 마네킹 (실제 애셋은 나중에 교체). 캡슐(높이 2m) 바닥에 발이 오게 내린다
+	if (USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent())
+	{
+		MeshComponent->SetRelativeLocation(FVector(0.0f, 0.0f, -1.0f));
+		MeshComponent->SetRelativeScale3D(FVector(SurvivorMeshScale, SurvivorMeshScale, SurvivorMeshScale));   // UAL2는 cm 단위로 들어와 100배 크다
+		MeshComponent->SetRelativeRotation(FRotator(0.0f, SurvivorMeshYaw, 0.0f));   // 모델 정면을 캐릭터 정면(+X)에 맞춘다
+		if (USkeletalMesh* Mesh = UAssetManager::GetAssetByPath<USkeletalMesh>(SurvivorMeshPath))
+			MeshComponent->SetSkeletalMesh(Mesh);
+		else
+			KRS_LOG(Error, "Failed to load {} for ASurvivorCharacter", SurvivorMeshPath);
+	}
+
 	Camera = CreateDefaultSubobject<UCameraComponent>("Camera");
 	Camera->SetupAttachment(GetCapsuleComponent());
 	Camera->SetRelativeLocation(FVector(0.0f, 0.0f, StandEyeHeight));
@@ -94,6 +109,10 @@ void ASurvivorCharacter::BeginPlay()
 
 	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
 		Movement->JumpZVelocity = std::sqrt(2.0f * Gravity * GameTuning::JumpHeight) * WorldToCm; // 이동 컴포넌트는 cm/s
+
+	// 애님 그래프가 없으면 본 자세가 계산되지 않아 손 소켓이 원점(발밑)으로 잡힌다. 기본 자세로 한 번 계산해 둔다
+	if (USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent())
+		MeshComponent->RefreshAnimationPose();
 
 	// 스켈레탈 메시가 준비된 뒤 소켓에 다시 붙인다 (TestCharacter와 같은 방식)
 	if (WeaponMesh)
@@ -131,6 +150,15 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 			if (APlayerController* PC = GetController())
 				PC->ControlRotation = FRotator(0.0f, Rotation.Yaw, 0.0f);
 		}
+	}
+
+	// 1인칭: 내가 조종하는 생존자는 몸을 숨긴다 (카메라가 머리 안에 있어 팔·몸이 화면을 가린다). 무기는 그대로 보인다
+	// TODO 네트워크가 붙으면 "로컬 플레이어인가"로 판단을 바꾼다
+	if (USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent())
+	{
+		const bool bHideBody = GetController() != nullptr;
+		if (MeshComponent->IsHiddenInGame() != bHideBody)
+			MeshComponent->SetHiddenInGame(bHideBody);
 	}
 
 	// 낙하 피해용: 공중에 있는 동안 아래 방향 속도를 기록한다
