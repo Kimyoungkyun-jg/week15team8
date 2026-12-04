@@ -1,15 +1,14 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/AcidPoolActor.h"
 #include "Asset/AssetManager.h"
+#include "Components/ParticleSystemComponent.h"
 #include "Components/PointLightComponent.h"
-#include "Components/StaticMeshComponent.h"
 #include "Components/SurvivorStatusComponent.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/Character.h"
-#include "Render/Material.h"
-#include "Render/Mesh.h"
+#include "Particles/ParticleSystem.h"
 #include <cmath>
 
 AAcidPoolActor::AAcidPoolActor()
@@ -18,32 +17,29 @@ AAcidPoolActor::AAcidPoolActor()
 	SetActorEnableCollision(false);
 	PrimaryActorTick.bCanEverTick = true;
 
-	PoolMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>("AcidPoolMesh");
-	PoolMeshComponent->SetupAttachment(GetRootComponent());
-	PoolMeshComponent->BodyInstance.CollisionEnabled = ECollisionEnabled::NoCollision;
-	if (UStaticMesh* SphereMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Sphere"))
+	PoolParticleComponent = CreateDefaultSubobject<UParticleSystemComponent>("AcidPoolParticle");
+	PoolParticleComponent->SetupAttachment(GetRootComponent());
+	PoolParticleComponent->SetAutoActivate(false);
+	PoolParticleComponent->SetVisibility(false);
+	PoolParticleComponent->SetHiddenInGame(true);
+	if (UParticleSystem* AcidTemplate = UAssetManager::LoadParticleSystem("Particles/SpitterAcidPool.particle"))
 	{
-		PoolMeshComponent->SetStaticMesh(SphereMesh);
+		PoolParticleComponent->InitializeSystem(AcidTemplate);
 	}
-	if (UMaterial* BaseMaterial = UAssetManager::GetAssetByPath<UMaterial>("DefaultMaterial"))
-	{
-		UMaterial* AcidMat = NewObject<UMaterial>();
-		if (AcidMat)
-		{
-			AcidMat->CopySettingsFrom(*BaseMaterial);
-			AcidMat->BaseColor = FVector4(0.18f, 0.92f, 0.14f, 1.0f);
-			AcidMat->EmissiveColor = FVector(0.22f, 1.0f, 0.12f);
-			AcidMat->EmissiveFactor = 2.5f;
-			PoolMeshComponent->SetMaterial(0, AcidMat);
-		}
-	}
+	PoolParticleComponent->Deactivate();
 
 	PoolLightComponent = CreateDefaultSubobject<UPointLightComponent>("AcidPoolLight");
 	PoolLightComponent->SetupAttachment(GetRootComponent());
-	PoolLightComponent->SetRelativeLocation(FVector(0.0f, 0.0f, 0.35f));
-	PoolLightComponent->SetLightColor(FColor(70, 255, 50, 255));
+	PoolLightComponent->SetRelativeLocation(FVector(0.0f, 0.0f, 0.45f));
+	PoolLightComponent->SetLightColor(FColor(75, 255, 45, 255));
 	PoolLightComponent->SetIntensity(1.6f);
-	PoolLightComponent->SetAttenuationRadius(5.5f);
+	PoolLightComponent->SetAttenuationRadius(5.8f);
+	UpdatePoolPresentation();
+}
+
+void AAcidPoolActor::BeginPlay()
+{
+	Super::BeginPlay();
 	UpdatePoolPresentation();
 }
 
@@ -51,6 +47,24 @@ void AAcidPoolActor::InitializeReplicatedPresentation()
 {
 	Super::InitializeReplicatedPresentation();
 	UpdatePoolPresentation();
+}
+
+void AAcidPoolActor::TickReplicatedPresentation(float DeltaTime)
+{
+	Super::TickReplicatedPresentation(DeltaTime);
+	if (!bPoolActive)
+	{
+		return;
+	}
+	UpdateLightPulse(DeltaTime);
+	if (PoolParticleComponent)
+	{
+		if (!PoolParticleComponent->IsActive())
+		{
+			UpdatePoolPresentation();
+		}
+		PoolParticleComponent->TickComponent(DeltaTime);
+	}
 }
 
 void AAcidPoolActor::ActivatePool(float InRadius, float InDuration, AActor* InInstigator)
@@ -74,18 +88,56 @@ void AAcidPoolActor::OnRep_PoolState()
 
 void AAcidPoolActor::UpdatePoolPresentation()
 {
-	if (PoolMeshComponent)
+	if (PoolParticleComponent)
 	{
-		const float Diameter = FMath::Max(PoolRadius, 0.5f) * 2.0f;
-		PoolMeshComponent->SetRelativeScale3D(FVector(Diameter, Diameter, 0.08f));
-		PoolMeshComponent->SetVisibility(bPoolActive);
-		PoolMeshComponent->SetHiddenInGame(!bPoolActive);
+		const float ScaleRatio = FMath::Max(PoolRadius, 0.5f) / 3.2f;
+		PoolParticleComponent->SetRelativeScale3D(FVector(ScaleRatio, ScaleRatio, 1.0f));
+		if (bPoolActive)
+		{
+			if (!PoolParticleComponent->GetTemplate())
+			{
+				if (UParticleSystem* AcidTemplate = UAssetManager::LoadParticleSystem("Particles/SpitterAcidPool.particle"))
+				{
+					PoolParticleComponent->InitializeSystem(AcidTemplate);
+				}
+			}
+			PoolParticleComponent->SetVisibility(true);
+			PoolParticleComponent->SetHiddenInGame(false);
+			if (!PoolParticleComponent->IsActive())
+			{
+				PoolParticleComponent->Activate(true);
+			}
+			else if (!GetWorld() || !GetWorld()->IsNetClient())
+			{
+				PoolParticleComponent->SetComponentTickEnabled(true);
+			}
+		}
+		else
+		{
+			PoolParticleComponent->DeactivateSystem();
+			PoolParticleComponent->SetVisibility(false);
+			PoolParticleComponent->SetHiddenInGame(true);
+		}
 	}
 	if (PoolLightComponent)
 	{
-		PoolLightComponent->SetAttenuationRadius(FMath::Max(PoolRadius, 0.5f) * 1.8f);
+		PoolLightComponent->SetAttenuationRadius(FMath::Max(PoolRadius, 0.5f) * 1.9f);
 		PoolLightComponent->SetVisibility(bPoolActive);
 		PoolLightComponent->SetHiddenInGame(!bPoolActive);
+	}
+}
+
+void AAcidPoolActor::UpdateLightPulse(float DeltaTime)
+{
+	if (!std::isfinite(DeltaTime) || DeltaTime <= 0.0f)
+	{
+		return;
+	}
+	VisualElapsed += DeltaTime;
+	if (PoolLightComponent && bPoolActive)
+	{
+		const float Pulse = 1.55f + 0.35f * std::sin(VisualElapsed * 6.5f);
+		PoolLightComponent->SetIntensity(Pulse);
 	}
 }
 
@@ -131,6 +183,7 @@ void AAcidPoolActor::Tick(float DeltaTime)
 	}
 
 	RemainingDuration -= DeltaTime;
+	UpdateLightPulse(DeltaTime);
 	if (RemainingDuration <= 0.0f)
 	{
 		bPoolActive = false;
@@ -192,6 +245,10 @@ void AAcidPoolActor::Tick(float DeltaTime)
 void AAcidPoolActor::EndPlay()
 {
 	bPoolActive = false;
+	if (PoolParticleComponent)
+	{
+		PoolParticleComponent->DeactivateSystem();
+	}
 	ClearAllPoolEffects();
 	Super::EndPlay();
 }
