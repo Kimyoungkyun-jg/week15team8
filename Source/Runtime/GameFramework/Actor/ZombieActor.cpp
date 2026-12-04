@@ -35,6 +35,7 @@ bool AZombieActor::bDebugFreezeAI = false;
 
 AZombieActor::AZombieActor()
 {
+	SetReplicates(true);
 	PrimaryActorTick.bCanEverTick = true;
 	// CharacterMovement 속도는 cm 단위를 사용한다
 	GetCharacterMovement()->MaxWalkSpeed = 400.0f;

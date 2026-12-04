@@ -1,0 +1,57 @@
+#pragma once
+
+#include "Core/EngineString.h"
+#include "Game/GameTypes.h"
+#include "Math/Vector.h"
+
+class UWorld;
+class FLanNetDriver;
+class FLanPacketReader;
+class ASurvivorCharacter;
+enum class ELanMessageType : uint8;
+
+struct FEscapeSurvivorState
+{
+	enum : uint8
+	{
+		Crouching = 1 << 0,
+		Aiming = 1 << 1,
+		Switching = 1 << 2,
+		ZombieFrozen = 1 << 3,
+		Ragdoll = 1 << 4,
+		Falling = 1 << 5,
+	};
+
+	FInventorySlot Slots[static_cast<int32>(ESlot::Count)];
+	ESlot CurrentSlot = ESlot::None;
+	FInventorySlot DownedPistol;
+	ELifeState Life = ELifeState::Alive;
+	float Health = 0.0f;
+	float TempHealth = 0.0f;
+	float DownedHealth = 0.0f;
+	float RespawnTime = 0.0f;
+	float ReloadProgress = -1.0f;
+	float InteractionProgress = -1.0f;
+	float Spread = -1.0f;
+	float HitAge = 1000.0f;
+	float MoveSpeed = 0.0f;
+	float AimPitch = 0.0f;
+	FString HitText;
+	FString InteractionText;
+	uint32 AimPickupId = 0;
+	uint8 Flags = 0;
+};
+
+enum class EEscapeEffect : uint8
+{
+	Gunshot, Impact, FleshImpact, Melee, ZombieHit, Count
+};
+
+namespace EscapeNetwork
+{
+	void SendState(FLanNetDriver& Driver);
+	void Receive(UWorld& World, ELanMessageType Type, FLanPacketReader& Reader);
+	void EmitEffect(const ASurvivorCharacter& Survivor, EEscapeEffect Effect, EItemId Item = EItemId::None,
+		const FVector& Location = FVector::ZeroVector);
+	void TickPresentation(UWorld& World, float DeltaTime);
+}

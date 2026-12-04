@@ -162,6 +162,7 @@ public:
 	bool DestroyReplicatedActor(uint32 NetActorId);
 	bool DestroyUnboundClientMapActor(AActor* Actor);
 	void BindClientOwnedPawn(APawn* OwnedPawn);
+	AActor* SpawnClientPresentationActor(UClass* Class);
 
 	static UWorld* CreateWorld(const EWorldType InWorldType, bool bInformEngineOfWorld, FName WorldName = NAME_None); /*, UPackage* InWorldPackage = NULL, bool bAddToRoot = true, ERHIFeatureLevel::Type InFeatureLevel = ERHIFeatureLevel::Num, const InitializationValues* InIVS = nullptr, bool bInSkipInitWorld = false);*/
 

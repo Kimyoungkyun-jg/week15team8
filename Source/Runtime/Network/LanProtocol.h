@@ -8,7 +8,7 @@
 #include "UObject/Function.h"
 
 // LAN 프로토콜 상수
-inline constexpr uint16 LanProtocolVersion = 7;
+inline constexpr uint16 LanProtocolVersion = 8;
 inline constexpr uint32 LanPacketHeaderSize = 16;
 inline constexpr uint32 LanMaxPacketPayloadSize = 4096;
 inline constexpr uint16 LanMaxStringLength = 512;
@@ -43,6 +43,9 @@ enum class ELanMessageType : uint8
 	ActorProperty = 15,
 	ComponentProperty = 16,
 	ComponentStatusEffects = 17,
+	RagdollPose = 18,
+	EscapeState = 19,
+	EscapeEffect = 20,
 };
 
 struct FLanActorRpc
@@ -143,6 +146,17 @@ struct FLanLoginResult
 	FString ReasonText;
 };
 
+// 누름·놓음 순서를 보존하는 생존자 조작 명령
+enum class ELanSurvivorAction : uint8
+{
+	PrimaryOn, PrimaryOff, SecondaryOn, SecondaryOff, AimOn, AimOff,
+	InteractOn, InteractOff, CrouchOn, CrouchOff, JumpOn, JumpOff,
+	Reload, LastSlot, Slot1, Slot2, Slot3, Slot4, Slot5, WheelNext, WheelPrev,
+	SpawnZombie, ToggleZombieFreeze,
+	Count
+};
+inline constexpr int32 LanMaxSurvivorActions = 32;
+
 struct FLanPlayerInputCommand
 {
 	uint32 PlayerId = LanInvalidPlayerId;
@@ -153,6 +167,7 @@ struct FLanPlayerInputCommand
 	float YawDelta = 0.0f;
 	float PitchDelta = 0.0f;
 	float DeltaTime = 0.0f;
+	TArray<ELanSurvivorAction> SurvivorActions;
 };
 
 struct FLanActorSpawnInfo

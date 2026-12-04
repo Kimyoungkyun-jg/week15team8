@@ -25,12 +25,13 @@ public:
 	APlayerController();
 	void Tick(float DeltaTime) override;
 	void ProcessPlayerInput(float DeltaTime);
-	bool ApplyInputCommand(const FLanPlayerInputCommand& Command, float DeltaTime);
+	virtual bool ApplyInputCommand(const FLanPlayerInputCommand& Command, float DeltaTime);
 	bool IsLocalController() const { return bIsLocalController; }
 	void SetIsLocalController(bool bInLocal) { bIsLocalController = bInLocal; }
 	uint32 GetNetPlayerId() const { return NetPlayerId; }
 	void SetNetPlayerId(uint32 InPlayerId) { NetPlayerId = InPlayerId; }
 	uint32 GetLastProcessedInputSequence() const { return LastProcessedInputSequence; }
+	virtual bool UsesReliableLanInput() const { return false; }
 	void BindClientReplicatedPawn(APawn* InPawn);
 	void Possess(APawn* InPawn);
 	void UnPossess();
@@ -62,8 +63,11 @@ public:
 	bool BeginRightDragLook();
 	void EndRightDragLook();
 	bool IsRightDragLookActive() const { return bRightDragLookActive; }
+
+protected:
+	virtual FLanPlayerInputCommand ReadLocalInputCommand(float DeltaTime);
+
 private:
-	FLanPlayerInputCommand ReadLocalInputCommand(float DeltaTime);
 	void ApplyMovementAndLookInput(float Forward, float Right, float Up, float YawDelta, float PitchDelta);
 
 	APlayerCameraManager* PlayerCameraManager = nullptr;

@@ -390,6 +390,10 @@ namespace LanProtocol
 		Payload.WriteFloat(Command.YawDelta);
 		Payload.WriteFloat(Command.PitchDelta);
 		Payload.WriteFloat(Command.DeltaTime);
+		if (Command.SurvivorActions.Num() > LanMaxSurvivorActions) return false;
+		Payload.WriteUInt8(static_cast<uint8>(Command.SurvivorActions.Num()));
+		for (ELanSurvivorAction Action : Command.SurvivorActions)
+			Payload.WriteUInt8(static_cast<uint8>(Action));
 
 		return FinalizePacket(
 			ELanMessageType::PlayerInput,
@@ -409,10 +413,23 @@ namespace LanProtocol
 			!Reader.ReadFloat(OutCommand.Up) ||
 			!Reader.ReadFloat(OutCommand.YawDelta) ||
 			!Reader.ReadFloat(OutCommand.PitchDelta) ||
-			!Reader.ReadFloat(OutCommand.DeltaTime) ||
-			!Reader.IsAtEnd())
+			!Reader.ReadFloat(OutCommand.DeltaTime))
 		{
 			return false;
+		}
+
+		uint8 ActionCount = 0;
+		if (!Reader.ReadUInt8(ActionCount) || ActionCount > LanMaxSurvivorActions ||
+			Reader.GetRemainingBytes() != ActionCount)
+			return false;
+
+		OutCommand.SurvivorActions.Empty();
+		for (uint8 Index = 0; Index < ActionCount; ++Index)
+		{
+			uint8 Action = 0;
+			if (!Reader.ReadUInt8(Action) || Action >= static_cast<uint8>(ELanSurvivorAction::Count))
+				return false;
+			OutCommand.SurvivorActions.Add(static_cast<ELanSurvivorAction>(Action));
 		}
 
 		return std::isfinite(OutCommand.Forward) &&

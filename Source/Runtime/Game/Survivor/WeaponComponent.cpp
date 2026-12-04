@@ -302,7 +302,7 @@ void UWeaponComponent::FireGun(const FItemDef& Def, FInventorySlot& Slot)
 		FHitResult Hit;
 		if (!World->RaycastSingle(Ray, Hit, GunTraceDistance, ECollisionChannel::Weapon, Params)) continue;
 		AActor* HitActor = Hit.HitComponent ? Hit.HitComponent->GetOwner() : nullptr;
-		if (Feel) Feel->OnBulletImpact(Hit.ImpactPoint, HitActor && FindHealth(HitActor));
+		if (Feel) Feel->OnBulletImpact(Hit.ImpactPoint, HitActor && (Cast<AZombieActor>(HitActor) || FindHealth(HitActor)));
 		if (HitActor && HitActor != Survivor) DealDamage(HitActor, Damage);
 	}
 }
@@ -358,8 +358,22 @@ void UWeaponComponent::FinishReload()
 	Slot->Reserve -= Taken;
 }
 
+void UWeaponComponent::ApplyPresentation(const FInventorySlot& InDownedPistol, bool bInAiming,
+	float ReloadProgress, float Spread, float HitAge, const FString& HitText)
+{
+	bUseDownedPistol = !InDownedPistol.IsEmpty();
+	DownedPistol = InDownedPistol;
+	SetAiming(bInAiming);
+	ReloadDuration = 1.0f;
+	ReloadTimeLeft = ReloadProgress < 0.0f ? 0.0f : std::max(0.001f, 1.0f - ReloadProgress);
+	ReplicatedSpread = Spread;
+	LastHitAge = HitAge;
+	LastHitText = HitText;
+}
+
 float UWeaponComponent::GetCurrentSpreadDeg()
 {
+	if (GetWorld() && GetWorld()->IsNetClient()) return ReplicatedSpread;
 	FInventorySlot* Slot = GetActiveWeaponSlot();
 	if (!Slot) return -1.0f;
 	const FItemDef& Def = GetItemDef(Slot->Id);
@@ -375,6 +389,7 @@ float UWeaponComponent::GetSpreadDeg(const FItemDef& Def) const
 
 void UWeaponComponent::DealDamage(AActor* Target, float Amount)
 {
+	if (!GetWorld() || !GetWorld()->HasAuthority()) return;
 	if (!IsValid(Target) || !std::isfinite(Amount) || Amount <= 0.0f) return;
 
 	int32 RemainingHealth;

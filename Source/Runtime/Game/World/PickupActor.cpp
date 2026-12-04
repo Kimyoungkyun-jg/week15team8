@@ -18,6 +18,7 @@ namespace
 
 APickupActor::APickupActor()
 {
+	SetReplicates(true);
 	MeshComponent = CreateDefaultSubobject<UStaticMeshComponent>("Mesh");
 	SetRootComponent(MeshComponent);
 

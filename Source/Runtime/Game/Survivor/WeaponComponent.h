@@ -27,6 +27,9 @@ public:
 	bool IsReloading() const { return ReloadTimeLeft > 0.0f; }
 	float GetReloadProgress() const;     // 0~1, HUD용
 	bool IsAiming() const { return bAiming; }
+	const FInventorySlot* GetDownedPistol() const { return bUseDownedPistol ? &DownedPistol : nullptr; }
+	void ApplyPresentation(const FInventorySlot& InDownedPistol, bool bInAiming, float ReloadProgress,
+		float Spread, float HitAge, const FString& HitText);
 	// 들고 있는 총의 현재 탄퍼짐(반각, 도). 총이 아니면 -1. 크로스헤어용
 	float GetCurrentSpreadDeg();
 
@@ -48,8 +51,7 @@ private:
 	void FinishReload();
 	float GetSpreadDeg(const FItemDef& Def) const;            // Def.SpreadDeg에 Spread 스탯(앉기 포함) 적용
 
-	// ★ 피해를 주는 유일한 통로. 지금은 FindHealth(Target)->ApplyDamage를 바로 부른다.
-	//   멀티플레이를 붙일 때 이 함수만 "호스트에 적중 보고"로 바꾼다.
+	// 서버에서 판정한 명중을 대상 체력에 반영한다.
 	void DealDamage(AActor* Target, float Amount);
 
 	bool bTriggerDown = false;
@@ -60,6 +62,7 @@ private:
 	float FireCooldown = 0.0f;
 	float ReloadTimeLeft = 0.0f;
 	float ReloadDuration = 0.0f;
+	float ReplicatedSpread = -1.0f;
 	float ShoveCooldown = 0.0f;
 
 	bool bUseDownedPistol = false;

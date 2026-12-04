@@ -28,6 +28,8 @@ public:
 	void SelectNext(int32 Direction);      // 휠. 빈 슬롯은 건너뛴다
 	void SelectLast();                     // Q. 직전 슬롯 (비었으면 무시)
 	void ConsumeCurrent();                 // 아이템을 다 썼을 때: 비우고 직전 슬롯으로 자동 전환
+	void ApplyPresentation(const FInventorySlot (&InSlots)[static_cast<int32>(ESlot::Count)],
+		ESlot Slot, bool bSwitching);
 	void Clear();                          // 사망
 
 	FInventorySlot& GetSlot(ESlot Slot);

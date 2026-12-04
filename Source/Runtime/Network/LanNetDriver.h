@@ -28,7 +28,7 @@ public:
 	void CaptureWorldState(float DeltaTime);
 	void TickFlush();
 	void Shutdown();
-	bool SendClientInputCommand(const FLanPlayerInputCommand& Command);
+	bool SendClientInputCommand(const FLanPlayerInputCommand& Command, bool bReliable);
 	bool SendActorRpc(AActor* Actor, const FFunction& Function, const TArray<FScriptValue>& Args);
 	void HandleServerActorRpc(FLanNetConnection* Connection, const FLanActorRpc& Rpc);
 	void FlushPendingActorRpcs();
@@ -79,6 +79,7 @@ private:
 	bool bIsClient = false;
 	bool bENetAcquired = false;
 	bool bClientConnected = false;
+	float EscapeStateTimeLeft = 0.0f;
 
 	TArray<TUniquePtr<FLanNetConnection>> Connections;
 	struct FPendingActorRpc { bool bReliable; TArray<uint8> Packet; uint32 OwnerPlayerId; bool bMulticast; };

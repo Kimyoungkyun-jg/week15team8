@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "Network/ReplicationManager.h"
+#include "Game/Survivor/SurvivorCharacter.h"
 #include "Network/LanNetConnection.h"
 #include "Network/LanNetDriver.h"
 #include "Engine/World.h"
@@ -1504,6 +1505,8 @@ void FReplicationManager::ApplyActorOwnershipPresentation(AActor* Actor, uint32 
 	{
 		World->BindClientOwnedPawn(Pawn);
 	}
+	if (ASurvivorCharacter* Survivor = Cast<ASurvivorCharacter>(Pawn))
+		Survivor->UpdateLocalPresentation(bIsOwnedByLocalClient);
 }
 
 void FReplicationManager::ApplyTransformToClientActor(
@@ -1522,6 +1525,12 @@ void FReplicationManager::ApplyTransformToClientActor(
 	{
 		Root->SetWorldLocationAndRotation(Location, Rotation, false, ETeleportType::TeleportPhysics);
 		Root->SetWorldScale3D(Scale, ETeleportType::TeleportPhysics);
+	}
+
+	if (ASurvivorCharacter* Survivor = Cast<ASurvivorCharacter>(Actor))
+	{
+		if (APlayerController* Controller = Survivor->GetController())
+			Controller->ControlRotation = FRotator(ControlPitch, Rotation.Yaw, 0.0f);
 	}
 
 	if (ADefaultPawn* DefaultPawn = Cast<ADefaultPawn>(Actor))

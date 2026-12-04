@@ -13,6 +13,7 @@ class UWeaponComponent;
 class UInteractionComponent;
 class UWeaponFeelComponent;
 struct FInteraction;
+struct FEscapeSurvivorState;
 
 // 플레이어 생존자. 행동 규칙은 컴포넌트가 갖고, 이 클래스는 입력을 받아 나눠주고 상태 전환을 묶는다.
 //
@@ -76,6 +77,7 @@ public:
 	UWeaponComponent* GetWeapon() const { return Weapon; }
 	UInteractionComponent* GetInteraction() const { return Interaction; }
 	UWeaponFeelComponent* GetWeaponFeel() const { return WeaponFeel; }
+	UStaticMeshComponent* GetWeaponMesh() const { return WeaponMesh; }
 	UCameraComponent* GetCamera() const { return Camera; }
 
 	// 사망하고 RespawnDelay(10초) 뒤 부활 지점에서 기본 장비(권총)로 다시 시작한다
@@ -88,6 +90,13 @@ public:
 	virtual bool CanJump() const override;
 
 	virtual void BeginPlay() override;
+	virtual void InitializeReplicatedPresentation() override;
+	void UpdateLocalPresentation(bool bLocalPlayer);
+	void TickClientPresentation(float DeltaTime);
+	void CaptureNetworkState(FEscapeSurvivorState& State);
+	void ApplyNetworkState(const FEscapeSurvivorState& State);
+	void PlayZombieHitShake();
+	uint32 GetNetworkAimPickupId() const { return NetworkAimPickupId; }
 	virtual void Tick(float DeltaTime) override;
 	// MaxWalkSpeed = (앉음 ? 1.5 : 3.0) × Stat(MoveSpeed) × (체력 + 임시 < 40 ? 0.7 : 1) × (좀비 피격 1초 ? 0.5 : 1)
 	virtual void Landed(const FHitResult& Hit) override;   // 낙하 피해 (Tick에서 기록한 직전 낙하 속도 사용)
@@ -101,7 +110,6 @@ private:
 	void HandleRevived();
 	void HandleDied();       // 래그돌, 인벤토리·스탯 초기화, 부활 타이머 시작
 	void HandleDamaged(const FDamageInfo& Info);   // 상호작용 취소 판정 전달, 좀비 피격 감속·화면 흔들림
-	void PlayZombieHitShake();                     // 좀비에게 맞았을 때 살짝 흔든다 (조종 중인 생존자만)
 	void HandleCurrentSlotChanged(ESlot Slot);     // 무기 메시·자세 교체, 재장전 취소
 	void ApplyHeldItem(EItemId Id);                // 손 소켓 무기(3인칭) + 1인칭 뷰모델 모양
 
@@ -121,6 +129,10 @@ private:
 	UInteractionComponent* Interaction = nullptr;
 	UWeaponFeelComponent* WeaponFeel = nullptr;   // 뷰모델·총구 화염·탄착·총소리·반동
 
+	void InitializeVisuals();
+
+	uint32 NetworkAimPickupId = 0;
+	EItemId PresentedItem = EItemId::None;
 	bool bCrouching = false;
 	bool bDebugThirdPerson = false;   // F5 확인용 3인칭
 	float LastFallSpeed = 0.0f;   // 공중에 있는 동안의 아래 방향 속도 (낙하 피해용)

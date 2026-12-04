@@ -10,7 +10,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/GameplayStatics.h"
 #include "Engine/World.h"
-#include "GameFramework/Actor/ParticleSystemActor.h"
+#include "Game/EscapeNetwork.h"
 #include "GameFramework/PlayerController.h"
 #include "Math/RandomStream.h"
 #include "Particles/ParticleSystem.h"
@@ -116,7 +116,12 @@ ASurvivorCharacter* UWeaponFeelComponent::GetSurvivor() const
 void UWeaponFeelComponent::BeginPlay()
 {
 	Super::BeginPlay();
+	InitializePresentation();
+}
 
+void UWeaponFeelComponent::InitializePresentation()
+{
+	if (ViewModel) return;
 	ASurvivorCharacter* Survivor = GetSurvivor();
 	UWorld* World = GetWorld();
 	if (!Survivor || !World || !World->IsGameWorld()) return;
@@ -146,8 +151,8 @@ void UWeaponFeelComponent::BeginPlay()
 		Muzzle->Deactivate();
 	}
 
-	// 탄착 효과는 월드에 남아야 하므로 별도 액터 풀로 둔다
-	const auto MakePool = [World](TArray<AParticleSystemActor*>& Pool, const char* Path)
+	// 탄착은 월드 좌표를 사용하며 수명은 생존자와 함께 관리한다
+	const auto MakePool = [Survivor](TArray<UParticleSystemComponent*>& Pool, const char* Path)
 	{
 		UParticleSystem* Template = UAssetManager::LoadParticleSystem(Path);
 		if (!Template)
@@ -157,17 +162,14 @@ void UWeaponFeelComponent::BeginPlay()
 		}
 		for (int32 i = 0; i < ImpactPoolSize; ++i)
 		{
-			AParticleSystemActor* Actor = Cast<AParticleSystemActor>(World->SpawnActor(AParticleSystemActor::StaticClass()));
-			if (!Actor) return;
-			if (!Actor->HasBegunPlay()) Actor->BeginPlay();
-			if (UParticleSystemComponent* Comp = Actor->GetParticleSystemComponent())
-			{
-				Comp->InitializeSystem(Template);
-				Comp->SetAutoActivate(false);
-				Comp->SetVisibility(false);
-				Comp->Deactivate();
-			}
-			Pool.Add(Actor);
+			auto* Comp = Cast<UParticleSystemComponent>(Survivor->AddComponent(UParticleSystemComponent::StaticClass(), NAME_None));
+			if (!Comp) return;
+			Comp->SetupAttachment(nullptr, EAttachmentRule::KeepWorld);
+			Comp->InitializeSystem(Template);
+			Comp->SetAutoActivate(false);
+			Comp->SetVisibility(false);
+			Comp->Deactivate();
+			Pool.Add(Comp);
 		}
 	};
 	MakePool(SparkPool, SparkParticle);
@@ -258,19 +260,30 @@ void UWeaponFeelComponent::TickComponent(float DeltaTime)
 	UpdateViewModelTransform();
 }
 
+void UWeaponFeelComponent::TickClientPresentation(float DeltaTime)
+{
+	TickComponent(DeltaTime);
+	if (Muzzle) Muzzle->TickComponent(DeltaTime);
+	for (UParticleSystemComponent* Comp : SparkPool) Comp->TickComponent(DeltaTime);
+	for (UParticleSystemComponent* Comp : BloodPool) Comp->TickComponent(DeltaTime);
+}
+
 void UWeaponFeelComponent::OnGunFired(const FItemDef& Def)
 {
 	ASurvivorCharacter* Survivor = GetSurvivor();
 	UWorld* World = GetWorld();
 	if (!Survivor || !World) return;
+	EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::Gunshot, Def.Id);
 	const FGunFeel Feel = GetGunFeel(Def.Id);
 
 	// 반동: 시점을 위로 (Pitch가 작을수록 위), 좌우로 조금 흔든다
-	if (APlayerController* PC = Survivor->GetController())
+	if (APlayerController* PC = Survivor->GetController(); PC && World->HasAuthority())
 	{
 		FRandomStream& Random = GetFeelRandom();
 		PC->ControlRotation.Pitch = FMath::Clamp(PC->ControlRotation.Pitch - Feel.CameraKickDeg, -89.9f, 89.9f);
-		PC->ControlRotation.Yaw += Random.FRandRange(-0.3f, 0.3f) * Feel.CameraKickDeg;
+		const float YawKick = Random.FRandRange(-0.3f, 0.3f) * Feel.CameraKickDeg;
+		PC->ControlRotation.Yaw += YawKick;
+		if (World->IsNetServer()) Survivor->AddControllerYawInput(YawKick);
 		RecoilDebt += Feel.CameraKickDeg * RecoilRecoverRatio;
 	}
 	TimeSinceShot = 0.0f;
@@ -278,37 +291,54 @@ void UWeaponFeelComponent::OnGunFired(const FItemDef& Def)
 	KickPitch = -Feel.CameraKickDeg * 2.0f;   // 뷰모델 총구가 들린다
 
 	// 총구 화염: 뷰모델 앞끝
-	if (Muzzle && bFirstPerson)
+	if (Muzzle)
 	{
-		const float Length = GetWeaponPlaceholderShape(HeldItem).Size.X;
-		Muzzle->SetRelativeLocation(FVector(ViewModelNear + Length + 0.03f, ViewModelRight, ViewModelDown + 0.03f));
+		const float Length = GetWeaponPlaceholderShape(Def.Id).Size.X;
+		if (bFirstPerson)
+		{
+			Muzzle->SetupAttachment(Survivor->GetCamera(), EAttachmentRule::KeepRelative);
+			Muzzle->SetRelativeLocation(FVector(ViewModelNear + Length + 0.03f, ViewModelRight, ViewModelDown + 0.03f));
+		}
+		else if (UStaticMeshComponent* GunMesh = Survivor->GetWeaponMesh())
+		{
+			Muzzle->SetupAttachment(nullptr, EAttachmentRule::KeepWorld);
+			const FVector Barrel = GunMesh->GetWorldRotation().Quaternion().GetForwardVector();
+			Muzzle->SetWorldLocation(GunMesh->GetWorldLocation() + Barrel * (Length * 0.5f), false);
+		}
 		Muzzle->SetVisibility(true);
 		Muzzle->ActivateSystem(true);
 	}
 
 	if (USoundWave* Sound = UAssetManager::Get().LoadSound(GunSound))
-		UGameplayStatics::PlaySound2D(World, Sound, Feel.SoundVolume, Feel.SoundPitch);
+	{
+		if (Survivor->GetController() && Survivor->GetController()->IsLocalController())
+			UGameplayStatics::PlaySound2D(World, Sound, Feel.SoundVolume, Feel.SoundPitch);
+		else
+			UGameplayStatics::PlaySoundAtLocation(World, Sound, Survivor->GetActorLocation(), Feel.SoundVolume, Feel.SoundPitch);
+	}
 }
 
 void UWeaponFeelComponent::OnBulletImpact(const FVector& Location, bool bFlesh)
 {
+	if (ASurvivorCharacter* Survivor = GetSurvivor())
+		EscapeNetwork::EmitEffect(*Survivor, bFlesh ? EEscapeEffect::FleshImpact : EEscapeEffect::Impact,
+			EItemId::None, Location);
 	if (bFlesh) PlayPooled(BloodPool, NextBlood, Location);
 	else PlayPooled(SparkPool, NextSpark, Location);
 }
 
 void UWeaponFeelComponent::OnMeleeSwing()
 {
+	if (ASurvivorCharacter* Survivor = GetSurvivor())
+		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::Melee);
 	SwingTime = SwingDuration;
 }
 
-void UWeaponFeelComponent::PlayPooled(TArray<AParticleSystemActor*>& Pool, int32& NextIndex, const FVector& Location)
+void UWeaponFeelComponent::PlayPooled(TArray<UParticleSystemComponent*>& Pool, int32& NextIndex, const FVector& Location)
 {
 	if (Pool.IsEmpty()) return;
-	AParticleSystemActor* Actor = Pool[NextIndex];
+	UParticleSystemComponent* Comp = Pool[NextIndex];
 	NextIndex = (NextIndex + 1) % Pool.Num();
-	if (!IsValid(Actor)) return;
-	UParticleSystemComponent* Comp = Actor->GetParticleSystemComponent();
-	if (!Comp) return;
 	Comp->SetWorldLocation(Location, false);
 	Comp->SetVisibility(true);
 	Comp->ActivateSystem(true);

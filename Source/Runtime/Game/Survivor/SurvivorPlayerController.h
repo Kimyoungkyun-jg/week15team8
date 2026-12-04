@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameFramework/PlayerController.h"
+#include "Network/LanProtocol.h"
 #include "SurvivorPlayerController.generated.h"
 
 class ASurvivorCharacter;
@@ -24,10 +25,19 @@ public:
 	virtual void InputAxis(EGameInputAxis Axis, float Delta) override;   // 휠 → OnWheel
 	// 포커스를 잃으면 눌려 있던 버튼의 놓기를 캐릭터에 전달한 뒤 부모가 상태를 비운다
 	virtual void ClearInputState() override;
+	virtual bool UsesReliableLanInput() const override { return true; }
+	virtual bool ApplyInputCommand(const FLanPlayerInputCommand& Command, float DeltaTime) override;
+
+protected:
+	virtual FLanPlayerInputCommand ReadLocalInputCommand(float DeltaTime) override;
 
 private:
 	ASurvivorCharacter* GetSurvivor() const;
 	bool IsInputAllowed() const;
+	void HandleAction(ELanSurvivorAction Action);
+	void QueueAction(ELanSurvivorAction Action);
+
+	TArray<ELanSurvivorAction> PendingActions;
 
 	bool bFreezeKeyDown = false;   // F6은 Super로 넘기지 않으므로 눌림 상태를 따로 기억한다
 };

@@ -71,6 +71,8 @@ public:
 	void TickComponent(float DeltaTime) override;
 	void InitializeReplicatedPresentation();
 	void TickReplicatedAnimation(float DeltaTime);
+	void ApplyReplicatedRagdollPose(const FTransform& MeshTransform, int32 StartBone, const TArray<FTransform>& Pose);
+	void ClearReplicatedRagdollPose();
 	bool CaptureReplicatedAnimationState(FLanAnimState& OutState) const;
 	void ApplyReplicatedAnimationState(const FLanAnimState& State);
 
@@ -206,6 +208,8 @@ private:
 	UAnimInstance* AnimInstance = nullptr;
 
 	TArray<FTransform> BoneSpaceTransforms;
+	bool bHasReplicatedRagdollPose = false;
+	FTransform MeshTransformBeforeReplicatedRagdoll;
 
 	FTransform PendingRootMotion;           // 월드 공간 누적값
 	bool bHasPendingRootMotion = false;

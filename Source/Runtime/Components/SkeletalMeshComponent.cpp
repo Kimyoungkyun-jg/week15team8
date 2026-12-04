@@ -229,6 +229,11 @@ void USkeletalMeshComponent::InitializeReplicatedPresentation()
 
 void USkeletalMeshComponent::TickReplicatedAnimation(float DeltaTime)
 {
+	if (bHasReplicatedRagdollPose)
+	{
+		Super::TickComponent(DeltaTime);
+		return;
+	}
 	if (bBlueprintReloadRequested)
 	{
 		bBlueprintReloadRequested = false;
@@ -266,6 +271,27 @@ void USkeletalMeshComponent::TickReplicatedAnimation(float DeltaTime)
 			}
 		}
 	}
+}
+
+void USkeletalMeshComponent::ApplyReplicatedRagdollPose(const FTransform& MeshTransform, int32 StartBone,
+	const TArray<FTransform>& Pose)
+{
+	if (StartBone < 0 || StartBone + Pose.Num() > BoneSpaceTransforms.Num()) return;
+	if (!bHasReplicatedRagdollPose)
+		MeshTransformBeforeReplicatedRagdoll = FTransform(GetRelativeRotationQuat(), GetRelativeLocation(), GetRelativeScale3D());
+
+	bHasReplicatedRagdollPose = true;
+	SetTransform(MeshTransform);
+	for (int32 Index = 0; Index < Pose.Num(); ++Index)
+		SetBoneLocalTransform(StartBone + Index, Pose[Index]);
+	UpdateBoneTransformsNow();
+}
+
+void USkeletalMeshComponent::ClearReplicatedRagdollPose()
+{
+	if (!bHasReplicatedRagdollPose) return;
+	bHasReplicatedRagdollPose = false;
+	SetTransform(MeshTransformBeforeReplicatedRagdoll);
 }
 
 bool USkeletalMeshComponent::CaptureReplicatedAnimationState(FLanAnimState& OutState) const

@@ -13,6 +13,8 @@
 #include "UI/TextBlock.h"
 #include "Camera/CameraComponent.h"
 #include "Math/MathUtility.h"
+#include "Engine/World.h"
+#include "Network/ReplicationManager.h"
 #include "UI/UserWidget.h"
 #include <cmath>
 #include <format>
@@ -84,7 +86,9 @@ void AEscapeHUD::Tick(float DeltaTime)
 		FString Held = "-";
 		if (Current != ESlot::None)
 		{
-			const FInventorySlot& Slot = Inventory->GetSlot(Current);
+			const UWeaponComponent* Weapon = Survivor->GetWeapon();
+			const FInventorySlot* Pistol = Weapon ? Weapon->GetDownedPistol() : nullptr;
+			const FInventorySlot& Slot = Pistol ? *Pistol : Inventory->GetSlot(Current);
 			const FItemDef& Def = GetItemDef(Slot.Id);
 			if (Def.IsGun())
 				Held = Def.HasInfiniteReserve()
@@ -192,7 +196,10 @@ void AEscapeHUD::UpdateAimInfo(ASurvivorCharacter* Survivor)
 
 	// 조준점이 닿는 픽업의 이름과 탄약을 조준점 바로 아래에 띄운다 (애셋이 붙기 전까지 박스만 보여서)
 	FString Text;
-	const APickupActor* Pickup = Cast<APickupActor>(Survivor->TraceInteractTarget(GameTuning::InteractTraceDistance));
+	const UWorld* World = Survivor->GetWorld();
+	const APickupActor* Pickup = World && World->IsNetClient()
+		? Cast<APickupActor>(World->GetReplicationManager()->FindActorByNetId(Survivor->GetNetworkAimPickupId()))
+		: Cast<APickupActor>(Survivor->TraceInteractTarget(GameTuning::InteractTraceDistance));
 	if (Pickup && !Pickup->IsTakenBy(Survivor))
 	{
 		switch (Pickup->Type)

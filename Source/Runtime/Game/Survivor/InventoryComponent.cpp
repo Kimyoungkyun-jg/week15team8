@@ -144,6 +144,14 @@ void UInventoryComponent::ConsumeCurrent()
 	}
 }
 
+void UInventoryComponent::ApplyPresentation(const FInventorySlot (&InSlots)[static_cast<int32>(ESlot::Count)],
+	ESlot Slot, bool bSwitching)
+{
+	std::copy_n(InSlots, static_cast<int32>(ESlot::Count), Slots);
+	CurrentSlot = Slot;
+	SwitchTimeLeft = bSwitching ? 1.0f : 0.0f;
+}
+
 void UInventoryComponent::Clear()
 {
 	for (FInventorySlot& Slot : Slots)

@@ -1,4 +1,6 @@
 #include "EnginePCH.h"
+#include "Game/Survivor/SurvivorPlayerController.h"
+#include "Game/EscapeNetwork.h"
 #include "Render/LineBatcher.h"
 #include "World.h"
 #include "Level.h"
@@ -279,6 +281,22 @@ bool UWorld::DestroyUnboundClientMapActor(AActor* Actor)
 	return bDestroyed;
 }
 
+AActor* UWorld::SpawnClientPresentationActor(UClass* Class)
+{
+	if (!IsNetClient()) return nullptr;
+	const bool bPreviousMutation = bInReplicatedActorMutation;
+	bInReplicatedActorMutation = true;
+	AActor* Actor = SpawnActor(Class);
+	bInReplicatedActorMutation = bPreviousMutation;
+	if (Actor)
+	{
+		Actor->SetActorEnableCollision(false);
+		Actor->BeginPlay();
+		Actor->RegisterAllActorTickFunctions(false);
+	}
+	return Actor;
+}
+
 void UWorld::BindClientOwnedPawn(APawn* OwnedPawn)
 {
 	if (!IsNetClient())
@@ -286,6 +304,8 @@ void UWorld::BindClientOwnedPawn(APawn* OwnedPawn)
 		return;
 	}
 
+	if (PlayerPawn != OwnedPawn && OwnedPawn)
+		KRS_LOG(Info, "[LanRep] Bound local pawn {}", OwnedPawn->GetName());
 	PlayerPawn = OwnedPawn;
 	if (PlayerController)
 	{
@@ -442,6 +462,9 @@ void UWorld::ClientWorldTick(float DeltaTime)
 		ReplicationManager->TickReplicatedAnimations(DeltaTime);
 		ReplicationManager->TickReplicatedCloths(DeltaTime);
 	}
+	EscapeNetwork::TickPresentation(*this, DeltaTime);
+	if (PlayerController) PlayerController->UpdateCameraManager(DeltaTime);
+	if (HUD) HUD->Tick(DeltaTime);
 }
 
 void UWorld::EditorWorldTick(float DeltaTime)
@@ -1028,8 +1051,11 @@ void UWorld::BeginPlay()
 			}
 		}
 
-		// 게임 액터를 생성하지 않고 입력 전송 전용 로컬 컨트롤러만 준비한다
-		PlayerController = NewObject<APlayerController>();
+		// 로컬 컨트롤러는 입력 전송과 화면 표시만 맡는다
+		UClass* ControllerClass = GetPlayerControllerClass();
+		PlayerController = NewObject<APlayerController>(this,
+			ControllerClass->IsChildOf(ASurvivorPlayerController::StaticClass())
+				? ControllerClass : APlayerController::StaticClass());
 		if (PlayerController)
 		{
 			PlayerController->World = this;
@@ -1042,6 +1068,16 @@ void UWorld::BeginPlay()
 		HUD = nullptr;
 		bBegunPlay = true;
 		bShouldSimulatePhysics = false;
+		if (Cast<ASurvivorPlayerController>(PlayerController))
+		{
+			PlayerController->SpawnPlayerCameraManager();
+			HUD = Cast<AGameHUD>(SpawnClientPresentationActor(GetHUDClass()));
+			if (HUD)
+			{
+				HUD->SetOwningPlayerController(PlayerController);
+				PlayerController->SetHUD(HUD);
+			}
+		}
 		return;
 	}
 

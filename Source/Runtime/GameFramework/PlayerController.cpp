@@ -78,11 +78,8 @@ FLanPlayerInputCommand APlayerController::ReadLocalInputCommand(float DeltaTime)
 
 void APlayerController::BindClientReplicatedPawn(APawn* InPawn)
 {
-	PossessedPawn = InPawn;
-	if (PossessedPawn)
-	{
-		ControlRotation = PossessedPawn->GetActorRotation();
-	}
+	if (PossessedPawn == InPawn) return;
+	Possess(InPawn);
 }
 
 void APlayerController::ApplyMovementAndLookInput(float Forward, float Right, float Up, float YawDelta, float PitchDelta)
@@ -136,7 +133,7 @@ void APlayerController::ProcessPlayerInput(float DeltaTime)
 			: nullptr;
 		if (NetDriver && NetDriver->IsClient())
 		{
-			NetDriver->SendClientInputCommand(Command);
+			NetDriver->SendClientInputCommand(Command, UsesReliableLanInput());
 		}
 		return;
 	}
@@ -402,8 +399,11 @@ void APlayerController::SpawnPlayerCameraManager()
 	// 중복생성방지
 	if (!IsLocalController() || PlayerCameraManager || !GetWorld()) return;
 
-	PlayerCameraManager = GetWorld()->SpawnActor<APlayerCameraManager>();
-	PlayerCameraManager->InitializeFor(this);
+	UWorld* World = GetWorld();
+	PlayerCameraManager = World->IsNetClient()
+		? Cast<APlayerCameraManager>(World->SpawnClientPresentationActor(APlayerCameraManager::StaticClass()))
+		: World->SpawnActor<APlayerCameraManager>();
+	if (PlayerCameraManager) PlayerCameraManager->InitializeFor(this);
 }
 void APlayerController::UpdateCameraManager(float DeltaTime)
 {

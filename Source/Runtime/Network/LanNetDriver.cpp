@@ -1,4 +1,5 @@
 #include "EnginePCH.h"
+#include "Game/EscapeNetwork.h"
 #include "Network/LanNetDriver.h"
 #include "Network/ReplicationManager.h"
 #include "Engine/World.h"
@@ -216,6 +217,7 @@ void FLanNetDriver::CaptureWorldState(float DeltaTime)
 		ReplicationManager->CaptureAnimationStates(DeltaTime);
 		ReplicationManager->CaptureClothStates(DeltaTime);
 	}
+	EscapeStateTimeLeft -= DeltaTime;
 }
 
 void FLanNetDriver::TickFlush()
@@ -232,6 +234,12 @@ void FLanNetDriver::TickFlush()
 			ReplicationManager->FlushServerEvents(this);
 		}
 		else FlushPendingActorRpcs();
+
+		if (EscapeStateTimeLeft <= 0.0f)
+		{
+			EscapeNetwork::SendState(*this);
+			EscapeStateTimeLeft = 1.0f / 15.0f;
+		}
 	}
 
 	enet_host_flush(Host);
@@ -333,7 +341,7 @@ void FLanNetDriver::HandleClientActorRpc(const FLanActorRpc& Rpc)
 	Function->Invoke(Actor, Rpc.Args, Return, Error);
 }
 
-bool FLanNetDriver::SendClientInputCommand(const FLanPlayerInputCommand& Command)
+bool FLanNetDriver::SendClientInputCommand(const FLanPlayerInputCommand& Command, bool bReliable)
 {
 	if (!IsClient() || !bClientConnected || !ServerPeer)
 	{
@@ -349,13 +357,13 @@ bool FLanNetDriver::SendClientInputCommand(const FLanPlayerInputCommand& Command
 	ENetPacket* Packet = enet_packet_create(
 		InputPacket.GetData(),
 		InputPacket.size(),
-		0);
+		bReliable ? ENET_PACKET_FLAG_RELIABLE : 0);
 	if (!Packet)
 	{
 		return false;
 	}
 
-	if (enet_peer_send(ServerPeer, LanChannelUnreliable, Packet) != 0)
+	if (enet_peer_send(ServerPeer, bReliable ? LanChannelReliable : LanChannelUnreliable, Packet) != 0)
 	{
 		enet_packet_destroy(Packet);
 		return false;
@@ -667,6 +675,11 @@ void FLanNetDriver::HandleClientReceive(const uint8* Data, size_t Size)
 
 	switch (Header.MessageType)
 	{
+	case ELanMessageType::EscapeState:
+	case ELanMessageType::EscapeEffect:
+	case ELanMessageType::RagdollPose:
+		EscapeNetwork::Receive(*World, Header.MessageType, Reader);
+		break;
 	case ELanMessageType::InitialStateBegin:
 		{
 			uint32 SnapshotSeq = 0;

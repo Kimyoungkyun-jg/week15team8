@@ -5,7 +5,6 @@
 #include "WeaponFeelComponent.generated.h"
 
 class ASurvivorCharacter;
-class AParticleSystemActor;
 class UParticleSystemComponent;
 class UStaticMeshComponent;
 struct FItemDef;
@@ -21,7 +20,6 @@ const FWeaponPlaceholderShape& GetWeaponPlaceholderShape(EItemId Id);
 
 // 무기 "손맛" 연출만 맡는다: 1인칭 무기(뷰모델), 총구 화염, 탄착 효과, 총소리, 반동.
 // 규칙(피해·탄약·쿨타임)은 WeaponComponent가 갖고, 여기는 결과를 보여 주기만 한다.
-// 네트워크가 붙으면 이 컴포넌트는 각자 클라이언트에서만 돈다.
 UCLASS()
 class UWeaponFeelComponent : public UActorComponent
 {
@@ -31,6 +29,8 @@ public:
 	UWeaponFeelComponent();
 	virtual void BeginPlay() override;
 	virtual void TickComponent(float DeltaTime) override;
+	void InitializePresentation();
+	void TickClientPresentation(float DeltaTime);
 
 	// ---------------- WeaponComponent·SurvivorCharacter가 호출 ----------------
 	void SetHeldItem(EItemId Id);          // 손에 든 물건이 바뀌었을 때 (뷰모델 모양 교체)
@@ -42,12 +42,12 @@ public:
 private:
 	ASurvivorCharacter* GetSurvivor() const;
 	void UpdateViewModelTransform();
-	void PlayPooled(TArray<AParticleSystemActor*>& Pool, int32& NextIndex, const FVector& Location);
+	void PlayPooled(TArray<UParticleSystemComponent*>& Pool, int32& NextIndex, const FVector& Location);
 
 	UStaticMeshComponent* ViewModel = nullptr;     // 카메라에 붙는 1인칭 무기
 	UParticleSystemComponent* Muzzle = nullptr;    // 카메라에 붙는 총구 화염
-	TArray<AParticleSystemActor*> SparkPool;
-	TArray<AParticleSystemActor*> BloodPool;
+	TArray<UParticleSystemComponent*> SparkPool;
+	TArray<UParticleSystemComponent*> BloodPool;
 	int32 NextSpark = 0;
 	int32 NextBlood = 0;
 

@@ -30,7 +30,7 @@ public:
 	void PostLogin(APlayerController* NewPlayer);
 	void RestartPlayer(APlayerController* NewPlayer);
 	APawn* SpawnDefaultPawnAtTransform(APlayerController* NewPlayer, const FTransform& SpawnTransform);
-	void Logout(APlayerController* Exiting);
+	virtual void Logout(APlayerController* Exiting);
 
 	FTransform ChoosePlayerStartTransform(APlayerController* Player);
 	void OnSessionActorDestroyed(AActor* Actor);

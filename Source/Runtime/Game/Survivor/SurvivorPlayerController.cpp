@@ -6,66 +6,71 @@
 
 namespace
 {
+	using EAction = ELanSurvivorAction;
 	constexpr int32 KeyOf(EKeyCode Key) { return static_cast<int32>(Key); }
 
-	bool IsCtrlKey(int32 Key)
+	struct FHeldAction
 	{
-		return Key == KeyOf(EKeyCode::Control) || Key == KeyOf(EKeyCode::LControl) || Key == KeyOf(EKeyCode::RControl);
-	}
+		EKeyCode Key;
+		EAction Press;
+		EAction Release;
+	};
+
+	constexpr FHeldAction HeldActions[] = {
+		{ EKeyCode::LButton, EAction::PrimaryOn, EAction::PrimaryOff },
+		{ EKeyCode::RButton, EAction::SecondaryOn, EAction::SecondaryOff },
+		{ EKeyCode::MButton, EAction::AimOn, EAction::AimOff },
+		{ EKeyCode::E, EAction::InteractOn, EAction::InteractOff },
+		{ EKeyCode::Space, EAction::JumpOn, EAction::JumpOff },
+	};
 }
 
 void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 {
-	if (Key < 0 || Key >= 256) return;
+	if (!IsLocalController() || Key < 0 || Key >= 256) return;
 
-	// F6: 엔진 PlayerController는 F6에 테스트용 화면 흔들기가 걸려 있다. Super로 넘기지 않고 여기서 끝낸다
 	if (Key == KeyOf(EKeyCode::F6))
 	{
-		const bool bFreezePressed = bDown && !bFreezeKeyDown;
+		const bool bPressed = bDown && !bFreezeKeyDown;
 		bFreezeKeyDown = bDown;
-		ASurvivorCharacter* FreezeSurvivor = GetSurvivor();
-		if (bFreezePressed && FreezeSurvivor && IsInputAllowed())
-			FreezeSurvivor->OnDebugToggleZombieFreeze();
+		if (bPressed) QueueAction(EAction::ToggleZombieFreeze);
 		return;
 	}
 
-	// Super가 키 상태를 갱신하므로 눌림 순간 판정은 호출 전에 잡아 둔다
-	const bool bJustPressed = bDown && !IsKeyDown(Key);
-	const bool bJustReleased = !bDown && IsKeyDown(Key);
-
-	// WASD 등 이동 키 상태는 부모가 기록한다. Space 놓기의 StopJumping도 부모가 처리한다
-	Super::InputKey(Key, bDown);
-
-	ASurvivorCharacter* Survivor = GetSurvivor();
-	if (!Survivor) return;
-
-	// 누르는 동안 유지되는 입력: 누를 때는 입력 허용일 때만, 놓기는 항상 전달해 눌린 채로 남지 않게 한다
-	const auto HoldInput = [&](void (ASurvivorCharacter::*Handler)(bool))
+	const bool bChanged = bDown != IsKeyDown(Key);
+	const auto IsCrouchHeld = [this]()
 	{
-		if (bJustPressed && IsInputAllowed()) (Survivor->*Handler)(true);
-		else if (bJustReleased) (Survivor->*Handler)(false);
+		return IsKeyDown(KeyOf(EKeyCode::Control)) || IsKeyDown(KeyOf(EKeyCode::LControl)) ||
+			IsKeyDown(KeyOf(EKeyCode::RControl));
 	};
+	const bool bWasCrouching = IsCrouchHeld();
+	Super::InputKey(Key, bDown);
+	if (!bChanged) return;
 
-	if (Key == KeyOf(EKeyCode::LButton))      HoldInput(&ASurvivorCharacter::OnPrimary);
-	else if (Key == KeyOf(EKeyCode::RButton)) HoldInput(&ASurvivorCharacter::OnSecondary);
-	else if (Key == KeyOf(EKeyCode::MButton)) HoldInput(&ASurvivorCharacter::OnAim);
-	else if (Key == KeyOf(EKeyCode::E))       HoldInput(&ASurvivorCharacter::OnInteract);
-	else if (IsCtrlKey(Key))                  HoldInput(&ASurvivorCharacter::OnCrouch);
+	if (bWasCrouching != IsCrouchHeld())
+		QueueAction(bWasCrouching ? EAction::CrouchOff : EAction::CrouchOn);
 
-	if (!bJustPressed || !IsInputAllowed()) return;
+	for (const FHeldAction& Binding : HeldActions)
+	{
+		if (Key == KeyOf(Binding.Key))
+		{
+			QueueAction(bDown ? Binding.Press : Binding.Release);
+			return;
+		}
+	}
 
-	if (Key == KeyOf(EKeyCode::Space))
-		Survivor->Jump();   // 부모는 Sword/TestCharacter만 점프시킨다
-	else if (Key == KeyOf(EKeyCode::R))
-		Survivor->OnReload();
-	else if (Key == KeyOf(EKeyCode::Q))
-		Survivor->OnLastSlot();
+	if (!bDown || !IsInputAllowed()) return;
+	if (Key == KeyOf(EKeyCode::R)) QueueAction(EAction::Reload);
+	else if (Key == KeyOf(EKeyCode::Q)) QueueAction(EAction::LastSlot);
+	else if (Key == KeyOf(EKeyCode::F7)) QueueAction(EAction::SpawnZombie);
 	else if (Key == KeyOf(EKeyCode::F5))
-		Survivor->OnToggleDebugView();
-	else if (Key == KeyOf(EKeyCode::F7))
-		Survivor->OnDebugSpawnZombie();
+	{
+		if (ASurvivorCharacter* Survivor = GetSurvivor()) Survivor->OnToggleDebugView();
+	}
 	else if (Key >= KeyOf(EKeyCode::Num1) && Key <= KeyOf(EKeyCode::Num5))
-		Survivor->OnSelectSlot(Key - KeyOf(EKeyCode::Num1));
+	{
+		QueueAction(static_cast<EAction>(static_cast<int32>(EAction::Slot1) + Key - KeyOf(EKeyCode::Num1)));
+	}
 }
 
 void ASurvivorPlayerController::InputAxis(EGameInputAxis Axis, float Delta)
@@ -73,10 +78,7 @@ void ASurvivorPlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 	if (Axis == EGameInputAxis::MouseWheel)
 	{
 		if (Delta != 0.0f && IsInputAllowed())
-		{
-			if (ASurvivorCharacter* Survivor = GetSurvivor())
-				Survivor->OnWheel(Delta > 0.0f ? 1 : -1);
-		}
+			QueueAction(Delta > 0.0f ? EAction::WheelNext : EAction::WheelPrev);
 		return;
 	}
 	Super::InputAxis(Axis, Delta);
@@ -84,17 +86,83 @@ void ASurvivorPlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 
 void ASurvivorPlayerController::ClearInputState()
 {
-	if (ASurvivorCharacter* Survivor = GetSurvivor())
+	for (const FHeldAction& Binding : HeldActions)
 	{
-		if (IsKeyDown(KeyOf(EKeyCode::LButton))) Survivor->OnPrimary(false);
-		if (IsKeyDown(KeyOf(EKeyCode::RButton))) Survivor->OnSecondary(false);
-		if (IsKeyDown(KeyOf(EKeyCode::MButton))) Survivor->OnAim(false);
-		if (IsKeyDown(KeyOf(EKeyCode::E)))       Survivor->OnInteract(false);
-		if (IsKeyDown(KeyOf(EKeyCode::Control)) || IsKeyDown(KeyOf(EKeyCode::LControl)) ||
-			IsKeyDown(KeyOf(EKeyCode::RControl)))
-			Survivor->OnCrouch(false);
+		if (IsKeyDown(KeyOf(Binding.Key))) QueueAction(Binding.Release);
 	}
+	if (IsKeyDown(KeyOf(EKeyCode::Control)) || IsKeyDown(KeyOf(EKeyCode::LControl)) ||
+		IsKeyDown(KeyOf(EKeyCode::RControl)))
+		QueueAction(EAction::CrouchOff);
+
+	bFreezeKeyDown = false;
 	Super::ClearInputState();
+}
+
+void ASurvivorPlayerController::QueueAction(EAction Action)
+{
+	if (GetWorld() && GetWorld()->IsNetClient())
+	{
+		if (GetSurvivor()) PendingActions.Add(Action);
+		return;
+	}
+	HandleAction(Action);
+}
+
+FLanPlayerInputCommand ASurvivorPlayerController::ReadLocalInputCommand(float DeltaTime)
+{
+	FLanPlayerInputCommand Command = Super::ReadLocalInputCommand(DeltaTime);
+	const int32 Count = std::min(PendingActions.Num(), LanMaxSurvivorActions);
+	for (int32 Index = 0; Index < Count; ++Index)
+		Command.SurvivorActions.Add(PendingActions[Index]);
+	if (Count > 0) PendingActions.RemoveAt(0, Count);
+	return Command;
+}
+
+bool ASurvivorPlayerController::ApplyInputCommand(const FLanPlayerInputCommand& Command, float DeltaTime)
+{
+	if (!Super::ApplyInputCommand(Command, DeltaTime)) return false;
+	for (EAction Action : Command.SurvivorActions)
+		HandleAction(Action);
+	return true;
+}
+
+void ASurvivorPlayerController::HandleAction(EAction Action)
+{
+	ASurvivorCharacter* Survivor = GetSurvivor();
+	if (!Survivor) return;
+
+	// 입력이 막힌 동안에도 버튼을 놓으면 연사·상호작용을 종료한다
+	switch (Action)
+	{
+	case EAction::PrimaryOff: Survivor->OnPrimary(false); return;
+	case EAction::SecondaryOff: Survivor->OnSecondary(false); return;
+	case EAction::AimOff: Survivor->OnAim(false); return;
+	case EAction::InteractOff: Survivor->OnInteract(false); return;
+	case EAction::CrouchOff: Survivor->OnCrouch(false); return;
+	case EAction::JumpOff: Survivor->StopJumping(); return;
+	default: break;
+	}
+
+	if (!IsInputAllowed()) return;
+	switch (Action)
+	{
+	case EAction::PrimaryOn: Survivor->OnPrimary(true); break;
+	case EAction::SecondaryOn: Survivor->OnSecondary(true); break;
+	case EAction::AimOn: Survivor->OnAim(true); break;
+	case EAction::InteractOn: Survivor->OnInteract(true); break;
+	case EAction::CrouchOn: Survivor->OnCrouch(true); break;
+	case EAction::JumpOn: Survivor->Jump(); break;
+	case EAction::Reload: Survivor->OnReload(); break;
+	case EAction::LastSlot: Survivor->OnLastSlot(); break;
+	case EAction::Slot1: case EAction::Slot2: case EAction::Slot3: case EAction::Slot4: case EAction::Slot5:
+		Survivor->OnSelectSlot(static_cast<int32>(Action) - static_cast<int32>(EAction::Slot1));
+		break;
+	case EAction::WheelNext: Survivor->OnWheel(1); break;
+	case EAction::WheelPrev: Survivor->OnWheel(-1); break;
+	case EAction::SpawnZombie: Survivor->OnDebugSpawnZombie(); break;
+	case EAction::ToggleZombieFreeze: Survivor->OnDebugToggleZombieFreeze(); break;
+	default: break;
+	}
 }
 
 ASurvivorCharacter* ASurvivorPlayerController::GetSurvivor() const

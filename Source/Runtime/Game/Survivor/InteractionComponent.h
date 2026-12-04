@@ -9,6 +9,7 @@
 // 상호작용 하나. 물체·픽업·빈사 동료·회복 아이템이 이걸 만들어 넘긴다.
 struct FInteraction
 {
+	AActor* Target = nullptr;            // 대상이 세션에서 나가면 진행 중인 행동을 취소한다
 	FString Text;                       // 진행 바에 띄울 문구. 예: "일으키는 중", "치료 중"
 	float Duration = 0.0f;              // 0이면 누르는 즉시 완료 (UI·멈춤 없음)
 	bool bCancelOnZombieHit = true;     // 일으키기만 false
@@ -34,9 +35,17 @@ public:
 	void Begin(const FInteraction& InInteraction, int32 HoldKey);
 	void Release(int32 Key);             // 시작한 키와 같으면 취소
 	void Cancel();
+	void CancelForTarget(const AActor* Target) { if (bActive && Current.Target == Target) Cancel(); }
 	void NotifyDamaged(const FDamageInfo& Info);   // Health의 OnDamaged에서 호출
 
 	bool IsBusy() const { return bActive; }
+	void ApplyPresentation(float Progress, const FString& Text)
+	{
+		bActive = Progress >= 0.0f;
+		Elapsed = Progress;
+		RequiredTime = 1.0f;
+		Current.Text = Text;
+	}
 	float GetProgress() const;           // 0~1, 진행 바용
 	const FString& GetText() const { return Current.Text; }
 

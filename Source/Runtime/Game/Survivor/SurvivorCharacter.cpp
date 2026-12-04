@@ -1,4 +1,6 @@
 #include "EnginePCH.h"
+#include "Game/EscapeNetwork.h"
+#include "Game/World/PickupActor.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Game/Survivor/SurvivorHealthComponent.h"
 #include "Game/Survivor/StatComponent.h"
@@ -136,6 +138,16 @@ void ASurvivorCharacter::BeginPlay()
 	if (USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent())
 		MeshComponent->RefreshAnimationPose();
 
+	InitializeVisuals();
+
+	// 기본 장비: 권총
+	Inventory->Give(MakeFullSlot(EItemId::Pistol), false);
+	if (!Inventory->Select(ESlot::Secondary))
+		HandleCurrentSlotChanged(Inventory->GetCurrentSlot());   // 이미 보조 슬롯이면 Select가 false라 직접 갱신
+}
+
+void ASurvivorCharacter::InitializeVisuals()
+{
 	// 스켈레탈 메시가 준비된 뒤 소켓에 다시 붙인다 (TestCharacter와 같은 방식)
 	if (WeaponMesh)
 		WeaponMesh->SetupAttachmentToSocket(GetSkeletalMeshComponent(), HandSocketName, EAttachmentRule::KeepRelative);
@@ -150,11 +162,31 @@ void ASurvivorCharacter::BeginPlay()
 				KRS_LOG(Error, "Failed to assign anim blueprint to ASurvivorCharacter ({})", MeshComponent->GetAnimBlueprintError());
 		}
 	}
+}
 
-	// 기본 장비: 권총
-	Inventory->Give(MakeFullSlot(EItemId::Pistol), false);
-	if (!Inventory->Select(ESlot::Secondary))
-		HandleCurrentSlotChanged(Inventory->GetCurrentSlot());   // 이미 보조 슬롯이면 Select가 false라 직접 갱신
+void ASurvivorCharacter::InitializeReplicatedPresentation()
+{
+	InitializeVisuals();
+	WeaponFeel->InitializePresentation();
+	Super::InitializeReplicatedPresentation();
+}
+
+void ASurvivorCharacter::UpdateLocalPresentation(bool bLocalPlayer)
+{
+	const bool bFirstPerson = bLocalPlayer && !bDebugThirdPerson;
+	if (USkeletalMeshComponent* Mesh = GetSkeletalMeshComponent())
+	{
+		if (Mesh->IsHiddenInGame() != bFirstPerson) Mesh->SetHiddenInGame(bFirstPerson);
+	}
+	if (WeaponMesh && WeaponMesh->IsHiddenInGame() != bFirstPerson)
+		WeaponMesh->SetHiddenInGame(bFirstPerson);
+	WeaponFeel->SetFirstPersonVisible(bFirstPerson);
+}
+
+void ASurvivorCharacter::TickClientPresentation(float DeltaTime)
+{
+	if (GetController()) UpdateCameraLocation();
+	WeaponFeel->TickClientPresentation(DeltaTime);
 }
 
 void ASurvivorCharacter::Tick(float DeltaTime)
@@ -187,18 +219,7 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 		}
 	}
 
-	// 1인칭: 내가 조종하는 생존자는 몸을 숨긴다 (카메라가 머리 안에 있어 팔·몸이 화면을 가린다). 무기는 그대로 보인다
-	// TODO 네트워크가 붙으면 "로컬 플레이어인가"로 판단을 바꾼다
-	if (USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent())
-	{
-		const bool bHideBody = GetController() != nullptr && !bDebugThirdPerson;
-		if (MeshComponent->IsHiddenInGame() != bHideBody)
-			MeshComponent->SetHiddenInGame(bHideBody);
-		// 1인칭이면 손 소켓 무기 대신 카메라에 붙은 뷰모델을 보여 준다
-		if (WeaponMesh && WeaponMesh->IsHiddenInGame() != bHideBody)
-			WeaponMesh->SetHiddenInGame(bHideBody);
-		WeaponFeel->SetFirstPersonVisible(bHideBody);
-	}
+	UpdateLocalPresentation(GetController() && GetController()->IsLocalController());
 
 	// 낙하 피해용: 공중에 있는 동안 아래 방향 속도를 기록한다
 	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
@@ -299,6 +320,7 @@ void ASurvivorCharacter::OnInteract(bool bDown)
 
 		FInteraction Info;
 		if (!Interactable->GetInteraction(this, Info)) return;
+		Info.Target = Interactable;
 
 		// 한 번에 한 사람만: 시작하면 점유, 끝나거나 취소되면 해제
 		// (Duration 0이면 Begin 안에서 바로 OnComplete가 불리므로 Begin 전에 점유한다)
@@ -353,12 +375,14 @@ void ASurvivorCharacter::OnCrouch(bool bDown)
 	else
 		Stats->RemoveSource(EStatSource::Crouch);
 
-	// 캡슐 크기는 그대로 두고 카메라 높이만 바꾼다 (UpdateCameraLocation)
+	UpdateCameraLocation();
 }
 
 void ASurvivorCharacter::OnToggleDebugView()
 {
 	bDebugThirdPerson = !bDebugThirdPerson;
+	UpdateLocalPresentation(GetController() && GetController()->IsLocalController());
+	UpdateCameraLocation();
 }
 
 void ASurvivorCharacter::OnDebugToggleZombieFreeze()
@@ -544,6 +568,7 @@ bool ASurvivorCharacter::MakeReviveInteraction(ASurvivorCharacter* Reviver, FInt
 
 	USurvivorHealthComponent* DownedHealth = Health;
 	OutInteraction = FInteraction();
+	OutInteraction.Target = this;
 	OutInteraction.Text = "일으키는 중";
 	OutInteraction.Duration = GameTuning::ReviveTime;
 	OutInteraction.bCancelOnZombieHit = false;
@@ -646,6 +671,7 @@ void ASurvivorCharacter::HandleDamaged(const FDamageInfo& Info)
 		// 중첩 없이 남은 시간만 다시 채운다
 		HitSlowTimeLeft = GameTuning::ZombieHitSlowTime;
 		PlayZombieHitShake();
+		EscapeNetwork::EmitEffect(*this, EEscapeEffect::ZombieHit);
 	}
 }
 
@@ -692,8 +718,71 @@ void ASurvivorCharacter::HandleCurrentSlotChanged(ESlot Slot)
 
 void ASurvivorCharacter::ApplyHeldItem(EItemId Id)
 {
+	PresentedItem = Id;
 	ApplyWeaponMesh(WeaponMesh, GetItemDef(Id));
 	WeaponFeel->SetHeldItem(Id);
+}
+
+void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
+{
+	for (int32 Index = 0; Index < static_cast<int32>(ESlot::Count); ++Index)
+		State.Slots[Index] = Inventory->GetSlot(static_cast<ESlot>(Index));
+
+	State.CurrentSlot = Inventory->GetCurrentSlot();
+	if (const FInventorySlot* Pistol = Weapon->GetDownedPistol()) State.DownedPistol = *Pistol;
+	State.Life = Health->GetState();
+	State.Health = Health->GetHealth();
+	State.TempHealth = Health->GetTempHealth();
+	State.DownedHealth = Health->GetDownedHealth();
+	State.RespawnTime = RespawnTimeLeft;
+	State.ReloadProgress = Weapon->IsReloading() ? Weapon->GetReloadProgress() : -1.0f;
+	State.InteractionProgress = Interaction->IsBusy() ? Interaction->GetProgress() : -1.0f;
+	if (Interaction->IsBusy()) State.InteractionText = Interaction->GetText();
+	State.Spread = Weapon->GetCurrentSpreadDeg();
+	State.HitAge = Weapon->GetLastHitAge();
+	if (State.HitAge < 2.0f) State.HitText = Weapon->GetLastHitText();
+	const FVector Velocity = GetVelocity();
+	State.MoveSpeed = FVector(Velocity.X, Velocity.Y, 0.0f).Size();
+	if (GetController()) State.AimPitch = -GetController()->ControlRotation.Pitch;
+
+	if (bCrouching) State.Flags |= FEscapeSurvivorState::Crouching;
+	if (Weapon->IsAiming()) State.Flags |= FEscapeSurvivorState::Aiming;
+	if (Inventory->IsSwitching()) State.Flags |= FEscapeSurvivorState::Switching;
+	if (AZombieActor::bDebugFreezeAI) State.Flags |= FEscapeSurvivorState::ZombieFrozen;
+	if (GetSkeletalMeshComponent()->IsRagdollActive()) State.Flags |= FEscapeSurvivorState::Ragdoll;
+	if (IsFalling()) State.Flags |= FEscapeSurvivorState::Falling;
+	if (GetController() && !GetController()->IsLocalController())
+	{
+		const auto* Pickup = Cast<APickupActor>(TraceInteractTarget(GameTuning::InteractTraceDistance));
+		if (Pickup && !Pickup->IsTakenBy(this)) State.AimPickupId = Pickup->GetNetActorId();
+	}
+}
+
+void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
+{
+	Inventory->ApplyPresentation(State.Slots, State.CurrentSlot, (State.Flags & FEscapeSurvivorState::Switching) != 0);
+	Health->ApplyPresentation(State.Life, State.Health, State.TempHealth, State.DownedHealth);
+	Weapon->ApplyPresentation(State.DownedPistol, (State.Flags & FEscapeSurvivorState::Aiming) != 0,
+		State.ReloadProgress, State.Spread, State.HitAge, State.HitText);
+	Interaction->ApplyPresentation(State.InteractionProgress, State.InteractionText);
+	bCrouching = (State.Flags & FEscapeSurvivorState::Crouching) != 0;
+	RespawnTimeLeft = State.RespawnTime;
+	NetworkAimPickupId = State.AimPickupId;
+	AZombieActor::bDebugFreezeAI = (State.Flags & FEscapeSurvivorState::ZombieFrozen) != 0;
+	if (!(State.Flags & FEscapeSurvivorState::Ragdoll)) GetSkeletalMeshComponent()->ClearReplicatedRagdollPose();
+
+	const EItemId Held = !State.DownedPistol.IsEmpty() ? State.DownedPistol.Id : Inventory->GetCurrent().Id;
+	if (Held != PresentedItem) ApplyHeldItem(Held);
+	if (auto* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance()))
+	{
+		Anim->SetFloat("Speed", State.MoveSpeed);
+		Anim->SetFloat("SurvivorAimPitch", State.AimPitch);
+		Anim->SetFloat("WeaponPose", State.Life == ELifeState::Alive && GetItemDef(Held).IsMelee() ? 1.0f : 0.0f);
+		Anim->SetBool("bCrouch", bCrouching);
+		Anim->SetBool("bFalling", (State.Flags & FEscapeSurvivorState::Falling) != 0);
+		Anim->SetBool("bDowned", State.Life == ELifeState::Downed);
+		Anim->SetBool("bDead", State.Life == ELifeState::Dead);
+	}
 }
 
 // ---------------- 회복 아이템 ----------------
@@ -768,6 +857,7 @@ bool ASurvivorCharacter::UseHealItemOnTarget(ASurvivorCharacter* Target)
 	{
 		if (!CanBenefitFromHeal(Target->GetHealth(), Def.Kind)) return false;
 		FInteraction Info;
+		Info.Target = Target;
 		Info.Text = "치료 중";
 		Info.Duration = Def.UseTime;
 		Info.bCancelOnZombieHit = true;
