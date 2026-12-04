@@ -140,6 +140,7 @@ namespace GameTuning
 	inline float ZombieAttackDamage = 5.0f;    // 좀비 한 대 피해
 	inline float ZombieDetectionRadius = 100.0f;  // m. 이 안의 가장 가까운 생존자를 쫓는다
 	inline float ZombieAttackRadius = 1.2f;    // m
+	inline float ZombieChaseStopDistance = 0.9f;  // m. 이보다 가까우면 멈춘다 (공격 중에도 이 거리까지 따라간다)
 	inline float ZombieAttackCooldown = 1.5f;  // 초
 	inline float ZombieWalkSpeed = 6.0f;       // m/s
 

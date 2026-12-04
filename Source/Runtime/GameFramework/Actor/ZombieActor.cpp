@@ -370,7 +370,8 @@ void AZombieActor::UpdateMovement(float DeltaTime)
 
 	FaceTargetHorizontal(Target->GetActorLocation());
 
-	if (Direction.SizeSquared() <= AttackRadius * AttackRadius)
+	const float StopDistance = UsesEscapeGameTuning() ? GameTuning::ZombieChaseStopDistance : AttackRadius;
+	if (Direction.SizeSquared() <= StopDistance * StopDistance)
 	{
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
 		if (Movement->IsMovingOnGround() && !Movement->IsLaunchActive()) Movement->StopMovementImmediately();
@@ -479,7 +480,9 @@ void AZombieActor::Tick(float DeltaTime)
 	}
 
 	Target = FindTarget();
-	if (!Target || (Anim && (Anim->IsStateActiveOrPending("Attack") || Anim->IsStateActiveOrPending("Hit"))))
+	const bool bStopForAnimation = Anim && (Anim->IsStateActiveOrPending("Hit") ||
+		(!UsesEscapeGameTuning() && Anim->IsStateActiveOrPending("Attack")));
+	if (!Target || bStopForAnimation)
 	{
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
 		if (Movement && Movement->IsMovingOnGround() && !Movement->IsLaunchActive()) Movement->StopMovementImmediately();

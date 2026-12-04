@@ -26,6 +26,7 @@ Tuning = {
     ZombieAttackDamage = 5,
     ZombieDetectionRadius = 100,    -- 이 안의 가장 가까운 생존자를 쫓는다
     ZombieAttackRadius = 1.2,
+    ZombieChaseStopDistance = 0.9,  -- 이보다 가까우면 멈춘다 (공격 중에도 이 거리까지 따라간다)
     ZombieAttackCooldown = 1.5,
     ZombieWalkSpeed = 6.0,
 
