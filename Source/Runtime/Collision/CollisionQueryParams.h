@@ -13,6 +13,9 @@ struct FCollisionQueryParams
 
 	const AActor* IgnoreActor = nullptr;
 	TArray<const UPrimitiveComponent*> IgnoredComponents;
+	// 구 sweep에서 시작부터 겹쳐 있고 그 겹침에서 빠져나가는 방향인 hit는 건너뛴다 (UE ShouldIgnoreHitResult).
+	// 겹친 상대를 하나씩 제외하며 다시 조회하지 않고, 한 번의 조회에서 PhysX postFilter로 걸러낸다
+	bool bIgnoreMovingOutInitialOverlaps = false;
 
 	void AddIgnoredComponent(const UPrimitiveComponent* Component) { IgnoredComponents.AddUnique(Component); }
 	bool AllowsComponent(const UPrimitiveComponent& Component) const;

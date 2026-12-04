@@ -1,0 +1,1197 @@
+{
+  "Version": 2,
+  "ParentClass": "UUserWidget",
+  "DesignSize": { "X": 1920, "Y": 1080 },
+  "Root": {
+    "Class": "UCanvasPanel",
+    "Properties": {
+      "WidgetName": "Root",
+      "Anchors": { "X": 0, "Y": 0, "Z": 1, "W": 1 },
+      "Offsets": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+      "Visibility": 3
+    },
+    "Children": [
+      {
+        "Class": "UVerticalBox",
+        "Properties": {
+          "WidgetName": "Squad",
+          "Anchors": { "X": 0, "Y": 1, "Z": 0, "W": 1 },
+          "Offsets": { "X": 32, "Y": -32, "Z": 455, "W": 0 },
+          "AlignmentY": 1,
+          "bAutoSize": true,
+          "Visibility": 3,
+          "Spacing": 8
+        },
+        "Children": [
+          {
+            "Class": "UCanvasPanel",
+            "Properties": {
+              "WidgetName": "LocalHealth",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 0, "Y": 0, "Z": 455, "W": 83 },
+              "Visibility": 3
+            },
+            "Children": [
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Background",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 0, "Y": 0, "Z": 455, "W": 83 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Panels/Player_Selected.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "MedicalCross",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 23, "Y": 46, "Z": 20, "W": 20 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Icons/MedicalCross.png",
+                  "ColorAndOpacity": { "R": 0.81, "G": 0.92, "B": 0.41, "A": 1 }
+                }
+              },
+              {
+                "Class": "UTextBlock",
+                "Properties": {
+                  "WidgetName": "HealthLabel",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 24, "Y": 9, "Z": 115, "W": 30 },
+                  "Visibility": 3,
+                  "bAutoSize": false,
+                  "Text": "나",
+                  "FontSize": 22,
+                  "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
+                  "Justification": 0
+                }
+              },
+              {
+                "Class": "UTextBlock",
+                "Properties": {
+                  "WidgetName": "HealthValue",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 302, "Y": 24, "Z": 128, "W": 36 },
+                  "Visibility": 3,
+                  "bAutoSize": false,
+                  "Text": "100",
+                  "FontSize": 30,
+                  "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
+                  "Justification": 2
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "HealthTrack",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 48, "Y": 51, "Z": 255, "W": 11 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Gauges/Track.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "HealthFill",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 48, "Y": 51, "Z": 255, "W": 11 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Gauges/Fill_Green.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "TemporaryFill",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 48, "Y": 51, "Z": 255, "W": 11 },
+                  "Visibility": 2,
+                  "TexturePath": "Content/UI/HUD/Gauges/Fill_Temporary.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              }
+            ]
+          },
+          {
+            "Class": "UCanvasPanel",
+            "Properties": {
+              "WidgetName": "Teammate1",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 0, "Y": 0, "Z": 455, "W": 70 },
+              "Visibility": 2
+            },
+            "Children": [
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Background",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 0, "Y": 0, "Z": 455, "W": 70 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Panels/Player_Normal.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "MedicalCross",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 24, "Y": 42, "Z": 16, "W": 16 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Icons/MedicalCross.png",
+                  "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 }
+                }
+              },
+              {
+                "Class": "UTextBlock",
+                "Properties": {
+                  "WidgetName": "HealthLabel",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 24, "Y": 7, "Z": 115, "W": 23 },
+                  "Visibility": 3,
+                  "bAutoSize": false,
+                  "Text": "팀원 1",
+                  "FontSize": 18,
+                  "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
+                  "Justification": 0
+                }
+              },
+              {
+                "Class": "UTextBlock",
+                "Properties": {
+                  "WidgetName": "HealthValue",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 316, "Y": 25, "Z": 114, "W": 27 },
+                  "Visibility": 3,
+                  "bAutoSize": false,
+                  "Text": "",
+                  "FontSize": 22,
+                  "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
+                  "Justification": 2
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "HealthTrack",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 48, "Y": 46, "Z": 255, "W": 9 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Gauges/Track.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "HealthFill",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 48, "Y": 46, "Z": 255, "W": 9 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Gauges/Fill_Green.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "TemporaryFill",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 48, "Y": 46, "Z": 255, "W": 9 },
+                  "Visibility": 2,
+                  "TexturePath": "Content/UI/HUD/Gauges/Fill_Temporary.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item1",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 142, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item2",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 177, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item3",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 212, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item4",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 247, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item5",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 282, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              }
+            ]
+          },
+          {
+            "Class": "UCanvasPanel",
+            "Properties": {
+              "WidgetName": "Teammate2",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 0, "Y": 0, "Z": 455, "W": 70 },
+              "Visibility": 2
+            },
+            "Children": [
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Background",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 0, "Y": 0, "Z": 455, "W": 70 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Panels/Player_Normal.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "MedicalCross",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 24, "Y": 42, "Z": 16, "W": 16 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Icons/MedicalCross.png",
+                  "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 }
+                }
+              },
+              {
+                "Class": "UTextBlock",
+                "Properties": {
+                  "WidgetName": "HealthLabel",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 24, "Y": 7, "Z": 115, "W": 23 },
+                  "Visibility": 3,
+                  "bAutoSize": false,
+                  "Text": "팀원 2",
+                  "FontSize": 18,
+                  "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
+                  "Justification": 0
+                }
+              },
+              {
+                "Class": "UTextBlock",
+                "Properties": {
+                  "WidgetName": "HealthValue",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 316, "Y": 25, "Z": 114, "W": 27 },
+                  "Visibility": 3,
+                  "bAutoSize": false,
+                  "Text": "",
+                  "FontSize": 22,
+                  "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
+                  "Justification": 2
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "HealthTrack",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 48, "Y": 46, "Z": 255, "W": 9 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Gauges/Track.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "HealthFill",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 48, "Y": 46, "Z": 255, "W": 9 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Gauges/Fill_Green.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "TemporaryFill",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 48, "Y": 46, "Z": 255, "W": 9 },
+                  "Visibility": 2,
+                  "TexturePath": "Content/UI/HUD/Gauges/Fill_Temporary.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item1",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 142, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item2",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 177, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item3",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 212, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item4",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 247, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item5",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 282, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              }
+            ]
+          },
+          {
+            "Class": "UCanvasPanel",
+            "Properties": {
+              "WidgetName": "Teammate3",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 0, "Y": 0, "Z": 455, "W": 70 },
+              "Visibility": 2
+            },
+            "Children": [
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Background",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 0, "Y": 0, "Z": 455, "W": 70 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Panels/Player_Normal.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "MedicalCross",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 24, "Y": 42, "Z": 16, "W": 16 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Icons/MedicalCross.png",
+                  "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 }
+                }
+              },
+              {
+                "Class": "UTextBlock",
+                "Properties": {
+                  "WidgetName": "HealthLabel",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 24, "Y": 7, "Z": 115, "W": 23 },
+                  "Visibility": 3,
+                  "bAutoSize": false,
+                  "Text": "팀원 3",
+                  "FontSize": 18,
+                  "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
+                  "Justification": 0
+                }
+              },
+              {
+                "Class": "UTextBlock",
+                "Properties": {
+                  "WidgetName": "HealthValue",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 316, "Y": 25, "Z": 114, "W": 27 },
+                  "Visibility": 3,
+                  "bAutoSize": false,
+                  "Text": "",
+                  "FontSize": 22,
+                  "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
+                  "Justification": 2
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "HealthTrack",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 48, "Y": 46, "Z": 255, "W": 9 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Gauges/Track.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "HealthFill",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 48, "Y": 46, "Z": 255, "W": 9 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Gauges/Fill_Green.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "TemporaryFill",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 48, "Y": 46, "Z": 255, "W": 9 },
+                  "Visibility": 2,
+                  "TexturePath": "Content/UI/HUD/Gauges/Fill_Temporary.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item1",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 142, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item2",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 177, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item3",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 212, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item4",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 247, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Item5",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 282, "Y": 5, "Z": 30, "W": 30 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Quickbar",
+          "Anchors": { "X": 1, "Y": 1, "Z": 1, "W": 1 },
+          "Offsets": { "X": -32, "Y": -32, "Z": 532, "W": 100 },
+          "AlignmentX": 1,
+          "AlignmentY": 1,
+          "Visibility": 3
+        },
+        "Children": [
+          {
+            "Class": "UCanvasPanel",
+            "Properties": {
+              "WidgetName": "Slot1",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 0, "Y": 0, "Z": 100, "W": 100 },
+              "Visibility": 3
+            },
+            "Children": [
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Normal",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 0, "Y": 0, "Z": 100, "W": 100 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Panels/Slot_Normal.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Selected",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 0, "Y": 0, "Z": 100, "W": 100 },
+                  "Visibility": 2,
+                  "TexturePath": "Content/UI/HUD/Panels/Slot_Selected.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "ItemIcon",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 8, "Y": 4, "Z": 84, "W": 84 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "SlotKey",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 38, "Y": 77, "Z": 24, "W": 22 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Numbers/Badge_1.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              }
+            ]
+          },
+          {
+            "Class": "UCanvasPanel",
+            "Properties": {
+              "WidgetName": "Slot2",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 108, "Y": 0, "Z": 100, "W": 100 },
+              "Visibility": 3
+            },
+            "Children": [
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Normal",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 0, "Y": 0, "Z": 100, "W": 100 },
+                  "Visibility": 2,
+                  "TexturePath": "Content/UI/HUD/Panels/Slot_Normal.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Selected",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 0, "Y": 0, "Z": 100, "W": 100 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Panels/Slot_Selected.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "ItemIcon",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 8, "Y": 4, "Z": 84, "W": 84 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "SlotKey",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 38, "Y": 77, "Z": 24, "W": 22 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Numbers/Badge_2.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              }
+            ]
+          },
+          {
+            "Class": "UCanvasPanel",
+            "Properties": {
+              "WidgetName": "Slot3",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 216, "Y": 0, "Z": 100, "W": 100 },
+              "Visibility": 3
+            },
+            "Children": [
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Normal",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 0, "Y": 0, "Z": 100, "W": 100 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Panels/Slot_Normal.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Selected",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 0, "Y": 0, "Z": 100, "W": 100 },
+                  "Visibility": 2,
+                  "TexturePath": "Content/UI/HUD/Panels/Slot_Selected.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "ItemIcon",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 8, "Y": 4, "Z": 84, "W": 84 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "SlotKey",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 38, "Y": 77, "Z": 24, "W": 22 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Numbers/Badge_3.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              }
+            ]
+          },
+          {
+            "Class": "UCanvasPanel",
+            "Properties": {
+              "WidgetName": "Slot4",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 324, "Y": 0, "Z": 100, "W": 100 },
+              "Visibility": 3
+            },
+            "Children": [
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Normal",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 0, "Y": 0, "Z": 100, "W": 100 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Panels/Slot_Normal.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Selected",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 0, "Y": 0, "Z": 100, "W": 100 },
+                  "Visibility": 2,
+                  "TexturePath": "Content/UI/HUD/Panels/Slot_Selected.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "ItemIcon",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 8, "Y": 4, "Z": 84, "W": 84 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "SlotKey",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 38, "Y": 77, "Z": 24, "W": 22 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Numbers/Badge_4.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              }
+            ]
+          },
+          {
+            "Class": "UCanvasPanel",
+            "Properties": {
+              "WidgetName": "Slot5",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 432, "Y": 0, "Z": 100, "W": 100 },
+              "Visibility": 3
+            },
+            "Children": [
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Normal",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 0, "Y": 0, "Z": 100, "W": 100 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Panels/Slot_Normal.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "Selected",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 0, "Y": 0, "Z": 100, "W": 100 },
+                  "Visibility": 2,
+                  "TexturePath": "Content/UI/HUD/Panels/Slot_Selected.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "ItemIcon",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 8, "Y": 4, "Z": 84, "W": 84 },
+                  "Visibility": 2,
+                  "TexturePath": "",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UImage",
+                "Properties": {
+                  "WidgetName": "SlotKey",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 38, "Y": 77, "Z": 24, "W": 22 },
+                  "Visibility": 3,
+                  "TexturePath": "Content/UI/HUD/Numbers/Badge_Empty.png",
+                  "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+                }
+              },
+              {
+                "Class": "UTextBlock",
+                "Properties": {
+                  "WidgetName": "SlotKeyNumber",
+                  "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+                  "Offsets": { "X": 38, "Y": 77, "Z": 24, "W": 22 },
+                  "Visibility": 3,
+                  "bAutoSize": false,
+                  "Text": "5",
+                  "FontSize": 17,
+                  "ColorAndOpacity": { "R": 0.09, "G": 0.09, "B": 0.08, "A": 1 },
+                  "Justification": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Ammo",
+          "Anchors": { "X": 1, "Y": 1, "Z": 1, "W": 1 },
+          "Offsets": { "X": -32, "Y": -147, "Z": 466, "W": 99 },
+          "AlignmentX": 1,
+          "AlignmentY": 1,
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Background",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 0, "Y": 0, "Z": 466, "W": 99 },
+              "Visibility": 3,
+              "TexturePath": "Content/UI/HUD/Panels/Ammo_Background.png",
+              "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "HeldIcon",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 25, "Y": 11, "Z": 77, "W": 77 },
+              "Visibility": 2,
+              "TexturePath": "",
+              "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "HeldItem",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 111, "Y": 16, "Z": 153, "W": 32 },
+              "Visibility": 3,
+              "bAutoSize": false,
+              "Text": "",
+              "FontSize": 22,
+              "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
+              "Justification": 0
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "WeaponStatus",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 112, "Y": 53, "Z": 152, "W": 25 },
+              "Visibility": 3,
+              "bAutoSize": false,
+              "Text": "",
+              "FontSize": 17,
+              "ColorAndOpacity": { "R": 0.81, "G": 0.92, "B": 0.41, "A": 1 },
+              "Justification": 0
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Clip",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 245, "Y": 18, "Z": 101, "W": 62 },
+              "Visibility": 3,
+              "bAutoSize": false,
+              "Text": "",
+              "FontSize": 53,
+              "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
+              "Justification": 2
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "AmmoDivider",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 359, "Y": 26, "Z": 2, "W": 47 },
+              "Visibility": 2,
+              "TexturePath": "Content/UI/HUD/Decorations/Divider_Green.png",
+              "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Reserve",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 375, "Y": 23, "Z": 65, "W": 55 },
+              "Visibility": 3,
+              "bAutoSize": false,
+              "Text": "",
+              "FontSize": 29,
+              "ColorAndOpacity": { "R": 0.79, "G": 0.79, "B": 0.74, "A": 1 },
+              "Justification": 1
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Interaction",
+          "Anchors": { "X": 0.5, "Y": 1, "Z": 0.5, "W": 1 },
+          "Offsets": { "X": 0, "Y": -358, "Z": 610, "W": 90 },
+          "AlignmentX": 0.5,
+          "Visibility": 2,
+          "ZOrder": 3,
+          "AlignmentY": 1
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Background",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 0, "Y": 0, "Z": 610, "W": 90 },
+              "Visibility": 3,
+              "TexturePath": "Content/UI/HUD/Panels/Progress_Background.png",
+              "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "ActionIcon",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 30, "Y": 23, "Z": 45, "W": 45 },
+              "Visibility": 3,
+              "TexturePath": "Content/UI/HUD/Icons/MedicalCross.png",
+              "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 }
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "InteractionLabel",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 99, "Y": 9, "Z": 420, "W": 36 },
+              "Visibility": 3,
+              "bAutoSize": false,
+              "Text": "",
+              "FontSize": 22,
+              "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
+              "Justification": 0
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "InteractionPercent",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 486, "Y": 24, "Z": 93, "W": 40 },
+              "Visibility": 3,
+              "bAutoSize": false,
+              "Text": "",
+              "FontSize": 29,
+              "ColorAndOpacity": { "R": 0.81, "G": 0.92, "B": 0.41, "A": 1 },
+              "Justification": 2
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "InteractionTrack",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 100, "Y": 55, "Z": 392, "W": 14 },
+              "Visibility": 3,
+              "TexturePath": "Content/UI/HUD/Gauges/Track.png",
+              "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "InteractionFill",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 100, "Y": 55, "Z": 392, "W": 14 },
+              "Visibility": 3,
+              "TexturePath": "Content/UI/HUD/Gauges/Fill_Green.png",
+              "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UImage",
+        "Properties": {
+          "WidgetName": "CrossT",
+          "Anchors": { "X": 0.5, "Y": 0.5, "Z": 0.5, "W": 0.5 },
+          "Offsets": { "X": 0, "Y": 0, "Z": 3, "W": 14 },
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
+          "Visibility": 2,
+          "ZOrder": 2,
+          "TexturePath": "",
+          "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 0.9 }
+        }
+      },
+      {
+        "Class": "UImage",
+        "Properties": {
+          "WidgetName": "CrossB",
+          "Anchors": { "X": 0.5, "Y": 0.5, "Z": 0.5, "W": 0.5 },
+          "Offsets": { "X": 0, "Y": 0, "Z": 3, "W": 14 },
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
+          "Visibility": 2,
+          "ZOrder": 2,
+          "TexturePath": "",
+          "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 0.9 }
+        }
+      },
+      {
+        "Class": "UImage",
+        "Properties": {
+          "WidgetName": "CrossL",
+          "Anchors": { "X": 0.5, "Y": 0.5, "Z": 0.5, "W": 0.5 },
+          "Offsets": { "X": 0, "Y": 0, "Z": 14, "W": 3 },
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
+          "Visibility": 2,
+          "ZOrder": 2,
+          "TexturePath": "",
+          "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 0.9 }
+        }
+      },
+      {
+        "Class": "UImage",
+        "Properties": {
+          "WidgetName": "CrossR",
+          "Anchors": { "X": 0.5, "Y": 0.5, "Z": 0.5, "W": 0.5 },
+          "Offsets": { "X": 0, "Y": 0, "Z": 14, "W": 3 },
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
+          "Visibility": 2,
+          "ZOrder": 2,
+          "TexturePath": "",
+          "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 0.9 }
+        }
+      },
+      {
+        "Class": "UImage",
+        "Properties": {
+          "WidgetName": "CrossDot",
+          "Anchors": { "X": 0.5, "Y": 0.5, "Z": 0.5, "W": 0.5 },
+          "Offsets": { "X": 0, "Y": 0, "Z": 4, "W": 4 },
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
+          "Visibility": 3,
+          "ZOrder": 2,
+          "TexturePath": "",
+          "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 0.9 }
+        }
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "AimInfo",
+          "Anchors": { "X": 0.5, "Y": 0.5, "Z": 0.5, "W": 0.5 },
+          "Offsets": { "X": 0, "Y": 38, "Z": 340, "W": 47 },
+          "AlignmentX": 0.5,
+          "Visibility": 2,
+          "ZOrder": 3
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Background",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 0, "Y": 0, "Z": 340, "W": 47 },
+              "Visibility": 3,
+              "TexturePath": "Content/UI/HUD/Panels/Player_Normal.png",
+              "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 0.88 }
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "PickupLabel",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 12, "Y": 1, "Z": 316, "W": 43 },
+              "Visibility": 3,
+              "bAutoSize": false,
+              "Text": "",
+              "FontSize": 21,
+              "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
+              "Justification": 1
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UTextBlock",
+        "Properties": {
+          "WidgetName": "HUDState",
+          "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+          "Offsets": { "X": 36, "Y": 35, "Z": 550, "W": 25 },
+          "Visibility": 3,
+          "bAutoSize": false,
+          "Text": "",
+          "FontSize": 19,
+          "ColorAndOpacity": { "R": 0.79, "G": 0.79, "B": 0.74, "A": 1 },
+          "Justification": 0
+        }
+      },
+      {
+        "Class": "UTextBlock",
+        "Properties": {
+          "WidgetName": "HitInfo",
+          "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+          "Offsets": { "X": 36, "Y": 64, "Z": 550, "W": 25 },
+          "Visibility": 3,
+          "bAutoSize": false,
+          "Text": "",
+          "FontSize": 19,
+          "ColorAndOpacity": { "R": 0.81, "G": 0.92, "B": 0.41, "A": 1 },
+          "Justification": 0
+        }
+      }
+    ]
+  }
+}

@@ -442,7 +442,11 @@ FName UAnimGraphInstance::GetCurrentStateName(int32 MachineNode) const
 
 bool UAnimGraphInstance::IsStateActiveOrPending(const FString& StateName) const
 {
-	const FName Target(StateName);
+	return IsStateActiveOrPending(FName(StateName));
+}
+
+bool UAnimGraphInstance::IsStateActiveOrPending(const FName& Target) const
+{
 	for (const std::unique_ptr<FAnimNode_Base>& Node : Nodes)
 	{
 		if (const FAnimNode_StateMachine* Machine = dynamic_cast<const FAnimNode_StateMachine*>(Node.get()))

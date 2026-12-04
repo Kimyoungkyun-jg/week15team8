@@ -171,8 +171,7 @@ void FAnimNode_StateMachine::Update(const FAnimationUpdateContext& Context)
         ActiveBlends.RemoveAt(0, LastCompletedBlend + 1);
     }
 
-    TArray<float> StateWeights;
-    StateWeights.SetNum(States.Num());
+    StateWeights.SetNum(States.Num(), false);
 
     for (float& Weight : StateWeights)
     {

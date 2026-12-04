@@ -69,6 +69,9 @@ AZombieActor::AZombieActor()
 				Material->Shininess = 10.0f;
 			}
 		}
+
+		// 메시를 설정하기 전에 GPU 스키닝을 켜야 처음부터 GPU용 메시 객체를 만든다.
+		MeshComponent->SetPreferGPUSkinning(true);
 	}
 
 	ConfigureZombieAssets(
@@ -471,9 +474,11 @@ void AZombieActor::Tick(float DeltaTime)
 			StartRagdoll();
 		return;
 	}
+	static const FName AttackStateName("Attack");
+	static const FName HitStateName("Hit");
 	if (bUseBaseRightHandMelee && RightHandHitCapsule)
 	{
-		RightHandHitCapsule->bGenerateOverlapEvents = Anim && Anim->IsStateActiveOrPending("Attack") &&
+		RightHandHitCapsule->bGenerateOverlapEvents = Anim && Anim->IsStateActiveOrPending(AttackStateName) &&
 			RightHandBoneIndex >= 0;
 		if (RightHandBoneIndex >= 0)
 		{
@@ -502,8 +507,8 @@ void AZombieActor::Tick(float DeltaTime)
 	}
 
 	Target = FindTarget();
-	const bool bStopForAnimation = Anim && (Anim->IsStateActiveOrPending("Hit") ||
-		(!UsesEscapeGameTuning() && Anim->IsStateActiveOrPending("Attack")));
+	const bool bStopForAnimation = Anim && (Anim->IsStateActiveOrPending(HitStateName) ||
+		(!UsesEscapeGameTuning() && Anim->IsStateActiveOrPending(AttackStateName)));
 	if (!Target || bStopForAnimation)
 	{
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();

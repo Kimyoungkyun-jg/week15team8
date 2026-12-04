@@ -377,11 +377,16 @@ bool USceneComponent::MoveComponent(const FVector& Delta, const FRotator& NewRot
 			FCollisionResponseParams ResponseParams;
 			InitSweepCollisionParams(Params, ResponseParams);
 			// UE ShouldIgnoreHitResult: 시작 겹침에서 빠져나가는 방향의 hit는 무시한다.
-			// single sweep이므로 그 component를 제외하고 다시 조회한다(같은 component의 앞쪽 면도 함께 제외되는 근사).
+			// 보통은 PhysX postFilter가 한 번의 조회에서 걸러낸다. 그래도 남으면 그 component를 제외하고 다시 조회한다
+			// (좀비가 빽빽이 붙어 있을 때 프레임마다 sweep을 여러 번 반복하지 않도록).
+			Params.bIgnoreMovingOutInitialOverlaps = true;
+			const FRay SweepRay(Start, Delta.Normalized());
+			const float SweepDistance = Delta.Size();
+			const float SweepRadius = GetCollisionRadius();
 			constexpr int32 MaxMovingOutRetries = 4;
 			for (int32 Attempt = 0; Attempt <= MaxMovingOutRetries; ++Attempt)
 			{
-				bBlocked = World->SweepSingle(FRay(Start, Delta.Normalized()), Delta.Size(), GetCollisionRadius(), Result, GetCollisionObjectType(), Params, ResponseParams);
+				bBlocked = World->SweepSingle(SweepRay, SweepDistance, SweepRadius, Result, GetCollisionObjectType(), Params, ResponseParams);
 				if (!bBlocked || !Result.bStartPenetrating || Result.ImpactNormal.Dot(Delta) <= 0.0f || !Result.HitComponent || Attempt == MaxMovingOutRetries)
 					break;
 				Params.AddIgnoredComponent(Result.HitComponent);

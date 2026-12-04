@@ -1,6 +1,7 @@
 #pragma once
 
 #include "UI/Widget.h"
+#include <string_view>
 #include "Image.generated.h"
 
 class UTexture2D;
@@ -13,6 +14,10 @@ class UImage : public UWidget
 
 
 public:
+	void SetTexturePath(std::string_view InPath);
+	// 배치 크기는 유지하고, 원본 이미지의 가로 구간(0~1)만 표시한다.
+	void SetHorizontalFill(float Start, float End);
+
 	virtual void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
 	virtual void PostEditChangeProperty(const FProperty& Property) override;
 	virtual void OnLoaded() override { ResolveTexture(); }
@@ -26,4 +31,6 @@ private:
 	void ResolveTexture();
 
 	UTexture2D* Texture = nullptr;
+	float FillStart = 0.0f;
+	float FillEnd = 1.0f;
 };

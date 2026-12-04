@@ -101,7 +101,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": true
+                        "bActorEnableCollision": true,
+                        "bReplicates": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -237,7 +238,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": true
+                        "bActorEnableCollision": true,
+                        "bReplicates": false
                     },
                     "RootComponentName": "USkyLightComponent"
                 },
@@ -442,7 +444,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": true
+                        "bActorEnableCollision": true,
+                        "bReplicates": false
                     },
                     "RootComponentName": "UDirectionalLightComponent"
                 },
@@ -604,7 +607,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": false
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -675,7 +679,7 @@
                                     "Location": {
                                         "X": 4.0,
                                         "Y": -5.25,
-                                        "Z": 0.15
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -684,9 +688,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -699,6 +703,68 @@
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bVisible": true
+                            }
                         }
                     ],
                     "Name": "Pickup_Pistol",
@@ -708,7 +774,8 @@
                         "PickupKey": "Pistol",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -724,9 +791,9 @@
                                 "AttachSocketName": "",
                                 "Transform": {
                                     "Location": {
-                                        "X": 4.3,
+                                        "X": 4.300000190734863,
                                         "Y": -5.25,
-                                        "Z": 0.6
+                                        "Z": 0.6000000238418579
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -775,7 +842,7 @@
                                 },
                                 "Font": "Engine/Fonts/Pretendard.json",
                                 "Text": "권총",
-                                "TextSize": 0.22,
+                                "TextSize": 0.2199999988079071,
                                 "Transform": {
                                     "Location": {
                                         "X": 0.0,
@@ -809,7 +876,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": false
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -880,7 +948,7 @@
                                     "Location": {
                                         "X": 4.0,
                                         "Y": -3.75,
-                                        "Z": 0.15
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -889,9 +957,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -904,6 +972,68 @@
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bVisible": true
+                            }
                         }
                     ],
                     "Name": "Pickup_SMG",
@@ -913,7 +1043,8 @@
                         "PickupKey": "SMG",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -929,9 +1060,9 @@
                                 "AttachSocketName": "",
                                 "Transform": {
                                     "Location": {
-                                        "X": 4.3,
+                                        "X": 4.300000190734863,
                                         "Y": -3.75,
-                                        "Z": 0.6
+                                        "Z": 0.6000000238418579
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -980,7 +1111,7 @@
                                 },
                                 "Font": "Engine/Fonts/Pretendard.json",
                                 "Text": "SMG",
-                                "TextSize": 0.22,
+                                "TextSize": 0.2199999988079071,
                                 "Transform": {
                                     "Location": {
                                         "X": 0.0,
@@ -1014,7 +1145,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": false
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -1085,7 +1217,7 @@
                                     "Location": {
                                         "X": 4.0,
                                         "Y": -2.25,
-                                        "Z": 0.15
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -1094,9 +1226,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -1109,6 +1241,68 @@
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bVisible": true
+                            }
                         }
                     ],
                     "Name": "Pickup_AssaultRifle",
@@ -1118,7 +1312,8 @@
                         "PickupKey": "AssaultRifle",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -1134,9 +1329,9 @@
                                 "AttachSocketName": "",
                                 "Transform": {
                                     "Location": {
-                                        "X": 4.3,
+                                        "X": 4.300000190734863,
                                         "Y": -2.25,
-                                        "Z": 0.6
+                                        "Z": 0.6000000238418579
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -1185,7 +1380,7 @@
                                 },
                                 "Font": "Engine/Fonts/Pretendard.json",
                                 "Text": "돌격소총",
-                                "TextSize": 0.22,
+                                "TextSize": 0.2199999988079071,
                                 "Transform": {
                                     "Location": {
                                         "X": 0.0,
@@ -1219,7 +1414,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": false
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -1290,7 +1486,7 @@
                                     "Location": {
                                         "X": 4.0,
                                         "Y": -0.75,
-                                        "Z": 0.15
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -1299,9 +1495,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -1314,6 +1510,68 @@
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bVisible": true
+                            }
                         }
                     ],
                     "Name": "Pickup_Shotgun",
@@ -1323,7 +1581,8 @@
                         "PickupKey": "Shotgun",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -1339,9 +1598,9 @@
                                 "AttachSocketName": "",
                                 "Transform": {
                                     "Location": {
-                                        "X": 4.3,
+                                        "X": 4.300000190734863,
                                         "Y": -0.75,
-                                        "Z": 0.6
+                                        "Z": 0.6000000238418579
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -1390,7 +1649,7 @@
                                 },
                                 "Font": "Engine/Fonts/Pretendard.json",
                                 "Text": "샷건",
-                                "TextSize": 0.22,
+                                "TextSize": 0.2199999988079071,
                                 "Transform": {
                                     "Location": {
                                         "X": 0.0,
@@ -1424,7 +1683,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": false
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -1495,7 +1755,7 @@
                                     "Location": {
                                         "X": 4.0,
                                         "Y": 0.75,
-                                        "Z": 0.15
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -1504,9 +1764,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -1519,6 +1779,68 @@
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bVisible": true
+                            }
                         }
                     ],
                     "Name": "Pickup_Sniper",
@@ -1528,7 +1850,8 @@
                         "PickupKey": "Sniper",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -1544,9 +1867,9 @@
                                 "AttachSocketName": "",
                                 "Transform": {
                                     "Location": {
-                                        "X": 4.3,
+                                        "X": 4.300000190734863,
                                         "Y": 0.75,
-                                        "Z": 0.6
+                                        "Z": 0.6000000238418579
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -1595,7 +1918,7 @@
                                 },
                                 "Font": "Engine/Fonts/Pretendard.json",
                                 "Text": "저격소총",
-                                "TextSize": 0.22,
+                                "TextSize": 0.2199999988079071,
                                 "Transform": {
                                     "Location": {
                                         "X": 0.0,
@@ -1629,7 +1952,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": false
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -1700,7 +2024,7 @@
                                     "Location": {
                                         "X": 4.0,
                                         "Y": 2.25,
-                                        "Z": 0.15
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -1709,9 +2033,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -1724,6 +2048,68 @@
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bVisible": true
+                            }
                         }
                     ],
                     "Name": "Pickup_Axe",
@@ -1733,7 +2119,8 @@
                         "PickupKey": "Axe",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -1749,9 +2136,9 @@
                                 "AttachSocketName": "",
                                 "Transform": {
                                     "Location": {
-                                        "X": 4.3,
+                                        "X": 4.300000190734863,
                                         "Y": 2.25,
-                                        "Z": 0.6
+                                        "Z": 0.6000000238418579
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -1800,7 +2187,7 @@
                                 },
                                 "Font": "Engine/Fonts/Pretendard.json",
                                 "Text": "도끼",
-                                "TextSize": 0.22,
+                                "TextSize": 0.2199999988079071,
                                 "Transform": {
                                     "Location": {
                                         "X": 0.0,
@@ -1834,7 +2221,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": false
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -1905,7 +2293,7 @@
                                     "Location": {
                                         "X": 4.0,
                                         "Y": 3.75,
-                                        "Z": 0.15
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -1914,9 +2302,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -1929,6 +2317,68 @@
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bVisible": true
+                            }
                         }
                     ],
                     "Name": "Pickup_Katana",
@@ -1938,7 +2388,8 @@
                         "PickupKey": "Katana",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -1954,9 +2405,9 @@
                                 "AttachSocketName": "",
                                 "Transform": {
                                     "Location": {
-                                        "X": 4.3,
+                                        "X": 4.300000190734863,
                                         "Y": 3.75,
-                                        "Z": 0.6
+                                        "Z": 0.6000000238418579
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -2005,7 +2456,7 @@
                                 },
                                 "Font": "Engine/Fonts/Pretendard.json",
                                 "Text": "카타나",
-                                "TextSize": 0.22,
+                                "TextSize": 0.2199999988079071,
                                 "Transform": {
                                     "Location": {
                                         "X": 0.0,
@@ -2039,7 +2490,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": false
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -2110,7 +2562,7 @@
                                     "Location": {
                                         "X": 4.0,
                                         "Y": 5.25,
-                                        "Z": 0.15
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -2119,9 +2571,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -2134,6 +2586,68 @@
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bVisible": true
+                            }
                         }
                     ],
                     "Name": "Pickup_Machete",
@@ -2143,7 +2657,8 @@
                         "PickupKey": "Machete",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -2159,9 +2674,9 @@
                                 "AttachSocketName": "",
                                 "Transform": {
                                     "Location": {
-                                        "X": 4.3,
+                                        "X": 4.300000190734863,
                                         "Y": 5.25,
-                                        "Z": 0.6
+                                        "Z": 0.6000000238418579
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -2210,7 +2725,7 @@
                                 },
                                 "Font": "Engine/Fonts/Pretendard.json",
                                 "Text": "마체테",
-                                "TextSize": 0.22,
+                                "TextSize": 0.2199999988079071,
                                 "Transform": {
                                     "Location": {
                                         "X": 0.0,
@@ -2244,7 +2759,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": false
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -2313,9 +2829,9 @@
                                 "StaticMesh": "Cube",
                                 "Transform": {
                                     "Location": {
-                                        "X": 6.7,
-                                        "Y": -4.8,
-                                        "Z": 0.15
+                                        "X": 6.699999809265137,
+                                        "Y": -4.800000190734863,
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -2324,9 +2840,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -2337,6 +2853,68 @@
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
                                 "bUseComplexAsSimpleCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
                                 "bVisible": true
                             }
                         }
@@ -2348,7 +2926,8 @@
                         "PickupKey": "Medkit",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -2417,9 +2996,9 @@
                                 "StaticMesh": "Cube",
                                 "Transform": {
                                     "Location": {
-                                        "X": 6.7,
-                                        "Y": -4.2,
-                                        "Z": 0.15
+                                        "X": 6.699999809265137,
+                                        "Y": -4.199999809265137,
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -2428,9 +3007,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -2441,6 +3020,68 @@
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
                                 "bUseComplexAsSimpleCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
                                 "bVisible": true
                             }
                         }
@@ -2452,7 +3093,8 @@
                         "PickupKey": "Medkit",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -2521,9 +3163,9 @@
                                 "StaticMesh": "Cube",
                                 "Transform": {
                                     "Location": {
-                                        "X": 7.3,
-                                        "Y": -4.8,
-                                        "Z": 0.15
+                                        "X": 7.300000190734863,
+                                        "Y": -4.800000190734863,
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -2532,9 +3174,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -2545,6 +3187,68 @@
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
                                 "bUseComplexAsSimpleCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
                                 "bVisible": true
                             }
                         }
@@ -2556,7 +3260,8 @@
                         "PickupKey": "Medkit",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -2625,9 +3330,9 @@
                                 "StaticMesh": "Cube",
                                 "Transform": {
                                     "Location": {
-                                        "X": 7.3,
-                                        "Y": -4.2,
-                                        "Z": 0.15
+                                        "X": 7.300000190734863,
+                                        "Y": -4.199999809265137,
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -2636,9 +3341,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -2651,6 +3356,68 @@
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bVisible": true
+                            }
                         }
                     ],
                     "Name": "Pickup_Medkit_4",
@@ -2660,7 +3427,8 @@
                         "PickupKey": "Medkit",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -2676,9 +3444,9 @@
                                 "AttachSocketName": "",
                                 "Transform": {
                                     "Location": {
-                                        "X": 7.6499999999999995,
+                                        "X": 7.650000095367432,
                                         "Y": -4.5,
-                                        "Z": 0.6
+                                        "Z": 0.6000000238418579
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -2727,7 +3495,7 @@
                                 },
                                 "Font": "Engine/Fonts/Pretendard.json",
                                 "Text": "체력 회복 키트",
-                                "TextSize": 0.22,
+                                "TextSize": 0.2199999988079071,
                                 "Transform": {
                                     "Location": {
                                         "X": 0.0,
@@ -2761,7 +3529,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": false
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -2830,9 +3599,9 @@
                                 "StaticMesh": "Cube",
                                 "Transform": {
                                     "Location": {
-                                        "X": 6.7,
-                                        "Y": -1.8,
-                                        "Z": 0.15
+                                        "X": 6.699999809265137,
+                                        "Y": -1.7999999523162842,
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -2841,9 +3610,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -2854,6 +3623,68 @@
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
                                 "bUseComplexAsSimpleCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
                                 "bVisible": true
                             }
                         }
@@ -2865,7 +3696,8 @@
                         "PickupKey": "Pills",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -2934,9 +3766,9 @@
                                 "StaticMesh": "Cube",
                                 "Transform": {
                                     "Location": {
-                                        "X": 6.7,
-                                        "Y": -1.2,
-                                        "Z": 0.15
+                                        "X": 6.699999809265137,
+                                        "Y": -1.2000000476837158,
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -2945,9 +3777,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -2958,6 +3790,68 @@
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
                                 "bUseComplexAsSimpleCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
                                 "bVisible": true
                             }
                         }
@@ -2969,7 +3863,8 @@
                         "PickupKey": "Pills",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -3038,9 +3933,9 @@
                                 "StaticMesh": "Cube",
                                 "Transform": {
                                     "Location": {
-                                        "X": 7.3,
-                                        "Y": -1.8,
-                                        "Z": 0.15
+                                        "X": 7.300000190734863,
+                                        "Y": -1.7999999523162842,
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -3049,9 +3944,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -3062,6 +3957,68 @@
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
                                 "bUseComplexAsSimpleCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
                                 "bVisible": true
                             }
                         }
@@ -3073,7 +4030,8 @@
                         "PickupKey": "Pills",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -3142,9 +4100,9 @@
                                 "StaticMesh": "Cube",
                                 "Transform": {
                                     "Location": {
-                                        "X": 7.3,
-                                        "Y": -1.2,
-                                        "Z": 0.15
+                                        "X": 7.300000190734863,
+                                        "Y": -1.2000000476837158,
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -3153,9 +4111,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -3168,6 +4126,68 @@
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bVisible": true
+                            }
                         }
                     ],
                     "Name": "Pickup_Pills_4",
@@ -3177,7 +4197,8 @@
                         "PickupKey": "Pills",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -3193,9 +4214,9 @@
                                 "AttachSocketName": "",
                                 "Transform": {
                                     "Location": {
-                                        "X": 7.6499999999999995,
+                                        "X": 7.650000095367432,
                                         "Y": -1.5,
-                                        "Z": 0.6
+                                        "Z": 0.6000000238418579
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -3244,7 +4265,7 @@
                                 },
                                 "Font": "Engine/Fonts/Pretendard.json",
                                 "Text": "진통제",
-                                "TextSize": 0.22,
+                                "TextSize": 0.2199999988079071,
                                 "Transform": {
                                     "Location": {
                                         "X": 0.0,
@@ -3278,7 +4299,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": false
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -3347,9 +4369,9 @@
                                 "StaticMesh": "Cube",
                                 "Transform": {
                                     "Location": {
-                                        "X": 6.7,
-                                        "Y": 1.2,
-                                        "Z": 0.15
+                                        "X": 6.699999809265137,
+                                        "Y": 1.2000000476837158,
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -3358,9 +4380,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -3371,6 +4393,68 @@
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
                                 "bUseComplexAsSimpleCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
                                 "bVisible": true
                             }
                         }
@@ -3382,7 +4466,8 @@
                         "PickupKey": "Adrenaline",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -3451,9 +4536,9 @@
                                 "StaticMesh": "Cube",
                                 "Transform": {
                                     "Location": {
-                                        "X": 6.7,
-                                        "Y": 1.8,
-                                        "Z": 0.15
+                                        "X": 6.699999809265137,
+                                        "Y": 1.7999999523162842,
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -3462,9 +4547,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -3475,6 +4560,68 @@
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
                                 "bUseComplexAsSimpleCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
                                 "bVisible": true
                             }
                         }
@@ -3486,7 +4633,8 @@
                         "PickupKey": "Adrenaline",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -3555,9 +4703,9 @@
                                 "StaticMesh": "Cube",
                                 "Transform": {
                                     "Location": {
-                                        "X": 7.3,
-                                        "Y": 1.2,
-                                        "Z": 0.15
+                                        "X": 7.300000190734863,
+                                        "Y": 1.2000000476837158,
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -3566,9 +4714,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -3579,6 +4727,68 @@
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
                                 "bUseComplexAsSimpleCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
                                 "bVisible": true
                             }
                         }
@@ -3590,7 +4800,8 @@
                         "PickupKey": "Adrenaline",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -3659,9 +4870,9 @@
                                 "StaticMesh": "Cube",
                                 "Transform": {
                                     "Location": {
-                                        "X": 7.3,
-                                        "Y": 1.8,
-                                        "Z": 0.15
+                                        "X": 7.300000190734863,
+                                        "Y": 1.7999999523162842,
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -3670,9 +4881,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -3685,6 +4896,68 @@
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bVisible": true
+                            }
                         }
                     ],
                     "Name": "Pickup_Adrenaline_4",
@@ -3694,7 +4967,8 @@
                         "PickupKey": "Adrenaline",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -3710,9 +4984,9 @@
                                 "AttachSocketName": "",
                                 "Transform": {
                                     "Location": {
-                                        "X": 7.6499999999999995,
+                                        "X": 7.650000095367432,
                                         "Y": 1.5,
-                                        "Z": 0.6
+                                        "Z": 0.6000000238418579
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -3761,7 +5035,7 @@
                                 },
                                 "Font": "Engine/Fonts/Pretendard.json",
                                 "Text": "아드레날린",
-                                "TextSize": 0.22,
+                                "TextSize": 0.2199999988079071,
                                 "Transform": {
                                     "Location": {
                                         "X": 0.0,
@@ -3795,7 +5069,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": false
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -3866,7 +5141,7 @@
                                     "Location": {
                                         "X": 7.0,
                                         "Y": 4.5,
-                                        "Z": 0.15
+                                        "Z": 0.15000000596046448
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -3875,9 +5150,9 @@
                                         "Z": 0.0
                                     },
                                     "Scale": {
-                                        "X": 0.3,
-                                        "Y": 0.3,
-                                        "Z": 0.3
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
                                     }
                                 },
                                 "bAutoActivate": true,
@@ -3890,6 +5165,68 @@
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bVisible": true
+                            }
                         }
                     ],
                     "Name": "Pickup_Ammo",
@@ -3899,7 +5236,8 @@
                         "PickupKey": "Ammo",
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bInfinite": false
+                        "bInfinite": false,
+                        "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
                 },
@@ -3915,9 +5253,9 @@
                                 "AttachSocketName": "",
                                 "Transform": {
                                     "Location": {
-                                        "X": 7.3,
+                                        "X": 7.300000190734863,
                                         "Y": 4.5,
-                                        "Z": 0.6
+                                        "Z": 0.6000000238418579
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -3966,7 +5304,7 @@
                                 },
                                 "Font": "Engine/Fonts/Pretendard.json",
                                 "Text": "탄약 더미",
-                                "TextSize": 0.22,
+                                "TextSize": 0.2199999988079071,
                                 "Transform": {
                                     "Location": {
                                         "X": 0.0,
@@ -4000,7 +5338,8 @@
                     "ParentComponent": "",
                     "Properties": {
                         "ScriptPath": "",
-                        "bActorEnableCollision": false
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -4106,8 +5445,9 @@
                     "Properties": {
                         "MinSpacing": 0.800000011920929,
                         "ScriptPath": "",
-                        "ZombieCount": 50,
-                        "bActorEnableCollision": true
+                        "ZombieCount": 200,
+                        "bActorEnableCollision": true,
+                        "bReplicates": false
                     },
                     "RootComponentName": "Box"
                 }

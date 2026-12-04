@@ -63,15 +63,23 @@ namespace
 			return bOverlap ? PxQueryHitType::eTOUCH : PxQueryHitType::eBLOCK;
 		}
 
-		PxQueryHitType::Enum postFilter(const PxFilterData&, const PxQueryHit&, const PxShape*, const PxRigidActor*) override
+		// sweep에서 bIgnoreMovingOutInitialOverlaps일 때만 ePOSTFILTER를 켠다.
+		// 시작 겹침이면서 MTD 법선이 이동 방향과 같은 쪽(빠져나가는 중)이면 무시하고 다음으로 가까운 hit를 찾게 한다
+		PxQueryHitType::Enum postFilter(const PxFilterData&, const PxQueryHit& Hit, const PxShape*, const PxRigidActor*) override
 		{
-			return PxQueryHitType::eNONE; // ePOSTFILTER는 사용하지 않는다.
+			const PxSweepHit& SweepHit = static_cast<const PxSweepHit&>(Hit);
+			if (SweepHit.hadInitialOverlap() && SweepHit.flags.isSet(PxHitFlag::eNORMAL) && SweepHit.normal.dot(SweepDirection) > 0.0f)
+				return PxQueryHitType::eNONE;
+			return PxQueryHitType::eBLOCK;
 		}
+
+		void SetSweepDirection(const PxVec3& InDirection) { SweepDirection = InDirection; }
 
 	private:
 		const FCollisionFilterData& QueryFilter;
 		const FCollisionQueryParams& Params;
 		bool bOverlap;
+		PxVec3 SweepDirection = PxVec3(0.0f);
 	};
 
 	template <typename HitType>
@@ -152,6 +160,11 @@ bool FPhysScene::SweepSingle(const FRay& Ray, float MaxDistance, float Radius, F
 	}
 	else
 	{
+		if (Params.bIgnoreMovingOutInitialOverlaps)
+		{
+			QueryFilter.flags |= PxQueryFlag::ePOSTFILTER;
+			Filter.SetSweepDirection(Direction);
+		}
 		PxSweepBuffer Hit;
 		if (!Scene->sweep(PxSphereGeometry(Radius), PxTransform(Origin), Direction, MaxDistance, Hit, PxHitFlag::eDEFAULT | PxHitFlag::eMTD, QueryFilter, &Filter) || !Hit.hasBlock)
 			return false;

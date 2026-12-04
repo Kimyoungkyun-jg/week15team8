@@ -51,9 +51,9 @@ void FUIDrawList::AddRect(const FUIRect& Rect, const FLinearColor& Color)
 	AddQuad(Rect.X, Rect.Y, Rect.X + Rect.W, Rect.Y + Rect.H, 0, 0, 0, 0, Color, EUIDrawMode::Solid, nullptr, 0.0f);
 }
 
-void FUIDrawList::AddImage(const FUIRect& Rect, UTexture2D* Texture, const FLinearColor& Tint)
+void FUIDrawList::AddImage(const FUIRect& Rect, UTexture2D* Texture, const FLinearColor& Tint, float U0, float U1)
 {
-	AddQuad(Rect.X, Rect.Y, Rect.X + Rect.W, Rect.Y + Rect.H, 0, 0, 1, 1, Tint, EUIDrawMode::Texture, Texture, 0.0f);
+	AddQuad(Rect.X, Rect.Y, Rect.X + Rect.W, Rect.Y + Rect.H, U0, 0, U1, 1, Tint, EUIDrawMode::Texture, Texture, 0.0f);
 }
 
 FVector2 FUIDrawList::MeasureText(const FString& Text, const UFont& Font, float FontSize)

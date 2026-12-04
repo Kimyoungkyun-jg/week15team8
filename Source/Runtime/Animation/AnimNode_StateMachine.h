@@ -73,6 +73,7 @@ private:
 
     struct FActiveBlend { int32 FromState; float Elapsed; float Duration; };
     TArray<FActiveBlend> ActiveBlends;
+    TArray<float> StateWeights;   // Update마다 다시 채우는 상태별 가중치 (매 프레임 할당하지 않도록 멤버로 둔다)
 
     int32 MaxTransitionsPerFrame = 3;
 private:

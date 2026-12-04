@@ -1,229 +1,378 @@
 #include "EnginePCH.h"
 #include "Game/EscapeHUD.h"
-#include "GameFramework/Actor/ZombieActor.h"
+
+#include "Camera/CameraComponent.h"
+#include "Engine/Level.h"
+#include "Engine/World.h"
 #include "Game/ItemTable.h"
+#include "Game/Survivor/InteractionComponent.h"
+#include "Game/Survivor/InventoryComponent.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Game/Survivor/SurvivorHealthComponent.h"
-#include "Game/Survivor/InventoryComponent.h"
 #include "Game/Survivor/WeaponComponent.h"
-#include "Game/Survivor/InteractionComponent.h"
 #include "Game/World/PickupActor.h"
+#include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/PlayerController.h"
+#include "Math/MathUtility.h"
+#include "Network/LanProtocol.h"
+#include "Network/ReplicationManager.h"
 #include "UI/Image.h"
 #include "UI/TextBlock.h"
-#include "Camera/CameraComponent.h"
-#include "Math/MathUtility.h"
-#include "Engine/World.h"
-#include "Network/ReplicationManager.h"
 #include "UI/UserWidget.h"
+
+#include <array>
 #include <cmath>
 #include <format>
 
 namespace
 {
-	const char* StateName(ELifeState State)
+	constexpr int32 TeamCardCount = 3;
+	constexpr int32 SlotCount = static_cast<int32>(ESlot::Count);
+	constexpr float DesignHalfHeight = 540.0f;
+	constexpr float CrosshairMinGap = 6.0f;
+	constexpr float CrosshairBarLength = 14.0f;
+	constexpr float HitMarkerTime = 0.15f;
+
+	constexpr auto HealthFill = "Content/UI/HUD/Gauges/Fill_Green.png";
+	constexpr auto DangerFill = "Content/UI/HUD/Gauges/Fill_Red.png";
+
+	template <typename T>
+	T* FindChild(const UPanelWidget& Panel, const FString& Name)
 	{
-		switch (State)
-		{
-		case ELifeState::Alive:  return "생존";
-		case ELifeState::Downed: return "빈사";
-		case ELifeState::Dead:   return "사망";
-		}
-		return "";
+		return Cast<T>(Panel.FindWidget(Name));
 	}
 
-	int32 Round(float Value) { return static_cast<int32>(std::lround(Value)); }
+	void SetShown(UWidget& Widget, bool bShown)
+	{
+		Widget.Visibility = static_cast<int32>(bShown ? EUIVisibility::HitTestInvisible : EUIVisibility::Collapsed);
+	}
 
-	constexpr float DesignHalfHeight = 540.0f;      // 위젯 디자인 높이 1080의 절반
-	constexpr float CrosshairMinGap = 6.0f;         // 디자인 px
-	constexpr float CrosshairBarLength = 14.0f;
-	constexpr float HitMarkerTime = 0.15f;          // 맞힌 뒤 빨간색 유지 (s)
+	void SetText(const UPanelWidget& Panel, const FString& Name, const FString& Text)
+	{
+		if (UTextBlock* Label = FindChild<UTextBlock>(Panel, Name))
+			Label->SetText(Text);
+	}
+
+	int32 Round(float Value)
+	{
+		return static_cast<int32>(std::lround(Value));
+	}
+
+	std::string_view GetItemIcon(EItemId Id)
+	{
+		switch (Id)
+		{
+		case EItemId::Pistol:       return "Content/UI/HUD/Icons/P220.png";
+		case EItemId::SMG:          return "Content/UI/HUD/Icons/Uzi.png";
+		case EItemId::AssaultRifle: return "Content/UI/HUD/Icons/M16.png";
+		case EItemId::Shotgun:      return "Content/UI/HUD/Icons/SPAS.png";
+		case EItemId::Sniper:       return "Content/UI/HUD/Icons/MilitarySniper.png";
+		case EItemId::Axe:          return "Content/UI/HUD/Icons/FireAxe.png";
+		case EItemId::Katana:       return "Content/UI/HUD/Icons/Katana.png";
+		case EItemId::Machete:      return "Content/UI/HUD/Icons/Machete.png";
+		case EItemId::Medkit:       return "Content/UI/HUD/Icons/FirstAidKit.png";
+		case EItemId::Pills:        return "Content/UI/HUD/Icons/PainPills.png";
+		case EItemId::Adrenaline:   return "Content/UI/HUD/Icons/Adrenaline.png";
+		default:                   return {};
+		}
+	}
+
+	void UpdateItemIcon(const UPanelWidget& Panel, const FString& Name, EItemId Id)
+	{
+		if (UImage* Icon = FindChild<UImage>(Panel, Name))
+		{
+			const std::string_view Path = GetItemIcon(Id);
+			SetShown(*Icon, !Path.empty());
+			if (!Path.empty()) Icon->SetTexturePath(Path);
+		}
+	}
+
+	void UpdateHealth(UPanelWidget& Card, const ASurvivorCharacter* Survivor, bool bLocal)
+	{
+		const USurvivorHealthComponent* Health = Survivor ? Survivor->GetHealth() : nullptr;
+		SetShown(Card, Health != nullptr);
+		if (!Health) return;
+
+		float Permanent = 0.0f;
+		float Total = 0.0f;
+		bool bDanger = false;
+		FString Value;
+
+		if (Health->IsDead())
+		{
+			const int32 Seconds = static_cast<int32>(std::ceil(Survivor->GetRespawnTimeLeft()));
+			Value = bLocal ? std::format("부활 {}초", Seconds) : "사망";
+		}
+		else if (Health->IsDowned())
+		{
+			const float Maximum = GameTuning::DownedMaxHealth;
+			Permanent = Maximum > 0.0f ? Health->GetDownedHealth() / Maximum : 0.0f;
+			Total = Permanent;
+			bDanger = true;
+			Value = std::format("빈사 {}", Round(Health->GetDownedHealth()));
+		}
+		else
+		{
+			const float Maximum = Health->GetMaxHealth();
+			const float TotalHealth = Health->GetTotalHealth();
+			Permanent = Maximum > 0.0f ? Health->GetHealth() / Maximum : 0.0f;
+			Total = Maximum > 0.0f ? TotalHealth / Maximum : 0.0f;
+			bDanger = TotalHealth < GameTuning::LowHealthThreshold;
+			Value = std::format("{}", Round(TotalHealth));
+		}
+
+		SetText(Card, "HealthValue", Value);
+		if (UImage* Fill = FindChild<UImage>(Card, "HealthFill"))
+		{
+			Fill->SetTexturePath(bDanger ? DangerFill : HealthFill);
+			Fill->SetHorizontalFill(0.0f, Permanent);
+		}
+
+		// 임시 체력은 실제 체력 끝에서 이어서 표시한다.
+		if (UImage* Fill = FindChild<UImage>(Card, "TemporaryFill"))
+		{
+			Fill->SetHorizontalFill(Permanent, Total);
+			SetShown(*Fill, Total > Permanent);
+		}
+	}
+
+	void UpdateTeam(const UPanelWidget& Root, const ASurvivorCharacter& Local)
+	{
+		std::array<const ASurvivorCharacter*, TeamCardCount> Teammates{};
+		int32 Count = 0;
+		if (const UWorld* World = Local.GetWorld())
+		{
+			for (const ULevel* Level : World->GetLevels())
+			{
+				for (AActor* Actor : Level->GetActors())
+				{
+					const auto* Teammate = Cast<ASurvivorCharacter>(Actor);
+					if (!Teammate || Teammate == &Local || World->IsPendingDestroy(Teammate)) continue;
+
+					const bool bPlayer = World->IsNetClient()
+						? Teammate->IsReplicatedClientActor() && Teammate->GetNetOwnerPlayerId() != LanInvalidPlayerId
+						: Teammate->GetController() != nullptr;
+					if (!bPlayer) continue;
+
+					Teammates[Count++] = Teammate;
+					if (Count == TeamCardCount) break;
+				}
+				if (Count == TeamCardCount) break;
+			}
+		}
+
+		for (int32 Index = 0; Index < TeamCardCount; ++Index)
+		{
+			UPanelWidget* Card = FindChild<UPanelWidget>(Root, std::format("Teammate{}", Index + 1));
+			if (!Card) continue;
+
+			const ASurvivorCharacter* Teammate = Teammates[Index];
+			UpdateHealth(*Card, Teammate, false);
+			if (!Teammate) continue;
+
+			const UInventoryComponent* Inventory = Teammate->GetInventory();
+			for (int32 Slot = 0; Slot < SlotCount; ++Slot)
+			{
+				const EItemId Id = Inventory ? Inventory->GetSlot(static_cast<ESlot>(Slot)).Id : EItemId::None;
+				UpdateItemIcon(*Card, std::format("Item{}", Slot + 1), Id);
+			}
+		}
+	}
+
+	void UpdateInventory(const UPanelWidget& Root, const ASurvivorCharacter& Survivor)
+	{
+		const UInventoryComponent* Inventory = Survivor.GetInventory();
+		const UWeaponComponent* Weapon = Survivor.GetWeapon();
+		const FInventorySlot* DownedPistol = Weapon ? Weapon->GetDownedPistol() : nullptr;
+		ESlot Current = Inventory ? Inventory->GetCurrentSlot() : ESlot::None;
+		if (DownedPistol) Current = ESlot::Secondary;
+
+		if (const auto* Quickbar = FindChild<UPanelWidget>(Root, "Quickbar"))
+		{
+			for (int32 Index = 0; Index < SlotCount; ++Index)
+			{
+				const auto* Cell = FindChild<UPanelWidget>(*Quickbar, std::format("Slot{}", Index + 1));
+				if (!Cell) continue;
+
+				const ESlot Slot = static_cast<ESlot>(Index);
+				const FInventorySlot* Item = Inventory ? &Inventory->GetSlot(Slot) : nullptr;
+				if (DownedPistol && Current == Slot) Item = DownedPistol;
+				UpdateItemIcon(*Cell, "ItemIcon", Item ? Item->Id : EItemId::None);
+
+				if (UImage* Normal = FindChild<UImage>(*Cell, "Normal"))
+					SetShown(*Normal, Slot != Current);
+				if (UImage* Selected = FindChild<UImage>(*Cell, "Selected"))
+					SetShown(*Selected, Slot == Current);
+			}
+		}
+
+		auto* Ammo = FindChild<UPanelWidget>(Root, "Ammo");
+		if (!Ammo) return;
+
+		const FInventorySlot* Held = DownedPistol;
+		if (!Held && Inventory && Current != ESlot::None) Held = &Inventory->GetSlot(Current);
+		SetShown(*Ammo, Held && !Held->IsEmpty());
+		if (!Ammo->IsVisible()) return;
+
+		const FItemDef& Def = GetItemDef(Held->Id);
+		UpdateItemIcon(*Ammo, "HeldIcon", Held->Id);
+		SetText(*Ammo, "HeldItem", Def.Name);
+
+		const bool bGun = Def.IsGun();
+		SetText(*Ammo, "Clip", bGun ? std::format("{}", Held->Clip) : "");
+		SetText(*Ammo, "Reserve", bGun ? (Def.HasInfiniteReserve() ? "무한" : std::format("{}", Held->Reserve)) : "");
+		if (UImage* Divider = FindChild<UImage>(*Ammo, "AmmoDivider"))
+			SetShown(*Divider, bGun);
+
+		FString Status;
+		if (Weapon && Weapon->IsReloading())
+			Status = "재장전 중";
+		else if (Weapon && Weapon->IsAiming())
+			Status = "조준 중";
+		SetText(*Ammo, "WeaponStatus", Status);
+	}
+
+	void UpdateInteraction(const UPanelWidget& Root, const UInteractionComponent* Interaction)
+	{
+		auto* Panel = FindChild<UPanelWidget>(Root, "Interaction");
+		if (!Panel) return;
+
+		const bool bInProgress = Interaction && Interaction->IsBusy();
+		SetShown(*Panel, bInProgress);
+		if (!bInProgress) return;
+
+		const float Progress = Interaction->GetProgress();
+		SetText(*Panel, "InteractionLabel", Interaction->GetText());
+		SetText(*Panel, "InteractionPercent", std::format("{}%", Round(Progress * 100.0f)));
+		if (UImage* Fill = FindChild<UImage>(*Panel, "InteractionFill"))
+			Fill->SetHorizontalFill(0.0f, Progress);
+	}
+
+	// 총의 탄퍼짐 반각을 세로 FOV 기준 화면 거리로 바꾼다.
+	void UpdateCrosshair(const UPanelWidget& Root, const ASurvivorCharacter& Survivor)
+	{
+		UWeaponComponent* Weapon = Survivor.GetWeapon();
+		const float Spread = Weapon ? Weapon->GetCurrentSpreadDeg() : -1.0f;
+		const bool bAiming = Weapon && Weapon->IsAiming();
+		const bool bGun = Spread >= 0.0f && !bAiming;
+
+		float Gap = CrosshairMinGap;
+		if (bGun)
+		{
+			const UCameraComponent* Camera = Survivor.GetCamera();
+			const float Fov = Camera ? Camera->GetFieldOfView() : 60.0f;
+			const float HalfFovTan = std::tan(FMath::DegreesToRadians(Fov) * 0.5f);
+			if (HalfFovTan > 0.0f)
+				Gap = std::max(Gap, std::tan(FMath::DegreesToRadians(Spread)) / HalfFovTan * DesignHalfHeight);
+		}
+		const float Offset = Gap + CrosshairBarLength * 0.5f;
+		const float Positions[4][2] = { { 0.0f, -Offset }, { 0.0f, Offset }, { -Offset, 0.0f }, { Offset, 0.0f } };
+		const char* BarNames[] = { "CrossT", "CrossB", "CrossL", "CrossR" };
+
+		const bool bHit = Weapon && Weapon->GetLastHitAge() < HitMarkerTime;
+		const FLinearColor Color = bHit ? FLinearColor(1.0f, 0.2f, 0.2f, 1.0f) : FLinearColor(1.0f, 1.0f, 1.0f, 0.9f);
+
+		for (int32 Index = 0; Index < 4; ++Index)
+		{
+			if (UImage* Bar = FindChild<UImage>(Root, BarNames[Index]))
+			{
+				SetShown(*Bar, bGun);
+				Bar->Offsets.X = Positions[Index][0];
+				Bar->Offsets.Y = Positions[Index][1];
+				Bar->ColorAndOpacity = Color;
+			}
+		}
+		if (UImage* Dot = FindChild<UImage>(Root, "CrossDot"))
+		{
+			SetShown(*Dot, !bAiming);
+			Dot->ColorAndOpacity = Color;
+		}
+	}
+
+	void UpdateAimInfo(const UPanelWidget& Root, const ASurvivorCharacter& Survivor)
+	{
+		auto* Panel = FindChild<UPanelWidget>(Root, "AimInfo");
+		if (!Panel) return;
+
+		const UWorld* World = Survivor.GetWorld();
+		const APickupActor* Pickup = nullptr;
+		if (World && World->IsNetClient())
+		{
+			if (const FReplicationManager* Replication = World->GetReplicationManager())
+				Pickup = Cast<APickupActor>(Replication->FindActorByNetId(Survivor.GetNetworkAimPickupId()));
+		}
+		else
+		{
+			Pickup = Cast<APickupActor>(Survivor.TraceInteractTarget(GameTuning::InteractTraceDistance));
+		}
+
+		FString Text;
+		if (Pickup && !Pickup->IsTakenBy(&Survivor))
+		{
+			switch (Pickup->Type)
+			{
+			case EPickupType::Item:
+				if (!Pickup->Item.IsEmpty())
+				{
+					const FItemDef& Def = GetItemDef(Pickup->Item.Id);
+					Text = Def.Name;
+					if (Def.IsGun())
+					{
+						Text += Def.HasInfiniteReserve() ? std::format("  {} / 무한", Pickup->Item.Clip)
+							: std::format("  {} / {}", Pickup->Item.Clip, Pickup->Item.Reserve);
+					}
+					if (Pickup->bInfinite) Text += "  (무한)";
+				}
+				break;
+			case EPickupType::Ammo:
+				Text = "탄약 더미";
+				break;
+			case EPickupType::Augment:
+				Text = "증강";
+				break;
+			}
+		}
+		SetText(*Panel, "PickupLabel", Text);
+		SetShown(*Panel, !Text.empty());
+	}
+
+	void UpdateDebugInfo(const UPanelWidget& Root, const ASurvivorCharacter& Survivor)
+	{
+		FString State = Survivor.IsCrouching() ? "앉음" : "";
+		if (AZombieActor::bDebugFreezeAI) State += State.empty() ? "[F6] 좀비 정지 중" : "   [F6] 좀비 정지 중";
+		SetText(Root, "HUDState", State);
+
+		const UWeaponComponent* Weapon = Survivor.GetWeapon();
+		SetText(Root, "HitInfo", Weapon && Weapon->GetLastHitAge() < 2.0f
+			? std::format("명중: {}", Weapon->GetLastHitText()) : "");
+	}
 }
 
 AEscapeHUD::AEscapeHUD()
 {
 	PrimaryActorTick.bCanEverTick = true;
-	WidgetAssetPath = "UI/DebugHUD.widget";
-}
-
-void AEscapeHUD::SetLine(int32 Index, const FString& Text)
-{
-	UUserWidget* Widget = GetWidget();
-	if (!Widget) return;
-	if (UTextBlock* Line = Widget->GetWidget<UTextBlock>(std::format("Line{}", Index)))
-		Line->SetText(Text);
+	WidgetAssetPath = "UI/EscapeHUD.widget";
 }
 
 void AEscapeHUD::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	APlayerController* PC = GetOwningPlayerController();
-	ASurvivorCharacter* Survivor = PC ? Cast<ASurvivorCharacter>(PC->GetPawn()) : nullptr;
-	if (!Survivor)
-	{
-		for (int32 i = 0; i < LineCount; ++i) SetLine(i, "");
-		return;
-	}
-
-	// 0: 체력
-	if (USurvivorHealthComponent* Health = Survivor->GetHealth())
-	{
-		if (Health->IsDead())
-			SetLine(0, std::format("[{}] 부활까지 {}초", StateName(Health->GetState()),
-				static_cast<int32>(std::ceil(Survivor->GetRespawnTimeLeft()))));
-		else if (Health->IsDowned())
-			SetLine(0, std::format("[{}] 빈사 체력 {}", StateName(Health->GetState()), Round(Health->GetDownedHealth())));
-		else
-			SetLine(0, std::format("[{}] 체력 {} + 임시 {}", StateName(Health->GetState()),
-				Round(Health->GetHealth()), Round(Health->GetTempHealth())));
-	}
-
-	// 1: 들고 있는 것 / 2: 슬롯 목록
-	if (UInventoryComponent* Inventory = Survivor->GetInventory())
-	{
-		const ESlot Current = Inventory->GetCurrentSlot();
-		FString Held = "-";
-		if (Current != ESlot::None)
-		{
-			const UWeaponComponent* Weapon = Survivor->GetWeapon();
-			const FInventorySlot* Pistol = Weapon ? Weapon->GetDownedPistol() : nullptr;
-			const FInventorySlot& Slot = Pistol ? *Pistol : Inventory->GetSlot(Current);
-			const FItemDef& Def = GetItemDef(Slot.Id);
-			if (Def.IsGun())
-				Held = Def.HasInfiniteReserve()
-					? std::format("{}  {} / 무한", Def.Name, Slot.Clip)
-					: std::format("{}  {} / {}", Def.Name, Slot.Clip, Slot.Reserve);
-			else
-				Held = Def.Name;
-		}
-		if (Inventory->IsSwitching()) Held += "  (교체 중)";
-		if (UWeaponComponent* Weapon = Survivor->GetWeapon())
-		{
-			if (Weapon->IsReloading()) Held += std::format("  재장전 {}%", Round(Weapon->GetReloadProgress() * 100.0f));
-			if (Weapon->IsAiming()) Held += "  (조준)";
-		}
-		SetLine(1, Held);
-
-		FString Slots;
-		for (int32 i = 0; i < static_cast<int32>(ESlot::Count); ++i)
-		{
-			const ESlot SlotIndex = static_cast<ESlot>(i);
-			const FInventorySlot& Slot = Inventory->GetSlot(SlotIndex);
-			const char* Name = Slot.Id == EItemId::None ? "-" : GetItemDef(Slot.Id).Name;
-			Slots += SlotIndex == Current ? std::format("[{}:{}] ", i + 1, Name) : std::format(" {}:{}  ", i + 1, Name);
-		}
-		SetLine(2, Slots);
-	}
-
-	// 3: 상호작용 진행
-	UInteractionComponent* Interaction = Survivor->GetInteraction();
-	if (Interaction && Interaction->IsBusy())
-		SetLine(3, std::format("{} {}%", Interaction->GetText(), Round(Interaction->GetProgress() * 100.0f)));
-	else
-		SetLine(3, "");
-
-	// 4: 자세
-	{
-		// 앉기 상태 + 디버그 상태 (F6 좀비 정지)
-		FString State = Survivor->IsCrouching() ? "앉음" : "";
-		if (AZombieActor::bDebugFreezeAI) State += State.empty() ? "[F6] 좀비 정지 중" : "   [F6] 좀비 정지 중";
-		SetLine(4, State);
-	}
-	UpdateCrosshair(Survivor);
-	UpdateAimInfo(Survivor);
-
-	// 5: 마지막 명중 (2초간)
-	UWeaponComponent* Weapon = Survivor->GetWeapon();
-	if (Weapon && Weapon->GetLastHitAge() < 2.0f)
-		SetLine(5, std::format("명중: {}", Weapon->GetLastHitText()));
-	else
-		SetLine(5, "");
-}
-
-void AEscapeHUD::UpdateCrosshair(ASurvivorCharacter* Survivor)
-{
 	UUserWidget* Widget = GetWidget();
-	if (!Widget) return;
-	UImage* Bars[4] = {
-		Widget->GetWidget<UImage>("CrossT"), Widget->GetWidget<UImage>("CrossB"),
-		Widget->GetWidget<UImage>("CrossL"), Widget->GetWidget<UImage>("CrossR") };
-	UImage* Dot = Widget->GetWidget<UImage>("CrossDot");
+	UPanelWidget* Root = Widget ? Widget->GetRootWidget() : nullptr;
+	if (!Root) return;
 
-	UWeaponComponent* Weapon = Survivor->GetWeapon();
-	const float Spread = Weapon ? Weapon->GetCurrentSpreadDeg() : -1.0f;
-	const bool bGun = Spread >= 0.0f && !Weapon->IsAiming();
+	const APlayerController* PC = GetOwningPlayerController();
+	const auto* Survivor = PC ? Cast<ASurvivorCharacter>(PC->GetPawn()) : nullptr;
+	SetShown(*Root, Survivor != nullptr);
+	if (!Survivor) return;
 
-	// 탄퍼짐 반각이 화면에서 차지하는 거리 (세로 FOV 기준)
-	float Gap = CrosshairMinGap;
-	if (bGun)
-	{
-		const UCameraComponent* Camera = Survivor->GetCamera();
-		const float Fov = Camera ? Camera->GetFieldOfView() : 60.0f;
-		const float HalfFovTan = std::tan(FMath::DegreesToRadians(Fov) * 0.5f);
-		if (HalfFovTan > 0.0f)
-			Gap = std::max(CrosshairMinGap, std::tan(FMath::DegreesToRadians(Spread)) / HalfFovTan * DesignHalfHeight);
-	}
-	const float Offset = Gap + CrosshairBarLength * 0.5f;
-	const float Positions[4][2] = { { 0.0f, -Offset }, { 0.0f, Offset }, { -Offset, 0.0f }, { Offset, 0.0f } };
-
-	const bool bHit = Weapon && Weapon->GetLastHitAge() < HitMarkerTime;
-	const FLinearColor Color = bHit ? FLinearColor(1.0f, 0.2f, 0.2f, 1.0f) : FLinearColor(1.0f, 1.0f, 1.0f, 0.9f);
-	const int32 Shown = static_cast<int32>(EUIVisibility::HitTestInvisible);
-	const int32 Hidden = static_cast<int32>(EUIVisibility::Collapsed);
-
-	for (int32 i = 0; i < 4; ++i)
-	{
-		if (!Bars[i]) continue;
-		Bars[i]->Visibility = bGun ? Shown : Hidden;
-		Bars[i]->Offsets.X = Positions[i][0];
-		Bars[i]->Offsets.Y = Positions[i][1];
-		Bars[i]->ColorAndOpacity = Color;
-	}
-	if (Dot)
-	{
-		Dot->Visibility = (Weapon && Weapon->IsAiming()) ? Hidden : Shown;
-		Dot->ColorAndOpacity = Color;
-	}
-}
-
-void AEscapeHUD::UpdateAimInfo(ASurvivorCharacter* Survivor)
-{
-	UUserWidget* Widget = GetWidget();
-	if (!Widget) return;
-	UTextBlock* AimInfo = Widget->GetWidget<UTextBlock>("AimInfo");
-	if (!AimInfo) return;
-
-	// 조준점이 닿는 픽업의 이름과 탄약을 조준점 바로 아래에 띄운다 (애셋이 붙기 전까지 박스만 보여서)
-	FString Text;
-	const UWorld* World = Survivor->GetWorld();
-	const APickupActor* Pickup = World && World->IsNetClient()
-		? Cast<APickupActor>(World->GetReplicationManager()->FindActorByNetId(Survivor->GetNetworkAimPickupId()))
-		: Cast<APickupActor>(Survivor->TraceInteractTarget(GameTuning::InteractTraceDistance));
-	if (Pickup && !Pickup->IsTakenBy(Survivor))
-	{
-		switch (Pickup->Type)
-		{
-		case EPickupType::Item:
-			if (!Pickup->Item.IsEmpty())
-			{
-				const FItemDef& Def = GetItemDef(Pickup->Item.Id);
-				if (!Def.IsGun())
-					Text = Def.Name;
-				else if (Def.HasInfiniteReserve())
-					Text = std::format("{}  {} / 무한", Def.Name, Pickup->Item.Clip);
-				else
-					Text = std::format("{}  {} / {}", Def.Name, Pickup->Item.Clip, Pickup->Item.Reserve);
-				if (Pickup->bInfinite) Text += "  (무한)";
-			}
-			break;
-		case EPickupType::Ammo:
-			Text = "탄약 더미";
-			break;
-		case EPickupType::Augment:
-			Text = "증강";
-			break;
-		}
-	}
-	AimInfo->SetText(Text);
+	if (UPanelWidget* Health = FindChild<UPanelWidget>(*Root, "LocalHealth"))
+		UpdateHealth(*Health, Survivor, true);
+	UpdateTeam(*Root, *Survivor);
+	UpdateInventory(*Root, *Survivor);
+	UpdateInteraction(*Root, Survivor->GetInteraction());
+	UpdateCrosshair(*Root, *Survivor);
+	UpdateAimInfo(*Root, *Survivor);
+	UpdateDebugInfo(*Root, *Survivor);
 }

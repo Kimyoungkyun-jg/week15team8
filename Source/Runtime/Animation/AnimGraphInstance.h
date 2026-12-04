@@ -124,6 +124,10 @@ public:
 	int32 GetStatePoseNode(int32 MachineNode, int32 StateIndex) const;
 	FName GetCurrentStateName(int32 MachineNode) const;
 	bool IsStateActiveOrPending(const FString& StateName) const;
+	// 매 프레임 부르는 곳은 FName을 한 번 만들어 두고 이쪽을 쓴다 (문자열 → FName 변환을 건너뛴다)
+	bool IsStateActiveOrPending(const FName& StateName) const;
+	// 문자열 리터럴이 FString/FName 둘 다로 바뀔 수 있어 모호해지지 않게 따로 둔다
+	bool IsStateActiveOrPending(const char* StateName) const { return IsStateActiveOrPending(FName(StateName)); }
 	void SetIsAiming(bool bValue);
 	void RequestAttack();
 	void RequestHit();
