@@ -28,4 +28,6 @@ public:
 private:
 	ASurvivorCharacter* GetSurvivor() const;
 	bool IsInputAllowed() const;
+
+	bool bFreezeKeyDown = false;   // F6은 Super로 넘기지 않으므로 눌림 상태를 따로 기억한다
 };

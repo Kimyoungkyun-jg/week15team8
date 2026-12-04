@@ -23,7 +23,15 @@ namespace
 {
 	// 예전 데모 무기(ReactToHit)는 정수 체력 10에서 1씩 깎았다. 체력 100 기준으로 같은 타수가 되게 한다
 	constexpr int32 LegacyHitDamage = 10;
+
+	// 좀비 몸 크기 (m). 캡슐을 생존자(반지름 0.5)보다 가늘게 해서 좀비끼리 조밀하게 모이고,
+	// 근접·밀치기 판정 안에 더 잘 들어오게 한다. 메시도 같은 비율로 줄인다
+	constexpr float ZombieCapsuleRadius = 0.3f;
+	constexpr float ZombieCapsuleHalfHeight = 0.85f;
+	constexpr float ZombieMeshScale = 0.85f;
 }
+
+bool AZombieActor::bDebugFreezeAI = false;
 
 AZombieActor::AZombieActor()
 {
@@ -31,6 +39,10 @@ AZombieActor::AZombieActor()
 	// CharacterMovement 속도는 cm 단위를 사용한다
 	GetCharacterMovement()->MaxWalkSpeed = 400.0f;
 	PathFollowingComponent = CreateDefaultSubobject<UPathFollowingComponent>("PathFollowingComponent");
+
+	// 씬에 직접 놓은 좀비는 씬에 저장된 크기로 덮어써진다. 좀비는 ZombieSpawnVolume으로 배치한다
+	GetCapsuleComponent()->CapsuleRadius = ZombieCapsuleRadius;
+	GetCapsuleComponent()->CapsuleHalfHeight = ZombieCapsuleHalfHeight;
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	RightHandHitCapsule = CreateDefaultSubobject<UCapsuleComponent>("RightHandHitCapsule");
 	RightHandHitCapsule->SetupAttachment(MeshComponent);
@@ -40,8 +52,8 @@ AZombieActor::AZombieActor()
 	ConfigureZombieAssets(
 		"Models/Zombie/SK_Zombie Idle_mixamorig_Hips.fbx.bin",
 		"Animations/zombieanimgraph.animblueprint",
-		FVector(1.0f, 1.0f, 1.0f),
-		FVector(0.0f, 0.0f, -1.0f));
+		FVector(ZombieMeshScale, ZombieMeshScale, ZombieMeshScale),
+		FVector(0.0f, 0.0f, -ZombieCapsuleHalfHeight));
 	CombatTuningScript = CreateDefaultSubobject<UScriptComponent>("CombatTuningScript");
 	CombatTuningScript->SetScriptPath("Scripts/ZombieTuning.lua");
 	StatusComponent = CreateDefaultSubobject<UZombieStatusComponent>("StatusComponent");
@@ -426,10 +438,15 @@ void AZombieActor::Tick(float DeltaTime)
 
 	AttackTimer = FMath::Max(0.0f, AttackTimer - DeltaTime);
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
-	if (IsStunned())
+	if (IsStunned() || bDebugFreezeAI)
 	{
 		StunTimeLeft = FMath::Max(0.0f, StunTimeLeft - DeltaTime);
 		if (RightHandHitCapsule) RightHandHitCapsule->bGenerateOverlapEvents = false;
+		if (bDebugFreezeAI)
+		{
+			Target = nullptr;
+			if (PathFollowingComponent && (!Movement || !Movement->IsLaunchActive())) PathFollowingComponent->CancelMove();
+		}
 		if (Movement && Movement->IsMovingOnGround() && !Movement->IsLaunchActive()) Movement->StopMovementImmediately();
 		return;
 	}

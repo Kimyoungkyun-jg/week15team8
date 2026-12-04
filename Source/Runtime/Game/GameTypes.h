@@ -120,14 +120,18 @@ namespace GameTuning
 	constexpr float JumpHeight = 1.0f;            // m. JumpZVelocity = sqrt(2 * 9.81 * JumpHeight)
 	constexpr float CrouchSpreadBonus = 0.1f;     // 앉으면 탄퍼짐 * (1 - 0.1)
 	constexpr float LowHealthThreshold = 40.0f;   // 체력 + 임시 체력이 이보다 낮으면
-	constexpr float LowHealthSpeedScale = 0.6f;   // 이동 속도 60%
+	constexpr float LowHealthSpeedScale = 0.7f;   // 이동 속도 70%
+	constexpr float ZombieHitSlowTime = 1.0f;     // 좀비에게 맞으면 이 시간 동안 (중첩 없이 갱신)
+	constexpr float ZombieHitSlowScale = 0.2f;    // 이동 속도 20% (저체력 감속과 곱한다)
 
 	// 체력
 	constexpr float DefaultMaxHealth = 100.0f;
 	constexpr float TempHealthDecayPerSec = 1.0f;
 	constexpr float FriendlyFireScale = 0.2f;     // 아군 사격 80% 감소
-	constexpr float FallDamageMinSpeed = 10.0f;   // TODO 조정: 이 속도(m/s) 이상으로 착지하면
-	constexpr float FallDamagePerSpeed = 10.0f;   // TODO 조정: (착지 속도 - Min) * 이 값
+	// 낙하 피해 = (착지 속도 - Min) * PerSpeed. 착지 속도 = sqrt(2 * 9.81 * 높이)
+	//   점프(1m) 4.4m/s 0 / 3m 7.7m/s 0 / 5m 9.9m/s 19 / 8m 12.5m/s 45 / 12m 15.3m/s 73 / 16m 17.7m/s 97
+	constexpr float FallDamageMinSpeed = 8.0f;    // m/s. 약 3.3m 높이까지는 피해 없음
+	constexpr float FallDamagePerSpeed = 10.0f;
 
 	// 좀비
 	constexpr float ZombieMaxHealth = 100.0f;     // 기획서: 좀비 체력 100 기준

@@ -27,6 +27,8 @@ public:
 	bool IsReloading() const { return ReloadTimeLeft > 0.0f; }
 	float GetReloadProgress() const;     // 0~1, HUD용
 	bool IsAiming() const { return bAiming; }
+	// 들고 있는 총의 현재 탄퍼짐(반각, 도). 총이 아니면 -1. 크로스헤어용
+	float GetCurrentSpreadDeg();
 
 	// 디버그 HUD용: 마지막으로 맞힌 대상과 남은 체력 ("Zombie1 40")
 	const FString& GetLastHitText() const { return LastHitText; }

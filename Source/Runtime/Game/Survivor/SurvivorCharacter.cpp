@@ -5,11 +5,14 @@
 #include "Game/Survivor/InventoryComponent.h"
 #include "Game/Survivor/WeaponComponent.h"
 #include "Game/Survivor/InteractionComponent.h"
+#include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/World/InteractableActor.h"
 #include "Game/ItemTable.h"
 #include "Animation/AnimGraphInstance.h"
 #include "Asset/AssetManager.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/CameraShakeBase.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Collision/CollisionQueryParams.h"
 #include "Collision/HitResult.h"
 #include "Collision/Ray.h"
@@ -19,6 +22,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/Actor/ZombieActor.h"
 #include "Input/KeyCode.h"
 #include "Render/Mesh.h"
 #include <algorithm>
@@ -41,22 +45,34 @@ namespace
 	constexpr int32 KeyRButton = static_cast<int32>(EKeyCode::RButton);
 	constexpr int32 KeyE = static_cast<int32>(EKeyCode::E);
 
-	// 손에 든 물건 메시 교체. MeshPath가 비었거나 로드 실패면 숨긴다
+	// 손에 든 물건 메시 교체. MeshPath가 비었으면 임시 모양(늘린 Cube), 그것도 없으면 숨긴다
 	void ApplyWeaponMesh(UStaticMeshComponent* WeaponMesh, const FItemDef& Def)
 	{
 		if (!WeaponMesh) return;
-		UStaticMesh* Mesh = nullptr;
 		if (Def.MeshPath && Def.MeshPath[0] != '\0')
-			Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(Def.MeshPath);
-		if (Mesh)
 		{
-			WeaponMesh->SetStaticMesh(Mesh);
-			WeaponMesh->SetVisibility(true);
+			if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(Def.MeshPath))
+			{
+				WeaponMesh->SetStaticMesh(Mesh);
+				WeaponMesh->SetRelativeScale3D(FVector(1.0f, 1.0f, 1.0f));
+				WeaponMesh->SetVisibility(true);
+				return;
+			}
 		}
-		else
+		const FWeaponPlaceholderShape& Shape = GetWeaponPlaceholderShape(Def.Id);
+		if (Shape.Size.X <= 0.0f)
 		{
 			WeaponMesh->SetVisibility(false);
+			return;
 		}
+		WeaponMesh->SetStaticMesh(UAssetManager::GetAssetByPath<UStaticMesh>("Cube"));
+		if (Shape.MaterialPath[0] != '\0')
+		{
+			if (UMaterialInterface* Material = UAssetManager::LoadMaterialAsset(Shape.MaterialPath))
+				WeaponMesh->SetMaterial(0, Material);
+		}
+		WeaponMesh->SetRelativeScale3D(Shape.Size);
+		WeaponMesh->SetVisibility(true);
 	}
 }
 
@@ -97,6 +113,7 @@ ASurvivorCharacter::ASurvivorCharacter()
 	Inventory = CreateDefaultSubobject<UInventoryComponent>("Inventory");
 	Weapon = CreateDefaultSubobject<UWeaponComponent>("Weapon");
 	Interaction = CreateDefaultSubobject<UInteractionComponent>("Interaction");
+	WeaponFeel = CreateDefaultSubobject<UWeaponFeelComponent>("WeaponFeel");
 }
 
 void ASurvivorCharacter::BeginPlay()
@@ -108,6 +125,9 @@ void ASurvivorCharacter::BeginPlay()
 	Health->OnDied = [this]() { HandleDied(); };
 	Health->OnDamaged = [this](const FDamageInfo& Info) { HandleDamaged(Info); };
 	Inventory->OnCurrentChanged = [this](ESlot Slot) { HandleCurrentSlotChanged(Slot); };
+
+	// 부활 지점 = 시작 자리 (GameMode가 PlayerStart로 옮긴 뒤 BeginPlay가 불린다)
+	SetRespawnPoint(GetActorLocation(), FRotator(0.0f, GetActorRotation().Yaw, 0.0f));
 
 	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
 		Movement->JumpZVelocity = std::sqrt(2.0f * Gravity * GameTuning::JumpHeight) * WorldToCm; // 이동 컴포넌트는 cm/s
@@ -141,6 +161,19 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	HitSlowTimeLeft = std::max(0.0f, HitSlowTimeLeft - DeltaTime);
+
+	// 사망: RespawnDelay 뒤 부활 지점에서 다시 시작한다
+	if (RespawnTimeLeft > 0.0f && GetLifeState() == ELifeState::Dead)
+	{
+		RespawnTimeLeft -= DeltaTime;
+		if (RespawnTimeLeft <= 0.0f)
+		{
+			KRS_LOG(Info, "[Survivor] {} respawn", GetName());
+			Respawn(RespawnLocation, RespawnRotation);
+		}
+	}
+
 	// 캡슐은 항상 세워 둔다. PlayerStart가 없으면 GameMode가 기울어진 메인 카메라 방향으로 스폰하므로 Yaw만 남긴다
 	if (USceneComponent* Root = GetRootComponent())
 	{
@@ -161,6 +194,10 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 		const bool bHideBody = GetController() != nullptr && !bDebugThirdPerson;
 		if (MeshComponent->IsHiddenInGame() != bHideBody)
 			MeshComponent->SetHiddenInGame(bHideBody);
+		// 1인칭이면 손 소켓 무기 대신 카메라에 붙은 뷰모델을 보여 준다
+		if (WeaponMesh && WeaponMesh->IsHiddenInGame() != bHideBody)
+			WeaponMesh->SetHiddenInGame(bHideBody);
+		WeaponFeel->SetFirstPersonVisible(bHideBody);
 	}
 
 	// 낙하 피해용: 공중에 있는 동안 아래 방향 속도를 기록한다
@@ -322,6 +359,45 @@ void ASurvivorCharacter::OnCrouch(bool bDown)
 void ASurvivorCharacter::OnToggleDebugView()
 {
 	bDebugThirdPerson = !bDebugThirdPerson;
+}
+
+void ASurvivorCharacter::OnDebugToggleZombieFreeze()
+{
+	AZombieActor::bDebugFreezeAI = !AZombieActor::bDebugFreezeAI;
+	KRS_LOG(Info, "[Debug] Zombie freeze {}", AZombieActor::bDebugFreezeAI ? "ON" : "OFF");
+}
+
+void ASurvivorCharacter::OnDebugSpawnZombie()
+{
+	UWorld* World = GetWorld();
+	if (!World) return;
+
+	// 조준한 곳(최대 15m)의 바닥·벽 바로 앞에 세운다. 아무것도 없으면 정면 8m, 발 높이
+	constexpr float MaxDistance = 15.0f;
+	constexpr float WallGap = 0.6f;          // 벽에 박히지 않게 레이를 이만큼 되돌린다 (좀비 캡슐 반지름 정도)
+	constexpr float ZombieHalfHeight = 1.0f; // 좀비 캡슐 절반 높이 (CapsuleComponent 기본값)
+	const FVector Origin = GetAimOrigin();
+	const FVector Direction = GetAimDirection();
+	FVector Location = Origin + Direction * 8.0f;
+	Location.Z = GetActorLocation().Z;
+
+	FHitResult Hit;
+	const FRay Ray{ Origin, Direction };
+	if (World->RaycastSingle(Ray, Hit, MaxDistance, ECollisionChannel::Visibility, FCollisionQueryParams(this)))
+	{
+		const float Back = std::min(WallGap, Hit.Distance);
+		Location = Hit.ImpactPoint - Direction * Back;
+		Location.Z = std::max(Location.Z, Hit.ImpactPoint.Z) + ZombieHalfHeight + 0.05f;
+	}
+
+	// 생존자를 바라보게 한다
+	FVector ToPlayer = GetActorLocation() - Location;
+	ToPlayer.Z = 0.0f;
+	const float Yaw = FMath::RadiansToDegrees(std::atan2(ToPlayer.Y, ToPlayer.X));
+	const FTransform SpawnTransform(FRotator(0.0f, Yaw, 0.0f), Location);
+	AActor* Zombie = World->SpawnActor(AZombieActor::StaticClass(), NAME_None, &SpawnTransform);
+	KRS_LOG(Info, "[Debug] Spawn zombie {} at ({:.1f}, {:.1f}, {:.1f})",
+		Zombie ? Zombie->GetName() : FString("FAILED"), Location.X, Location.Y, Location.Z);
 }
 
 float ASurvivorCharacter::GetEyeHeight() const
@@ -497,6 +573,8 @@ void ASurvivorCharacter::Respawn(const FVector& Location, const FRotator& Rotati
 		PC->ControlRotation = Rotation;
 
 	LastFallSpeed = 0.0f;
+	RespawnTimeLeft = 0.0f;
+	HitSlowTimeLeft = 0.0f;
 	bCrouching = false;
 
 	Interaction->Cancel();
@@ -530,7 +608,7 @@ void ASurvivorCharacter::HandleDowned()
 	if (Secondary.IsEmpty() || GetItemDef(Secondary.Id).IsMelee())
 	{
 		Weapon->SetDownedPistol(true);
-		ApplyWeaponMesh(WeaponMesh, GetItemDef(EItemId::Pistol));
+		ApplyHeldItem(EItemId::Pistol);
 	}
 	else if (Inventory->GetCurrentSlot() != ESlot::Secondary)
 	{
@@ -556,12 +634,41 @@ void ASurvivorCharacter::HandleDied()
 	StartRagdoll();
 	Inventory->Clear();
 	Stats->ClearAll();
-	// TODO 부활 예약은 GameMode가 한다 (RespawnDelay 후 Respawn 호출)
+	RespawnTimeLeft = GameTuning::RespawnDelay;
 }
 
 void ASurvivorCharacter::HandleDamaged(const FDamageInfo& Info)
 {
 	Interaction->NotifyDamaged(Info);
+
+	if (Info.Source == EDamageSource::Zombie)
+	{
+		// 중첩 없이 남은 시간만 다시 채운다
+		HitSlowTimeLeft = GameTuning::ZombieHitSlowTime;
+		PlayZombieHitShake();
+	}
+}
+
+void ASurvivorCharacter::PlayZombieHitShake()
+{
+	APlayerController* PC = GetController();
+	APlayerCameraManager* CameraManager = PC ? PC->GetCameraManager() : nullptr;
+	if (!CameraManager) return;
+
+	// 짧고 약하게: 0.25초, 회전 1도 미만. 기본 Shake 클래스의 설정은 다른 곳(엔진 F6 테스트)이 바꿀 수 있어 전부 덮어쓴다
+	UCameraShakeBase* Shake = CameraManager->StartCameraShake(UCameraShakeBase::StaticClass(), 1.0f);
+	if (!Shake) return;
+	Shake->Duration = 0.25f;
+	Shake->BlendInTime = 0.0f;
+	Shake->BlendOutTime = 0.15f;
+	Shake->LocationX = {};
+	Shake->LocationY = {};
+	Shake->LocationZ = {};
+	Shake->RotationPitch = { 0.6f, 18.0f, EInitialWaveOscillatorOffsetType::Zero };
+	Shake->RotationYaw = { 0.4f, 22.0f, EInitialWaveOscillatorOffsetType::Random };
+	Shake->RotationRoll = { 0.5f, 15.0f, EInitialWaveOscillatorOffsetType::Random };
+	Shake->FOV = {};
+	Shake->StartShake(1.0f);
 }
 
 void ASurvivorCharacter::HandleCurrentSlotChanged(ESlot Slot)
@@ -576,11 +683,17 @@ void ASurvivorCharacter::HandleCurrentSlotChanged(ESlot Slot)
 		const FInventorySlot& Secondary = Inventory->GetSlot(ESlot::Secondary);
 		if (Secondary.IsEmpty() || GetItemDef(Secondary.Id).IsMelee())
 		{
-			ApplyWeaponMesh(WeaponMesh, GetItemDef(EItemId::Pistol));
+			ApplyHeldItem(EItemId::Pistol);
 			return;
 		}
 	}
-	ApplyWeaponMesh(WeaponMesh, GetItemDef(Inventory->GetSlot(Slot).Id));
+	ApplyHeldItem(Inventory->GetSlot(Slot).Id);
+}
+
+void ASurvivorCharacter::ApplyHeldItem(EItemId Id)
+{
+	ApplyWeaponMesh(WeaponMesh, GetItemDef(Id));
+	WeaponFeel->SetHeldItem(Id);
 }
 
 // ---------------- 회복 아이템 ----------------
@@ -697,6 +810,8 @@ void ASurvivorCharacter::UpdateMovementSpeed()
 	Speed *= Stats->Get(EStat::MoveSpeed);
 	if (Health->GetTotalHealth() < GameTuning::LowHealthThreshold)
 		Speed *= GameTuning::LowHealthSpeedScale;
+	if (HitSlowTimeLeft > 0.0f)
+		Speed *= GameTuning::ZombieHitSlowScale;
 	Movement->MaxWalkSpeed = Speed * WorldToCm; // m/s → cm/s (이동 컴포넌트는 cm/s)
 }
 

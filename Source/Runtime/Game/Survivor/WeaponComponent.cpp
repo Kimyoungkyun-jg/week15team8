@@ -4,6 +4,7 @@
 #include "Game/Survivor/HealthComponent.h"
 #include "Game/Survivor/InventoryComponent.h"
 #include "Game/Survivor/StatComponent.h"
+#include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/ItemTable.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "Camera/CameraComponent.h"
@@ -280,6 +281,8 @@ void UWeaponComponent::FireGun(const FItemDef& Def, FInventorySlot& Slot)
 
 	Slot.Clip -= 1;
 	// TODO 몽타주 Fire: UAL2에 총 클립이 없다 (SurvivorMontage 참고)
+	UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel();
+	if (Feel) Feel->OnGunFired(Def);
 
 	const FVector Origin = Survivor->GetAimOrigin();
 	const FVector AimDir = Survivor->GetAimDirection();
@@ -299,6 +302,7 @@ void UWeaponComponent::FireGun(const FItemDef& Def, FInventorySlot& Slot)
 		FHitResult Hit;
 		if (!World->RaycastSingle(Ray, Hit, GunTraceDistance, ECollisionChannel::Weapon, Params)) continue;
 		AActor* HitActor = Hit.HitComponent ? Hit.HitComponent->GetOwner() : nullptr;
+		if (Feel) Feel->OnBulletImpact(Hit.ImpactPoint, HitActor && FindHealth(HitActor));
 		if (HitActor && HitActor != Survivor) DealDamage(HitActor, Damage);
 	}
 }
@@ -310,6 +314,7 @@ void UWeaponComponent::SwingMelee(const FItemDef& Def)
 	if (!Survivor || !World || !World->GetPersistentLevel()) return;
 
 	Survivor->PlayAnimMontage(SurvivorMontage::Swing);
+	if (UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel()) Feel->OnMeleeSwing();
 
 	const FVector Origin = Survivor->GetActorLocation();
 	const FVector Forward = Flatten(Survivor->GetAimDirection());
@@ -351,6 +356,14 @@ void UWeaponComponent::FinishReload()
 	const int32 Taken = FMath::Min(Needed, Slot->Reserve);
 	Slot->Clip += Taken;
 	Slot->Reserve -= Taken;
+}
+
+float UWeaponComponent::GetCurrentSpreadDeg()
+{
+	FInventorySlot* Slot = GetActiveWeaponSlot();
+	if (!Slot) return -1.0f;
+	const FItemDef& Def = GetItemDef(Slot->Id);
+	return Def.IsGun() ? GetSpreadDeg(Def) : -1.0f;
 }
 
 float UWeaponComponent::GetSpreadDeg(const FItemDef& Def) const

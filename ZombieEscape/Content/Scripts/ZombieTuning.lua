@@ -1,6 +1,6 @@
 local detectionRadius = 100.0
 local attackRadius = 1.2
-local attackCooldown = 1.8
+local attackCooldown = 1.5
 local walkSpeed = 600.0
 local health = 100   -- 기획서: 좀비 체력 100 기준
 

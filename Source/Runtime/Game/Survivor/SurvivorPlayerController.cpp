@@ -18,6 +18,17 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 {
 	if (Key < 0 || Key >= 256) return;
 
+	// F6: 엔진 PlayerController는 F6에 테스트용 화면 흔들기가 걸려 있다. Super로 넘기지 않고 여기서 끝낸다
+	if (Key == KeyOf(EKeyCode::F6))
+	{
+		const bool bFreezePressed = bDown && !bFreezeKeyDown;
+		bFreezeKeyDown = bDown;
+		ASurvivorCharacter* FreezeSurvivor = GetSurvivor();
+		if (bFreezePressed && FreezeSurvivor && IsInputAllowed())
+			FreezeSurvivor->OnDebugToggleZombieFreeze();
+		return;
+	}
+
 	// Super가 키 상태를 갱신하므로 눌림 순간 판정은 호출 전에 잡아 둔다
 	const bool bJustPressed = bDown && !IsKeyDown(Key);
 	const bool bJustReleased = !bDown && IsKeyDown(Key);
@@ -51,6 +62,8 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 		Survivor->OnLastSlot();
 	else if (Key == KeyOf(EKeyCode::F5))
 		Survivor->OnToggleDebugView();
+	else if (Key == KeyOf(EKeyCode::F7))
+		Survivor->OnDebugSpawnZombie();
 	else if (Key >= KeyOf(EKeyCode::Num1) && Key <= KeyOf(EKeyCode::Num5))
 		Survivor->OnSelectSlot(Key - KeyOf(EKeyCode::Num1));
 }

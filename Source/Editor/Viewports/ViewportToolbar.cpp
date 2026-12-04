@@ -29,6 +29,7 @@
 #include "GameFramework/Actor/SpitterZombie.h"
 #include "GameFramework/Actor/ChargerZombie.h"
 #include "GameFramework/Actor/TankZombie.h"
+#include "Game/World/ZombieSpawnVolume.h"
 #include "GameFramework/Actor/StockingActor.h"
 #include "GameFramework/Actor/ParticleEventManager.h"
 #include "GameFramework/Actor/ParticleHitEffectActor.h"
@@ -475,6 +476,7 @@ void FViewportsPanel::DrawSpawnMenu(FEditorViewportClient& Client)
 	Spawn("Spitter Zombie", ASpitterZombie::StaticClass());
 	Spawn("Charger Zombie", AChargerZombie::StaticClass());
 	Spawn("Tank Zombie", ATankZombie::StaticClass());
+    Spawn("Zombie Spawn Volume", AZombieSpawnVolume::StaticClass());
 	Spawn("Stocking Actor", AStockingActor::StaticClass());
     Spawn("Text", ATextRenderActor::StaticClass());
     ImGui::SeparatorText("Meshes");

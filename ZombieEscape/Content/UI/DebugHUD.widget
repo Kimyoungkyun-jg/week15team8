@@ -265,7 +265,7 @@
         }
       },
       {
-        "Class": "UTextBlock",
+        "Class": "UImage",
         "Properties": {
           "AlignmentX": 0.5,
           "AlignmentY": 0.5,
@@ -278,17 +278,172 @@
           "Offsets": {
             "X": 0,
             "Y": 0,
-            "Z": 60,
-            "W": 44
+            "Z": 3,
+            "W": 14
           },
           "RenderOpacity": 1.0,
           "Visibility": 3,
-          "WidgetName": "Crosshair",
-          "ZOrder": 0,
+          "WidgetName": "CrossT",
+          "ZOrder": 1,
           "bAutoSize": false,
-          "Text": "+",
+          "TexturePath": "",
+          "ColorAndOpacity": {
+            "R": 1.0,
+            "G": 1.0,
+            "B": 1.0,
+            "A": 0.9
+          }
+        }
+      },
+      {
+        "Class": "UImage",
+        "Properties": {
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
+          "Anchors": {
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5,
+            "W": 0.5
+          },
+          "Offsets": {
+            "X": 0,
+            "Y": 0,
+            "Z": 3,
+            "W": 14
+          },
+          "RenderOpacity": 1.0,
+          "Visibility": 3,
+          "WidgetName": "CrossB",
+          "ZOrder": 1,
+          "bAutoSize": false,
+          "TexturePath": "",
+          "ColorAndOpacity": {
+            "R": 1.0,
+            "G": 1.0,
+            "B": 1.0,
+            "A": 0.9
+          }
+        }
+      },
+      {
+        "Class": "UImage",
+        "Properties": {
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
+          "Anchors": {
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5,
+            "W": 0.5
+          },
+          "Offsets": {
+            "X": 0,
+            "Y": 0,
+            "Z": 14,
+            "W": 3
+          },
+          "RenderOpacity": 1.0,
+          "Visibility": 3,
+          "WidgetName": "CrossL",
+          "ZOrder": 1,
+          "bAutoSize": false,
+          "TexturePath": "",
+          "ColorAndOpacity": {
+            "R": 1.0,
+            "G": 1.0,
+            "B": 1.0,
+            "A": 0.9
+          }
+        }
+      },
+      {
+        "Class": "UImage",
+        "Properties": {
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
+          "Anchors": {
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5,
+            "W": 0.5
+          },
+          "Offsets": {
+            "X": 0,
+            "Y": 0,
+            "Z": 14,
+            "W": 3
+          },
+          "RenderOpacity": 1.0,
+          "Visibility": 3,
+          "WidgetName": "CrossR",
+          "ZOrder": 1,
+          "bAutoSize": false,
+          "TexturePath": "",
+          "ColorAndOpacity": {
+            "R": 1.0,
+            "G": 1.0,
+            "B": 1.0,
+            "A": 0.9
+          }
+        }
+      },
+      {
+        "Class": "UImage",
+        "Properties": {
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
+          "Anchors": {
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5,
+            "W": 0.5
+          },
+          "Offsets": {
+            "X": 0,
+            "Y": 0,
+            "Z": 4,
+            "W": 4
+          },
+          "RenderOpacity": 1.0,
+          "Visibility": 3,
+          "WidgetName": "CrossDot",
+          "ZOrder": 1,
+          "bAutoSize": false,
+          "TexturePath": "",
+          "ColorAndOpacity": {
+            "R": 1.0,
+            "G": 1.0,
+            "B": 1.0,
+            "A": 0.9
+          }
+        }
+      },
+      {
+        "Class": "UTextBlock",
+        "Properties": {
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.0,
+          "Anchors": {
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5,
+            "W": 0.5
+          },
+          "Offsets": {
+            "X": 0,
+            "Y": 40,
+            "Z": 800,
+            "W": 34
+          },
+          "RenderOpacity": 1.0,
+          "Visibility": 3,
+          "WidgetName": "AimInfo",
+          "ZOrder": 1,
+          "bAutoSize": false,
+          "Text": "",
           "FontPath": "Engine/Fonts/Pretendard.json",
-          "FontSize": 36,
+          "FontSize": 24,
           "ColorAndOpacity": {
             "R": 1.0,
             "G": 1.0,

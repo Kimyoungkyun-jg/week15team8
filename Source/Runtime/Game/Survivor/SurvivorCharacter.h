@@ -11,6 +11,7 @@ class UStatComponent;
 class UInventoryComponent;
 class UWeaponComponent;
 class UInteractionComponent;
+class UWeaponFeelComponent;
 struct FInteraction;
 
 // 플레이어 생존자. 행동 규칙은 컴포넌트가 갖고, 이 클래스는 입력을 받아 나눠주고 상태 전환을 묶는다.
@@ -49,6 +50,8 @@ public:
 	void OnWheel(int32 Direction);     // 휠: 다음·이전 슬롯
 	void OnLastSlot();                 // Q
 	void OnToggleDebugView();          // F5: 확인용 3인칭 시점 전환 (애니메이션 확인용)
+	void OnDebugToggleZombieFreeze();  // F6: 모든 좀비 이동·공격 정지 토글
+	void OnDebugSpawnZombie();         // F7: 조준한 곳에 좀비 한 마리 소환
 
 	// ---------------- 조회 ----------------
 	FVector GetAimOrigin() const;      // 눈(1인칭 카메라) 위치. 레이캐스트 시작점
@@ -72,17 +75,21 @@ public:
 	UInventoryComponent* GetInventory() const { return Inventory; }
 	UWeaponComponent* GetWeapon() const { return Weapon; }
 	UInteractionComponent* GetInteraction() const { return Interaction; }
+	UWeaponFeelComponent* GetWeaponFeel() const { return WeaponFeel; }
 	UCameraComponent* GetCamera() const { return Camera; }
 
-	// 사망 후 부활 지점에서 다시 시작할 때 GameMode가 호출한다. 기본 장비 = 권총
+	// 사망하고 RespawnDelay(10초) 뒤 부활 지점에서 기본 장비(권총)로 다시 시작한다
 	void Respawn(const FVector& Location, const FRotator& Rotation);
+	// 부활 지점: 처음 시작한 자리. 세이프하우스 등에서 바꿀 수 있다
+	void SetRespawnPoint(const FVector& Location, const FRotator& Rotation) { RespawnLocation = Location; RespawnRotation = Rotation; }
+	float GetRespawnTimeLeft() const { return RespawnTimeLeft; }   // 사망 중 부활까지 남은 시간 (그 외 0)
 
 	// 빈사·사망·상호작용 중에는 점프할 수 없다
 	virtual bool CanJump() const override;
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
-	// MaxWalkSpeed = (앉음 ? 1.5 : 3.0) × Stat(MoveSpeed) × (체력 + 임시 < 40 ? 0.6 : 1)
+	// MaxWalkSpeed = (앉음 ? 1.5 : 3.0) × Stat(MoveSpeed) × (체력 + 임시 < 40 ? 0.7 : 1) × (좀비 피격 1초 ? 0.5 : 1)
 	virtual void Landed(const FHitResult& Hit) override;   // 낙하 피해 (Tick에서 기록한 직전 낙하 속도 사용)
 
 protected:
@@ -92,9 +99,11 @@ private:
 	// 상태 전환 (Health 컴포넌트 콜백에서 호출)
 	void HandleDowned();     // 눕기, 이동 정지, 보조 무기(근접이면 임시 권총) 강제
 	void HandleRevived();
-	void HandleDied();       // 래그돌, 인벤토리·스탯 초기화. 부활 예약은 GameMode가 한다
-	void HandleDamaged(const FDamageInfo& Info);   // 상호작용 취소 판정 전달
+	void HandleDied();       // 래그돌, 인벤토리·스탯 초기화, 부활 타이머 시작
+	void HandleDamaged(const FDamageInfo& Info);   // 상호작용 취소 판정 전달, 좀비 피격 감속·화면 흔들림
+	void PlayZombieHitShake();                     // 좀비에게 맞았을 때 살짝 흔든다 (조종 중인 생존자만)
 	void HandleCurrentSlotChanged(ESlot Slot);     // 무기 메시·자세 교체, 재장전 취소
+	void ApplyHeldItem(EItemId Id);                // 손 소켓 무기(3인칭) + 1인칭 뷰모델 모양
 
 	void UseHealItemOnSelf();
 	bool UseHealItemOnTarget(ASurvivorCharacter* Target);   // 키트: 치료, 진통제·아드레날린: 건네주기
@@ -110,8 +119,13 @@ private:
 	UInventoryComponent* Inventory = nullptr;
 	UWeaponComponent* Weapon = nullptr;
 	UInteractionComponent* Interaction = nullptr;
+	UWeaponFeelComponent* WeaponFeel = nullptr;   // 뷰모델·총구 화염·탄착·총소리·반동
 
 	bool bCrouching = false;
 	bool bDebugThirdPerson = false;   // F5 확인용 3인칭
 	float LastFallSpeed = 0.0f;   // 공중에 있는 동안의 아래 방향 속도 (낙하 피해용)
+	FVector RespawnLocation = FVector(0.0f, 0.0f, 0.0f);
+	FRotator RespawnRotation = FRotator(0.0f, 0.0f, 0.0f);
+	float RespawnTimeLeft = 0.0f;
+	float HitSlowTimeLeft = 0.0f;   // 좀비 피격 감속 남은 시간
 };

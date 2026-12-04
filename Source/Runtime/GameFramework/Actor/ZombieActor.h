@@ -36,6 +36,9 @@ public:
 	int32 GetAbilityPhase() const { return AbilityPhase; }
 	int32 GetPinnedTargetNetActorId() const { return PinnedTargetNetActorId; }
 
+	// 디버그(F6): 추적·이동·공격을 멈춘다. 맞기·밀치기·죽기는 그대로 처리한다.
+	static bool bDebugFreezeAI;
+
 	UFUNCTION()
 	void OnRep_IsDead();
 	UFUNCTION()
@@ -96,7 +99,7 @@ protected:
 	UPROPERTY(EditAnywhere)
 	float AttackRadius = 2.0f;
 	UPROPERTY(EditAnywhere)
-	float AttackCooldown = 1.8f;
+	float AttackCooldown = 1.5f;
 	UPROPERTY(EditAnywhere)
 	float BulletHitLaunchStrength = 10.0f;
 

@@ -14,7 +14,7 @@ void DispatchGameKeyboardInput(TReceiver&& Receive)
 		EKeyCode::C, EKeyCode::R, EKeyCode::K, EKeyCode::L,
 		EKeyCode::Control,
 		EKeyCode::Num1, EKeyCode::Num2, EKeyCode::Num3, EKeyCode::Num4, EKeyCode::Num5,
-		EKeyCode::F5   // ZombieEscape: 확인용 3인칭 전환
+		EKeyCode::F5, EKeyCode::F6, EKeyCode::F7   // ZombieEscape 디버그: 3인칭 전환, 좀비 정지, 좀비 소환
 	};
 	for (EKeyCode Key : Keys)
 	{

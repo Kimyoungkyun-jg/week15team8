@@ -5,7 +5,7 @@
 
 // 탈출 게임 모드. 씬의 GameModeClassName을 "AEscapeGameMode"로 두면
 // 생존자(ASurvivorCharacter)와 생존자 컨트롤러(ASurvivorPlayerController)로 시작한다.
-// TODO 사망 후 10초 부활, 세이프하우스, 탈출 판정
+// TODO 세이프하우스, 탈출 판정 (사망 후 부활은 ASurvivorCharacter가 직접 한다)
 UCLASS()
 class AEscapeGameMode : public AGameMode
 {
