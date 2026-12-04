@@ -40,4 +40,7 @@ protected:
 	FVector PlaneConstraintOrigin = FVector::ZeroVector;
 
 	virtual FVector ConstrainDirectionToPlane(FVector Direction) const;
+	// 시작부터 겹쳐 막혔을 때 빠져나갈 보정량을 정한다. 기본은 겹친 깊이만큼 한 번에 뺀다.
+	// 보정량이 겹친 깊이보다 작으면 bOutPartial = true (아직 겹쳐 있으므로 sweep으로 조금만 옮긴다)
+	virtual FVector GetPenetrationAdjustment(const FHitResult& Hit, bool& bOutPartial) const;
 };

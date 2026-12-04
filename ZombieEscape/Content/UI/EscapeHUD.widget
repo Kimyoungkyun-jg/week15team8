@@ -1179,18 +1179,46 @@
         }
       },
       {
-        "Class": "UTextBlock",
+        "Class": "UCanvasPanel",
         "Properties": {
-          "WidgetName": "HitInfo",
-          "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
-          "Offsets": { "X": 36, "Y": 64, "Z": 550, "W": 25 },
-          "Visibility": 3,
-          "bAutoSize": false,
-          "Text": "",
-          "FontSize": 19,
-          "ColorAndOpacity": { "R": 0.81, "G": 0.92, "B": 0.41, "A": 1 },
-          "Justification": 0
-        }
+          "WidgetName": "Respawn",
+          "Anchors": { "X": 0.5, "Y": 0.5, "Z": 0.5, "W": 0.5 },
+          "Offsets": { "X": 0, "Y": 0, "Z": 640, "W": 96 },
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
+          "Visibility": 2,
+          "ZOrder": 4
+        },
+        "Children": [
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "RespawnShadow",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 3, "Y": 3, "Z": 640, "W": 96 },
+              "Visibility": 3,
+              "bAutoSize": false,
+              "Text": "",
+              "FontSize": 52,
+              "ColorAndOpacity": { "R": 0, "G": 0, "B": 0, "A": 1 },
+              "Justification": 1
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "RespawnCountdown",
+              "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+              "Offsets": { "X": 0, "Y": 0, "Z": 640, "W": 96 },
+              "Visibility": 3,
+              "bAutoSize": false,
+              "Text": "",
+              "FontSize": 52,
+              "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
+              "Justification": 1
+            }
+          }
+        ]
       }
     ]
   }

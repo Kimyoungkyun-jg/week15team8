@@ -78,6 +78,7 @@ FVector UCharacterMovementComponent::ScaleInputAcceleration(const FVector& Input
 void UCharacterMovementComponent::PerformMovement(
 	float DeltaTime, std::optional<float> PathSpeedLimit)
 {
+	CurrentMoveDeltaTime = DeltaTime;
 	if (MovementMode == ECharacterMovementMode::Falling)
 	{
 		DiscardRootMotion();
@@ -490,6 +491,27 @@ FVector UCharacterMovementComponent::ComputeSlideVector(const FVector& Delta, fl
 	const FVector RemainderXY(Slide.X - Limited.X, Slide.Y - Limited.Y, 0.0f);
 	const FVector NormalXY = FVector(Normal.X, Normal.Y, 0.0f).GetSafeNormal();
 	return Limited + Super::ComputeSlideVector(RemainderXY, 1.0f, NormalXY, Hit);
+}
+
+FVector UCharacterMovementComponent::GetPenetrationAdjustment(const FHitResult& Hit, bool& bOutPartial) const
+{
+	const FVector Full = Super::GetPenetrationAdjustment(Hit, bOutPartial);
+	const AActor* OtherOwner = Hit.HitComponent ? Hit.HitComponent->GetOwner() : nullptr;
+	if (!Cast<APawn>(OtherOwner) || CurrentMoveDeltaTime <= 0.0f || PawnDepenetrationSpeed <= 0.0f)
+		return Full;
+
+	FVector Push = Full;
+	if (IsMovingOnGround())
+		Push.Z = 0.0f;   // 걷는 중에 위로 밀려 올라가면 바닥 맞추기가 다시 끌어내리며 튄다
+	const float PushLength = Push.Size();
+	if (PushLength <= KINDA_SMALL_NUMBER)
+		return Full;     // 위아래로만 겹쳤다 (밟고 선 경우 등): 기존처럼 한 번에 뺀다
+
+	const float MaxStep = PawnDepenetrationSpeed * CurrentMoveDeltaTime;
+	if (PushLength <= MaxStep && Push.Z == Full.Z)
+		return Full;
+	bOutPartial = true;
+	return Push * (std::min(PushLength, MaxStep) / PushLength);
 }
 
 void UCharacterMovementComponent::SafeMoveWithSlide(const FVector& Delta, const FRotator& NewRotation)

@@ -60,6 +60,8 @@ public:
 	// 걷는 중 이 높이(cm)까지는 바닥을 따라 내려가고, 더 떨어지면 Falling이 된다
 	UPROPERTY(EditAnywhere)
 	float MaxStepHeight = 45.0f;
+	// 캐릭터끼리 겹쳤을 때 서로 떨어지는 속도 (m/s). 클수록 빨리 떨어지지만 튀어 보인다
+	float PawnDepenetrationSpeed = 2.0f;
 	UPROPERTY(EditAnywhere)
 	float WalkableFloorAngle = 45.0f; // degrees
 
@@ -124,6 +126,11 @@ protected:
 	void DiscardRootMotion();
 	// Sweep 이동. 막히면 표면을 따라 한 번 미끄러진다
 	void SafeMoveWithSlide(const FVector& Delta, const FRotator& NewRotation);
+	// 다른 캐릭터(좀비·생존자)와 겹쳤을 때는 한 번에 튕겨내지 않고 PawnDepenetrationSpeed로 조금씩 떼어 놓는다.
+	// 걷는 중에는 수평으로만 민다. 벽·바닥 같은 다른 물체와의 겹침은 기존처럼 한 번에 뺀다
+	FVector GetPenetrationAdjustment(const FHitResult& Hit, bool& bOutPartial) const override;
+	// 이번 PerformMovement의 DeltaTime (겹침을 조금씩 풀 때 쓴다)
+	float CurrentMoveDeltaTime = 0.0f;
 
 	// UE: 이동이 끝난 뒤 회전을 갱신한다 (bOrientRotationToMovement)
 	void PhysicsRotation(float DeltaTime);

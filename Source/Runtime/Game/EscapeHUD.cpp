@@ -2,6 +2,7 @@
 #include "Game/EscapeHUD.h"
 
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "Game/ItemTable.h"
@@ -32,6 +33,7 @@ namespace
 	constexpr float CrosshairMinGap = 6.0f;
 	constexpr float CrosshairBarLength = 14.0f;
 	constexpr float HitMarkerTime = 0.15f;
+	constexpr float RespawnVignetteIntensity = 0.65f;
 
 	constexpr auto HealthFill = "Content/UI/HUD/Gauges/Fill_Green.png";
 	constexpr auto DangerFill = "Content/UI/HUD/Gauges/Fill_Red.png";
@@ -87,7 +89,7 @@ namespace
 		}
 	}
 
-	void UpdateHealth(UPanelWidget& Card, const ASurvivorCharacter* Survivor, bool bLocal)
+	void UpdateHealth(UPanelWidget& Card, const ASurvivorCharacter* Survivor)
 	{
 		const USurvivorHealthComponent* Health = Survivor ? Survivor->GetHealth() : nullptr;
 		SetShown(Card, Health != nullptr);
@@ -100,8 +102,7 @@ namespace
 
 		if (Health->IsDead())
 		{
-			const int32 Seconds = static_cast<int32>(std::ceil(Survivor->GetRespawnTimeLeft()));
-			Value = bLocal ? std::format("부활 {}초", Seconds) : "사망";
+			Value = "사망";
 		}
 		else if (Health->IsDowned())
 		{
@@ -167,7 +168,7 @@ namespace
 			if (!Card) continue;
 
 			const ASurvivorCharacter* Teammate = Teammates[Index];
-			UpdateHealth(*Card, Teammate, false);
+			UpdateHealth(*Card, Teammate);
 			if (!Teammate) continue;
 
 			const UInventoryComponent* Inventory = Teammate->GetInventory();
@@ -248,13 +249,27 @@ namespace
 			Fill->SetHorizontalFill(0.0f, Progress);
 	}
 
+	void UpdateRespawnCountdown(const UPanelWidget& Root, float TimeLeft)
+	{
+		auto* Panel = FindChild<UPanelWidget>(Root, "Respawn");
+		if (!Panel) return;
+
+		SetShown(*Panel, TimeLeft > 0.0f);
+		if (!Panel->IsVisible()) return;
+
+		const int32 Seconds = static_cast<int32>(std::ceil(TimeLeft));
+		const FString Text = std::format("{}초 뒤에 부활", Seconds);
+		SetText(*Panel, "RespawnShadow", Text);
+		SetText(*Panel, "RespawnCountdown", Text);
+	}
+
 	// 총의 탄퍼짐 반각을 세로 FOV 기준 화면 거리로 바꾼다.
-	void UpdateCrosshair(const UPanelWidget& Root, const ASurvivorCharacter& Survivor)
+	void UpdateCrosshair(const UPanelWidget& Root, const ASurvivorCharacter& Survivor, bool bDead)
 	{
 		UWeaponComponent* Weapon = Survivor.GetWeapon();
 		const float Spread = Weapon ? Weapon->GetCurrentSpreadDeg() : -1.0f;
 		const bool bAiming = Weapon && Weapon->IsAiming();
-		const bool bGun = Spread >= 0.0f && !bAiming;
+		const bool bGun = !bDead && Spread >= 0.0f && !bAiming;
 
 		float Gap = CrosshairMinGap;
 		if (bGun)
@@ -284,15 +299,20 @@ namespace
 		}
 		if (UImage* Dot = FindChild<UImage>(Root, "CrossDot"))
 		{
-			SetShown(*Dot, !bAiming);
+			SetShown(*Dot, !bDead && !bAiming);
 			Dot->ColorAndOpacity = Color;
 		}
 	}
 
-	void UpdateAimInfo(const UPanelWidget& Root, const ASurvivorCharacter& Survivor)
+	void UpdateAimInfo(const UPanelWidget& Root, const ASurvivorCharacter& Survivor, bool bDead)
 	{
 		auto* Panel = FindChild<UPanelWidget>(Root, "AimInfo");
 		if (!Panel) return;
+		if (bDead)
+		{
+			SetShown(*Panel, false);
+			return;
+		}
 
 		const UWorld* World = Survivor.GetWorld();
 		const APickupActor* Pickup = nullptr;
@@ -336,15 +356,11 @@ namespace
 		SetShown(*Panel, !Text.empty());
 	}
 
-	void UpdateDebugInfo(const UPanelWidget& Root, const ASurvivorCharacter& Survivor)
+	void UpdateHUDState(const UPanelWidget& Root, const ASurvivorCharacter& Survivor)
 	{
 		FString State = Survivor.IsCrouching() ? "앉음" : "";
 		if (AZombieActor::bDebugFreezeAI) State += State.empty() ? "[F6] 좀비 정지 중" : "   [F6] 좀비 정지 중";
 		SetText(Root, "HUDState", State);
-
-		const UWeaponComponent* Weapon = Survivor.GetWeapon();
-		SetText(Root, "HitInfo", Weapon && Weapon->GetLastHitAge() < 2.0f
-			? std::format("명중: {}", Weapon->GetLastHitText()) : "");
 	}
 }
 
@@ -360,19 +376,55 @@ void AEscapeHUD::Tick(float DeltaTime)
 
 	UUserWidget* Widget = GetWidget();
 	UPanelWidget* Root = Widget ? Widget->GetRootWidget() : nullptr;
-	if (!Root) return;
+	if (!Root)
+	{
+		SetRespawnVignette(false);
+		return;
+	}
 
 	const APlayerController* PC = GetOwningPlayerController();
 	const auto* Survivor = PC ? Cast<ASurvivorCharacter>(PC->GetPawn()) : nullptr;
+	const bool bDead = Survivor && Survivor->GetLifeState() == ELifeState::Dead;
+	const float RespawnTime = bDead ? Survivor->GetRespawnTimeLeft() : 0.0f;
+	SetRespawnVignette(RespawnTime > 0.0f);
+
 	SetShown(*Root, Survivor != nullptr);
 	if (!Survivor) return;
 
 	if (UPanelWidget* Health = FindChild<UPanelWidget>(*Root, "LocalHealth"))
-		UpdateHealth(*Health, Survivor, true);
+		UpdateHealth(*Health, Survivor);
 	UpdateTeam(*Root, *Survivor);
 	UpdateInventory(*Root, *Survivor);
 	UpdateInteraction(*Root, Survivor->GetInteraction());
-	UpdateCrosshair(*Root, *Survivor);
-	UpdateAimInfo(*Root, *Survivor);
-	UpdateDebugInfo(*Root, *Survivor);
+	UpdateRespawnCountdown(*Root, RespawnTime);
+	UpdateCrosshair(*Root, *Survivor, bDead);
+	UpdateAimInfo(*Root, *Survivor, bDead);
+	UpdateHUDState(*Root, *Survivor);
+}
+
+void AEscapeHUD::EndPlay()
+{
+	SetRespawnVignette(false);
+	Super::EndPlay();
+}
+
+void AEscapeHUD::SetRespawnVignette(bool bEnabled)
+{
+	if (bEnabled == VignetteBeforeRespawn.has_value()) return;
+
+	// 월드를 닫을 때 LAN 로컬 컨트롤러가 HUD보다 먼저 정리될 수 있다.
+	const UWorld* World = GetWorld();
+	const APlayerController* PC = GetOwningPlayerController();
+	APlayerCameraManager* Camera = PC && World && World->GetPlayerController() == PC
+		? PC->GetCameraManager() : nullptr;
+	if (bEnabled && Camera)
+	{
+		VignetteBeforeRespawn = Camera->VignetteIntensity;
+		Camera->VignetteIntensity = std::max(*VignetteBeforeRespawn, RespawnVignetteIntensity);
+	}
+	else if (!bEnabled)
+	{
+		if (Camera) Camera->VignetteIntensity = *VignetteBeforeRespawn;
+		VignetteBeforeRespawn.reset();
+	}
 }

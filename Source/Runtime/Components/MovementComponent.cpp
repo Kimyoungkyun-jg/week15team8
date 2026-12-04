@@ -91,6 +91,12 @@ FVector UMovementComponent::ConstrainDirectionToPlane(FVector Direction) const
 }
 
 // UE의 SafeMove처럼 보정 위치가 비어 있는지 확인한 뒤 원래 이동을 다시 시도한다.
+FVector UMovementComponent::GetPenetrationAdjustment(const FHitResult& Hit, bool& bOutPartial) const
+{
+	bOutPartial = false;
+	return ConstrainDirectionToPlane(Hit.Normal * (Hit.PenetrationDepth + 0.001f));
+}
+
 bool UMovementComponent::SafeMoveUpdatedComponent(const FVector& Delta, const FRotator& NewRotation, FHitResult& Hit)
 {
 	if (MoveUpdatedComponent(Delta, NewRotation, true, &Hit))
@@ -101,7 +107,18 @@ bool UMovementComponent::SafeMoveUpdatedComponent(const FVector& Delta, const FR
 	FCollisionQueryParams Params;
 	FCollisionResponseParams ResponseParams;
 	UpdatedComponent->InitSweepCollisionParams(Params, ResponseParams);
-	const FVector Adjustment = ConstrainDirectionToPlane(Hit.Normal * (Hit.PenetrationDepth + 0.001f));
+	bool bPartial = false;
+	const FVector Adjustment = GetPenetrationAdjustment(Hit, bPartial);
+	if (Adjustment.SizeSquared() <= SMALL_NUMBER)
+		return false;
+	if (bPartial)
+	{
+		// 아직 겹친 상대에서 빠져나가는 방향이라 sweep이 그 겹침은 무시하고, 벽 같은 다른 물체에는 막힌다.
+		// 이번 프레임은 조금만 떼어 놓고 원래 이동은 다시 시도하지 않는다 (다음 프레임에 이어서 밀려난다)
+		FHitResult AdjustHit(1.0f);
+		MoveUpdatedComponent(Adjustment, NewRotation, true, &AdjustHit);
+		return false;
+	}
 	const FVector CorrectedPosition = UpdatedComponent->GetWorldLocation() + Adjustment;
 	const float Radius = UpdatedComponent->GetCollisionRadius();
 	if (Radius <= 0.0f || GetWorld()->OverlapBlockingTest(CorrectedPosition, Radius + 0.0001f, UpdatedComponent->GetCollisionObjectType(), Params, ResponseParams))
