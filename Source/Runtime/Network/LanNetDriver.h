@@ -12,6 +12,8 @@ typedef struct _ENetHost ENetHost;
 typedef struct _ENetPeer ENetPeer;
 
 class UWorld;
+class AActor;
+struct FFunction;
 
 // ENet 기반 LAN 리슨 서버와 클라이언트 연결 드라이버
 class FLanNetDriver
@@ -27,6 +29,9 @@ public:
 	void TickFlush();
 	void Shutdown();
 	bool SendClientInputCommand(const FLanPlayerInputCommand& Command);
+	bool SendActorRpc(AActor* Actor, const FFunction& Function, const TArray<FScriptValue>& Args);
+	void HandleServerActorRpc(FLanNetConnection* Connection, const FLanActorRpc& Rpc);
+	void FlushPendingActorRpcs();
 
 	void SetWorld(UWorld* InWorld) { World = InWorld; }
 	UWorld* GetWorld() const { return World; }
@@ -58,6 +63,7 @@ private:
 
 	void HandleClientConnect(ENetPeer* Peer);
 	void HandleClientReceive(const uint8* Data, size_t Size);
+	void HandleClientActorRpc(const FLanActorRpc& Rpc);
 	void HandleClientDisconnect();
 
 	void RemoveConnection(FLanNetConnection* Connection);
@@ -75,4 +81,6 @@ private:
 	bool bClientConnected = false;
 
 	TArray<TUniquePtr<FLanNetConnection>> Connections;
+	struct FPendingActorRpc { bool bReliable; TArray<uint8> Packet; uint32 OwnerPlayerId; bool bMulticast; };
+	TArray<FPendingActorRpc> PendingActorRpcs;
 };

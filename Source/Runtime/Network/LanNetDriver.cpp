@@ -6,6 +6,7 @@
 #include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/Actor.h"
 
 #include <enet/enet.h>
 
@@ -209,6 +210,7 @@ void FLanNetDriver::CaptureWorldState(float DeltaTime)
 	if (FActorReplicationManager* ReplicationManager = World->GetReplicationManager())
 	{
 		ReplicationManager->CaptureTransforms();
+		ReplicationManager->CaptureReplicatedProperties();
 		ReplicationManager->CaptureAnimationStates(DeltaTime);
 		ReplicationManager->CaptureClothStates(DeltaTime);
 	}
@@ -227,9 +229,106 @@ void FLanNetDriver::TickFlush()
 		{
 			ReplicationManager->FlushServerEvents(this);
 		}
+		else FlushPendingActorRpcs();
 	}
 
 	enet_host_flush(Host);
+}
+
+void FLanNetDriver::FlushPendingActorRpcs()
+{
+	for (const FPendingActorRpc& Rpc : PendingActorRpcs)
+	{
+		for (const TUniquePtr<FLanNetConnection>& Connection : Connections)
+		{
+			if (!Connection || !Connection->IsLoggedIn() || (!Rpc.bMulticast && Connection->GetPlayerId() != Rpc.OwnerPlayerId)) continue;
+			if (Rpc.bReliable) Connection->SendReliable(Rpc.Packet);
+			else Connection->SendUnreliable(Rpc.Packet);
+		}
+	}
+	PendingActorRpcs.Reset();
+}
+
+bool FLanNetDriver::SendActorRpc(AActor* Actor, const FFunction& Function, const TArray<FScriptValue>& Args)
+{
+	if (!World || !Actor || Actor->GetWorld() != World || !Actor->GetIsReplicated() || Actor->GetNetActorId() == LanInvalidActorId ||
+		Args.Num() != Function.ParamTypes.Num()) return false;
+	for (int32 Index = 0; Index < Args.Num(); ++Index)
+	{
+		if (GetScriptValueType(Args[Index]) != Function.ParamTypes[Index]) return false;
+	}
+	FLanActorRpc Rpc;
+	Rpc.NetActorId = Actor->GetNetActorId();
+	Rpc.FunctionName = Function.Name;
+	Rpc.Args = Args;
+	TArray<uint8> Packet;
+	if (!LanProtocol::BuildActorRpcPacket(Rpc, Packet)) return false;
+	const bool bReliable = Function.HasAnyFlags(FUNC_NetReliable);
+	if (IsClient())
+	{
+		if (!Function.HasAnyFlags(FUNC_NetServer) || LocalClientPlayerId == LanInvalidPlayerId || Actor->GetNetOwnerPlayerId() != LocalClientPlayerId ||
+			!bClientConnected || !ServerPeer) return false;
+		ENetPacket* NetPacket = enet_packet_create(Packet.GetData(), Packet.size(), bReliable ? ENET_PACKET_FLAG_RELIABLE : 0);
+		if (!NetPacket) return false;
+		if (enet_peer_send(ServerPeer, bReliable ? LanChannelReliable : LanChannelUnreliable, NetPacket) == 0) return true;
+		enet_packet_destroy(NetPacket);
+		return false;
+	}
+	if (!IsListenServer() || Function.HasAnyFlags(FUNC_NetServer))
+	{
+		if (!IsListenServer()) return false;
+		FScriptValue Return;
+		FString Error;
+		return Function.HasAnyFlags(FUNC_NetServer) && Function.Invoke(Actor, Args, Return, Error);
+	}
+	if (Function.HasAnyFlags(FUNC_NetClient))
+	{
+		const uint32 OwnerId = Actor->GetNetOwnerPlayerId();
+		if (OwnerId == LanInvalidPlayerId) return false;
+		for (const TUniquePtr<FLanNetConnection>& Connection : Connections)
+		{
+			if (Connection && Connection->IsLoggedIn() && Connection->GetPlayerId() == OwnerId)
+			{
+				PendingActorRpcs.Add({ bReliable, Packet, OwnerId, false });
+				return true;
+			}
+		}
+		if (!World->GetPlayerController() || World->GetPlayerController()->GetNetPlayerId() != OwnerId) return false;
+	}
+	if (Function.HasAnyFlags(FUNC_NetMulticast))
+	{
+		PendingActorRpcs.Add({ bReliable, Packet, LanInvalidPlayerId, true });
+	}
+	FScriptValue Return;
+	FString Error;
+	return Function.Invoke(Actor, Args, Return, Error);
+}
+
+void FLanNetDriver::HandleServerActorRpc(FLanNetConnection* Connection, const FLanActorRpc& Rpc)
+{
+	if (!Connection || !Connection->IsLoggedIn() || !World) return;
+	FActorReplicationManager* Manager = World->GetReplicationManager();
+	AActor* Actor = Manager ? Manager->FindActorByNetId(Rpc.NetActorId) : nullptr;
+	if (!Actor || !FActorReplicationManager::IsReplicableActor(Actor) ||
+		Actor->GetNetOwnerPlayerId() != Connection->GetPlayerId()) return;
+	const FFunction* Function = Actor->GetClass()->FindFunction(Rpc.FunctionName);
+	if (!Function || !Function->HasAnyFlags(FUNC_NetServer)) return;
+	FScriptValue Return;
+	FString Error;
+	Function->Invoke(Actor, Rpc.Args, Return, Error);
+}
+
+void FLanNetDriver::HandleClientActorRpc(const FLanActorRpc& Rpc)
+{
+	FActorReplicationManager* Manager = World ? World->GetReplicationManager() : nullptr;
+	AActor* Actor = Manager ? Manager->FindActorByNetId(Rpc.NetActorId) : nullptr;
+	if (!Actor || !Actor->GetIsReplicated()) return;
+	const FFunction* Function = Actor->GetClass()->FindFunction(Rpc.FunctionName);
+	if (!Function || !(Function->Flags & (FUNC_NetClient | FUNC_NetMulticast)) ||
+		(Function->HasAnyFlags(FUNC_NetClient) && Actor->GetNetOwnerPlayerId() != LocalClientPlayerId)) return;
+	FScriptValue Return;
+	FString Error;
+	Function->Invoke(Actor, Rpc.Args, Return, Error);
 }
 
 bool FLanNetDriver::SendClientInputCommand(const FLanPlayerInputCommand& Command)
@@ -288,6 +387,7 @@ void FLanNetDriver::Shutdown()
 	}
 
 	Connections.Empty();
+	PendingActorRpcs.Reset();
 	ServerPeer = nullptr;
 	ActivePort = 0;
 	LocalClientPlayerId = LanInvalidPlayerId;
@@ -636,6 +736,24 @@ void FLanNetDriver::HandleClientReceive(const uint8* Data, size_t Size)
 			if (LanProtocol::ParseActorClothChunkPayload(Reader, Header, ClothChunk))
 			{
 				ReplicationManager->ApplyClothChunk(ClothChunk);
+			}
+		}
+		break;
+	case ELanMessageType::ActorRpc:
+		{
+			FLanActorRpc Rpc;
+			if (LanProtocol::ParseActorRpcPayload(Reader, Rpc))
+			{
+				HandleClientActorRpc(Rpc);
+			}
+		}
+		break;
+	case ELanMessageType::ActorProperty:
+		{
+			FLanActorPropertyUpdate Update;
+			if (LanProtocol::ParseActorPropertyPayload(Reader, Update))
+			{
+				ReplicationManager->ApplyPropertyUpdate(Update);
 			}
 		}
 		break;

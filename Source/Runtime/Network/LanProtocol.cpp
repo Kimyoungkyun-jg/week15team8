@@ -818,4 +818,122 @@ namespace LanProtocol
 
 		return Reader.IsAtEnd();
 	}
+
+	bool BuildActorValuePacket(const FLanActorRpc& Rpc, ELanMessageType MessageType, TArray<uint8>& OutPacket)
+	{
+		if (Rpc.NetActorId == LanInvalidActorId || Rpc.FunctionName.empty() || Rpc.Args.Num() > 16)
+		{
+			return false;
+		}
+		FLanPacketWriter Payload;
+		Payload.WriteUInt32(Rpc.NetActorId);
+		Payload.WriteString(Rpc.FunctionName);
+		Payload.WriteUInt8(static_cast<uint8>(Rpc.Args.Num()));
+		for (const FScriptValue& Arg : Rpc.Args)
+		{
+			const EScriptValueType Type = GetScriptValueType(Arg);
+			Payload.WriteUInt8(static_cast<uint8>(Type));
+			switch (Type)
+			{
+			case EScriptValueType::Bool: Payload.WriteUInt8(std::get<bool>(Arg) ? 1 : 0); break;
+			case EScriptValueType::Int: Payload.WriteUInt32(static_cast<uint32>(std::get<int32>(Arg))); break;
+			case EScriptValueType::Float: Payload.WriteFloat(std::get<float>(Arg)); break;
+			case EScriptValueType::String: Payload.WriteString(std::get<FString>(Arg)); break;
+			case EScriptValueType::Vector: Payload.WriteVector(std::get<FVector>(Arg)); break;
+			case EScriptValueType::Rotator: Payload.WriteRotator(std::get<FRotator>(Arg)); break;
+			default: return false;
+			}
+		}
+		return !Payload.HasError() && FinalizePacket(MessageType, LanInvalidPlayerId, 0, Payload.GetBytes(), OutPacket);
+	}
+
+	bool BuildActorRpcPacket(const FLanActorRpc& Rpc, TArray<uint8>& OutPacket)
+	{
+		return BuildActorValuePacket(Rpc, ELanMessageType::ActorRpc, OutPacket);
+	}
+
+	bool ParseActorRpcPayload(FLanPacketReader& Reader, FLanActorRpc& OutRpc)
+	{
+		uint8 Count = 0;
+		if (!Reader.ReadUInt32(OutRpc.NetActorId) || !Reader.ReadString(OutRpc.FunctionName) ||
+			!Reader.ReadUInt8(Count) || OutRpc.NetActorId == LanInvalidActorId || OutRpc.FunctionName.empty() || Count > 16)
+		{
+			return false;
+		}
+		OutRpc.Args.Reset();
+		for (uint8 Index = 0; Index < Count; ++Index)
+		{
+			uint8 RawType = 0;
+			if (!Reader.ReadUInt8(RawType)) return false;
+			switch (static_cast<EScriptValueType>(RawType))
+			{
+			case EScriptValueType::Bool:
+			{
+				uint8 Value = 0;
+				if (!Reader.ReadUInt8(Value) || Value > 1) return false;
+				OutRpc.Args.Add(Value != 0);
+				break;
+			}
+			case EScriptValueType::Int:
+			{
+				uint32 Value = 0;
+				if (!Reader.ReadUInt32(Value)) return false;
+				OutRpc.Args.Add(static_cast<int32>(Value));
+				break;
+			}
+			case EScriptValueType::Float:
+			{
+				float Value = 0;
+				if (!Reader.ReadFloat(Value) || !std::isfinite(Value)) return false;
+				OutRpc.Args.Add(Value);
+				break;
+			}
+			case EScriptValueType::String:
+			{
+				FString Value;
+				if (!Reader.ReadString(Value)) return false;
+				OutRpc.Args.Add(Value);
+				break;
+			}
+			case EScriptValueType::Vector:
+			{
+				FVector Value;
+				if (!Reader.ReadVector(Value) || !IsFiniteVector(Value)) return false;
+				OutRpc.Args.Add(Value);
+				break;
+			}
+			case EScriptValueType::Rotator:
+			{
+				FRotator Value;
+				if (!Reader.ReadRotator(Value) || !IsFiniteRotator(Value)) return false;
+				OutRpc.Args.Add(Value);
+				break;
+			}
+			default: return false;
+			}
+		}
+		return Reader.IsAtEnd();
+	}
+
+	bool BuildActorPropertyPacket(const FLanActorPropertyUpdate& Update, TArray<uint8>& OutPacket)
+	{
+		FLanActorRpc Values;
+		Values.NetActorId = Update.NetActorId;
+		Values.FunctionName = Update.PropertyName;
+		Values.Args.Add(Update.Value);
+		return BuildActorValuePacket(Values, ELanMessageType::ActorProperty, OutPacket);
+	}
+
+	bool ParseActorPropertyPayload(FLanPacketReader& Reader, FLanActorPropertyUpdate& OutUpdate)
+	{
+		FLanActorRpc Values;
+		if (!ParseActorRpcPayload(Reader, Values) || Values.Args.Num() != 1)
+		{
+			return false;
+		}
+		OutUpdate.NetActorId = Values.NetActorId;
+		OutUpdate.PropertyName = Values.FunctionName;
+		OutUpdate.Value = Values.Args[0];
+		return true;
+	}
 }

@@ -39,6 +39,55 @@ namespace
 	constexpr float ClothParticleDirtyEpsilonSq = 0.0001f;
 	constexpr float ClothTeleportDeltaSq = 4.0f;
 
+	bool ReadReplicatedValue(const FProperty* Property, const AActor* Actor, FScriptValue& OutValue)
+	{
+		if (CastField<FBoolProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<bool>(Actor);
+		else if (CastField<FIntProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<int32>(Actor);
+		else if (CastField<FFloatProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<float>(Actor);
+		else if (CastField<FStrProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<FString>(Actor);
+		else if (CastField<FVectorProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<FVector>(Actor);
+		else if (CastField<FRotatorProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<FRotator>(Actor);
+		else return false;
+		return true;
+	}
+
+	bool SameReplicatedValue(const FScriptValue& Left, const FScriptValue& Right)
+	{
+		if (Left.index() != Right.index()) return false;
+		switch (GetScriptValueType(Left))
+		{
+		case EScriptValueType::Bool: return std::get<bool>(Left) == std::get<bool>(Right);
+		case EScriptValueType::Int: return std::get<int32>(Left) == std::get<int32>(Right);
+		case EScriptValueType::Float: return std::get<float>(Left) == std::get<float>(Right);
+		case EScriptValueType::String: return std::get<FString>(Left) == std::get<FString>(Right);
+		case EScriptValueType::Vector:
+		{
+			const FVector& A = std::get<FVector>(Left);
+			const FVector& B = std::get<FVector>(Right);
+			return A.X == B.X && A.Y == B.Y && A.Z == B.Z;
+		}
+		case EScriptValueType::Rotator:
+		{
+			const FRotator& A = std::get<FRotator>(Left);
+			const FRotator& B = std::get<FRotator>(Right);
+			return A.Pitch == B.Pitch && A.Yaw == B.Yaw && A.Roll == B.Roll;
+		}
+		default: return false;
+		}
+	}
+
+	bool WriteReplicatedValue(const FProperty* Property, AActor* Actor, const FScriptValue& Value)
+	{
+		if (CastField<FBoolProperty>(Property) && std::holds_alternative<bool>(Value)) *Property->ContainerPtrToValuePtr<bool>(Actor) = std::get<bool>(Value);
+		else if (CastField<FIntProperty>(Property) && std::holds_alternative<int32>(Value)) *Property->ContainerPtrToValuePtr<int32>(Actor) = std::get<int32>(Value);
+		else if (CastField<FFloatProperty>(Property) && std::holds_alternative<float>(Value)) *Property->ContainerPtrToValuePtr<float>(Actor) = std::get<float>(Value);
+		else if (CastField<FStrProperty>(Property) && std::holds_alternative<FString>(Value)) *Property->ContainerPtrToValuePtr<FString>(Actor) = std::get<FString>(Value);
+		else if (CastField<FVectorProperty>(Property) && std::holds_alternative<FVector>(Value)) *Property->ContainerPtrToValuePtr<FVector>(Actor) = std::get<FVector>(Value);
+		else if (CastField<FRotatorProperty>(Property) && std::holds_alternative<FRotator>(Value)) *Property->ContainerPtrToValuePtr<FRotator>(Actor) = std::get<FRotator>(Value);
+		else return false;
+		return true;
+	}
+
 	USkeletalMeshComponent* FindSkeletalMeshComponentByName(AActor* Actor, const FString& ComponentName)
 	{
 		if (!Actor)
@@ -413,6 +462,19 @@ void FActorReplicationManager::BuildInitialState(FLanNetConnection* Connection)
 		{
 			Connection->SendReliable(SpawnPacket);
 		}
+		for (const UStruct* Struct = Entry->Actor->GetClass(); Struct; Struct = Struct->GetSuperStruct())
+		{
+			for (const FProperty* Property : Struct->GetProperties())
+			{
+				if (!Property || !Property->HasAnyFlags(CPF_Replicated)) continue;
+				FLanActorPropertyUpdate Update;
+				Update.NetActorId = NetActorId;
+				Update.PropertyName = Property->Name;
+				if (!ReadReplicatedValue(Property, Entry->Actor, Update.Value)) continue;
+				TArray<uint8> PropertyPacket;
+				if (LanProtocol::BuildActorPropertyPacket(Update, PropertyPacket)) Connection->SendReliable(PropertyPacket);
+			}
+		}
 
 		// 늦게 입장한 클라이언트에게 현재 애니메이션과 망토 초기 상태를 함께 보낸다
 		for (UActorComponent* Component : Entry->Actor->GetComponents())
@@ -553,6 +615,32 @@ void FActorReplicationManager::QueueDestroy(uint32 NetActorId)
 	}
 
 	PendingDestroyEvents.Add(NetActorId);
+}
+
+void FActorReplicationManager::CaptureReplicatedProperties()
+{
+	PendingPropertyUpdates.Reset();
+	if (!World || !World->IsNetServer()) return;
+	for (uint32 NetActorId : ServerActorOrder)
+	{
+		FServerReplicatedEntry* Entry = ServerActors.Find(NetActorId);
+		if (!Entry || !Entry->Actor || World->IsPendingDestroy(Entry->Actor)) continue;
+		for (const UStruct* Struct = Entry->Actor->GetClass(); Struct; Struct = Struct->GetSuperStruct())
+		{
+			for (const FProperty* Property : Struct->GetProperties())
+			{
+				if (!Property || !Property->HasAnyFlags(CPF_Replicated)) continue;
+				FLanActorPropertyUpdate Update;
+				Update.NetActorId = NetActorId;
+				Update.PropertyName = Property->Name;
+				if (!ReadReplicatedValue(Property, Entry->Actor, Update.Value)) continue;
+				const FScriptValue* Previous = Entry->LastReplicatedProperties.Find(Update.PropertyName);
+				if (Previous && SameReplicatedValue(*Previous, Update.Value)) continue;
+				Entry->LastReplicatedProperties.Add(Update.PropertyName, Update.Value);
+				PendingPropertyUpdates.Add(Update);
+			}
+		}
+	}
 }
 
 void FActorReplicationManager::CaptureTransforms()
@@ -874,6 +962,7 @@ void FActorReplicationManager::FlushServerEvents(FLanNetDriver* NetDriver)
 		PendingDestroyEvents.Reset();
 		PendingStopReplicationEvents.Reset();
 		PendingTransformEntries.Reset();
+		PendingPropertyUpdates.Reset();
 		PendingReliableAnimEvents.Reset();
 		PendingUnreliableAnimSnapshots.Reset();
 		PendingClothChunks.Reset();
@@ -901,6 +990,15 @@ void FActorReplicationManager::FlushServerEvents(FLanNetDriver* NetDriver)
 		}
 	}
 	PendingSpawnEvents.Reset();
+	for (const FLanActorPropertyUpdate& Update : PendingPropertyUpdates)
+	{
+		TArray<uint8> PropertyPacket;
+		if (LanProtocol::BuildActorPropertyPacket(Update, PropertyPacket)) NetDriver->BroadcastReliable(PropertyPacket, nullptr);
+	}
+	PendingPropertyUpdates.Reset();
+
+	// 생성 패킷 뒤, 삭제 패킷 전에 RPC를 보내 같은 틱의 액터 수명 순서를 유지한다
+	NetDriver->FlushPendingActorRpcs();
 
 	// 삭제 이벤트는 신뢰성 패킷으로 전송한다
 	for (int32 Index = 0; Index < PendingDestroyEvents.Num(); ++Index)
@@ -1001,6 +1099,26 @@ void FActorReplicationManager::ApplyInitialStateBegin(uint32 SnapshotSequence)
 		LastAppliedSnapshotSequence = SnapshotSequence;
 		bHasAppliedSnapshot = true;
 	}
+}
+
+void FActorReplicationManager::ApplyPropertyUpdate(const FLanActorPropertyUpdate& Update)
+{
+	if (!World || !World->IsNetClient() || Update.NetActorId == LanInvalidActorId) return;
+	FClientReplicatedEntry* Entry = ClientActors.Find(Update.NetActorId);
+	if (!Entry || !Entry->Actor || !Entry->Actor->GetClass()) return;
+	AActor* Actor = Entry->Actor;
+	FProperty* Property = Actor->GetClass()->FindPropertyByName(Update.PropertyName);
+	if (!Property || !Property->HasAnyFlags(CPF_Replicated)) return;
+	FScriptValue Previous;
+	if (!ReadReplicatedValue(Property, Actor, Previous) || SameReplicatedValue(Previous, Update.Value)) return;
+	if (!WriteReplicatedValue(Property, Actor, Update.Value)) return;
+	if (Property->RepNotifyName.empty()) return;
+	const FFunction* RepNotify = Actor->GetClass()->FindFunction(Property->RepNotifyName);
+	if (!RepNotify || !RepNotify->ParamTypes.IsEmpty() || RepNotify->HasAnyFlags(FUNC_NetServer | FUNC_NetClient | FUNC_NetMulticast)) return;
+	TArray<FScriptValue> Args;
+	FScriptValue Result;
+	FString Error;
+	RepNotify->Invoke(Actor, Args, Result, Error);
 }
 
 void FActorReplicationManager::ApplyInitialStateEnd(uint32 SnapshotSequence)
@@ -1613,6 +1731,7 @@ void FActorReplicationManager::Clear()
 	PendingStopReplicationEvents.Empty();
 	ServerDetachedLevelActors.Empty();
 	PendingTransformEntries.Empty();
+	PendingPropertyUpdates.Empty();
 	PendingTransformSequence = 0;
 	ServerAnimTracks.Reset();
 	ServerClothTracks.Reset();

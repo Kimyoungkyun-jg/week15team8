@@ -22,6 +22,7 @@ enum EPropertyFlags : uint32
     CPF_Edit = 1 << 0, // 디테일 패널에 노출
     CPF_EditConst = 1 << 1, // 노출하되 수정 불가
     CPF_Transient = 1 << 2, // 직렬화에서 제외
+    CPF_Replicated = 1 << 3, // 서버에서 클라이언트로 값 복제
 
     CPF_EditAnywhere = CPF_Edit,
     CPF_VisibleAnywhere = CPF_Edit | CPF_EditConst,
@@ -53,6 +54,7 @@ public:
     uint32 Offset = 0;      // 객체 시작에서 멤버까지 거리 (UE: Offset_Internal)
     uint32 ElementSize = 0; // sizeof(멤버)
     uint32 PropertyFlags = CPF_Default;
+    FString RepNotifyName;
 
     bool HasAnyFlags(uint32 InFlags) const { return (PropertyFlags & InFlags) != 0; }
 

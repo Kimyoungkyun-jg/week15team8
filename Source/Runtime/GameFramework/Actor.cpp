@@ -3,6 +3,9 @@
 #include "Engine/World.h"
 #include "Engine/Level.h"
 #include "Network/ActorReplicationManager.h"
+#include "Network/LanNetDriver.h"
+#include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/ClothComponent.h"
@@ -640,6 +643,24 @@ void AActor::SetReplicates(bool bInReplicates)
 
 	bReplicates = bInReplicates;
 	SyncReplicationRegistration();
+}
+
+bool AActor::CallRemoteFunction(const FString& FunctionName, const TArray<FScriptValue>& Args)
+{
+	const FFunction* Function = GetClass() ? GetClass()->FindFunction(FunctionName) : nullptr;
+	if (!Function || !(Function->Flags & (FUNC_NetServer | FUNC_NetClient | FUNC_NetMulticast)) || !World)
+	{
+		return false;
+	}
+	if (!World->IsNetServer() && !World->IsNetClient())
+	{
+		FScriptValue Return;
+		FString Error;
+		return Function->Invoke(this, Args, Return, Error);
+	}
+	FWorldContext* Context = GEngine ? GEngine->GetWorldContextFromWorld(World) : nullptr;
+	FLanNetDriver* Driver = Context && Context->OwningGameInstance ? Context->OwningGameInstance->GetNetDriver() : nullptr;
+	return Driver && Driver->SendActorRpc(this, *Function, Args);
 }
 
 void AActor::PostEditChangeProperty(const FProperty& Property)

@@ -5,9 +5,10 @@
 #include "Containers/Array.h"
 #include "Math/Vector.h"
 #include "Math/Rotator.h"
+#include "UObject/Function.h"
 
 // LAN 프로토콜 상수
-inline constexpr uint16 LanProtocolVersion = 4;
+inline constexpr uint16 LanProtocolVersion = 6;
 inline constexpr uint32 LanPacketHeaderSize = 16;
 inline constexpr uint32 LanMaxPacketPayloadSize = 4096;
 inline constexpr uint16 LanMaxStringLength = 512;
@@ -38,6 +39,22 @@ enum class ELanMessageType : uint8
 	ActorAnimSnapshot = 11,
 	ActorClothChunk = 12,
 	ActorStopReplication = 13,
+	ActorRpc = 14,
+	ActorProperty = 15,
+};
+
+struct FLanActorRpc
+{
+	uint32 NetActorId = LanInvalidActorId;
+	FString FunctionName;
+	TArray<FScriptValue> Args;
+};
+
+struct FLanActorPropertyUpdate
+{
+	uint32 NetActorId = LanInvalidActorId;
+	FString PropertyName;
+	FScriptValue Value;
 };
 
 enum class ELanAnimStateFlags : uint8
@@ -256,6 +273,10 @@ namespace LanProtocol
 
 	bool BuildActorStopReplicationPacket(const FLanActorStopReplication& Info, TArray<uint8>& OutPacket);
 	bool ParseActorStopReplicationPayload(FLanPacketReader& Reader, FLanActorStopReplication& OutInfo);
+	bool BuildActorRpcPacket(const FLanActorRpc& Rpc, TArray<uint8>& OutPacket);
+	bool ParseActorRpcPayload(FLanPacketReader& Reader, FLanActorRpc& OutRpc);
+	bool BuildActorPropertyPacket(const FLanActorPropertyUpdate& Update, TArray<uint8>& OutPacket);
+	bool ParseActorPropertyPayload(FLanPacketReader& Reader, FLanActorPropertyUpdate& OutUpdate);
 
 	bool BuildActorTransformSnapshotPacket(const FLanActorTransformSnapshot& Snapshot, TArray<uint8>& OutPacket);
 	bool ParseActorTransformSnapshotPayload(FLanPacketReader& Reader, const FLanPacketHeader& Header, FLanActorTransformSnapshot& OutSnapshot);

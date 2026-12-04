@@ -27,6 +27,7 @@ public:
 	void QueueSpawn(AActor* Actor);
 	void QueueDestroy(uint32 NetActorId);
 	void CaptureTransforms();
+	void CaptureReplicatedProperties();
 	void CaptureAnimationStates(float DeltaTime);
 	void CaptureClothStates(float DeltaTime);
 	void FlushServerEvents(FLanNetDriver* NetDriver);
@@ -40,6 +41,7 @@ public:
 	void ApplyDestroy(uint32 NetActorId);
 	void ApplyStopReplication(const FLanActorStopReplication& Info);
 	void ApplyTransformSnapshot(const FLanActorTransformSnapshot& Snapshot);
+	void ApplyPropertyUpdate(const FLanActorPropertyUpdate& Update);
 	void ApplyAnimationState(const FLanAnimState& State, bool bReliableEvent);
 	void ApplyClothChunk(const FLanClothChunk& Chunk);
 	void TickPresentation(float DeltaTime);
@@ -62,6 +64,7 @@ private:
 		FVector LastScale = FVector(1.0f, 1.0f, 1.0f);
 		float LastControlPitch = 0.0f;
 		bool bHasCapturedState = false;
+		TMap<FString, FScriptValue> LastReplicatedProperties;
 	};
 
 	struct FClientReplicatedEntry
@@ -133,6 +136,7 @@ private:
 	TArray<FLanActorStopReplication> PendingStopReplicationEvents;
 	TArray<FLanActorStopReplication> ServerDetachedLevelActors;
 	TArray<FLanActorTransformEntry> PendingTransformEntries;
+	TArray<FLanActorPropertyUpdate> PendingPropertyUpdates;
 	uint32 PendingTransformSequence = 0;
 	TMap<FString, FServerAnimTrackState> ServerAnimTracks;
 	TMap<FString, FServerClothTrackState> ServerClothTracks;

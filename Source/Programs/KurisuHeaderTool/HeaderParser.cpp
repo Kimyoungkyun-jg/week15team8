@@ -21,6 +21,7 @@ namespace
         { "EditAnywhere",    "CPF_EditAnywhere" },
         { "VisibleAnywhere", "CPF_VisibleAnywhere" },
         { "Transient",       "CPF_Transient" },
+        { "Replicated",      "CPF_Replicated" },
     };
 
     // UFUNCTION 지정자 → EFunctionFlags (Runtime/UObject/Function.h)
@@ -28,6 +29,11 @@ namespace
     {
         { "CallInEditor",   "FUNC_CallInEditor" },
         { "ScriptCallable", "FUNC_ScriptCallable" },
+        { "Server", "FUNC_NetServer" },
+        { "Client", "FUNC_NetClient" },
+        { "NetMulticast", "FUNC_NetMulticast" },
+        { "Reliable", "FUNC_NetReliable" },
+        { "Unreliable", "FUNC_NetUnreliable" },
     };
 
     // UPROPERTY(Type=LinearColor): 멤버 타입이 정하는 프로퍼티 클래스 대신 F<이름>Property를 쓴다 (Runtime/UObject/Property.h).
@@ -499,6 +505,7 @@ void FHeaderParser::ParseFunction()
     const auto TokenIs = [&](size_t At, const char* Text) { return At < Tokens.size() && Tokens[At].Is(Text); };
     const bool bHasNoParams = TokenIs(Index + 1, ")") || (TokenIs(Index + 1, "void") && TokenIs(Index + 2, ")"));
 
+    const size_t OpenParen = Index;
     // 인자 목록은 건너뛴다. 기본 인자 안의 '이름(' 을 함수 선언으로 세지 않도록.
     if (!SkipBalanced("(", ")"))
     {
@@ -506,6 +513,72 @@ void FHeaderParser::ParseFunction()
     }
 
     ResolveFunctionSpecifiers(Specifiers, Function);
+    int RpcDirections = 0;
+    for (const std::string& Flag : Function.Flags)
+    {
+        RpcDirections += (Flag == "FUNC_NetServer" || Flag == "FUNC_NetClient" || Flag == "FUNC_NetMulticast") ? 1 : 0;
+    }
+    Function.bRpc = RpcDirections != 0;
+    const bool bReliable = std::find(Function.Flags.begin(), Function.Flags.end(), "FUNC_NetReliable") != Function.Flags.end();
+    const bool bUnreliable = std::find(Function.Flags.begin(), Function.Flags.end(), "FUNC_NetUnreliable") != Function.Flags.end();
+    if (RpcDirections > 1 || (bReliable && bUnreliable) || (!Function.bRpc && (bReliable || bUnreliable)))
+    {
+        Error(Line, "RPC requires one direction and at most one reliability specifier.");
+    }
+    if (Function.bRpc)
+    {
+        if (!AtEnd() && !Tok().Is(";"))
+        {
+            Error(Line, "RPC functions must be declarations; define the _Implementation method instead.");
+        }
+        if (OpenParen < 2 || !Tokens[OpenParen - 2].Is("void"))
+        {
+            Error(Line, "RPC functions must return void.");
+        }
+        if (std::find(Function.Flags.begin(), Function.Flags.end(), "FUNC_CallInEditor") != Function.Flags.end())
+        {
+            Error(Line, "RPC functions cannot be CallInEditor.");
+        }
+        if (std::find(Function.Flags.begin(), Function.Flags.end(), "FUNC_ScriptCallable") != Function.Flags.end())
+        {
+            Error(Line, "RPC functions cannot be ScriptCallable until Lua calls use the RPC wrapper.");
+        }
+        static const std::vector<std::string> SupportedTypes = { "bool", "int32", "float", "FString", "FVector", "FRotator" };
+        std::string Params;
+        for (size_t At = OpenParen + 1; At < Index - 1 && !bHasNoParams;)
+        {
+            if (At + 1 >= Index - 1 ||
+                std::find(SupportedTypes.begin(), SupportedTypes.end(), Tokens[At].Text) == SupportedTypes.end() ||
+                Tokens[At + 1].Type != ETokenType::Identifier)
+            {
+                Error(Line, "RPC parameters must be named bool, int32, float, FString, FVector or FRotator values.");
+                break;
+            }
+            const std::string Name = Tokens[At + 1].Text;
+            Params += (Params.empty() ? "" : ", ") + Tokens[At].Text + " " + Name;
+            Function.ParamNames.push_back(Name);
+			if (Function.ParamNames.size() > 16)
+			{
+				Error(Line, "RPC functions support at most 16 parameters.");
+				break;
+			}
+            At += 2;
+            if (At < Index - 1)
+            {
+                if (!Tokens[At].Is(","))
+                {
+                    Error(Line, "RPC parameters do not support defaults, pointers or references.");
+                    break;
+                }
+                ++At;
+				if (At == Index - 1)
+				{
+					Error(Line, "RPC parameter list cannot end with a comma.");
+				}
+            }
+        }
+        Function.Params = Params;
+    }
     const bool bCallInEditor = std::find(Function.Flags.begin(), Function.Flags.end(), "FUNC_CallInEditor") != Function.Flags.end();
     if (bCallInEditor && !bHasNoParams)
     {
@@ -827,6 +900,16 @@ void FHeaderParser::ResolvePropertySpecifiers(const std::vector<FSpecifier>& Spe
             }
             Property.TypeOverride = Specifier.Value;
         }
+        else if (Specifier.Key == "ReplicatedUsing")
+        {
+            if (Specifier.Value.empty() || !Property.RepNotifyName.empty())
+            {
+                Error(Specifier.Line, "ReplicatedUsing requires one OnRep function name.");
+                continue;
+            }
+            Property.RepNotifyName = Specifier.Value;
+            Property.Flags.push_back("CPF_Replicated");
+        }
         else if (Specifier.Key == "meta")
         {
             ResolvePropertyMeta(Specifier, Property);
@@ -853,7 +936,7 @@ void FHeaderParser::ResolveFunctionSpecifiers(const std::vector<FSpecifier>& Spe
             [&](const FFlagSpecifier& Entry) { return Specifier.Key == Entry.Name; });
         if (FlagIt == std::end(FunctionFlagSpecifiers))
         {
-            Error(Specifier.Line, "Unknown UFUNCTION specifier " + Quote(Specifier.Key) + ". Use CallInEditor or ScriptCallable.");
+            Error(Specifier.Line, "Unknown UFUNCTION specifier " + Quote(Specifier.Key) + ".");
             continue;
         }
         if (std::find(Function.Flags.begin(), Function.Flags.end(), FlagIt->Flag) != Function.Flags.end())

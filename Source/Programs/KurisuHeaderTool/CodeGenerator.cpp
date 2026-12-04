@@ -50,6 +50,13 @@ namespace
 		for (const FPropertyInfo& Property : Class.Properties)
 		{
 			const std::string Type = "decltype(ThisClass::" + Property.Name + ")";
+			if (std::find(Property.Flags.begin(), Property.Flags.end(), "CPF_Replicated") != Property.Flags.end())
+			{
+				Out += "\tstatic_assert(std::is_same_v<" + Type + ", bool> || std::is_same_v<" + Type + ", int32> || "
+					"std::is_same_v<" + Type + ", float> || std::is_same_v<" + Type + ", FString> || "
+					"std::is_same_v<" + Type + ", FVector> || std::is_same_v<" + Type + ", FRotator>, "
+					"\"" + Property.Name + ": unsupported replicated property type.\");\n";
+			}
 			if (!Property.Meta.empty())
 			{
 				Out += "\tstatic_assert(TSupportsNumericMeta<" + Type + ">, \"" + Property.Name
@@ -75,6 +82,10 @@ namespace
 				Call += "->Meta = FPropertyMeta{ " + Meta + " }";
 			}
 			Out += Call + ";\n";
+			if (!Property.RepNotifyName.empty())
+			{
+				Out += "\t" + OwnerName + "->FindPropertyByName(\"" + Property.Name + "\")->RepNotifyName = \"" + Property.RepNotifyName + "\";\n";
+			}
 		}
 		Out += "}\n";
 	}
@@ -170,10 +181,17 @@ std::string GenerateHeader(const FHeaderInfo& Header, const std::string& ModuleN
             Lines.push_back("\t{");
             for (const FFunctionInfo& Function : Class.Functions)
             {
-                Lines.push_back("\t\tInClass->AddFunction<&ThisClass::" + Function.Name + ">(\"" + Function.Name + "\", "
+                Lines.push_back("\t\tInClass->AddFunction<&ThisClass::" + Function.Name + (Function.bRpc ? "_Implementation" : "") + ">(\"" + Function.Name + "\", "
                     + (Function.Flags.empty() ? std::string("FUNC_None") : JoinFlags(Function.Flags)) + ");");
             }
             Lines.push_back("\t}");
+            for (const FFunctionInfo& Function : Class.Functions)
+            {
+                if (Function.bRpc)
+                {
+                    Lines.push_back("\tvoid " + Function.Name + "_Implementation(" + Function.Params + ");");
+                }
+            }
             Lines.push_back("private:");
         }
 
@@ -196,7 +214,13 @@ std::string GenerateHeader(const FHeaderInfo& Header, const std::string& ModuleN
 
 bool HasGeneratedSource(const FHeaderInfo& Header)
 {
-    return std::any_of(Header.Classes.begin(), Header.Classes.end(), NeedsRegisterPropertiesDefinition);
+    return std::any_of(Header.Classes.begin(), Header.Classes.end(), [](const FClassInfo& Class)
+    {
+        return NeedsRegisterPropertiesDefinition(Class) || std::any_of(Class.Functions.begin(), Class.Functions.end(), [](const FFunctionInfo& Function)
+        {
+            return Function.bRpc;
+        });
+    });
 }
 
 std::string GenerateSource(const FHeaderInfo& Header, const std::map<std::string, const FHeaderInfo*>& TypeToHeader)
@@ -229,18 +253,28 @@ std::string GenerateSource(const FHeaderInfo& Header, const std::map<std::string
 
     for (const FClassInfo& Class : Header.Classes)
     {
-        if (!NeedsRegisterPropertiesDefinition(Class))
+        if (NeedsRegisterPropertiesDefinition(Class))
         {
-            continue;
+            Out += "\n";
+            if (Class.bIsStruct)
+            {
+                AppendRegisterPropertiesDefinition(Out, Class, "UScriptStruct", "InStruct");
+            }
+            else
+            {
+                AppendRegisterPropertiesDefinition(Out, Class, "UClass", "InClass");
+            }
         }
-        Out += "\n";
-        if (Class.bIsStruct)
+        for (const FFunctionInfo& Function : Class.Functions)
         {
-            AppendRegisterPropertiesDefinition(Out, Class, "UScriptStruct", "InStruct");
-        }
-        else
-        {
-            AppendRegisterPropertiesDefinition(Out, Class, "UClass", "InClass");
+            if (!Function.bRpc) continue;
+            Out += "\nvoid " + Class.Name + "::" + Function.Name + "(" + Function.Params + ")\n{\n";
+            Out += "\tTArray<FScriptValue> RpcArgs;\n";
+            for (const std::string& Name : Function.ParamNames)
+            {
+                Out += "\tRpcArgs.Add(FScriptValue(" + Name + "));\n";
+            }
+            Out += "\tCallRemoteFunction(\"" + Function.Name + "\", RpcArgs);\n}\n";
         }
     }
     return Out;

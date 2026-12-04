@@ -52,6 +52,7 @@ struct FPropertyInfo
 	// 지정자를 해석한 결과. 코드 생성기는 이 값만 본다.
 	std::vector<std::string> Flags;   // CPF_EditAnywhere 등
 	std::string TypeOverride;         // Type=Color → "Color"
+	std::string RepNotifyName;
 	std::vector<FMetaValue> Meta;     // FPropertyMeta 필드 순서대로 정렬돼 있다
 
 	// 선언에서 멤버 이름을 뺀 식별자들. .gen.cpp가 include할 헤더를 찾는 데만 쓴다.
@@ -63,6 +64,9 @@ struct FFunctionInfo
 	std::string Name;
 	int Line = 0;
 	std::vector<std::string> Flags;   // FUNC_CallInEditor 등
+    bool bRpc = false;
+    std::string Params;
+    std::vector<std::string> ParamNames;
 };
 
 // UCLASS 클래스 또는 USTRUCT 구조체. 둘 다 "프로퍼티 목록을 가진 타입"이라 같은 구조를 쓴다 (UE: UStruct)

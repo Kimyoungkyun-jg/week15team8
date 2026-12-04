@@ -48,7 +48,7 @@ void FLanNetConnection::HandlePacket(const uint8* Data, size_t Size)
 		return;
 	}
 
-	// 서버 기능은 입장 요청과 이동 입력만 처리한다
+	// 서버는 입장 요청, 이동 입력, 소유 액터의 Server RPC를 처리한다
 	if (Header.MessageType == ELanMessageType::LoginRequest)
 	{
 		if (bLoggedIn || bPendingLogin)
@@ -106,6 +106,14 @@ void FLanNetConnection::HandlePacket(const uint8* Data, size_t Size)
 		}
 
 		OwningController->ApplyInputCommand(Command, Command.DeltaTime);
+	}
+	else if (Header.MessageType == ELanMessageType::ActorRpc && bLoggedIn && OwnerDriver)
+	{
+		FLanActorRpc Rpc;
+		if (LanProtocol::ParseActorRpcPayload(Reader, Rpc))
+		{
+			OwnerDriver->HandleServerActorRpc(this, Rpc);
+		}
 	}
 }
 

@@ -102,6 +102,7 @@ public:
 
 	bool GetIsReplicated() const { return bReplicates; }
 	void SetReplicates(bool bInReplicates);
+	bool CallRemoteFunction(const FString& FunctionName, const TArray<FScriptValue>& Args);
 	virtual void PostEditChangeProperty(const FProperty& Property) override;
 
 	uint32 GetNetActorId() const { return NetActorId; }

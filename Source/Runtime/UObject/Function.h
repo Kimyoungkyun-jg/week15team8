@@ -16,6 +16,11 @@ enum EFunctionFlags : uint32
     FUNC_None           = 0,
     FUNC_CallInEditor   = 1 << 0, // 디테일 패널에 버튼으로 표시. 인자가 없어야 한다
     FUNC_ScriptCallable = 1 << 1, // Lua에서 actor:함수이름(...)으로 호출
+    FUNC_NetServer      = 1 << 2,
+    FUNC_NetClient      = 1 << 3,
+    FUNC_NetMulticast   = 1 << 4,
+    FUNC_NetReliable    = 1 << 5,
+    FUNC_NetUnreliable  = 1 << 6,
 };
 
 // UFUNCTION 인자·반환값 타입. UE는 UFunction의 인자도 FProperty 자식으로 두지만,
