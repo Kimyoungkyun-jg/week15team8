@@ -21,6 +21,7 @@
 
 AProjectileActor::AProjectileActor()
 {
+	SetReplicates(true);
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = false;
 	// AActor 생성자가 만든 DefaultSceneRoot를 그대로 사용하고 충돌 반경만 설정한다
@@ -191,6 +192,15 @@ void AProjectileActor::ReturnToPool()
 		FireBallMeshComponent->SetVisibility(false);
 	}
 	PrimaryActorTick.SetTickFunctionEnable(false);
+}
+
+void AProjectileActor::OnRep_InFlight()
+{
+	if (!StaticMeshComponent) return;
+	StaticMeshComponent->SetHiddenInGame(!bInFlight);
+	StaticMeshComponent->SetVisibility(bInFlight);
+	if (bInFlight) StaticMeshComponent->Activate(true);
+	else StaticMeshComponent->Deactivate();
 }
 
 void AProjectileActor::Tick(float DeltaTime)

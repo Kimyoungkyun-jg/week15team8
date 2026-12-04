@@ -28,6 +28,9 @@ APlayerController::APlayerController()
 void APlayerController::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (GetWorld() && GetWorld()->IsNetClient())
+		if (ATestCharacter* Character = Cast<ATestCharacter>(PossessedPawn))
+			Character->UpdateLocalAimPresentation(DeltaTime);
 
 	if (IsLocalController() && !UsesFreeCursorInput())
 		ProcessPlayerInput(DeltaTime);
@@ -233,6 +236,21 @@ void APlayerController::InputKey(int32 Key, bool bDown)
 	bKeyDown[Key] = bDown;
 	if (GetWorld() && GetWorld()->IsNetClient())
 	{
+		if (ATestCharacter* TestCharacter = Cast<ATestCharacter>(PossessedPawn))
+		{
+			const bool bInputAllowed = !GetWorld()->IsPaused();
+			if (Key == static_cast<int32>(EKeyCode::RButton))
+			{
+				if (!bDown) TestCharacter->StopAim();
+				else if (bJustPressed && bInputAllowed) TestCharacter->StartAim();
+			}
+			if (bJustPressed && bInputAllowed)
+			{
+				if (Key == static_cast<int32>(EKeyCode::Space)) TestCharacter->Jump();
+				else if (Key == static_cast<int32>(EKeyCode::F) || Key == static_cast<int32>(EKeyCode::LButton)) TestCharacter->Attack();
+				else if (Key == static_cast<int32>(EKeyCode::Shift) || Key == static_cast<int32>(EKeyCode::LShift) || Key == static_cast<int32>(EKeyCode::RShift)) TestCharacter->Dash();
+			}
+		}
 		return;
 	}
 	ACharacter* Character = Cast<ACharacter>(PossessedPawn);
@@ -367,11 +385,14 @@ void APlayerController::ClearInputState()
 {
 	EndRightDragLook();
 	const bool bClientWorld = GetWorld() && GetWorld()->IsNetClient();
-	if (!bClientWorld && PossessedPawn)
+	if (PossessedPawn)
 	{
 		if (ATestCharacter* Character = Cast<ATestCharacter>(PossessedPawn)) Character->StopAim();
-		if (ACharacter* Character = Cast<ACharacter>(PossessedPawn)) Character->StopJumping();
-		PossessedPawn->ConsumeMovementInputVector();
+		if (!bClientWorld)
+		{
+			if (ACharacter* Character = Cast<ACharacter>(PossessedPawn)) Character->StopJumping();
+			PossessedPawn->ConsumeMovementInputVector();
+		}
 	}
 	std::memset(bKeyDown, 0, sizeof(bKeyDown));
 	MouseAxisX = MouseAxisY = 0.0f;

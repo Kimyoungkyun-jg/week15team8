@@ -13,6 +13,7 @@
 #include "Camera/CameraShakeBase.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/GameMode.h"
 #include "UI/UserWidget.h"
 #include "Asset/AssetManager.h"
 #include "Particles/ParticleSystem.h"
@@ -205,22 +206,33 @@ void ATestCharacter::Tick(float DeltaTime)
 		}
 		return;
 	}
+	UpdateLocalAimPresentation(DeltaTime);
+	if (UAnimGraphInstance* AnimGraph = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance()))
+	{
+		if (AnimGraph->IsStateActiveOrPending("Hit"))
+			GetCharacterMovement()->StopMovementImmediately();
+	}
+	SyncRifleToHandBones(GetSkeletalMeshComponent(), EquippedRifle,
+		RightHandBoneIndex, LeftHandBoneIndex, RifleGripOffset, RifleGripRotation);
+}
+
+void ATestCharacter::UpdateLocalAimPresentation(float DeltaTime)
+{
+	APlayerController* LocalController = GetWorld() ? GetWorld()->GetPlayerController() : nullptr;
+	const bool bAimPresentation = GetWorld() && GetWorld()->IsNetClient() && LocalController && LocalController->GetPawn() == this
+		? bLocalAimRequested : bIsAiming;
 	if (!bAimBlendAlphaOverridden && std::isfinite(DeltaTime) && DeltaTime > 0.0f)
-		AimBlendAlpha = std::clamp(AimBlendAlpha + (bIsAiming ? 1.0f : -1.0f) * DeltaTime / 0.18f, 0.0f, 1.0f);
+		AimBlendAlpha = std::clamp(AimBlendAlpha + (bAimPresentation ? 1.0f : -1.0f) * DeltaTime / 0.18f, 0.0f, 1.0f);
 	if (SpringArmComponent)
 		SpringArmComponent->TargetArmLength = FMath::Lerp(NormalArmLength, AimArmLength, AimBlendAlpha);
 	if (CameraComponent)
 		CameraComponent->SetFieldOfView(FMath::Lerp(NormalFOV, AimFOV, AimBlendAlpha));
 	if (UAnimGraphInstance* AnimGraph = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance()))
 	{
-		AnimGraph->SetIsAiming(bIsAiming);
+		AnimGraph->SetIsAiming(bAimPresentation);
 		// 조준 블렌드 알파와 스크립트 오버라이드 값을 함께 반영한다
 		AnimGraph->SetFloat(UAnimGraphInstance::IsAimingVariable, AimBlendAlpha);
-		if (AnimGraph->IsStateActiveOrPending("Hit"))
-			GetCharacterMovement()->StopMovementImmediately();
 	}
-	SyncRifleToHandBones(GetSkeletalMeshComponent(), EquippedRifle,
-		RightHandBoneIndex, LeftHandBoneIndex, RifleGripOffset, RifleGripRotation);
 }
 
 bool ATestCharacter::SetCameraTuning(float InNormalArmLength, float InNormalFOV,
@@ -262,11 +274,22 @@ void ATestCharacter::AddMovementInput(const FVector& WorldDirection, float Scale
 
 void ATestCharacter::StartAim()
 {
-	if (IsDead() || bIsAiming) return;
-	bIsAiming = true;
+	if (IsDead()) return;
+	if (GetWorld() && GetWorld()->IsNetClient())
+	{
+		if (bLocalAimRequested) return;
+		bLocalAimRequested = true;
+		ServerSetAiming(true);
+	}
+	else
+	{
+		if (bIsAiming) return;
+		bIsAiming = true;
+	}
 	if (UAnimGraphInstance* AnimGraph = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance()))
 		AnimGraph->SetIsAiming(true);
-	if (!AimWidget && GetWorld() && GetWorld()->IsGameWorld())
+	APlayerController* LocalController = GetWorld() ? GetWorld()->GetPlayerController() : nullptr;
+	if (!AimWidget && GetWorld() && GetWorld()->IsGameWorld() && LocalController && LocalController->GetPawn() == this)
 	{
 		AimWidget = CreateWidget(GetWorld(), "Textures/Aim.widget");
 		if (AimWidget)
@@ -279,7 +302,13 @@ void ATestCharacter::StartAim()
 
 void ATestCharacter::StopAim()
 {
-	bIsAiming = false;
+	APlayerController* LocalController = GetWorld() ? GetWorld()->GetPlayerController() : nullptr;
+	if (GetWorld() && GetWorld()->IsNetClient())
+	{
+		if (bLocalAimRequested && LocalController && LocalController->GetPawn() == this) ServerSetAiming(false);
+		bLocalAimRequested = false;
+	}
+	else bIsAiming = false;
 	if (UAnimGraphInstance* AnimGraph = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance()))
 		AnimGraph->SetIsAiming(false);
 	if (AimWidget) { AimWidget->Destroy(); AimWidget = nullptr; }
@@ -287,6 +316,11 @@ void ATestCharacter::StopAim()
 
 void ATestCharacter::Attack()
 {
+	if (GetWorld() && GetWorld()->IsNetClient())
+	{
+		if (!IsDead()) ServerAttack();
+		return;
+	}
 	if (IsDead() || bAttackLocked || !IsValid(EquippedRifle)) return;
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	if (UAnimGraphInstance* AnimGraph = Cast<UAnimGraphInstance>(MeshComponent ? MeshComponent->GetAnimInstance() : nullptr))
@@ -302,14 +336,21 @@ void ATestCharacter::Attack()
 
 void ATestCharacter::FireRifle()
 {
+	if (GetWorld() && GetWorld()->IsNetClient()) return;
 	if (!IsValid(EquippedRifle)) return;
 	UCameraComponent* Camera = GetCameraComponent();
 	if (!Camera) return;
 	SyncRifleToHandBones(GetSkeletalMeshComponent(), EquippedRifle,
 		RightHandBoneIndex, LeftHandBoneIndex, RifleGripOffset, RifleGripRotation);
 	if (!EquippedRifle->Fire(Camera->GetWorldLocation(), FQuat(Camera->GetWorldRotation()).GetForwardVector())) return;
-	APlayerController* Controller = GetController();
-	APlayerCameraManager* CameraManager = Controller ? Controller->GetCameraManager() : nullptr;
+	ClientPlayFireShake();
+}
+
+void ATestCharacter::ClientPlayFireShake_Implementation()
+{
+	APlayerController* Controller = GetWorld() ? GetWorld()->GetPlayerController() : nullptr;
+	if (!Controller || Controller->GetPawn() != this) return;
+	APlayerCameraManager* CameraManager = Controller->GetCameraManager();
 	if (CameraManager)
 	{
 		if (UCameraShakeBase* Shake = CameraManager->StartCameraShake(UCameraShakeBase::StaticClass()))
@@ -330,17 +371,58 @@ void ATestCharacter::FireRifle()
 void ATestCharacter::Jump()
 {
 	if (IsDead()) return;
+	if (GetWorld() && GetWorld()->IsNetClient())
+	{
+		ServerJump();
+		return;
+	}
 	if (!bJumpLocked && !bAttackLocked && CanJump()) ACharacter::Jump();
 }
 
 void ATestCharacter::Dash()
 {
 	if (IsDead()) return;
+	if (GetWorld() && GetWorld()->IsNetClient())
+	{
+		ServerDash();
+		return;
+	}
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	UAnimGraphInstance* AnimGraph = Cast<UAnimGraphInstance>(MeshComponent ? MeshComponent->GetAnimInstance() : nullptr);
 	if (AnimGraph && AnimGraph->IsPlayingMontage("FullBody")) return;
 	// 전신 슬롯 대시 몽타주를 실행한다
 	PlayAnimMontage("Animations/Dash.animmontage");
+}
+
+void ATestCharacter::ServerJump_Implementation()
+{
+	if (GetWorld() && GetWorld()->GetGameMode() && GetWorld()->GetGameMode()->AllowsPlayerControllerInput()) Jump();
+}
+
+void ATestCharacter::ServerAttack_Implementation()
+{
+	if (GetWorld() && GetWorld()->GetGameMode() && GetWorld()->GetGameMode()->AllowsPlayerControllerInput()) Attack();
+}
+
+void ATestCharacter::ServerDash_Implementation()
+{
+	if (GetWorld() && GetWorld()->GetGameMode() && GetWorld()->GetGameMode()->AllowsPlayerControllerInput()) Dash();
+}
+
+void ATestCharacter::ServerSetAiming_Implementation(bool bNewAiming)
+{
+	if (bNewAiming && (!GetWorld() || !GetWorld()->GetGameMode() || !GetWorld()->GetGameMode()->AllowsPlayerControllerInput())) return;
+	if (bNewAiming) StartAim();
+	else StopAim();
+}
+
+void ATestCharacter::OnRep_IsAiming()
+{
+	if (UAnimGraphInstance* AnimGraph = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance()))
+	{
+		APlayerController* LocalController = GetWorld() ? GetWorld()->GetPlayerController() : nullptr;
+		AnimGraph->SetIsAiming(LocalController && LocalController->GetPawn() == this ? bLocalAimRequested : bIsAiming);
+	}
 }
 
 void ATestCharacter::ReactToHit()

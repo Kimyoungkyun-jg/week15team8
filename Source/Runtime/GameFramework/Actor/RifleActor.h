@@ -17,6 +17,8 @@ public:
 	void EndPlay() override;
 
 	AProjectileActor* Fire(const FVector& CameraOrigin, const FVector& CameraDirection);
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastPlayMuzzleFlash();
 	USkeletalMeshComponent* GetSkeletalMeshComponent() const { return SkeletalMeshComponent; }
 	const TArray<AProjectileActor*>& GetProjectiles() const { return Projectiles; }
 

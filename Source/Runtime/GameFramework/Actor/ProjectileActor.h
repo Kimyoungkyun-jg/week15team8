@@ -20,6 +20,8 @@ public:
 	void Tick(float DeltaTime) override;
 	void Launch(const FVector& Position, const FVector& Direction, bool bUseStaticMesh = false);
 	void ReturnToPool();
+	UFUNCTION()
+	void OnRep_InFlight();
 	bool IsInFlight() const { return bInFlight; }
 	UStaticMeshComponent* GetStaticMeshComponent() const { return StaticMeshComponent; }
 	UStaticMeshComponent* GetFireBallMeshComponent() const { return FireBallMeshComponent; }
@@ -34,6 +36,7 @@ private:
 	UStaticMeshComponent* FireBallMeshComponent = nullptr;
 	UPointLightComponent* FireBallLightComponent = nullptr;
 	UProjectileMovementComponent* ProjectileMovementComponent = nullptr;
+	UPROPERTY(ReplicatedUsing=OnRep_InFlight)
 	bool bInFlight = false;
 	float RemainingLife = 0.0f;
 	float LifeTime = 5.0f;

@@ -57,7 +57,7 @@ AProjectileActor* ARifleActor::SpawnPooledProjectile(UWorld* World)
 AProjectileActor* ARifleActor::Fire(const FVector& CameraOrigin, const FVector& CameraDirection)
 {
 	UWorld* World = GetWorld();
-	if (!World || !World->IsGameWorld() || MaxProjectiles <= 0 || ProjectileSpeed <= 0.0f) return nullptr;
+	if (!World || !World->IsGameWorld() || !World->HasAuthority() || MaxProjectiles <= 0 || ProjectileSpeed <= 0.0f) return nullptr;
 	const FVector CameraForward = CameraDirection.GetSafeNormal();
 	if (CameraForward.SizeSquared() <= SMALL_NUMBER) return nullptr;
 	constexpr float AimTraceDistance = 500.0f;
@@ -100,13 +100,18 @@ AProjectileActor* ARifleActor::Fire(const FVector& CameraOrigin, const FVector& 
 	FVector FireDirection = (Target - Muzzle).GetSafeNormal();
 	if (FireDirection.SizeSquared() <= SMALL_NUMBER) FireDirection = CameraForward;
 	Projectile->Launch(Muzzle, FireDirection, true);
+	MulticastPlayMuzzleFlash();
+	return Projectile;
+}
+
+void ARifleActor::MulticastPlayMuzzleFlash_Implementation()
+{
 	if (MuzzleParticleComponent)
 	{
 		// 발사 순간 총구 이펙트를 처음부터 다시 재생한다
 		MuzzleParticleComponent->SetVisibility(true);
 		MuzzleParticleComponent->Activate(true);
 	}
-	return Projectile;
 }
 
 void ARifleActor::EndPlay()

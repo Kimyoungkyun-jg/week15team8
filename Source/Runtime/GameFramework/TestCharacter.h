@@ -26,6 +26,19 @@ public:
 	void Dash();
 	void StartAim();
 	void StopAim();
+	void UpdateLocalAimPresentation(float DeltaTime);
+	UFUNCTION(Server, Reliable)
+	void ServerJump();
+	UFUNCTION(Server, Reliable)
+	void ServerAttack();
+	UFUNCTION(Server, Reliable)
+	void ServerDash();
+	UFUNCTION(Server, Reliable)
+	void ServerSetAiming(bool bNewAiming);
+	UFUNCTION(Client, Unreliable)
+	void ClientPlayFireShake();
+	UFUNCTION()
+	void OnRep_IsAiming();
 	void ReactToHit();
 	bool IsDead() const { return Health <= 0; }
 	int32 GetHealth() const { return Health; }
@@ -59,7 +72,9 @@ private:
 	FRotator RifleGripRotation = FRotator(8.0f, 0.0f, 0.0f);
 	bool bJumpLocked = false;
 	bool bAttackLocked = false;
+	UPROPERTY(ReplicatedUsing=OnRep_IsAiming)
 	bool bIsAiming = false;
+	bool bLocalAimRequested = false;
 	bool bAimBlendAlphaOverridden = false;
 	float AimBlendAlpha = 0.0f;
 	float NormalArmLength = 2.8f;
@@ -68,7 +83,7 @@ private:
 	float AimArmLength = 1.0f;
 	UPROPERTY(EditAnywhere)
 	float AimFOV = 70.0f;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Replicated)
 	int32 Health = 5;
 	UParticleSystemComponent* DashRibbonComponent = nullptr;
 	UUserWidget* AimWidget = nullptr;
