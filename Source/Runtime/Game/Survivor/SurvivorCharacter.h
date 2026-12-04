@@ -50,9 +50,16 @@ public:
 	void OnSelectSlot(int32 Index);    // 1~5 (0부터)
 	void OnWheel(int32 Direction);     // 휠: 다음·이전 슬롯
 	void OnLastSlot();                 // Q
-	void OnToggleDebugView();          // F5: 확인용 3인칭 시점 전환 (애니메이션 확인용)
+	void OnToggleDebugView();          // F5: 1인칭 → 3인칭 → 3인칭 Orbit 순환 전환
+	bool IsDebugOrbitCamera() const { return DebugViewMode == 2; }
+	void AddDebugOrbitInput(float DeltaYaw, float DeltaPitch);
 	void OnDebugToggleZombieFreeze();  // F6: 모든 좀비 이동·공격 정지 토글
 	void OnDebugSpawnZombie();         // F7: 조준한 곳에 좀비 한 마리 소환
+	void OnDebugCycleCharacter();      // C: 생존자 4인 메시 순환 전환 (애니메이션 공유 확인용)
+
+	// 생존자 캐릭터 외형 교체 (0=Nick, 1=Coach, 2=Rochelle, 3=Ellis)
+	void SetSurvivorCharacterIndex(int32 Index);
+	int32 GetSurvivorCharacterIndex() const { return SurvivorCharacterIndex; }
 
 	// ---------------- 조회 ----------------
 	FVector GetAimOrigin() const;      // 눈(1인칭 카메라) 위치. 레이캐스트 시작점
@@ -130,11 +137,16 @@ private:
 	UWeaponFeelComponent* WeaponFeel = nullptr;   // 뷰모델·총구 화염·탄착·총소리·반동
 
 	void InitializeVisuals();
+	void ApplySurvivorMaterialTuning();
+
+	int32 SurvivorCharacterIndex = 0;   // 0=Nick, 1=Coach, 2=Rochelle, 3=Ellis
 
 	uint32 NetworkAimPickupId = 0;
 	EItemId PresentedItem = EItemId::None;
 	bool bCrouching = false;
-	bool bDebugThirdPerson = false;   // F5 확인용 3인칭
+	int32 DebugViewMode = 0;   // F5: 0=1인칭, 1=3인칭, 2=3인칭 Orbit
+	float DebugOrbitYaw = 180.0f;
+	float DebugOrbitPitch = -10.0f;
 	float LastFallSpeed = 0.0f;   // 공중에 있는 동안의 아래 방향 속도 (낙하 피해용)
 	FVector RespawnLocation = FVector(0.0f, 0.0f, 0.0f);
 	FRotator RespawnRotation = FRotator(0.0f, 0.0f, 0.0f);

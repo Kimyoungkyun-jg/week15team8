@@ -67,6 +67,10 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 	{
 		if (ASurvivorCharacter* Survivor = GetSurvivor()) Survivor->OnToggleDebugView();
 	}
+	else if (Key == KeyOf(EKeyCode::C))
+	{
+		if (ASurvivorCharacter* Survivor = GetSurvivor()) Survivor->OnDebugCycleCharacter();
+	}
 	else if (Key >= KeyOf(EKeyCode::Num1) && Key <= KeyOf(EKeyCode::Num5))
 	{
 		QueueAction(static_cast<EAction>(static_cast<int32>(EAction::Slot1) + Key - KeyOf(EKeyCode::Num1)));
@@ -81,6 +85,24 @@ void ASurvivorPlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 			QueueAction(Delta > 0.0f ? EAction::WheelNext : EAction::WheelPrev);
 		return;
 	}
+
+	if (ASurvivorCharacter* Survivor = GetSurvivor())
+	{
+		if (Survivor->IsDebugOrbitCamera())
+		{
+			if (Axis == EGameInputAxis::MouseX)
+			{
+				Survivor->AddDebugOrbitInput(Delta, 0.0f);
+				return;
+			}
+			if (Axis == EGameInputAxis::MouseY)
+			{
+				Survivor->AddDebugOrbitInput(0.0f, Delta);
+				return;
+			}
+		}
+	}
+
 	Super::InputAxis(Axis, Delta);
 }
 

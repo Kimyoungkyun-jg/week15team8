@@ -28,6 +28,8 @@
 #include "GameFramework/Actor/ZombieActor.h"
 #include "Input/KeyCode.h"
 #include "Render/Mesh.h"
+#include "Render/SkeletalMesh.h"
+#include "Render/Material.h"
 #include <algorithm>
 #include <cmath>
 
@@ -37,12 +39,23 @@ namespace
 	constexpr float StandEyeHeight = 0.65f;    // TODO 조정: 캐릭터 메시 눈 높이에 맞춘다
 	constexpr float CrouchEyeHeight = 0.15f;   // TODO 조정: 앉았을 때 카메라 높이 (캡슐은 그대로)
 	constexpr float DownedEyeHeight = -0.6f;   // TODO 조정: 누운 자세 카메라 높이
-	const FVector DebugThirdPersonOffset(-4.0f, 0.0f, 0.0f);   // F5 확인용 3인칭: 눈 높이에서 뒤로 4m
+	const FVector DebugThirdPersonOffset(-4.0f, 0.0f, 0.0f);   // F5 3인칭: 눈 높이에서 뒤로 4m
+	constexpr float DebugOrbitDistance = 3.0f;                 // F5 3인칭 Orbit: 캐릭터 중심으로부터 거리(m)
+	constexpr float DebugOrbitFocusZOffset = -0.35f;           // 눈 높이보다 살짝 아래(가슴 높이)를 중심으로 회전
+	constexpr float DebugOrbitSensitivity = 0.2f;
 	constexpr float Gravity = 9.81f;
-	const char* const SurvivorMeshPath = "FBX/UAL2_Standard/UAL2_Standard.fbx.bin";   // Content 기준 경로
-	constexpr float SurvivorMeshScale = 0.01f;
-	constexpr float SurvivorMeshYaw = 180.0f;
-	const char* const HandSocketName = "hand_r";   // TODO 조정: 무기를 붙일 손 소켓(본) 이름
+	constexpr const char* SurvivorMeshPaths[] = {
+		"FBX/Survivor_Nick/Survivor_Nick.fbx.bin",
+		"FBX/Survivor_Coach/Survivor_Coach.fbx.bin",
+		"FBX/Survivor_Rochelle/Survivor_Rochelle.fbx.bin",
+		"FBX/Survivor_Ellis/Survivor_Ellis.fbx.bin",
+	};
+	constexpr int32 SurvivorCharacterCount = static_cast<int32>(std::size(SurvivorMeshPaths));
+	constexpr float SurvivorMeshScale = 1.0f;
+	constexpr float SurvivorMeshYaw = 0.0f;
+	constexpr float SurvivorSpecularFactor = 0.15f;   // FBX 기본 Specular(1.0)의 과도한 광택 완화
+	constexpr float SurvivorShininess = 12.0f;
+	const char* const HandSocketName = "ValveBiped.weapon_bone";   // L4D2 오른손 무기 부착 본
 
 	constexpr int32 KeyLButton = static_cast<int32>(EKeyCode::LButton);
 	constexpr int32 KeyRButton = static_cast<int32>(EKeyCode::RButton);
@@ -94,10 +107,10 @@ ASurvivorCharacter::ASurvivorCharacter()
 		MeshComponent->SetRelativeLocation(FVector(0.0f, 0.0f, -1.0f));
 		MeshComponent->SetRelativeScale3D(FVector(SurvivorMeshScale, SurvivorMeshScale, SurvivorMeshScale));   // UAL2는 cm 단위로 들어와 100배 크다
 		MeshComponent->SetRelativeRotation(FRotator(0.0f, SurvivorMeshYaw, 0.0f));   // 모델 정면을 캐릭터 정면(+X)에 맞춘다
-		if (USkeletalMesh* Mesh = UAssetManager::GetAssetByPath<USkeletalMesh>(SurvivorMeshPath))
+		if (USkeletalMesh* Mesh = UAssetManager::GetAssetByPath<USkeletalMesh>(SurvivorMeshPaths[0]))
 			MeshComponent->SetSkeletalMesh(Mesh);
 		else
-			KRS_LOG(Error, "Failed to load {} for ASurvivorCharacter", SurvivorMeshPath);
+			KRS_LOG(Error, "Failed to load {} for ASurvivorCharacter", SurvivorMeshPaths[0]);
 	}
 
 	Camera = CreateDefaultSubobject<UCameraComponent>("Camera");
@@ -148,8 +161,58 @@ void ASurvivorCharacter::BeginPlay()
 		HandleCurrentSlotChanged(Inventory->GetCurrentSlot());   // 이미 보조 슬롯이면 Select가 false라 직접 갱신
 }
 
+void ASurvivorCharacter::ApplySurvivorMaterialTuning()
+{
+	// FBX 임포트 머티리얼은 기본 Specular(1.0)가 강해 옷·피부가 번들거리므로 완화한다
+	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
+	if (!MeshComponent) return;
+
+	USkeletalMesh* Mesh = MeshComponent->GetSkeletalMesh();
+	if (!Mesh) return;
+
+	const uint32 SlotCount = static_cast<uint32>(Mesh->GetMaterialSlots().Num());
+	for (uint32 i = 0; i < SlotCount; ++i)
+	{
+		if (UMaterial* Mat = Cast<UMaterial>(Mesh->GetMaterial(i)))
+		{
+			Mat->SpecularColor = FVector(SurvivorSpecularFactor, SurvivorSpecularFactor, SurvivorSpecularFactor);
+			Mat->SpecularFactor = SurvivorSpecularFactor;
+			Mat->Shininess = SurvivorShininess;
+		}
+	}
+}
+
+void ASurvivorCharacter::SetSurvivorCharacterIndex(int32 Index)
+{
+	const int32 Normalized = ((Index % SurvivorCharacterCount) + SurvivorCharacterCount) % SurvivorCharacterCount;
+	SurvivorCharacterIndex = Normalized;
+
+	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
+	if (!MeshComponent) return;
+
+	const char* Path = SurvivorMeshPaths[Normalized];
+	USkeletalMesh* Mesh = UAssetManager::GetAssetByPath<USkeletalMesh>(Path);
+	if (!Mesh)
+	{
+		KRS_LOG(Error, "Failed to load {} for ASurvivorCharacter", Path);
+		return;
+	}
+
+	MeshComponent->SetSkeletalMesh(Mesh);
+	InitializeVisuals();
+	MeshComponent->RefreshAnimationPose();
+	KRS_LOG(Info, "[Debug] Survivor character -> {} ({})", Normalized, Path);
+}
+
+void ASurvivorCharacter::OnDebugCycleCharacter()
+{
+	SetSurvivorCharacterIndex(SurvivorCharacterIndex + 1);
+}
+
 void ASurvivorCharacter::InitializeVisuals()
 {
+	ApplySurvivorMaterialTuning();
+
 	// 스켈레탈 메시가 준비된 뒤 소켓에 다시 붙인다 (TestCharacter와 같은 방식)
 	if (WeaponMesh)
 		WeaponMesh->SetupAttachmentToSocket(GetSkeletalMeshComponent(), HandSocketName, EAttachmentRule::KeepRelative);
@@ -175,7 +238,7 @@ void ASurvivorCharacter::InitializeReplicatedPresentation()
 
 void ASurvivorCharacter::UpdateLocalPresentation(bool bLocalPlayer)
 {
-	const bool bFirstPerson = bLocalPlayer && !bDebugThirdPerson;
+	const bool bFirstPerson = bLocalPlayer && (DebugViewMode == 0);
 	if (USkeletalMeshComponent* Mesh = GetSkeletalMeshComponent())
 	{
 		if (Mesh->IsHiddenInGame() != bFirstPerson) Mesh->SetHiddenInGame(bFirstPerson);
@@ -383,8 +446,35 @@ void ASurvivorCharacter::OnCrouch(bool bDown)
 
 void ASurvivorCharacter::OnToggleDebugView()
 {
-	bDebugThirdPerson = !bDebugThirdPerson;
+	DebugViewMode = (DebugViewMode + 1) % 3;
+
+	const bool bOrbit = (DebugViewMode == 2);
+	bUseControllerRotationYaw = !bOrbit;
+	if (Camera)
+	{
+		Camera->bUsePawnControlRotation = !bOrbit;
+		if (bOrbit)
+		{
+			// Orbit 진입 시 캐릭터 정면이 바로 보이도록 각도 초기화
+			DebugOrbitYaw = 180.0f;
+			DebugOrbitPitch = -10.0f;
+		}
+		else
+		{
+			Camera->SetRelativeRotation(FRotator(0.0f, 0.0f, 0.0f));
+		}
+	}
+
 	UpdateLocalPresentation(GetController() && GetController()->IsLocalController());
+	UpdateCameraLocation();
+}
+
+void ASurvivorCharacter::AddDebugOrbitInput(float DeltaYaw, float DeltaPitch)
+{
+	if (DebugViewMode != 2) return;
+
+	DebugOrbitYaw += DeltaYaw * DebugOrbitSensitivity;
+	DebugOrbitPitch = std::clamp(DebugOrbitPitch + DeltaPitch * DebugOrbitSensitivity, -75.0f, 65.0f);
 	UpdateCameraLocation();
 }
 
@@ -436,8 +526,20 @@ float ASurvivorCharacter::GetEyeHeight() const
 void ASurvivorCharacter::UpdateCameraLocation()
 {
 	if (!Camera) return;
+
+	if (DebugViewMode == 2)
+	{
+		// 캐릭터 가슴 높이를 중심으로 Orbit 각도에 따라 카메라 위치·방향 계산
+		const FVector Focus(0.0f, 0.0f, GetEyeHeight() + DebugOrbitFocusZOffset);
+		const FRotator OrbitRot(DebugOrbitPitch, DebugOrbitYaw, 0.0f);
+		const FVector Forward = OrbitRot.Quaternion().RotateVector(FVector(1.0f, 0.0f, 0.0f));
+		Camera->SetRelativeLocation(Focus - Forward * DebugOrbitDistance);
+		Camera->SetRelativeRotation(OrbitRot);
+		return;
+	}
+
 	FVector Location(0.0f, 0.0f, GetEyeHeight());
-	if (bDebugThirdPerson) Location += DebugThirdPersonOffset;
+	if (DebugViewMode == 1) Location += DebugThirdPersonOffset;
 	Camera->SetRelativeLocation(Location);
 }
 
@@ -475,8 +577,8 @@ void ASurvivorCharacter::OnLastSlot()
 
 FVector ASurvivorCharacter::GetAimOrigin() const
 {
-	// F5 확인용 3인칭에서도 사격·상호작용은 눈 위치에서 나간다
-	if (bDebugThirdPerson || !Camera)
+	// F5 확인용 3인칭·Orbit에서도 사격·상호작용은 눈 위치에서 나간다
+	if (DebugViewMode != 0 || !Camera)
 		return GetActorLocation() + FVector(0.0f, 0.0f, GetEyeHeight());
 	return Camera->GetWorldLocation();
 }
