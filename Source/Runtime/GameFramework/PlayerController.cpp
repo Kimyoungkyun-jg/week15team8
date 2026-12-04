@@ -413,6 +413,26 @@ void APlayerController::UpdateCameraManager(float DeltaTime)
 	}
 }
 
+void APlayerController::GetAudioListenerPosition(FVector& OutLocation, FVector& OutFrontDir, FVector& OutRightDir) const
+{
+	FVector Location(0.0f, 0.0f, 0.0f);
+	FRotator Rotation = ControlRotation;
+	if (PlayerCameraManager)
+	{
+		const FMinimalViewInfo& POV = PlayerCameraManager->GetCameraCachePOV();
+		Location = POV.Location;
+		Rotation = POV.Rotation;
+	}
+	else if (PossessedPawn)
+	{
+		Location = PossessedPawn->GetActorLocation();
+	}
+	const FQuat Quat = Rotation.Quaternion();
+	OutLocation = Location;
+	OutFrontDir = Quat.GetForwardVector();
+	OutRightDir = Quat.GetRightVector();
+}
+
 void APlayerController::SetCursorMode(ECursorMode Mode)
 {
 	if (!IsLocalController()) return;

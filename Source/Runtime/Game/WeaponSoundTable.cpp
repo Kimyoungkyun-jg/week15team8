@@ -151,3 +151,19 @@ const FWeaponSounds& GetWeaponSounds(EItemId Id)
 	default:                    return GNoSounds;
 	}
 }
+
+const FShoveSounds& GetShoveSounds()
+{
+	// 원본: L4D2 sound/player/survivor/swing/swish_weaponswing_swipe*, player/survivor/hit/rifle_swing_hit_infected*
+	static const FShoveSounds Sounds
+	{
+		.Swing = { .Paths = { "Sounds/Weapons/Shove/swish_weaponswing_swipe5.wav", "Sounds/Weapons/Shove/swish_weaponswing_swipe6.wav" },
+			.Volume = 0.7f },
+		.Hit = { .Paths = {
+			"Sounds/Weapons/Shove/rifle_swing_hit_infected7.wav", "Sounds/Weapons/Shove/rifle_swing_hit_infected8.wav",
+			"Sounds/Weapons/Shove/rifle_swing_hit_infected9.wav", "Sounds/Weapons/Shove/rifle_swing_hit_infected10.wav",
+			"Sounds/Weapons/Shove/rifle_swing_hit_infected11.wav", "Sounds/Weapons/Shove/rifle_swing_hit_infected12.wav" },
+			.Volume = 0.8f },
+	};
+	return Sounds;
+}

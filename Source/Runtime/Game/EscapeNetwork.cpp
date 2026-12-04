@@ -205,6 +205,7 @@ namespace
 		case EEscapeEffect::Melee: Feel->OnMeleeSwing(static_cast<EItemId>(Item)); break;
 		case EEscapeEffect::MeleeHit: Feel->OnMeleeHit(static_cast<EItemId>(Item), Location); break;
 		case EEscapeEffect::DryFire: Feel->OnDryFire(static_cast<EItemId>(Item)); break;
+		case EEscapeEffect::ShoveHit: Feel->OnShoveHit(Location); break;
 		case EEscapeEffect::Shove: Feel->OnShove(); break;
 		case EEscapeEffect::UseItem: Feel->OnItemUsed(static_cast<EItemId>(Item)); break;
 		case EEscapeEffect::ZombieHit:

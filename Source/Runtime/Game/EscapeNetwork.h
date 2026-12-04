@@ -44,7 +44,7 @@ struct FEscapeSurvivorState
 
 enum class EEscapeEffect : uint8
 {
-	Gunshot, Impact, FleshImpact, Melee, Shove, UseItem, ZombieHit, MeleeHit, DryFire, Count
+	Gunshot, Impact, FleshImpact, Melee, Shove, UseItem, ZombieHit, MeleeHit, DryFire, ShoveHit, Count
 };
 
 namespace EscapeNetwork

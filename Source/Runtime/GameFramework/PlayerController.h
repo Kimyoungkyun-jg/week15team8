@@ -53,6 +53,8 @@ public:
 	//Wolrd Tick으로부터 전달
 	void UpdateCameraManager(float DeltaTime);
 	APlayerCameraManager* GetCameraManager() const { return PlayerCameraManager; }
+	// UE APlayerController::GetAudioListenerPosition. 3D 소리를 듣는 위치·방향 = 카메라 시점 (없으면 폰)
+	void GetAudioListenerPosition(FVector& OutLocation, FVector& OutFrontDir, FVector& OutRightDir) const;
 
 	void SetPlayerMouseMode(EPlayerMouseMode Mode);
 	bool UsesFreeCursorInput() const

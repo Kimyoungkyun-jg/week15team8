@@ -124,7 +124,9 @@ void UWeaponComponent::TryShove()
 	ShoveCooldown = GameTuning::ShoveCooldown;
 	// 재장전은 건드리지 않는다
 	Survivor->PlayAnimMontage(SurvivorMontage::Shove);
-	if (UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel()) Feel->OnShove();
+	UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel();
+	if (Feel) Feel->OnShove();
+	bool bShoveHitSounded = false;   // 여러 마리를 밀쳐도 맞는 소리는 한 번
 
 	const FVector Origin = Survivor->GetActorLocation();
 	const FVector Forward = Flatten(Survivor->GetAimDirection());
@@ -146,6 +148,11 @@ void UWeaponComponent::TryShove()
 			PushDir = PushDir.GetSafeNormal();
 			if (PushDir.SizeSquared() <= SMALL_NUMBER) PushDir = Forward;
 			Zombie->Stun(GameTuning::ShoveStunTime, PushDir * GameTuning::ShovePushDistance);
+			if (Feel && !bShoveHitSounded)
+			{
+				bShoveHitSounded = true;
+				Feel->OnShoveHit(Zombie->GetActorLocation());
+			}
 		}
 	}
 }

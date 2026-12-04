@@ -274,7 +274,7 @@ void UGameEngine::Tick(float DeltaTime)
 		if (APlayerController* PC = World->GetPlayerController())
 		{
 			FVector Location, Front, Right;
-			//PC->GetAudioListenerPosition(Location, Front, Right);
+			PC->GetAudioListenerPosition(Location, Front, Right);
 			AudioDevice->SetListener(World, Location, Front, Right);
 		}
 		AudioDevice->Update(true);

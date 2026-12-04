@@ -46,3 +46,11 @@ struct FWeaponSounds
 
 // 없는 Id면 빈 표를 돌려준다.
 const FWeaponSounds& GetWeaponSounds(EItemId Id);
+
+// 우클릭 밀치기 소리. 들고 있는 무기와 상관없이 같다 (원작 Weapon.Swing / Weapon.HitInfected)
+struct FShoveSounds
+{
+	FWeaponSoundCue Swing;   // 휘두르는 바람 소리 (헛밀치기 포함 매번)
+	FWeaponSoundCue Hit;     // 좀비를 밀쳤을 때 둔탁한 소리
+};
+const FShoveSounds& GetShoveSounds();

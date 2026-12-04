@@ -42,7 +42,8 @@ public:
 	void OnMeleeSwing(EItemId Id);         // 뷰모델 휘두르기 흔들림, 휘두르는 소리
 	void OnMeleeHit(EItemId Id, const FVector& Location);   // 근접무기가 몸을 맞힌 소리
 	void OnDryFire(EItemId Id);            // 탄약이 하나도 없을 때 방아쇠 소리
-	void OnShove();                        // 우클릭 밀치기 뷰모델 모션 (재장전 위에 겹쳐 재생)
+	void OnShove();                        // 우클릭 밀치기 뷰모델 모션 (재장전 위에 겹쳐 재생), 휘두르는 소리
+	void OnShoveHit(const FVector& Location);   // 밀치기에 좀비가 맞은 소리
 	void OnItemUsed(EItemId Id);           // 진통제·아드레날린 즉시 사용 뷰모델 모션
 
 private:

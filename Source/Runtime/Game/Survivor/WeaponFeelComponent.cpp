@@ -739,6 +739,14 @@ void UWeaponFeelComponent::OnShove()
 	if (ASurvivorCharacter* Survivor = GetSurvivor())
 		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::Shove);
 	ShoveTime = ShoveDuration;
+	PlayCue(GetShoveSounds().Swing, ESoundRange::Foley, 0.05f);   // 원작 pitch 95~105
+}
+
+void UWeaponFeelComponent::OnShoveHit(const FVector& Location)
+{
+	if (ASurvivorCharacter* Survivor = GetSurvivor())
+		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::ShoveHit, EItemId::None, Location);
+	PlayCueAt(GetShoveSounds().Hit, ESoundRange::Foley, Location);
 }
 
 void UWeaponFeelComponent::OnItemUsed(EItemId Id)
