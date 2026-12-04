@@ -640,15 +640,16 @@ void UEditorEngine::StartPlayInEditorSession(bool bSimulate)
 		// 지금 편집 중인 View 하나만 PIE 월드를 보여준다.
 		PIEViewIndex = PIEStartEditorViewIndex;
 
+	FGameSettings GameSettings;
 	if (FPaths::HasProject())
 	{
-		const FGameSettings GameSettings = FGameSettings::Load(FPaths::ToUtf8(FPaths::ProjectDir() / L"Config/DefaultGame.ini"));
+		GameSettings = FGameSettings::Load(FPaths::ToUtf8(FPaths::ProjectDir() / L"Config/DefaultGame.ini"));
 		GetLoadingScreen().SetImagePath(GameSettings.LoadingScreenImage);
 	}
 
 	FWorldContext& PIEContext = CreateNewWorldContext(EWorldType::PIE);
 	PIEContext.PIEInstance = 0;
-	UGameInstance* GameInstance = NewObject<UGameInstance>();
+	UGameInstance* GameInstance = UGameInstance::CreateConfigured(GameSettings.GameInstanceClassName);
 	GameInstance->SetWorldContext(&PIEContext);
 	GameInstance->SetMapIdentifier(GetCurrentSceneMapIdentifier());
 

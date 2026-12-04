@@ -29,7 +29,7 @@ class APawn;
 class APlayerController;
 class AGameMode;
 class AGameHUD;
-class FActorReplicationManager;
+class FReplicationManager;
 
 struct FViewContext;
 struct FLanActorSpawnInfo;
@@ -155,7 +155,7 @@ public:
 	bool IsNetServer() const { return NetMode == EWorldNetMode::ListenServer; }
 	bool IsNetClient() const { return NetMode == EWorldNetMode::Client; }
 	bool HasAuthority() const { return NetMode != EWorldNetMode::Client; }
-	FActorReplicationManager* GetReplicationManager() const { return ReplicationManager.get(); }
+	FReplicationManager* GetReplicationManager() const { return ReplicationManager.get(); }
 
 	// 검증된 서버 복제 패킷만 호출하는 클라이언트 액터 적용 경로
 	AActor* SpawnReplicatedActor(const FLanActorSpawnInfo& Info);
@@ -211,7 +211,7 @@ private:
 
 	EWorldType WorldType = EWorldType::None;
 	EWorldNetMode NetMode = EWorldNetMode::Standalone;
-	TUniquePtr<FActorReplicationManager> ReplicationManager;
+	TUniquePtr<FReplicationManager> ReplicationManager;
 	bool bInReplicatedActorMutation = false;
 	bool bOwnsClientLocalController = false;
 

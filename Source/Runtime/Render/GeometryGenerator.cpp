@@ -466,6 +466,108 @@ TUniquePtr<FStaticMeshData> FGeometryGenerator::CreateSphere(float Radius, uint3
 	return SphereMeshData;
 }
 
+TUniquePtr<FStaticMeshData> FGeometryGenerator::CreateTongue(
+	float Length,
+	float BaseWidth,
+	float BaseThickness,
+	uint32 LengthSegments,
+	uint32 RadialSegments,
+	const FVector4& Color)
+{
+	TUniquePtr<FStaticMeshData> TongueData = MakeUnique<FStaticMeshData>();
+	const uint32 SafeLengthSegs = LengthSegments < 4 ? 4 : LengthSegments;
+	const uint32 SafeRadialSegs = RadialSegments < 8 ? 8 : RadialSegments;
+
+	// 입 원점에서 전방 축으로 뻗는 납작하고 끝이 둥근 혀 형태를 생성한다
+	for (uint32 LengthIdx = 0; LengthIdx <= SafeLengthSegs; ++LengthIdx)
+	{
+		const float T = static_cast<float>(LengthIdx) / static_cast<float>(SafeLengthSegs);
+		const float PosX = T * Length;
+
+		float ProfileScale = 1.0f;
+		if (T < 0.15f)
+		{
+			const float BaseT = T / 0.15f;
+			ProfileScale = 1.15f - 0.15f * BaseT;
+		}
+		else if (T > 0.82f)
+		{
+			const float TipT = (T - 0.82f) / 0.18f;
+			const float Angle = TipT * (PI * 0.5f);
+			ProfileScale = cosf(Angle);
+		}
+		else
+		{
+			const float MidT = (T - 0.15f) / 0.67f;
+			ProfileScale = (1.0f - 0.22f * MidT) + 0.08f * sinf(MidT * PI);
+		}
+
+		// 끝부분 바로 앞을 살짝 두툼하게 만들어 혀끝 실루엣을 강조한다
+		if (T > 0.72f && T <= 0.88f)
+		{
+			const float BulbT = (T - 0.72f) / 0.16f;
+			ProfileScale *= (1.0f + 0.18f * sinf(BulbT * PI));
+		}
+
+		const float OrganicRipple = (T > 0.05f && T < 0.92f)
+			? (1.0f + 0.06f * sinf(T * PI * 14.0f))
+			: 1.0f;
+
+		const float RadiusY = BaseWidth * ProfileScale * OrganicRipple;
+		const float RadiusZ = BaseThickness * ProfileScale * (1.0f - 0.25f * T) * OrganicRipple;
+
+		for (uint32 RadialIdx = 0; RadialIdx <= SafeRadialSegs; ++RadialIdx)
+		{
+			const float U = static_cast<float>(RadialIdx) / static_cast<float>(SafeRadialSegs);
+			const float Theta = U * PI * 2.0f;
+			const float CosTheta = cosf(Theta);
+			const float SinTheta = sinf(Theta);
+
+			// 윗면 중앙에 얕은 세로 홈을 넣어 혀 단면을 표현한다
+			float GrooveScale = 1.0f;
+			if (SinTheta > 0.0f && T < 0.92f)
+			{
+				const float TopFactor = SinTheta * SinTheta * SinTheta * SinTheta;
+				GrooveScale = 1.0f - 0.22f * TopFactor;
+			}
+
+			FVertex Vertex;
+			Vertex.Position = FVector(PosX, RadiusY * CosTheta, RadiusZ * SinTheta * GrooveScale);
+			Vertex.Normal = FVector(0.0f, 0.0f, 0.0f);
+			Vertex.Tangent = FVector4(1.0f, 0.0f, 0.0f, 1.0f);
+			Vertex.UV = FVector2(U, T);
+			Vertex.Color = Color;
+			TongueData->Vertices.Add(Vertex);
+		}
+	}
+
+	const uint32 Stride = SafeRadialSegs + 1;
+	for (uint32 LengthIdx = 0; LengthIdx < SafeLengthSegs; ++LengthIdx)
+	{
+		const uint32 RowStart = LengthIdx * Stride;
+		const uint32 NextRowStart = (LengthIdx + 1) * Stride;
+		for (uint32 RadialIdx = 0; RadialIdx < SafeRadialSegs; ++RadialIdx)
+		{
+			const uint32 P00 = RowStart + RadialIdx;
+			const uint32 P01 = RowStart + RadialIdx + 1;
+			const uint32 P10 = NextRowStart + RadialIdx;
+			const uint32 P11 = NextRowStart + RadialIdx + 1;
+
+			TongueData->Indices.Add(P00);
+			TongueData->Indices.Add(P01);
+			TongueData->Indices.Add(P11);
+
+			TongueData->Indices.Add(P00);
+			TongueData->Indices.Add(P11);
+			TongueData->Indices.Add(P10);
+		}
+	}
+
+	CalculateNormals(TongueData->Vertices, TongueData->Indices);
+	TongueData->AABB = CalculateAABB(TongueData->Vertices);
+	return TongueData;
+}
+
 FStaticMeshData* FGeometryGenerator::GetMeshData(const FString& InName)
 {
 	TUniquePtr<FStaticMeshData>* MeshData = MeshDataMap.Find(InName);
@@ -488,4 +590,5 @@ void FGeometryGenerator::CreateDefaultMeshDatas()
 	MeshDataMap["Torus"] = CreateRing(1.0f, 0.25f, 64, 24, FVector4(1.0f, 0.8f, 0.1f, 1.0f));
 	MeshDataMap["ScaleBar"] = CreateScaleBar(0.1f, 1.0f, 0.4f, 20, FVector4(1.0f, 0.0f, 0.0f, 1.0f));
 	MeshDataMap["GizmoSphere"] = CreateSphere(0.2f, 100, 50, FVector4(1.0f, 1.0f, 1.0f, 1.0f));
+	MeshDataMap["SmokerTongue"] = CreateTongue(1.0f, 0.10f, 0.06f, 20, 16, FVector4(1.0f, 1.0f, 1.0f, 1.0f));
 }

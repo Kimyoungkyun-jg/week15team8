@@ -3,6 +3,8 @@
 
 #include "Core/ConfigFile.h"
 
+#include <fstream>
+
 namespace
 {
 	// 창 제목에 한글을 쓸 수 있게 UTF-8을 UTF-16으로 바꾼다.
@@ -45,6 +47,7 @@ FGameSettings FGameSettings::Load(const FString& Path)
 
 	Settings.StartupMap = Config.GetString("Game", "GameDefaultMap", Settings.StartupMap);
 	Settings.LoadingScreenImage = Config.GetString("Game", "LoadingScreenImage", Settings.LoadingScreenImage);
+	Settings.GameInstanceClassName = Config.GetString("Game", "GameInstanceClass", "");
 
 	// 음수는 잘못된 값으로 보고 기본값을 쓴다. 0은 주 모니터 해상도라는 뜻이라 허용한다.
 	const auto GetUInt = [&Config](const char* Section, const char* Key, uint32 Default, bool bAllowZero)
@@ -83,4 +86,44 @@ FGameSettings FGameSettings::Load(const FString& Path)
 	Options.PointShadowMapSize = GetUInt("Rendering", "PointShadowMapSize", Options.PointShadowMapSize, false);
 	Options.SpotShadowMapSize = GetUInt("Rendering", "SpotShadowMapSize", Options.SpotShadowMapSize, false);
 	return Settings;
+}
+
+bool FGameSettings::SaveGameInstanceClass(const FString& Path, const FString& ClassName)
+{
+	std::ifstream Input(Path, std::ios::binary);
+	if (!Input) return false;
+	TArray<FString> Lines;
+	FString Line;
+	bool bHasGameSection = false;
+	bool bInGameSection = false;
+	bool bWroteClass = false;
+	while (std::getline(Input, Line))
+	{
+		if (!Line.empty() && Line.back() == '\r') Line.pop_back();
+		const size_t First = Line.find_first_not_of(" \t");
+		const FString Trimmed = First == FString::npos ? FString() : Line.substr(First);
+		if (Trimmed.size() >= 2 && Trimmed.front() == '[' && Trimmed.back() == ']')
+		{
+			if (bInGameSection && !bWroteClass) { Lines.Add("GameInstanceClass=" + ClassName); bWroteClass = true; }
+			bInGameSection = Trimmed == "[Game]";
+			bHasGameSection |= bInGameSection;
+		}
+		if (bInGameSection && Trimmed.rfind("GameInstanceClass", 0) == 0)
+		{
+			const size_t Equal = Trimmed.find('=');
+			if (Equal != FString::npos && Trimmed.substr(0, Equal).find_first_not_of(" \t", 17) == FString::npos)
+			{
+				if (!bWroteClass) { Lines.Add("GameInstanceClass=" + ClassName); bWroteClass = true; }
+				continue;
+			}
+		}
+		Lines.Add(Line);
+	}
+	if (!bHasGameSection) Lines.Add("[Game]");
+	if (!bWroteClass) Lines.Add("GameInstanceClass=" + ClassName);
+	std::ofstream Output(Path, std::ios::binary | std::ios::trunc);
+	if (!Output) return false;
+	for (const FString& SavedLine : Lines) Output << SavedLine << '\n';
+	Output.flush();
+	return Output.good();
 }

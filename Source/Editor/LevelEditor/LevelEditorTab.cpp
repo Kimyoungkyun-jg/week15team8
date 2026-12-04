@@ -3,6 +3,10 @@
 #include "Editor/KurisuEd/EditorFileUtils.h"
 #include "Asset/FbxImporter/FbxMeshBake.h"
 #include "Editor/EditorUI/EditorPanel.h"
+#include "Engine/GameInstance.h"
+#include "Engine/GameSettings.h"
+#include "Core/Misc/Paths.h"
+#include "UObject/UObjectHash.h"
 #include <algorithm>
 #include <filesystem>
 
@@ -63,6 +67,14 @@ void FLevelEditorTab::DrawMenuBar()
 		const FString RedoLabel = (RedoAction && RedoAction[0]) ? std::format("Redo {}", RedoAction) : FString("Redo");
 		if (ImGui::MenuItem(UndoLabel.c_str(), "Ctrl+Z", false, bCanUndo)) { OnUndo.Broadcast(); }
 		if (ImGui::MenuItem(RedoLabel.c_str(), "Ctrl+Y", false, bCanRedo)) { OnRedo.Broadcast(); }
+		ImGui::Separator();
+		if (ImGui::MenuItem("Project Settings...", nullptr, false, FPaths::HasProject()))
+		{
+			const FString Path = FPaths::ToUtf8(FPaths::ProjectDir() / L"Config/DefaultGame.ini");
+			SelectedGameInstanceClass = FGameSettings::Load(Path).GameInstanceClassName;
+			ProjectSettingsError.clear();
+			bOpenProjectSettings = true;
+		}
 		ImGui::EndMenu();
 	}
 
@@ -130,6 +142,7 @@ void FLevelEditorTab::OnRender(bool bActive)
 
 	if (bActive)
 	{
+		DrawProjectSettings();
 		// 레벨 에디터 패널은 창을 각자 Begin하므로, 여기서 다음 창의 클래스를 미리 지정한다.
 		const ImGuiWindowClass PanelClass = EditorDock::MakePanelClass(PanelClassId);
 		for (auto& Panel : Panels)
@@ -145,6 +158,56 @@ void FLevelEditorTab::OnRender(bool bActive)
 
 		BottomBar.Draw(TabWinPos);
 	}
+}
+
+void FLevelEditorTab::DrawProjectSettings()
+{
+	if (bOpenProjectSettings)
+	{
+		ImGui::OpenPopup("Project Settings");
+		bOpenProjectSettings = false;
+	}
+	if (!ImGui::IsPopupOpen("Project Settings")) return;
+	ImGui::SetNextWindowSize(ImVec2(460.0f, 0.0f), ImGuiCond_Appearing);
+	if (!ImGui::BeginPopupModal("Project Settings", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+
+	ImGui::TextUnformatted("Game Instance Class");
+	UClass* BaseClass = UGameInstance::StaticClass();
+	UClass* SelectedClass = SelectedGameInstanceClass.empty() ? BaseClass : FindClass(SelectedGameInstanceClass);
+	const bool bValidClass = SelectedClass && SelectedClass->IsChildOf(BaseClass) && SelectedClass->Constructor;
+	const FString Preview = bValidClass
+		? SelectedClass->Name : ("Missing: " + SelectedGameInstanceClass);
+	ImGui::SetNextItemWidth(-FLT_MIN);
+	if (ImGui::BeginCombo("##GameInstanceClass", Preview.c_str()))
+	{
+		TArray<UClass*> Candidates;
+		Candidates.Add(BaseClass);
+		GetDerivedClasses(BaseClass, Candidates, true);
+		std::sort(Candidates.begin(), Candidates.end(), [](const UClass* A, const UClass* B) { return A->Name < B->Name; });
+		for (UClass* Candidate : Candidates)
+		{
+			if (!Candidate || !Candidate->Constructor) continue;
+			const bool bSelected = Candidate == SelectedClass;
+			if (ImGui::Selectable(Candidate->Name.c_str(), bSelected))
+				SelectedGameInstanceClass = Candidate == BaseClass ? FString() : Candidate->Name;
+			if (bSelected) ImGui::SetItemDefaultFocus();
+		}
+		ImGui::EndCombo();
+	}
+	ImGui::TextDisabled("Applies to the next Play or game session.");
+	if (!ProjectSettingsError.empty())
+		ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.35f, 1.0f), "%s", ProjectSettingsError.c_str());
+	ImGui::BeginDisabled(!bValidClass);
+	if (ImGui::Button("Save"))
+	{
+		const FString Path = FPaths::ToUtf8(FPaths::ProjectDir() / L"Config/DefaultGame.ini");
+		if (FGameSettings::SaveGameInstanceClass(Path, SelectedGameInstanceClass)) ImGui::CloseCurrentPopup();
+		else ProjectSettingsError = "Could not save project settings.";
+	}
+	ImGui::EndDisabled();
+	ImGui::SameLine();
+	if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+	ImGui::EndPopup();
 }
 
 void FLevelEditorTab::SetDockSpaceOptions(bool bEnabled, bool bPassthru)

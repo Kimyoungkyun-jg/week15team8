@@ -9,6 +9,7 @@ class UClothComponent;
 class UMaterialInstanceDynamic;
 class UParticleSystemComponent;
 class USpringArmComponent;
+class USurvivorStatusComponent;
 class UUserWidget;
 
 UCLASS()
@@ -18,6 +19,7 @@ class ATestCharacter : public ACharacter
 public:
 	ATestCharacter();
 	void BeginPlay() override;
+	void InitializeReplicatedPresentation() override;
 	void Tick(float DeltaTime) override;
 	void EndPlay() override;
 	void AddMovementInput(const FVector& WorldDirection, float ScaleValue = 1.0f) override;
@@ -40,8 +42,13 @@ public:
 	UFUNCTION()
 	void OnRep_IsAiming();
 	void ReactToHit();
-	bool IsDead() const { return Health <= 0; }
-	int32 GetHealth() const { return Health; }
+	void TakeZombieDamage(int32 DamageAmount, AActor* DamageInstigator) override;
+	bool IsSurvivorDead() const override { return IsDead(); }
+	USurvivorStatusComponent* GetSurvivorStatusComponent() const override { return StatusComponent; }
+	USurvivorStatusComponent* GetStatusComponent() const { return StatusComponent; }
+	bool IsDead() const;
+	int32 GetHealth() const;
+	bool SetHealth(int32 InHealth);
 	USpringArmComponent* GetSpringArmComponent() const { return SpringArmComponent; }
 	UCameraComponent* GetCameraComponent() const { return CameraComponent; }
 	UClothComponent* GetSkirtClothComponent() const { return SkirtClothComponent; }
@@ -59,6 +66,9 @@ protected:
 private:
 	void FireRifle();
 	void EnsureSkirtSetup();
+	void BindStatusCallbacks();
+	void HandleStatusDamaged(int32 DamageAmount, int32 NewHealth, AActor* Instigator);
+	void HandleStatusDied(AActor* Killer);
 	USpringArmComponent* SpringArmComponent = nullptr;
 	UCameraComponent* CameraComponent = nullptr;
 	ARifleActor* EquippedRifle = nullptr;
@@ -83,8 +93,7 @@ private:
 	float AimArmLength = 1.0f;
 	UPROPERTY(EditAnywhere)
 	float AimFOV = 70.0f;
-	UPROPERTY(EditAnywhere, Replicated)
-	int32 Health = 5;
 	UParticleSystemComponent* DashRibbonComponent = nullptr;
 	UUserWidget* AimWidget = nullptr;
+	USurvivorStatusComponent* StatusComponent = nullptr;
 };

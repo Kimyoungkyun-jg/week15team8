@@ -2,7 +2,7 @@
 #include "Actor.h"
 #include "Engine/World.h"
 #include "Engine/Level.h"
-#include "Network/ActorReplicationManager.h"
+#include "Network/ReplicationManager.h"
 #include "Network/LanNetDriver.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
@@ -679,7 +679,7 @@ void AActor::SyncReplicationRegistration()
 		return;
 	}
 
-	FActorReplicationManager* ReplicationManager = World->GetReplicationManager();
+	FReplicationManager* ReplicationManager = World->GetReplicationManager();
 	if (!ReplicationManager)
 	{
 		return;

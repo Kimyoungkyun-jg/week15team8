@@ -4,6 +4,7 @@
 #include "Components/ParticleSystemComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/PathFollowingComponent.h"
+#include "Components/SurvivorStatusComponent.h"
 #include "Animation/AnimGraphInstance.h"
 #include "Asset/AssetManager.h"
 #include "Particles/ParticleSystem.h"
@@ -135,6 +136,16 @@ UPathFollowingComponent* ACharacter::GetPathFollowingComponent() const
 	}
 
 	return nullptr;
+}
+
+bool ACharacter::IsControlLocked() const
+{
+	if (bControlLocked)
+	{
+		return true;
+	}
+	const USurvivorStatusComponent* Status = GetSurvivorStatusComponent();
+	return Status && Status->IsControlLocked();
 }
 
 FVector ACharacter::GetVelocity() const

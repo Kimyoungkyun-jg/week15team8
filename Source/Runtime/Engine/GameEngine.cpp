@@ -298,7 +298,7 @@ bool UGameEngine::OpenStartupMap(const FString& MapPath)
 		DestroyWorldContext(Previous->World());
 
 	FWorldContext& Context = CreateNewWorldContext(EWorldType::Game);
-	UGameInstance* GameInstance = NewObject<UGameInstance>();
+	UGameInstance* GameInstance = UGameInstance::CreateConfigured(Settings.GameInstanceClassName);
 	GameInstance->SetWorldContext(&Context);
 
 	// 월드 시작 전에 네트워크 권한 모드를 설정해 클라이언트 자체 폰 생성을 막는다

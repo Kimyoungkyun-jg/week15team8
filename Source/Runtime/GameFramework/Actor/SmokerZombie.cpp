@@ -1,0 +1,574 @@
+#include "EnginePCH.h"
+#include "GameFramework/Actor/SmokerZombie.h"
+#include "Asset/AssetManager.h"
+#include "Collision/HitResult.h"
+#include "Collision/Ray.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/CharacterMovementComponent.h"
+#include "Components/PathFollowingComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/SurvivorStatusComponent.h"
+#include "Components/ZombieStatusComponent.h"
+#include "Engine/Level.h"
+#include "Engine/World.h"
+#include "Render/Material.h"
+#include "Render/Mesh.h"
+#include <cmath>
+
+ASmokerZombie::ASmokerZombie()
+{
+	SetReplicates(true);
+	DisableDefaultCombatTuningScript();
+	bUseBaseRightHandMelee = false;
+
+	if (StatusComponent) StatusComponent->InitializeHealth(12);
+	DetectionRadius = 22.0f;
+	AttackRadius = 2.0f;
+	AttackCooldown = 1.6f;
+	GetCharacterMovement()->MaxWalkSpeed = 380.0f;
+
+	ConfigureZombieAssets(
+		"FBX/Smoker_All/Smoker_All.fbx.bin",
+		"Animations/Smoker.animblueprint",
+		FVector(0.01f, 0.01f, 0.01f),
+		FVector(0.0f, 0.0f, -1.0f));
+
+	TongueBeamComponent = CreateDefaultSubobject<UStaticMeshComponent>("TongueBeamComponent");
+	TongueBeamComponent->SetupAttachment(GetRootComponent());
+	TongueBeamComponent->BodyInstance.CollisionEnabled = ECollisionEnabled::NoCollision;
+	if (UStaticMesh* TongueMesh = UAssetManager::GetAssetByPath<UStaticMesh>("SmokerTongue"))
+	{
+		TongueBeamComponent->SetStaticMesh(TongueMesh);
+	}
+	else if (UStaticMesh* SphereMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Sphere"))
+	{
+		TongueBeamComponent->SetStaticMesh(SphereMesh);
+	}
+	if (UMaterial* BaseMat = UAssetManager::GetAssetByPath<UMaterial>("DefaultMaterial"))
+	{
+		UMaterial* TongueMat = NewObject<UMaterial>();
+		if (TongueMat)
+		{
+			TongueMat->CopySettingsFrom(*BaseMat);
+			TongueMat->BaseColor = FVector4(0.75f, 0.22f, 0.28f, 1.0f);
+			TongueMat->EmissiveColor = FVector(0.35f, 0.08f, 0.12f);
+			TongueMat->EmissiveFactor = 1.2f;
+			TongueBeamComponent->SetMaterial(0, TongueMat);
+		}
+	}
+	TongueBeamComponent->SetVisibility(false);
+	TongueBeamComponent->SetHiddenInGame(true);
+}
+
+void ASmokerZombie::InitializeReplicatedPresentation()
+{
+	Super::InitializeReplicatedPresentation();
+	UpdateTongueVisual();
+}
+
+void ASmokerZombie::TickReplicatedPresentation(float DeltaTime)
+{
+	(void)DeltaTime;
+	UpdateTongueVisual();
+}
+
+bool ASmokerZombie::HasLineOfSightTo(const ACharacter* Candidate) const
+{
+	UWorld* World = GetWorld();
+	if (!World || !Candidate)
+	{
+		return false;
+	}
+
+	const FVector Origin = GetActorLocation() + FVector(0.0f, 0.0f, 0.45f);
+	const FVector Goal = Candidate->GetActorLocation() + FVector(0.0f, 0.0f, 0.35f);
+	const FVector Delta = Goal - Origin;
+	const float Distance = Delta.Size();
+	if (Distance <= SMALL_NUMBER)
+	{
+		return true;
+	}
+
+	FHitResult Hit;
+	const FCollisionQueryParams Params(const_cast<ASmokerZombie*>(this));
+	if (World->RaycastSingle(FRay(Origin, Delta / Distance), Hit, Distance, ECollisionChannel::Visibility, Params))
+	{
+		AActor* HitOwner = Hit.HitComponent ? Hit.HitComponent->GetOwner() : nullptr;
+		if (HitOwner && HitOwner != Candidate && HitOwner != this)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+bool ASmokerZombie::CanFireTongue() const
+{
+	if (!HasServerAuthority() || IsDead() || AbilityPhase != PhaseIdle)
+	{
+		return false;
+	}
+	if (StatusComponent && !StatusComponent->CanUseAbility())
+	{
+		return false;
+	}
+	if (TongueCooldownTimer > 0.0f || !IsValidTarget(Target))
+	{
+		return false;
+	}
+
+	const float DistSq = (Target->GetActorLocation() - GetActorLocation()).SizeSquared();
+	if (DistSq < TongueMinRange * TongueMinRange || DistSq > TongueMaxRange * TongueMaxRange)
+	{
+		return false;
+	}
+
+	return HasLineOfSightTo(Target);
+}
+
+FVector ASmokerZombie::GetTongueOrigin() const
+{
+	FVector Forward = GetActorQuat().GetForwardVector();
+	Forward.Z = 0.0f;
+	Forward = Forward.GetSafeNormal();
+	return GetActorLocation() + Forward * 0.22f + FVector(0.0f, 0.0f, 0.48f);
+}
+
+ACharacter* ASmokerZombie::FindCharacterHitByTongue(
+	const FVector& Origin,
+	const FVector& Direction,
+	float Length,
+	float& OutHitDistance) const
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->GetPersistentLevel() || Length <= SMALL_NUMBER)
+	{
+		return nullptr;
+	}
+
+	ACharacter* ClosestHit = nullptr;
+	float BestAlongDist = Length + 1.0f;
+
+	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
+	{
+		ACharacter* Candidate = Cast<ACharacter>(Actor);
+		if (!IsValidTarget(Candidate))
+		{
+			continue;
+		}
+
+		const FVector CandidatePos = Candidate->GetActorLocation();
+		const UCapsuleComponent* Capsule = Candidate->GetCapsuleComponent();
+		const float CapRadius = Capsule ? Capsule->CapsuleRadius : 0.38f;
+		const float CapHalfHeight = Capsule ? Capsule->CapsuleHalfHeight : 0.90f;
+		const float HitThreshold = CapRadius + TongueHitRadius;
+
+		// 혀 선분과 생존자 캡슐 중심축 사이의 최근접 거리를 구한다
+		float Along = FMath::Clamp((CandidatePos - Origin).Dot(Direction), 0.0f, Length);
+		FVector PointOnTongue = Origin + Direction * Along;
+		const float ClampedZ = FMath::Clamp(PointOnTongue.Z, CandidatePos.Z - CapHalfHeight, CandidatePos.Z + CapHalfHeight);
+		const FVector RefinedTarget(CandidatePos.X, CandidatePos.Y, ClampedZ);
+		Along = FMath::Clamp((RefinedTarget - Origin).Dot(Direction), 0.0f, Length);
+		PointOnTongue = Origin + Direction * Along;
+		const float RefinedZ = FMath::Clamp(PointOnTongue.Z, CandidatePos.Z - CapHalfHeight, CandidatePos.Z + CapHalfHeight);
+		const FVector ClosestOnCapsule(CandidatePos.X, CandidatePos.Y, RefinedZ);
+
+		const float DistSq = (PointOnTongue - ClosestOnCapsule).SizeSquared();
+		if (DistSq <= HitThreshold * HitThreshold && Along < BestAlongDist)
+		{
+			BestAlongDist = Along;
+			ClosestHit = Candidate;
+		}
+	}
+
+	if (ClosestHit)
+	{
+		OutHitDistance = FMath::Clamp(BestAlongDist, 0.25f, Length);
+	}
+	return ClosestHit;
+}
+
+void ASmokerZombie::FireTongue()
+{
+	if (!HasServerAuthority() || IsDead())
+	{
+		return;
+	}
+
+	if (!IsValidTarget(Target))
+	{
+		BreakTongue(false);
+		return;
+	}
+
+	const FVector Origin = GetTongueOrigin();
+	const FVector AimTarget = Target->GetActorLocation() + FVector(0.0f, 0.0f, 0.25f);
+	const FVector ToTarget = AimTarget - Origin;
+	const float DistSq = ToTarget.SizeSquared();
+	if (DistSq <= SMALL_NUMBER || DistSq > TongueMaxRange * TongueMaxRange)
+	{
+		TongueCooldownTimer = TongueMissCooldown;
+		SetAbilityState(PhaseIdle, nullptr);
+		return;
+	}
+
+	// 발사 순간의 조준 방향을 고정하고 혀 스케일 확장을 시작한다
+	TongueLaunchDirection = ToTarget.GetSafeNormal();
+	CurrentTongueLength = 0.25f;
+	ReplicatedTongueDirection = TongueLaunchDirection;
+	ReplicatedTongueLength = CurrentTongueLength;
+	AbilityElapsed = 0.0f;
+	FaceTargetHorizontal(AimTarget);
+	SetAbilityState(PhaseExtending, nullptr);
+	UpdateTongueVisual();
+}
+
+void ASmokerZombie::UpdateTongueExtension(float DeltaTime)
+{
+	UWorld* World = GetWorld();
+	if (!World || !HasServerAuthority() || AbilityPhase != PhaseExtending)
+	{
+		return;
+	}
+
+	const FVector Origin = GetTongueOrigin();
+	const float PrevLength = CurrentTongueLength;
+	float NextLength = FMath::Min(TongueMaxRange, PrevLength + TongueExtendSpeed * DeltaTime);
+	bool bBlockedByObstacle = false;
+
+	// 늘어난 구간에서 정적 장애물 충돌을 먼저 확인한다
+	const float StepDist = NextLength - PrevLength;
+	if (StepDist > SMALL_NUMBER)
+	{
+		FHitResult WallHit;
+		const FCollisionQueryParams Params(this);
+		const FVector PrevTip = Origin + TongueLaunchDirection * PrevLength;
+		if (World->RaycastSingle(FRay(PrevTip, TongueLaunchDirection), WallHit, StepDist, ECollisionChannel::WorldStatic, Params))
+		{
+			NextLength = PrevLength + FMath::Max(0.0f, WallHit.Distance);
+			bBlockedByObstacle = true;
+		}
+	}
+
+	// 혀 메시가 닿은 생존자가 있으면 즉시 속박하고 끌어당기기 단계로 전환한다
+	float HitDistance = NextLength;
+	if (ACharacter* HitSurvivor = FindCharacterHitByTongue(Origin, TongueLaunchDirection, NextLength, HitDistance))
+	{
+		CurrentTongueLength = HitDistance;
+		ReplicatedTongueLength = CurrentTongueLength;
+		GrabbedTarget = HitSurvivor;
+		if (USurvivorStatusComponent* Status = GrabbedTarget->GetSurvivorStatusComponent())
+		{
+			Status->ApplyGrabEffect(GetUniqueEffectSourceId(), this);
+		}
+		AbilityElapsed = 0.0f;
+		SetAbilityState(PhaseGrabbing, GrabbedTarget);
+		PlayAbilityMontage("Animations/Smoker_TongueGrab.animmontage", 1.2f);
+		UpdateTongueVisual();
+		return;
+	}
+
+	CurrentTongueLength = NextLength;
+	ReplicatedTongueLength = CurrentTongueLength;
+
+	if (bBlockedByObstacle || CurrentTongueLength >= TongueMaxRange)
+	{
+		AbilityElapsed = 0.0f;
+		SetAbilityState(PhaseRetracting, nullptr);
+	}
+
+	UpdateTongueVisual();
+}
+
+void ASmokerZombie::UpdateTongueRetraction(float DeltaTime)
+{
+	if (!HasServerAuthority() || AbilityPhase != PhaseRetracting)
+	{
+		return;
+	}
+
+	CurrentTongueLength = FMath::Max(0.0f, CurrentTongueLength - TongueRetractSpeed * DeltaTime);
+	ReplicatedTongueLength = CurrentTongueLength;
+
+	if (CurrentTongueLength <= 0.05f)
+	{
+		CurrentTongueLength = 0.0f;
+		ReplicatedTongueLength = 0.0f;
+		AbilityElapsed = 0.0f;
+		TongueCooldownTimer = TongueMissCooldown;
+		SetAbilityState(PhaseIdle, nullptr);
+		StopAbilityMontage(0.1f);
+	}
+
+	UpdateTongueVisual();
+}
+
+void ASmokerZombie::UpdateTonguePull(float DeltaTime)
+{
+	if (!HasServerAuthority() || !IsHoldingTargetPhase())
+	{
+		return;
+	}
+
+	if (!IsActorAliveInWorld(GrabbedTarget) || GrabbedTarget->IsSurvivorDead())
+	{
+		BreakTongue(true);
+		return;
+	}
+
+	const FVector SmokerPos = GetActorLocation();
+	const FVector VictimPos = GrabbedTarget->GetActorLocation();
+	const FVector ToSmoker = SmokerPos - VictimPos;
+	const float DistSq = ToSmoker.SizeSquared();
+	if (DistSq > TongueBreakDistance * TongueBreakDistance)
+	{
+		BreakTongue(true);
+		return;
+	}
+
+	FaceTargetHorizontal(VictimPos);
+
+	FVector HorizontalPull = ToSmoker;
+	HorizontalPull.Z = 0.0f;
+	const float HorizontalDist = HorizontalPull.Size();
+	if (HorizontalDist > 1.55f && GrabbedTarget->GetRootComponent())
+	{
+		const FVector Step = (HorizontalPull / HorizontalDist) * FMath::Min(TonguePullSpeed * DeltaTime, HorizontalDist - 1.50f);
+		GrabbedTarget->GetRootComponent()->SetWorldLocation(VictimPos + Step, false);
+	}
+
+	const FVector Origin = GetTongueOrigin();
+	const FVector End = GrabbedTarget->GetActorLocation() + FVector(0.0f, 0.0f, 0.25f);
+	const FVector PullVec = End - Origin;
+	const float PullLen = PullVec.Size();
+	if (PullLen > SMALL_NUMBER)
+	{
+		TongueLaunchDirection = PullVec / PullLen;
+		CurrentTongueLength = PullLen;
+		ReplicatedTongueDirection = TongueLaunchDirection;
+		ReplicatedTongueLength = CurrentTongueLength;
+	}
+
+	UpdateTongueVisual();
+}
+
+void ASmokerZombie::BreakTongue(bool bPlayReleaseMontage)
+{
+	if (IsActorAliveInWorld(GrabbedTarget))
+	{
+		if (USurvivorStatusComponent* Status = GrabbedTarget->GetSurvivorStatusComponent())
+		{
+			Status->ClearEffectsFrom(GetUniqueEffectSourceId());
+		}
+	}
+
+	const bool bWasActive = (AbilityPhase != PhaseIdle);
+	GrabbedTarget = nullptr;
+	AbilityElapsed = 0.0f;
+	CurrentTongueLength = 0.0f;
+	ReplicatedTongueLength = 0.0f;
+	SetAbilityState(PhaseIdle, nullptr);
+	TongueCooldownTimer = TongueCooldown;
+	UpdateTongueVisual();
+
+	if (bWasActive)
+	{
+		if (bPlayReleaseMontage && !IsDead())
+		{
+			PlayAbilityMontage("Animations/Smoker_TongueRelease.animmontage", 1.0f);
+		}
+		else
+		{
+			StopAbilityMontage(0.1f);
+		}
+	}
+}
+
+void ASmokerZombie::UpdateTongueVisual()
+{
+	if (!TongueBeamComponent)
+	{
+		return;
+	}
+
+	if (IsDead())
+	{
+		TongueBeamComponent->SetVisibility(false);
+		TongueBeamComponent->SetHiddenInGame(true);
+		return;
+	}
+
+	const FVector Start = GetTongueOrigin();
+	FVector Dir = FVector::ZeroVector;
+	float Length = 0.0f;
+
+	if (AbilityPhase == PhaseExtending || AbilityPhase == PhaseRetracting)
+	{
+		Dir = HasServerAuthority() ? TongueLaunchDirection : ReplicatedTongueDirection;
+		Length = HasServerAuthority() ? CurrentTongueLength : ReplicatedTongueLength;
+	}
+	else if (IsHoldingTargetPhase())
+	{
+		AActor* VisualTarget = IsActorAliveInWorld(GrabbedTarget) ? GrabbedTarget : nullptr;
+		if (!VisualTarget && PinnedTargetNetActorId > 0)
+		{
+			VisualTarget = ResolveReplicatedActorByNetId(PinnedTargetNetActorId);
+		}
+		if (IsActorAliveInWorld(VisualTarget))
+		{
+			const FVector End = VisualTarget->GetActorLocation() + FVector(0.0f, 0.0f, 0.25f);
+			const FVector Diff = End - Start;
+			Length = Diff.Size();
+			if (Length > SMALL_NUMBER)
+			{
+				Dir = Diff / Length;
+			}
+		}
+	}
+
+	const bool bShow = Length > 0.05f && Dir.SizeSquared() > SMALL_NUMBER;
+	TongueBeamComponent->SetVisibility(bShow);
+	TongueBeamComponent->SetHiddenInGame(!bShow);
+	if (!bShow)
+	{
+		return;
+	}
+
+	// 혀 메시의 원점이 입 위치이므로 X 스케일만 길이만큼 늘려 뻗어나가게 표시한다
+	FRotator LookRot;
+	LookRot.LookDirection(Dir.GetSafeNormal());
+	TongueBeamComponent->SetWorldLocationAndRotation(Start, LookRot, false);
+	TongueBeamComponent->SetWorldScale3D(FVector(Length, 1.0f, 1.0f));
+}
+
+void ASmokerZombie::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	if (!HasServerAuthority() || IsDead())
+	{
+		return;
+	}
+
+	TongueCooldownTimer = FMath::Max(0.0f, TongueCooldownTimer - DeltaTime);
+	if (AbilityPhase != PhaseIdle)
+	{
+		AbilityElapsed += DeltaTime;
+		if (AbilityPhase == PhaseAntic)
+		{
+			if (IsValidTarget(Target))
+			{
+				FaceTargetHorizontal(Target->GetActorLocation());
+			}
+			if (AbilityElapsed > 2.2f)
+			{
+				SetAbilityState(PhaseIdle, nullptr);
+				AbilityElapsed = 0.0f;
+			}
+		}
+		else if (AbilityPhase == PhaseExtending)
+		{
+			UpdateTongueExtension(DeltaTime);
+		}
+		else if (AbilityPhase == PhaseRetracting)
+		{
+			UpdateTongueRetraction(DeltaTime);
+		}
+		else if (IsHoldingTargetPhase())
+		{
+			UpdateTonguePull(DeltaTime);
+		}
+	}
+}
+
+void ASmokerZombie::UpdateMovement(float DeltaTime)
+{
+	if (AbilityPhase != PhaseIdle)
+	{
+		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
+		return;
+	}
+	AZombieActor::UpdateMovement(DeltaTime);
+}
+
+void ASmokerZombie::TryPrimaryAttack(float DeltaTime)
+{
+	(void)DeltaTime;
+	if (AbilityPhase != PhaseIdle)
+	{
+		return;
+	}
+
+	if (CanFireTongue())
+	{
+		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
+		FaceTargetHorizontal(Target->GetActorLocation());
+		AbilityElapsed = 0.0f;
+		SetAbilityState(PhaseAntic, nullptr);
+		PlayAbilityMontage("Animations/Smoker_TongueAntic.animmontage", 1.35f);
+		return;
+	}
+
+	if (IsValidTarget(Target))
+	{
+		FVector Diff = Target->GetActorLocation() - GetActorLocation();
+		Diff.Z = 0.0f;
+		if (Diff.SizeSquared() <= AttackRadius * AttackRadius && AttackTimer <= 0.0f)
+		{
+			Target->TakeZombieDamage(1, this);
+			AttackTimer = AttackCooldown;
+			AZombieActor::TryPrimaryAttack(DeltaTime);
+		}
+	}
+}
+
+void ASmokerZombie::OnAbilityNotify(const FString& NotifyName)
+{
+	if (!HasServerAuthority() || IsDead())
+	{
+		return;
+	}
+
+	if (NotifyName == "TongueFire" && AbilityPhase == PhaseAntic)
+	{
+		FireTongue();
+	}
+	else if (NotifyName == "Grab" && AbilityPhase == PhaseGrabbing)
+	{
+		if (!IsActorAliveInWorld(GrabbedTarget) || GrabbedTarget->IsSurvivorDead())
+		{
+			BreakTongue(true);
+			return;
+		}
+		if (USurvivorStatusComponent* Status = GrabbedTarget->GetSurvivorStatusComponent())
+		{
+			Status->ApplyDamageOverTime(GetUniqueEffectSourceId(), 1, 1.2f, 0.0f, this);
+		}
+		SetAbilityState(PhaseDragging, GrabbedTarget);
+		PlayAbilityMontage("Animations/Smoker_TongueDrag.animmontage", 1.0f);
+	}
+	else if (NotifyName == "Release")
+	{
+		BreakTongue(false);
+	}
+}
+
+void ASmokerZombie::ApplyDamage(int32 DamageAmount, AActor* DamageInstigator)
+{
+	if (HasServerAuthority() && DamageAmount > 0 && AbilityPhase != PhaseIdle)
+	{
+		BreakTongue(true);
+	}
+	AZombieActor::ApplyDamage(DamageAmount, DamageInstigator);
+}
+
+void ASmokerZombie::OnAbilityStateReplicated()
+{
+	UpdateTongueVisual();
+}
+
+void ASmokerZombie::ReleaseActiveAbilityEffects()
+{
+	BreakTongue(false);
+}

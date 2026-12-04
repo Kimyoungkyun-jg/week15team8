@@ -51,6 +51,8 @@ public:
 	bool IsAutoActivate() const { return bAutoActivate; }
 	bool IsVisible() const { return bVisible; }
 	bool IsHiddenInGame() const { return bHiddenInGame; }
+	void SetIsReplicated(bool bInReplicates) { bReplicates = bInReplicates; }
+	bool GetIsReplicated() const { return bReplicates; }
 	virtual bool IsShown(bool bGameView) const { return bVisible && !(bGameView && bHiddenInGame); }
 	virtual void SetVisibility(bool bNewVisibility);
 	virtual void SetHiddenInGame(bool bNewHidden);
@@ -92,6 +94,8 @@ protected:
 	bool bVisible = true;
 	UPROPERTY(EditAnywhere)
 	bool bHiddenInGame = false;
+	UPROPERTY(EditAnywhere)
+	bool bReplicates = false;
 
 	void ExecuteRegisterEvents();
 	void ExecuteUnregisterEvents();

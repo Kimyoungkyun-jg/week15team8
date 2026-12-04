@@ -4,10 +4,23 @@
 #include "Engine/World.h"
 #include "Engine/GameViewportClient.h"
 #include "Network/LanNetDriver.h"
+#include "UObject/UObjectHash.h"
 
 #include "Serialization/JsonArchive.h"
 
 UGameInstance::UGameInstance() = default;
+
+UGameInstance* UGameInstance::CreateConfigured(const FString& ClassName)
+{
+	UClass* Class = ClassName.empty() ? StaticClass() : FindClass(ClassName);
+	if (!Class || !Class->IsChildOf(StaticClass()) || !Class->Constructor)
+	{
+		KRS_LOG(Warning, "Invalid GameInstance class '{}'; using UGameInstance", ClassName);
+		Class = StaticClass();
+	}
+	return NewObject<UGameInstance>(nullptr, Class);
+}
+
 UGameInstance::~UGameInstance()
 {
 	ShutdownNetDriver();

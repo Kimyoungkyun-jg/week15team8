@@ -1,0 +1,306 @@
+#include "EnginePCH.h"
+#include "GameFramework/Actor/HunterZombie.h"
+#include "Collision/HitResult.h"
+#include "Components/CharacterMovementComponent.h"
+#include "Components/PathFollowingComponent.h"
+#include "Components/SurvivorStatusComponent.h"
+#include "Components/ZombieStatusComponent.h"
+#include "Engine/Level.h"
+#include "Engine/World.h"
+#include <cmath>
+
+AHunterZombie::AHunterZombie()
+{
+	SetReplicates(true);
+	DisableDefaultCombatTuningScript();
+	bUseBaseRightHandMelee = false;
+
+	if (StatusComponent) StatusComponent->InitializeHealth(12);
+	DetectionRadius = 20.0f;
+	AttackRadius = 2.0f;
+	AttackCooldown = 1.4f;
+	GetCharacterMovement()->MaxWalkSpeed = 500.0f;
+
+	ConfigureZombieAssets(
+		"FBX/Hunter_All/Hunter_All.fbx.bin",
+		"Animations/Hunter.animblueprint",
+		FVector(0.01f, 0.01f, 0.01f),
+		FVector(0.0f, 0.0f, -1.0f));
+}
+
+bool AHunterZombie::CanPounce() const
+{
+	if (!HasServerAuthority() || IsDead() || AbilityPhase != PhaseIdle)
+	{
+		return false;
+	}
+	if (StatusComponent && !StatusComponent->CanUseAbility())
+	{
+		return false;
+	}
+	if (PounceCooldownTimer > 0.0f || !CanJump() || !IsValidTarget(Target))
+	{
+		return false;
+	}
+
+	const float DistSq = (Target->GetActorLocation() - GetActorLocation()).SizeSquared();
+	return DistSq >= PounceMinRange * PounceMinRange && DistSq <= PounceMaxRange * PounceMaxRange;
+}
+
+void AHunterZombie::StartPounce()
+{
+	if (!HasServerAuthority() || !IsValidTarget(Target))
+	{
+		return;
+	}
+
+	if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+	if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
+
+	FVector ToTarget = Target->GetActorLocation() - GetActorLocation();
+	ToTarget.Z = 0.0f;
+	const FVector Forward = ToTarget.GetSafeNormal();
+	PounceLaunchDirection = (Forward + FVector(0.0f, 0.0f, 0.48f)).GetSafeNormal();
+
+	FaceTargetHorizontal(Target->GetActorLocation());
+	PounceAirElapsed = 0.0f;
+	bPounceLaunched = false;
+	SetAbilityState(PhasePouncing, nullptr);
+	PlayAbilityMontage("Animations/Hunter_Pounce.animmontage", 1.0f);
+}
+
+ACharacter* AHunterZombie::FindPounceImpactSurvivor() const
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->GetPersistentLevel())
+	{
+		return nullptr;
+	}
+
+	ACharacter* Best = nullptr;
+	float BestDistSq = PounceHitRadius * PounceHitRadius;
+	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
+	{
+		ACharacter* Candidate = Cast<ACharacter>(Actor);
+		if (!IsValidTarget(Candidate))
+		{
+			continue;
+		}
+		const float DistSq = (Candidate->GetActorLocation() - GetActorLocation()).SizeSquared();
+		if (DistSq < BestDistSq)
+		{
+			BestDistSq = DistSq;
+			Best = Candidate;
+		}
+	}
+	return Best;
+}
+
+void AHunterZombie::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+	if (!HasServerAuthority() || IsDead() || AbilityPhase != PhasePouncing)
+	{
+		return;
+	}
+
+	if (ACharacter* Victim = FindPounceImpactSurvivor())
+	{
+		BeginPin(Victim);
+		return;
+	}
+
+	SetAbilityState(PhaseIdle, nullptr);
+	bPounceLaunched = false;
+	PounceCooldownTimer = PounceCooldown;
+	PlayAbilityMontage("Animations/Hunter_Land.animmontage", 1.0f);
+}
+
+void AHunterZombie::BeginPin(ACharacter* Victim)
+{
+	if (!HasServerAuthority() || !IsValidTarget(Victim))
+	{
+		return;
+	}
+
+	PinnedTarget = Victim;
+	PinDamageTimer = 0.0f;
+	bPounceLaunched = false;
+	if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
+	if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+
+	if (USurvivorStatusComponent* Status = PinnedTarget->GetSurvivorStatusComponent())
+	{
+		Status->ApplyPinEffect(GetUniqueEffectSourceId(), this);
+	}
+
+	if (GetRootComponent())
+	{
+		const FVector PinPos = PinnedTarget->GetActorLocation() + FVector(0.0f, 0.0f, 0.1f);
+		GetRootComponent()->SetWorldLocation(PinPos, false);
+	}
+	FaceTargetHorizontal(PinnedTarget->GetActorLocation());
+
+	SetAbilityState(PhasePinning, PinnedTarget);
+	PlayAbilityMontage("Animations/Hunter_Pummel.animmontage", 1.0f);
+}
+
+void AHunterZombie::UpdatePinDamage(float DeltaTime)
+{
+	if (!HasServerAuthority() || AbilityPhase != PhasePinning)
+	{
+		return;
+	}
+
+	if (!IsActorAliveInWorld(PinnedTarget) || PinnedTarget->IsSurvivorDead())
+	{
+		EndPin();
+		return;
+	}
+
+	if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
+	PinDamageTimer += DeltaTime;
+	if (PinDamageTimer >= 1.1f)
+	{
+		PinDamageTimer = 0.0f;
+		PinnedTarget->TakeZombieDamage(1, this);
+		if (PinnedTarget->IsSurvivorDead())
+		{
+			EndPin();
+		}
+	}
+}
+
+void AHunterZombie::EndPin()
+{
+	if (IsActorAliveInWorld(PinnedTarget))
+	{
+		if (USurvivorStatusComponent* Status = PinnedTarget->GetSurvivorStatusComponent())
+		{
+			Status->ClearEffectsFrom(GetUniqueEffectSourceId());
+		}
+	}
+
+	const bool bWasPinning = (AbilityPhase == PhasePinning);
+	PinnedTarget = nullptr;
+	PinDamageTimer = 0.0f;
+	bPounceLaunched = false;
+	SetAbilityState(PhaseIdle, nullptr);
+	PounceCooldownTimer = PounceCooldown;
+	if (bWasPinning)
+	{
+		StopAbilityMontage(0.1f);
+	}
+}
+
+void AHunterZombie::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	if (!HasServerAuthority() || IsDead())
+	{
+		return;
+	}
+
+	PounceCooldownTimer = FMath::Max(0.0f, PounceCooldownTimer - DeltaTime);
+	if (AbilityPhase == PhasePouncing)
+	{
+		PounceAirElapsed += DeltaTime;
+		if (bPounceLaunched)
+		{
+			if (ACharacter* Victim = FindPounceImpactSurvivor())
+			{
+				BeginPin(Victim);
+				return;
+			}
+		}
+		if (PounceAirElapsed > 2.5f)
+		{
+			SetAbilityState(PhaseIdle, nullptr);
+			bPounceLaunched = false;
+			PounceCooldownTimer = PounceCooldown;
+		}
+	}
+	else if (AbilityPhase == PhasePinning)
+	{
+		UpdatePinDamage(DeltaTime);
+	}
+}
+
+void AHunterZombie::UpdateMovement(float DeltaTime)
+{
+	if (AbilityPhase != PhaseIdle)
+	{
+		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+		return;
+	}
+	AZombieActor::UpdateMovement(DeltaTime);
+}
+
+void AHunterZombie::TryPrimaryAttack(float DeltaTime)
+{
+	(void)DeltaTime;
+	if (AbilityPhase != PhaseIdle)
+	{
+		return;
+	}
+
+	if (CanPounce())
+	{
+		StartPounce();
+		return;
+	}
+
+	if (IsValidTarget(Target))
+	{
+		FVector Diff = Target->GetActorLocation() - GetActorLocation();
+		Diff.Z = 0.0f;
+		if (Diff.SizeSquared() <= AttackRadius * AttackRadius && AttackTimer <= 0.0f)
+		{
+			Target->TakeZombieDamage(1, this);
+			AttackTimer = AttackCooldown;
+			AZombieActor::TryPrimaryAttack(DeltaTime);
+		}
+	}
+}
+
+void AHunterZombie::OnAbilityNotify(const FString& NotifyName)
+{
+	if (!HasServerAuthority() || IsDead())
+	{
+		return;
+	}
+
+	if (NotifyName == "PounceStart" && AbilityPhase == PhasePouncing && !bPounceLaunched)
+	{
+		bPounceLaunched = true;
+		LaunchCharacter(PounceLaunchDirection, PounceLaunchStrength);
+	}
+	else if (NotifyName == "PummelHit" && AbilityPhase == PhasePinning)
+	{
+		if (!IsActorAliveInWorld(PinnedTarget) || PinnedTarget->IsSurvivorDead())
+		{
+			EndPin();
+			return;
+		}
+		PinDamageTimer = 0.0f;
+		PinnedTarget->TakeZombieDamage(1, this);
+		if (PinnedTarget->IsSurvivorDead())
+		{
+			EndPin();
+		}
+	}
+}
+
+void AHunterZombie::ApplyDamage(int32 DamageAmount, AActor* DamageInstigator)
+{
+	if (HasServerAuthority() && DamageAmount > 0 && AbilityPhase == PhasePinning)
+	{
+		EndPin();
+	}
+	AZombieActor::ApplyDamage(DamageAmount, DamageInstigator);
+}
+
+void AHunterZombie::ReleaseActiveAbilityEffects()
+{
+	EndPin();
+}

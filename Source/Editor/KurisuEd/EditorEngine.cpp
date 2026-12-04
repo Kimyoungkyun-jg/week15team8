@@ -59,10 +59,37 @@
 #include "Physics/Collision.h"
 
 #include "Audio/AudioDevice.h"
+#include "Core/CoreGlobals.h"
 #include "Core/Misc/Paths.h"
 #include "Engine/GameSettings.h"
+#include "Editor/Asset/FbxImporter/FbxImporter.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/AnimSequenceFile.h"
+#include "Animation/AnimGraphInstance.h"
+#include "Components/CharacterMovementComponent.h"
+#include "Components/SurvivorStatusComponent.h"
+#include "GameFramework/Actor/AcidPoolActor.h"
+#include "GameFramework/Actor/AcidSpitProjectile.h"
+#include "GameFramework/Actor/ChargerZombie.h"
+#include "GameFramework/Actor/HunterZombie.h"
+#include "GameFramework/Actor/SmokerZombie.h"
+#include "GameFramework/Actor/SpitterZombie.h"
+#include "GameFramework/Actor/StaticMeshActor.h"
+#include "GameFramework/Actor/TankRockProjectile.h"
+#include "GameFramework/Actor/TankZombie.h"
+#include "GameFramework/SwordCharacter.h"
+#include "GameFramework/TestCharacter.h"
+#include "Network/ReplicationManager.h"
+#include "Network/LanNetDriver.h"
+#include <chrono>
+#include <cmath>
+#include <dbghelp.h>
+#include <fstream>
+#include <shellapi.h>
+#include <thread>
 #include <wincodec.h>
 
+#pragma comment(lib, "dbghelp.lib")
 #pragma comment(lib, "windowscodecs.lib")
 
 namespace
@@ -87,6 +114,798 @@ namespace
 			EngineShowFlags = Options;
 		}
 	};
+
+	// 커맨드라인에서 전달된 FBX 파일을 스켈레탈 모드로 일괄 임포트하고 리포트를 기록한다
+	bool RunCommandLineFbxImports()
+	{
+		int32 ArgCount = 0;
+		LPWSTR* Args = CommandLineToArgvW(GetCommandLineW(), &ArgCount);
+		if (!Args) return false;
+
+		TArray<FString> FbxPaths;
+		FString ReportPath;
+		for (int32 Index = 1; Index < ArgCount; ++Index)
+		{
+			std::wstring Arg = Args[Index];
+			constexpr std::wstring_view ImportPrefix = L"-import-fbx=";
+			constexpr std::wstring_view ReportPrefix = L"-import-report=";
+			if (Arg.size() > ImportPrefix.size() && _wcsnicmp(Arg.c_str(), ImportPrefix.data(), ImportPrefix.size()) == 0)
+			{
+				FbxPaths.Add(FPaths::ToUtf8(std::filesystem::path(Arg.substr(ImportPrefix.size()))));
+			}
+			else if (Arg.size() > ReportPrefix.size() && _wcsnicmp(Arg.c_str(), ReportPrefix.data(), ReportPrefix.size()) == 0)
+			{
+				ReportPath = FPaths::ToUtf8(std::filesystem::path(Arg.substr(ReportPrefix.size())));
+			}
+		}
+		LocalFree(Args);
+
+		if (FbxPaths.IsEmpty()) return false;
+
+		std::ofstream ReportStream;
+		if (!ReportPath.empty())
+		{
+			ReportStream.open(FPaths::FromUtf8(ReportPath), std::ios::out | std::ios::trunc);
+		}
+
+		for (int32 Index = 0; Index < FbxPaths.Num(); ++Index)
+		{
+			FFbxImportOptions Options;
+			Options.Mode = EFbxImportMode::Skeletal;
+			Options.bCreatePhysicsAsset = true;
+
+			FFbxImportResult Result;
+			FString Error;
+			const bool bOk = FFbxImporter::ImportToAssets(FbxPaths[Index], Options, Result, Error);
+			if (ReportStream.is_open())
+			{
+				ReportStream << "=== FBX: " << FbxPaths[Index] << " ===\n";
+				ReportStream << "Status: " << (bOk ? "OK" : "FAILED") << (Result.bSkipped ? " (Skipped)" : "") << "\n";
+				if (!Error.empty()) ReportStream << "Error: " << Error << "\n";
+				ReportStream << "Warnings (" << Result.Warnings.Num() << "):\n";
+				for (int32 W = 0; W < Result.Warnings.Num(); ++W)
+				{
+					ReportStream << "  [W] " << Result.Warnings[W] << "\n";
+				}
+				ReportStream << "MeshPaths (" << Result.Paths.Num() << "):\n";
+				for (int32 P = 0; P < Result.Paths.Num(); ++P)
+				{
+					FFbxBakedMesh Baked;
+					FString ReadErr;
+					ReportStream << "  [M] " << Result.Paths[P];
+					if (FFbxMeshBake::Read(Result.Paths[P], Baked, ReadErr) && Baked.Kind == EFbxMeshKind::Skeletal)
+					{
+						const FBox& Box = Baked.SkeletalMesh.BindAABB;
+						ReportStream << " | Bones=" << Baked.SkeletalMesh.Bones.Num()
+							<< " | Verts=" << Baked.SkeletalMesh.BindVertices.Num()
+							<< " | AABB=(" << Box.Min.X << "," << Box.Min.Y << "," << Box.Min.Z << ")..("
+							<< Box.Max.X << "," << Box.Max.Y << "," << Box.Max.Z << ")";
+						if (!Baked.SkeletalMesh.Bones.IsEmpty())
+						{
+							ReportStream << " | RootBone=" << Baked.SkeletalMesh.Bones[0].Name;
+						}
+					}
+					ReportStream << "\n";
+				}
+				ReportStream << "AnimationPaths (" << Result.AnimationPaths.Num() << "):\n";
+				for (int32 A = 0; A < Result.AnimationPaths.Num(); ++A)
+				{
+					UAnimSequence* Seq = NewObject<UAnimSequence>();
+					FString SeqErr;
+					ReportStream << "  [A] " << Result.AnimationPaths[A];
+					if (Seq && AnimSequenceFile::Read(FPaths::FromUtf8(Result.AnimationPaths[A]), *Seq, SeqErr))
+					{
+						const UAnimDataModel* Model = Seq->GetDataModel();
+						const float PlayLen = Model ? Model->GetPlayLength() : 0.0f;
+						const int32 Keys = Model ? Model->GetNumberOfKeys() : 0;
+						const int32 TrackCount = Model ? Model->GetBoneAnimationTracks().Num() : 0;
+						float RootMaxDelta = 0.0f;
+						float RootEndDelta = 0.0f;
+						FString RootTrackName;
+						if (Model && !Model->GetBoneAnimationTracks().IsEmpty())
+						{
+							const FBoneAnimationTrack& RootTrack = Model->GetBoneAnimationTracks()[0];
+							RootTrackName = RootTrack.Name;
+							const TArray<FVector>& PosKeys = RootTrack.InternalTrack.PosKeys;
+							if (!PosKeys.IsEmpty())
+							{
+								const FVector FirstPos = PosKeys[0];
+								RootEndDelta = (PosKeys[PosKeys.Num() - 1] - FirstPos).Size();
+								for (int32 K = 1; K < PosKeys.Num(); ++K)
+								{
+									const float Dist = (PosKeys[K] - FirstPos).Size();
+									if (Dist > RootMaxDelta) RootMaxDelta = Dist;
+								}
+							}
+						}
+						ReportStream << " | Clip=" << Seq->GetClipName()
+							<< " | Len=" << PlayLen
+							<< " | Keys=" << Keys
+							<< " | Tracks=" << TrackCount
+							<< " | RootTrack=" << RootTrackName
+							<< " | RootEndDelta=" << RootEndDelta
+							<< " | RootMaxDelta=" << RootMaxDelta;
+					}
+					else
+					{
+						ReportStream << " | ReadError=" << SeqErr;
+					}
+					if (Seq) delete Seq;
+					ReportStream << "\n";
+				}
+				ReportStream.flush();
+			}
+		}
+
+		RequestEngineExit("command line fbx import finished");
+		return true;
+	}
+
+	FString GVerifyReportPath;
+
+	LONG WINAPI VerifyCrashHandler(EXCEPTION_POINTERS* ExInfo)
+	{
+		if (!GVerifyReportPath.empty() && ExInfo && ExInfo->ExceptionRecord)
+		{
+			std::ofstream CrashOut(FPaths::FromUtf8(GVerifyReportPath), std::ios::out | std::ios::app);
+			if (CrashOut.is_open())
+			{
+				CrashOut << "[CRASH] Code=0x" << std::hex << ExInfo->ExceptionRecord->ExceptionCode
+					<< " Addr=0x" << reinterpret_cast<uintptr_t>(ExInfo->ExceptionRecord->ExceptionAddress) << std::dec << "\n";
+				HANDLE Process = GetCurrentProcess();
+				SymInitialize(Process, nullptr, TRUE);
+				void* Stack[32];
+				const USHORT Frames = CaptureStackBackTrace(0, 32, Stack, nullptr);
+				char SymbolBuf[sizeof(SYMBOL_INFO) + 256];
+				SYMBOL_INFO* Symbol = reinterpret_cast<SYMBOL_INFO*>(SymbolBuf);
+				Symbol->MaxNameLen = 255;
+				Symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
+				IMAGEHLP_LINE64 LineInfo{};
+				LineInfo.SizeOfStruct = sizeof(IMAGEHLP_LINE64);
+				for (USHORT Frame = 0; Frame < Frames; ++Frame)
+				{
+					const DWORD64 Addr = reinterpret_cast<DWORD64>(Stack[Frame]);
+					DWORD Displacement = 0;
+					CrashOut << "  #" << Frame << " ";
+					if (SymFromAddr(Process, Addr, nullptr, Symbol))
+					{
+						CrashOut << Symbol->Name;
+					}
+					else
+					{
+						CrashOut << "0x" << std::hex << Addr << std::dec;
+					}
+					if (SymGetLineFromAddr64(Process, Addr, &Displacement, &LineInfo))
+					{
+						CrashOut << " (" << LineInfo.FileName << ":" << LineInfo.LineNumber << ")";
+					}
+					CrashOut << "\n";
+				}
+				CrashOut.flush();
+			}
+		}
+		return EXCEPTION_EXECUTE_HANDLER;
+	}
+
+	// 특수 좀비 에셋과 전투 및 네트워크 복제 동작을 자동 검증해 리포트를 기록한다
+	bool RunCommandLineZombieVerification()
+	{
+		int32 ArgCount = 0;
+		LPWSTR* Args = CommandLineToArgvW(GetCommandLineW(), &ArgCount);
+		if (!Args) return false;
+
+		FString ReportPath;
+		for (int32 Index = 1; Index < ArgCount; ++Index)
+		{
+			std::wstring Arg = Args[Index];
+			constexpr std::wstring_view VerifyPrefix = L"-verify-zombies=";
+			if (Arg.size() > VerifyPrefix.size() && _wcsnicmp(Arg.c_str(), VerifyPrefix.data(), VerifyPrefix.size()) == 0)
+			{
+				ReportPath = FPaths::ToUtf8(std::filesystem::path(Arg.substr(VerifyPrefix.size())));
+			}
+		}
+		LocalFree(Args);
+
+		if (ReportPath.empty()) return false;
+		GVerifyReportPath = ReportPath;
+		SetUnhandledExceptionFilter(VerifyCrashHandler);
+
+		std::ofstream Out(FPaths::FromUtf8(ReportPath), std::ios::out | std::ios::trunc);
+		int32 PassedChecks = 0;
+		int32 FailedChecks = 0;
+
+		std::function<void(const FString&, bool, const FString&)> RecordCheck = [&](const FString& Name, bool bOk, const FString& Detail)
+		{
+			if (bOk) ++PassedChecks;
+			else ++FailedChecks;
+			if (Out.is_open())
+			{
+				Out << (bOk ? "[PASS] " : "[FAIL] ") << Name << " | " << Detail << "\n";
+				Out.flush();
+			}
+		};
+
+		std::function<void(UWorld*)> SpawnFloor = [](UWorld* World)
+		{
+			if (!World) return;
+			const FTransform FloorTransform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, -0.5f), FVector(200.0f, 200.0f, 1.0f));
+			AStaticMeshActor* Floor = World->SpawnActor<AStaticMeshActor>(NAME_None, &FloorTransform);
+			if (Floor)
+			{
+				Floor->SetReplicates(false);
+				if (UStaticMeshComponent* FloorMesh = Floor->GetStaticMeshComponent())
+				{
+					if (UStaticMesh* CubeMesh = UAssetManager::GetAssetByPath<UStaticMesh>("Cube"))
+					{
+						FloorMesh->SetStaticMesh(CubeMesh);
+					}
+					FloorMesh->SetCollisionProfile(ECollisionProfile::BlockAll);
+				}
+				if (Floor->GetRootComponent())
+				{
+					Floor->GetRootComponent()->SetRelativeScale3D(FVector(200.0f, 200.0f, 1.0f));
+				}
+			}
+		};
+
+		// 에셋 로드와 블렌드 스페이스 및 몽타주 노티파이 검증
+		{
+			UWorld* AssetWorld = UWorld::CreateWorld(EWorldType::Game, false);
+			AssetWorld->SetNetMode(EWorldNetMode::Standalone);
+			SpawnFloor(AssetWorld);
+			AssetWorld->BeginPlay();
+
+			struct FMontageExpectation
+			{
+				const char* Path;
+				const char* ExpectedNotify;
+			};
+			struct FZombieAssetExpectation
+			{
+				const char* Label;
+				UClass* Class;
+				FMontageExpectation Montages[4];
+				int32 MontageCount;
+			};
+
+			FZombieAssetExpectation Specs[5] = {
+				{
+					"Smoker", ASmokerZombie::StaticClass(),
+					{
+						{ "Animations/Smoker_TongueAntic.animmontage", "TongueFire" },
+						{ "Animations/Smoker_TongueGrab.animmontage", "Grab" },
+						{ "Animations/Smoker_TongueDrag.animmontage", "" },
+						{ "Animations/Smoker_TongueRelease.animmontage", "Release" }
+					},
+					4
+				},
+				{
+					"Hunter", AHunterZombie::StaticClass(),
+					{
+						{ "Animations/Hunter_Pounce.animmontage", "PounceStart" },
+						{ "Animations/Hunter_Land.animmontage", "" },
+						{ "Animations/Hunter_Pummel.animmontage", "PummelHit" },
+						{ "", "" }
+					},
+					3
+				},
+				{
+					"Spitter", ASpitterZombie::StaticClass(),
+					{
+						{ "Animations/Spitter_Spit.animmontage", "SpitRelease" },
+						{ "Animations/Spitter_Melee.animmontage", "MeleeHit" },
+						{ "", "" },
+						{ "", "" }
+					},
+					2
+				},
+				{
+					"Charger", AChargerZombie::StaticClass(),
+					{
+						{ "Animations/Charger_Charge.animmontage", "ChargeStart" },
+						{ "Animations/Charger_Slam.animmontage", "SlamHit" },
+						{ "Animations/Charger_Pummel.animmontage", "PummelHit" },
+						{ "", "" }
+					},
+					3
+				},
+				{
+					"Tank", ATankZombie::StaticClass(),
+					{
+						{ "Animations/Tank_Melee.animmontage", "MeleeHit" },
+						{ "Animations/Tank_ThrowRock.animmontage", "RockRelease" },
+						{ "Animations/Tank_Roar.animmontage", "Roar" },
+						{ "", "" }
+					},
+					3
+				}
+			};
+
+			for (int32 SpecIdx = 0; SpecIdx < 5; ++SpecIdx)
+			{
+				const FZombieAssetExpectation& Spec = Specs[SpecIdx];
+				const FTransform SpawnTransform(FRotator(0.0f, 0.0f, 0.0f), FVector(SpecIdx * 6.0f, 0.0f, 1.0f));
+				AActor* Spawned = AssetWorld->SpawnActor(Spec.Class, NAME_None, &SpawnTransform);
+				AZombieActor* Zombie = Cast<AZombieActor>(Spawned);
+				USkeletalMeshComponent* MeshComp = Zombie ? Zombie->GetSkeletalMeshComponent() : nullptr;
+				UAnimGraphInstance* Anim = MeshComp ? Cast<UAnimGraphInstance>(MeshComp->GetAnimInstance()) : nullptr;
+
+				const bool bMeshOk = MeshComp && MeshComp->GetSkeletalMesh() != nullptr;
+				const bool bBpOk = MeshComp && MeshComp->GetAnimBlueprintError().empty() && Anim != nullptr;
+				bool bPoseValid = false;
+				bool bPoseMoved = false;
+				if (bMeshOk && bBpOk)
+				{
+					Anim->SetReplicatedPresentationMode(true);
+					Anim->SetFloat(UAnimGraphInstance::DirectionVariable, 0.0f);
+					Anim->SetFloat(UAnimGraphInstance::GroundSpeedVariable, 0.0f);
+					MeshComp->TickReplicatedAnimation(0.05f);
+					const FMatrix IdleBone = MeshComp->GetBoneWorldMatrix(1);
+
+					Anim->SetFloat(UAnimGraphInstance::GroundSpeedVariable, 420.0f);
+					Anim->SetFloat(UAnimGraphInstance::DirectionVariable, 45.0f);
+					MeshComp->TickReplicatedAnimation(0.25f);
+					const FMatrix RunBone = MeshComp->GetBoneWorldMatrix(1);
+
+					bPoseValid = std::isfinite(RunBone.M[3][0]) && std::isfinite(RunBone.M[3][1]) && std::isfinite(RunBone.M[3][2]);
+					float DiffSum = 0.0f;
+					for (int32 R = 0; R < 4; ++R)
+					{
+						for (int32 C = 0; C < 4; ++C)
+						{
+							DiffSum += std::fabs(RunBone.M[R][C] - IdleBone.M[R][C]);
+						}
+					}
+					bPoseMoved = DiffSum > 0.001f;
+				}
+				RecordCheck(
+					FString("Asset_") + Spec.Label,
+					bMeshOk && bBpOk && bPoseValid && bPoseMoved,
+					FString("Mesh=") + (bMeshOk ? "OK" : "FAIL")
+						+ " BP=" + (bBpOk ? "OK" : (MeshComp ? MeshComp->GetAnimBlueprintError() : "NO_COMP"))
+						+ " PoseFinite=" + (bPoseValid ? "OK" : "FAIL")
+						+ " BlendSpaceMoved=" + (bPoseMoved ? "OK" : "FAIL"));
+
+				for (int32 M = 0; M < Spec.MontageCount; ++M)
+				{
+					const FMontageExpectation& MSpec = Spec.Montages[M];
+					bool bPlayed = false;
+					bool bNotifyHit = (MSpec.ExpectedNotify[0] == '\0');
+					TArray<FString> FiredNotifies;
+					if (Anim)
+					{
+						Anim->SetReplicatedPresentationMode(false);
+						Anim->BindMontageNotify([&](const FString& NotifyName)
+						{
+							FiredNotifies.Add(NotifyName);
+							if (NotifyName == MSpec.ExpectedNotify) bNotifyHit = true;
+						});
+						const float Duration = Anim->PlayMontage(MSpec.Path, 1.0f, "");
+						bPlayed = Duration > 0.0f && Anim->IsPlayingMontage();
+						const float Step = 0.02f;
+						const int32 Steps = static_cast<int32>((Duration + 0.25f) / Step);
+						for (int32 S = 0; S < Steps; ++S)
+						{
+							Anim->UpdateAnimation(Step);
+						}
+						Anim->StopMontage("", 0.0f);
+					}
+					FString FiredList;
+					for (int32 F = 0; F < FiredNotifies.Num(); ++F)
+					{
+						if (F > 0) FiredList += ",";
+						FiredList += FiredNotifies[F];
+					}
+					RecordCheck(
+						FString("Montage_") + MSpec.Path,
+						bPlayed && bNotifyHit,
+						FString("Played=") + (bPlayed ? "OK" : "FAIL")
+							+ " ExpectedNotify=" + (MSpec.ExpectedNotify[0] ? MSpec.ExpectedNotify : "None")
+							+ " Fired=[" + FiredList + "]");
+				}
+			}
+
+			AssetWorld->EndPlay();
+			delete AssetWorld;
+		}
+
+		// 싱글 플레이어 전투 및 능력과 해제 경계 검증
+		{
+			std::function<void(const FString&, const std::function<void(UWorld*)>&)> RunSingleArena =
+				[&](const FString& Label, const std::function<void(UWorld*)>& SetupAndCheck)
+			{
+				UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+				World->SetNetMode(EWorldNetMode::Standalone);
+				SpawnFloor(World);
+				World->BeginPlay();
+				SetupAndCheck(World);
+				World->EndPlay();
+				delete World;
+			};
+
+			// Smoker 혀 속박과 끌어당김 및 처치 해제 검증
+			RunSingleArena("Smoker", [&](UWorld* World)
+			{
+				const FTransform SmokerXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				const FTransform SurvivorXform(FRotator(0.0f, 180.0f, 0.0f), FVector(7.0f, 0.0f, 1.05f));
+				ASmokerZombie* Smoker = World->SpawnActor<ASmokerZombie>(NAME_None, &SmokerXform);
+				ATestCharacter* Survivor = World->SpawnActor<ATestCharacter>(NAME_None, &SurvivorXform);
+				const int32 InitialHp = Survivor->GetHealth();
+				const float InitialDist = (Survivor->GetActorLocation() - Smoker->GetActorLocation()).Size();
+				bool bEverLocked = false;
+				bool bPulledCloser = false;
+				for (int32 Step = 0; Step < 240; ++Step)
+				{
+					World->Tick(0.025f);
+					if (Survivor->IsControlLocked()) bEverLocked = true;
+					const float CurDist = (Survivor->GetActorLocation() - Smoker->GetActorLocation()).Size();
+					if (bEverLocked && CurDist < InitialDist - 0.5f) bPulledCloser = true;
+					if (bEverLocked && bPulledCloser && Survivor->GetHealth() < InitialHp) break;
+				}
+				const bool bDamaged = Survivor->GetHealth() < InitialHp;
+				Smoker->ApplyDamage(999, Survivor);
+				World->Tick(0.025f);
+				const bool bReleasedOnDeath = !Survivor->IsControlLocked() && Smoker->IsDead();
+				RecordCheck("Single_Smoker", bEverLocked && bPulledCloser && bDamaged && bReleasedOnDeath,
+					FString("Locked=") + (bEverLocked ? "Y" : "N")
+						+ " Pulled=" + (bPulledCloser ? "Y" : "N")
+						+ " Damaged=" + (bDamaged ? "Y" : "N")
+						+ " Released=" + (bReleasedOnDeath ? "Y" : "N"));
+			});
+
+			// Hunter 덮치기 고정과 지속 피해 및 처치 해제 검증
+			RunSingleArena("Hunter", [&](UWorld* World)
+			{
+				const FTransform HunterXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				const FTransform SurvivorXform(FRotator(0.0f, 180.0f, 0.0f), FVector(6.0f, 0.0f, 1.05f));
+				AHunterZombie* Hunter = World->SpawnActor<AHunterZombie>(NAME_None, &HunterXform);
+				ATestCharacter* Survivor = World->SpawnActor<ATestCharacter>(NAME_None, &SurvivorXform);
+				const int32 InitialHp = Survivor->GetHealth();
+				bool bPinned = false;
+				for (int32 Step = 0; Step < 280; ++Step)
+				{
+					World->Tick(0.025f);
+					if (Survivor->IsControlLocked()) bPinned = true;
+					if (bPinned && Survivor->GetHealth() < InitialHp) break;
+				}
+				const bool bDamaged = Survivor->GetHealth() < InitialHp;
+				Hunter->ApplyDamage(999, Survivor);
+				World->Tick(0.025f);
+				const bool bReleased = !Survivor->IsControlLocked() && Hunter->IsDead();
+				RecordCheck("Single_Hunter", bPinned && bDamaged && bReleased,
+					FString("Pinned=") + (bPinned ? "Y" : "N")
+						+ " Damaged=" + (bDamaged ? "Y" : "N")
+						+ " Released=" + (bReleased ? "Y" : "N"));
+			});
+
+			// Spitter 투사체 발사와 산성 장판 생성 및 지속 피해와 소멸 검증
+			RunSingleArena("Spitter", [&](UWorld* World)
+			{
+				const FTransform SpitterXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				const FTransform SurvivorXform(FRotator(0.0f, 180.0f, 0.0f), FVector(8.0f, 0.0f, 1.05f));
+				ASpitterZombie* Spitter = World->SpawnActor<ASpitterZombie>(NAME_None, &SpitterXform);
+				ATestCharacter* Survivor = World->SpawnActor<ATestCharacter>(NAME_None, &SurvivorXform);
+				const int32 InitialHp = Survivor->GetHealth();
+				bool bProjectileSeen = false;
+				bool bPoolSeen = false;
+				bool bPoolExpired = false;
+				for (int32 Step = 0; Step < 600; ++Step)
+				{
+					World->Tick(0.025f);
+					int32 ActivePools = 0;
+					for (AActor* Actor : World->GetPersistentLevel()->GetActors())
+					{
+						if (Cast<AAcidSpitProjectile>(Actor)) bProjectileSeen = true;
+						if (AAcidPoolActor* Pool = Cast<AAcidPoolActor>(Actor))
+						{
+							if (Pool->IsPoolActive())
+							{
+								bPoolSeen = true;
+								++ActivePools;
+							}
+						}
+					}
+					if (bPoolSeen && ActivePools == 0)
+					{
+						bPoolExpired = true;
+						break;
+					}
+				}
+				const bool bDamaged = Survivor->GetHealth() < InitialHp;
+				RecordCheck("Single_Spitter", bProjectileSeen && bPoolSeen && bDamaged && bPoolExpired,
+					FString("Proj=") + (bProjectileSeen ? "Y" : "N")
+						+ " Pool=" + (bPoolSeen ? "Y" : "N")
+						+ " Damaged=" + (bDamaged ? "Y" : "N")
+						+ " Expired=" + (bPoolExpired ? "Y" : "N"));
+			});
+
+			// Charger 돌진과 첫 대상 포획 및 주변 넉백과 처치 해제 검증
+			RunSingleArena("Charger", [&](UWorld* World)
+			{
+				const FTransform ChargerXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				const FTransform PrimaryXform(FRotator(0.0f, 180.0f, 0.0f), FVector(6.0f, 0.0f, 1.05f));
+				const FTransform SecondaryXform(FRotator(0.0f, 180.0f, 0.0f), FVector(5.5f, 1.1f, 1.05f));
+				AChargerZombie* Charger = World->SpawnActor<AChargerZombie>(NAME_None, &ChargerXform);
+				ATestCharacter* Primary = World->SpawnActor<ATestCharacter>(NAME_None, &PrimaryXform);
+				ASwordCharacter* Secondary = World->SpawnActor<ASwordCharacter>(NAME_None, &SecondaryXform);
+				const int32 PrimaryInitialHp = Primary->GetHealth();
+				const int32 SecondaryInitialHp = Secondary->GetHealth();
+				const FVector SecondaryStart = Secondary->GetActorLocation();
+				bool bPinnedAny = false;
+				bool bSecondaryHitOrMoved = false;
+				for (int32 Step = 0; Step < 280; ++Step)
+				{
+					World->Tick(0.025f);
+					if (Primary->IsControlLocked() || Secondary->IsControlLocked()) bPinnedAny = true;
+					if (Secondary->GetHealth() < SecondaryInitialHp || (Secondary->GetActorLocation() - SecondaryStart).Size() > 0.35f)
+					{
+						bSecondaryHitOrMoved = true;
+					}
+					if (bPinnedAny && bSecondaryHitOrMoved && (Primary->GetHealth() < PrimaryInitialHp || Secondary->GetHealth() < SecondaryInitialHp))
+					{
+						break;
+					}
+				}
+				const bool bDamaged = Primary->GetHealth() < PrimaryInitialHp || Secondary->GetHealth() < SecondaryInitialHp;
+				Charger->ApplyDamage(999, Primary);
+				World->Tick(0.025f);
+				const bool bReleased = !Primary->IsControlLocked() && !Secondary->IsControlLocked() && Charger->IsDead();
+				RecordCheck("Single_Charger", bPinnedAny && bDamaged && bSecondaryHitOrMoved && bReleased,
+					FString("Pinned=") + (bPinnedAny ? "Y" : "N")
+						+ " Damaged=" + (bDamaged ? "Y" : "N")
+						+ " Knockback=" + (bSecondaryHitOrMoved ? "Y" : "N")
+						+ " Released=" + (bReleased ? "Y" : "N"));
+			});
+
+			// Tank 고체력과 바위 투척 및 근접 넉백과 사망 검증
+			RunSingleArena("Tank", [&](UWorld* World)
+			{
+				const FTransform TankXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				const FTransform SurvivorXform(FRotator(0.0f, 180.0f, 0.0f), FVector(12.0f, 0.0f, 1.05f));
+				ATankZombie* Tank = World->SpawnActor<ATankZombie>(NAME_None, &TankXform);
+				ATestCharacter* Survivor = World->SpawnActor<ATestCharacter>(NAME_None, &SurvivorXform);
+				const bool bHighHp = Tank->GetHealth() >= 40;
+				bool bRockSpawned = false;
+				for (int32 Step = 0; Step < 200; ++Step)
+				{
+					World->Tick(0.025f);
+					for (AActor* Actor : World->GetPersistentLevel()->GetActors())
+					{
+						if (Cast<ATankRockProjectile>(Actor))
+						{
+							bRockSpawned = true;
+							break;
+						}
+					}
+					if (bRockSpawned) break;
+				}
+				// 근접 타격 검증을 위해 생존자를 가까이 배치한다
+				if (Survivor->GetRootComponent())
+				{
+					Survivor->GetRootComponent()->SetWorldLocation(Tank->GetActorLocation() + FVector(1.8f, 0.0f, 0.0f), false);
+				}
+				const int32 PreMeleeHp = Survivor->GetHealth();
+				const FVector PreMeleeLoc = Survivor->GetActorLocation();
+				bool bMeleeHit = false;
+				bool bKnocked = false;
+				for (int32 Step = 0; Step < 200; ++Step)
+				{
+					World->Tick(0.025f);
+					if (Survivor->GetHealth() < PreMeleeHp) bMeleeHit = true;
+					if ((Survivor->GetActorLocation() - PreMeleeLoc).Size() > 0.5f) bKnocked = true;
+					if (bMeleeHit && bKnocked) break;
+				}
+				Tank->ApplyDamage(999, Survivor);
+				World->Tick(0.025f);
+				RecordCheck("Single_Tank", bHighHp && bRockSpawned && bMeleeHit && bKnocked && Tank->IsDead(),
+					FString("HighHp=") + (bHighHp ? "Y" : "N")
+						+ " Rock=" + (bRockSpawned ? "Y" : "N")
+						+ " Melee=" + (bMeleeHit ? "Y" : "N")
+						+ " Knockback=" + (bKnocked ? "Y" : "N")
+						+ " Dead=" + (Tank->IsDead() ? "Y" : "N"));
+			});
+		}
+
+		// 호스트와 클라이언트 복제 및 늦은 접속과 서버 권한 검증
+		if (GEngine)
+		{
+			constexpr uint16 TestPort = 17891;
+			struct FNetPeerContext
+			{
+				UWorld* World = nullptr;
+				UGameInstance* GameInstance = nullptr;
+			};
+
+			std::function<FNetPeerContext(EWorldNetMode)> CreateNetPeer = [&](EWorldNetMode Mode) -> FNetPeerContext
+			{
+				FNetPeerContext Peer;
+				FWorldContext& Context = GEngine->CreateNewWorldContext(EWorldType::Game);
+				Peer.World = UWorld::CreateWorld(EWorldType::Game, false);
+				Peer.World->SetNetMode(Mode);
+				Context.SetCurrentWorld(Peer.World);
+				SpawnFloor(Peer.World);
+				Peer.GameInstance = NewObject<UGameInstance>();
+				Peer.GameInstance->SetWorldContext(&Context);
+				Peer.GameInstance->SetMapIdentifier("VerifyZombiesMap");
+				Peer.GameInstance->SetPendingNetMode(Mode);
+				Peer.GameInstance->Init();
+				Peer.World->BeginPlay();
+				return Peer;
+			};
+
+			std::function<void(FNetPeerContext&)> DestroyNetPeer = [&](FNetPeerContext& Peer)
+			{
+				if (Peer.GameInstance)
+				{
+					Peer.GameInstance->ShutdownNetDriver();
+					Peer.GameInstance->Shutdown();
+				}
+				if (Peer.World)
+				{
+					GEngine->DestroyWorldContext(Peer.World);
+					Peer.World = nullptr;
+				}
+				Peer.GameInstance = nullptr;
+			};
+
+			FNetPeerContext ServerPeer = CreateNetPeer(EWorldNetMode::ListenServer);
+			const bool bListenOk = ServerPeer.GameInstance->StartListenServer(TestPort);
+
+			FNetPeerContext ClientA = CreateNetPeer(EWorldNetMode::Client);
+			const bool bClientAConnectOk = ClientA.GameInstance->ConnectToListenServer("127.0.0.1", TestPort);
+
+			FNetPeerContext ClientB = CreateNetPeer(EWorldNetMode::Client);
+			const bool bClientBConnectOk = ClientB.GameInstance->ConnectToListenServer("127.0.0.1", TestPort);
+
+			UWorld* ServerWorld = ServerPeer.World;
+			UWorld* ClientWorldA = ClientA.World;
+			UWorld* ClientWorldB = ClientB.World;
+			FLanNetDriver* ServerDriver = ServerPeer.GameInstance->GetNetDriver();
+			FLanNetDriver* ClientDriverA = ClientA.GameInstance->GetNetDriver();
+			FLanNetDriver* ClientDriverB = ClientB.GameInstance->GetNetDriver();
+
+			const FTransform SrvSurvAXform(FRotator(0.0f, 180.0f, 0.0f), FVector(6.5f, 0.0f, 1.05f));
+			const FTransform SrvSurvBXform(FRotator(0.0f, 180.0f, 0.0f), FVector(12.0f, 12.0f, 1.05f));
+			const FTransform SrvSmokerXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+			const FTransform SrvHunterXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 18.0f, 1.05f));
+			const FTransform SrvSpitterXform(FRotator(0.0f, 0.0f, 0.0f), FVector(32.0f, 0.0f, 1.05f));
+			const FTransform SrvChargerXform(FRotator(0.0f, 0.0f, 0.0f), FVector(-18.0f, 0.0f, 1.05f));
+			const FTransform SrvTankXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, -18.0f, 1.05f));
+			const FTransform SrvPoolXform(FRotator(0.0f, 0.0f, 0.0f), FVector(10.0f, -6.0f, 0.05f));
+			ATestCharacter* ServerSurvivorA = ServerWorld->SpawnActor<ATestCharacter>(NAME_None, &SrvSurvAXform);
+			ATestCharacter* ServerSurvivorB = ServerWorld->SpawnActor<ATestCharacter>(NAME_None, &SrvSurvBXform);
+			if (ServerSurvivorA) ServerSurvivorA->SetReplicates(true);
+			if (ServerSurvivorB) ServerSurvivorB->SetReplicates(true);
+			ASmokerZombie* ServerSmoker = ServerWorld->SpawnActor<ASmokerZombie>(NAME_None, &SrvSmokerXform);
+			AHunterZombie* ServerHunter = ServerWorld->SpawnActor<AHunterZombie>(NAME_None, &SrvHunterXform);
+			ASpitterZombie* ServerSpitter = ServerWorld->SpawnActor<ASpitterZombie>(NAME_None, &SrvSpitterXform);
+			AChargerZombie* ServerCharger = ServerWorld->SpawnActor<AChargerZombie>(NAME_None, &SrvChargerXform);
+			ATankZombie* ServerTank = ServerWorld->SpawnActor<ATankZombie>(NAME_None, &SrvTankXform);
+			AAcidPoolActor* ServerPool = ServerWorld->SpawnActor<AAcidPoolActor>(NAME_None, &SrvPoolXform);
+			if (ServerPool) ServerPool->ActivatePool(3.5f, 20.0f, ServerSpitter);
+
+			std::function<void(UWorld*, FLanNetDriver*)> PumpNetStep = [&](UWorld* LateWorld, FLanNetDriver* LateDriver)
+			{
+				if (ServerDriver) ServerDriver->TickDispatch();
+				if (ClientDriverA) ClientDriverA->TickDispatch();
+				if (ClientDriverB) ClientDriverB->TickDispatch();
+				if (LateDriver) LateDriver->TickDispatch();
+
+				ServerWorld->Tick(0.033f);
+				ClientWorldA->Tick(0.033f);
+				ClientWorldB->Tick(0.033f);
+				if (LateWorld) LateWorld->Tick(0.033f);
+
+				if (ServerDriver) ServerDriver->CaptureWorldState(0.033f);
+				if (ServerDriver) ServerDriver->TickFlush();
+				if (ClientDriverA) ClientDriverA->TickFlush();
+				if (ClientDriverB) ClientDriverB->TickFlush();
+				if (LateDriver) LateDriver->TickFlush();
+				std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			};
+
+			// 두 클라이언트 접속과 Smoker 포획 진행 대기
+			for (int32 Step = 0; Step < 140; ++Step)
+			{
+				PumpNetStep(nullptr, nullptr);
+				if (ServerDriver && ServerDriver->GetConnectionCount() >= 2 && ServerSmoker->GetAbilityPhase() == 3)
+				{
+					// 상태 복제 전송을 위해 몇 프레임 더 진행한다
+					for (int32 Extra = 0; Extra < 15; ++Extra) PumpNetStep(nullptr, nullptr);
+					break;
+				}
+			}
+
+			// 한 마리를 처치해 사망 복제 상태도 함께 검증한다
+			ServerHunter->ApplyDamage(999, ServerSurvivorB);
+			for (int32 Step = 0; Step < 20; ++Step) PumpNetStep(nullptr, nullptr);
+
+			FReplicationManager* RepA = ClientWorldA->GetReplicationManager();
+			ASmokerZombie* ClientASmoker = RepA ? Cast<ASmokerZombie>(RepA->FindActorByNetId(ServerSmoker->GetNetActorId())) : nullptr;
+			AHunterZombie* ClientAHunter = RepA ? Cast<AHunterZombie>(RepA->FindActorByNetId(ServerHunter->GetNetActorId())) : nullptr;
+			ASpitterZombie* ClientASpitter = RepA ? Cast<ASpitterZombie>(RepA->FindActorByNetId(ServerSpitter->GetNetActorId())) : nullptr;
+			AChargerZombie* ClientACharger = RepA ? Cast<AChargerZombie>(RepA->FindActorByNetId(ServerCharger->GetNetActorId())) : nullptr;
+			ATankZombie* ClientATank = RepA ? Cast<ATankZombie>(RepA->FindActorByNetId(ServerTank->GetNetActorId())) : nullptr;
+			AAcidPoolActor* ClientAPool = RepA ? Cast<AAcidPoolActor>(RepA->FindActorByNetId(ServerPool->GetNetActorId())) : nullptr;
+
+			const bool bAllFiveRep = ClientASmoker && ClientAHunter && ClientASpitter && ClientACharger && ClientATank;
+			const bool bSmokerPhaseRep = ClientASmoker && ClientASmoker->GetAbilityPhase() == ServerSmoker->GetAbilityPhase()
+				&& ClientASmoker->GetPinnedTargetNetActorId() == ServerSmoker->GetPinnedTargetNetActorId()
+				&& ClientASmoker->GetPinnedTargetNetActorId() > 0
+				&& ServerSmoker->GetAbilityPhase() == 3;
+			const bool bHunterDeadRep = ClientAHunter && ClientAHunter->IsDead();
+			const bool bPoolRep = ClientAPool && ClientAPool->IsPoolActive() && ClientAPool->GetPoolRadius() > 3.0f;
+
+			RecordCheck("Net_HostClientSync",
+				bListenOk && bClientAConnectOk && bClientBConnectOk && bAllFiveRep && bSmokerPhaseRep && bHunterDeadRep && bPoolRep,
+				FString("Conns=") + std::to_string(ServerDriver ? ServerDriver->GetConnectionCount() : 0)
+					+ " AllFive=" + (bAllFiveRep ? "Y" : "N")
+					+ " SmokerPhase=" + std::to_string(ClientASmoker ? ClientASmoker->GetAbilityPhase() : -1)
+					+ "/" + std::to_string(ServerSmoker->GetAbilityPhase())
+					+ " HunterDead=" + (bHunterDeadRep ? "Y" : "N")
+					+ " PoolActive=" + (bPoolRep ? "Y" : "N"));
+
+			// 서버 권한 검증: 클라이언트 측 피해 호출과 능력 변경 시도는 무시되어야 한다
+			const int32 ClientTankPreHp = ClientATank ? ClientATank->GetHealth() : -1;
+			if (ClientATank) ClientATank->ApplyDamage(999, nullptr);
+			const bool bClientDamageBlocked = ClientATank && ClientATank->GetHealth() == ClientTankPreHp && !ClientATank->IsDead();
+			RecordCheck("Net_ServerAuthority", bClientDamageBlocked,
+				FString("TankClientHpBefore=") + std::to_string(ClientTankPreHp)
+					+ " After=" + std::to_string(ClientATank ? ClientATank->GetHealth() : -1));
+
+			// 늦은 접속 클라이언트 연결 후 진행 중 능력과 장판 복원 검증
+			FNetPeerContext LateClient = CreateNetPeer(EWorldNetMode::Client);
+			const bool bLateConnectOk = LateClient.GameInstance->ConnectToListenServer("127.0.0.1", TestPort);
+			UWorld* LateWorld = LateClient.World;
+			FLanNetDriver* LateDriver = LateClient.GameInstance->GetNetDriver();
+
+			for (int32 Step = 0; Step < 60; ++Step) PumpNetStep(LateWorld, LateDriver);
+
+			FReplicationManager* RepLate = LateWorld->GetReplicationManager();
+			ASmokerZombie* LateSmoker = RepLate ? Cast<ASmokerZombie>(RepLate->FindActorByNetId(ServerSmoker->GetNetActorId())) : nullptr;
+			AHunterZombie* LateHunter = RepLate ? Cast<AHunterZombie>(RepLate->FindActorByNetId(ServerHunter->GetNetActorId())) : nullptr;
+			ATankZombie* LateTank = RepLate ? Cast<ATankZombie>(RepLate->FindActorByNetId(ServerTank->GetNetActorId())) : nullptr;
+			AAcidPoolActor* LatePool = RepLate ? Cast<AAcidPoolActor>(RepLate->FindActorByNetId(ServerPool->GetNetActorId())) : nullptr;
+
+			const bool bLateRestored = bLateConnectOk && LateSmoker && LateHunter && LateTank && LatePool
+				&& LateSmoker->GetAbilityPhase() == ServerSmoker->GetAbilityPhase()
+				&& LateSmoker->GetPinnedTargetNetActorId() == ServerSmoker->GetPinnedTargetNetActorId()
+				&& LateSmoker->GetPinnedTargetNetActorId() > 0
+				&& LateHunter->IsDead()
+				&& LatePool->IsPoolActive();
+			RecordCheck("Net_LateJoinRestore", bLateRestored,
+				FString("LateSmokerPhase=") + std::to_string(LateSmoker ? LateSmoker->GetAbilityPhase() : -1)
+					+ " LatePinId=" + std::to_string(LateSmoker ? LateSmoker->GetPinnedTargetNetActorId() : -1)
+					+ " LateHunterDead=" + ((LateHunter && LateHunter->IsDead()) ? "Y" : "N")
+					+ " LatePoolActive=" + ((LatePool && LatePool->IsPoolActive()) ? "Y" : "N"));
+
+			// 속박 중 대상 제거 시 서버와 클라이언트 해제 경계 검증
+			ServerWorld->DestroyActor(ServerSurvivorA);
+			for (int32 Step = 0; Step < 25; ++Step) PumpNetStep(LateWorld, LateDriver);
+			const bool bReleaseAfterTargetDestroy = ServerSmoker->GetAbilityPhase() == 0
+				&& ServerSmoker->GetPinnedTargetNetActorId() == 0
+				&& ClientASmoker && ClientASmoker->GetAbilityPhase() == 0
+				&& LateSmoker && LateSmoker->GetAbilityPhase() == 0;
+			RecordCheck("Net_ReleaseOnTargetDestroy", bReleaseAfterTargetDestroy,
+				FString("ServerPhase=") + std::to_string(ServerSmoker->GetAbilityPhase())
+					+ " ClientAPhase=" + std::to_string(ClientASmoker ? ClientASmoker->GetAbilityPhase() : -1)
+					+ " LatePhase=" + std::to_string(LateSmoker ? LateSmoker->GetAbilityPhase() : -1));
+
+			DestroyNetPeer(LateClient);
+			DestroyNetPeer(ClientB);
+			DestroyNetPeer(ClientA);
+			DestroyNetPeer(ServerPeer);
+		}
+
+		if (Out.is_open())
+		{
+			Out << "SUMMARY: Passed=" << PassedChecks << " Failed=" << FailedChecks << "\n";
+			Out.flush();
+		}
+
+		RequestEngineExit("command line zombie verification finished");
+		return true;
+	}
 
 	bool WriteThumbnailPNG(FTexture2D* Source, const fs::path& Path)
 	{
@@ -252,6 +1071,14 @@ bool UEditorEngine::Init()
 	InitEditorRenderers();
 	InitPanels();
 	InitCommands();
+	if (RunCommandLineFbxImports())
+	{
+		return true;
+	}
+	if (RunCommandLineZombieVerification())
+	{
+		return true;
+	}
 	// 프로젝트 생성 시 이미 만들어진 대표 씬을 열어, 저장 없이 종료해도 최초 썸네일을 남긴다.
 	if (FPaths::HasProject())
 	{

@@ -11,6 +11,8 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/StockingComponent.h"
+#include "Components/SurvivorStatusComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/Actor/StockingActor.h"
 #include "GameFramework/Actor/ZombieActor.h"
@@ -208,11 +210,53 @@ ASwordCharacter::ASwordCharacter()
 
 	// CharacterMovement 속도는 cm 단위를 사용한다
 	GetCharacterMovement()->MaxWalkSpeed = 600.0f;
+	StatusComponent = CreateDefaultSubobject<USurvivorStatusComponent>("StatusComponent");
+	StatusComponent->InitializeHealth(5);
+	BindStatusCallbacks();
+}
+
+void ASwordCharacter::BindStatusCallbacks()
+{
+	if (!StatusComponent)
+	{
+		StatusComponent = Cast<USurvivorStatusComponent>(FindComponentByName("StatusComponent"));
+	}
+	if (!StatusComponent) return;
+	StatusComponent->OnDamaged = [this](int32 DamageAmount, int32 NewHealth, AActor* Instigator)
+	{
+		HandleStatusDamaged(DamageAmount, NewHealth, Instigator);
+	};
+	StatusComponent->OnDied = [this](AActor* Killer)
+	{
+		HandleStatusDied(Killer);
+	};
+}
+
+void ASwordCharacter::InitializeReplicatedPresentation()
+{
+	Super::InitializeReplicatedPresentation();
+	BindStatusCallbacks();
+}
+
+bool ASwordCharacter::IsDead() const
+{
+	return !StatusComponent || StatusComponent->IsDead();
+}
+
+int32 ASwordCharacter::GetHealth() const
+{
+	return StatusComponent ? StatusComponent->GetHealth() : 0;
+}
+
+bool ASwordCharacter::SetHealth(int32 InHealth)
+{
+	return StatusComponent && StatusComponent->SetHealth(InHealth);
 }
 
 void ASwordCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	BindStatusCallbacks();
 	bBeamMontageActive = false;
 	ElapsedTime = 0.0f;
 	ZombieHitCooldowns.Empty();
@@ -341,23 +385,29 @@ void ASwordCharacter::Tick(float DeltaTime)
 	}
 }
 
+void ASwordCharacter::EndPlay()
+{
+	if (StatusComponent) StatusComponent->ClearAllEffects();
+	Super::EndPlay();
+}
+
 void ASwordCharacter::AddMovementInput(const FVector& WorldDirection, float ScaleValue)
 {
-	if (IsDead() || IsPlayingFullBodyMontage())
+	if (IsDead() || (StatusComponent && !StatusComponent->CanMove()) || IsControlLocked() || IsPlayingFullBodyMontage())
 		return;
 	Super::AddMovementInput(FVector(WorldDirection.X, WorldDirection.Y, 0.0f), ScaleValue);
 }
 
 void ASwordCharacter::Jump()
 {
-	if (IsDead() || IsPlayingFullBodyMontage())
+	if (IsDead() || (StatusComponent && !StatusComponent->CanJump()) || IsControlLocked() || IsPlayingFullBodyMontage())
 		return;
 	Super::Jump();
 }
 
 void ASwordCharacter::Attack()
 {
-	if (IsDead() || IsPlayingFullBodyMontage()) return;
+	if (IsDead() || (StatusComponent && !StatusComponent->CanAttack()) || IsControlLocked() || IsPlayingFullBodyMontage()) return;
 	if (PlayAnimMontage("Animations/combo02.animmontage") > 0.0f)
 	{
 		if (UCharacterMovementComponent* Movement = GetCharacterMovement())
@@ -367,7 +417,7 @@ void ASwordCharacter::Attack()
 
 void ASwordCharacter::CastBeam()
 {
-	if (IsDead() || IsPlayingFullBodyMontage()) return;
+	if (IsDead() || (StatusComponent && !StatusComponent->CanAttack()) || IsControlLocked() || IsPlayingFullBodyMontage()) return;
 	if (PlayAnimMontage("Animations/BeamMontage.animmontage") > 0.0f)
 	{
 		bBeamMontageActive = true;
@@ -380,30 +430,45 @@ void ASwordCharacter::CastBeam()
 
 void ASwordCharacter::ReactToHit()
 {
-	if (IsDead()) return;
-	--Health;
-	UAnimGraphInstance* AnimGraph = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance());
-	if (IsDead())
-	{
-		bBeamMontageActive = false;
-		// 사망 시 새 방출을 멈춘다
-		for (UActorComponent* Comp : GetComponents())
-		{
-			UParticleSystemComponent* ParticleComp = Cast<UParticleSystemComponent>(Comp);
-			if (ParticleComp && ParticleComp->GetName() != "DeathParticleComponent" && ParticleComp->IsActive())
-				ParticleComp->DeactivateSystem();
-		}
-		if (UCharacterMovementComponent* Movement = GetCharacterMovement())
-			Movement->StopMovementImmediately();
-		if (AnimGraph)
-		{
-			AnimGraph->StopMontage("", 0.08f);
-			AnimGraph->RequestDeath();
-		}
-	}
-	else if (AnimGraph)
+	TakeZombieDamage(1, nullptr);
+}
+
+void ASwordCharacter::TakeZombieDamage(int32 DamageAmount, AActor* DamageInstigator)
+{
+	if (!StatusComponent || DamageAmount <= 0 || IsDead()) return;
+	if (GetWorld() && GetWorld()->IsNetClient()) return;
+
+	StatusComponent->ApplyDamage(DamageAmount, DamageInstigator);
+}
+
+void ASwordCharacter::HandleStatusDamaged(int32 DamageAmount, int32 NewHealth, AActor* Instigator)
+{
+	(void)DamageAmount;
+	(void)Instigator;
+	if (NewHealth <= 0) return;
+	if (UAnimGraphInstance* AnimGraph = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance()))
 	{
 		AnimGraph->RequestHit();
+	}
+}
+
+void ASwordCharacter::HandleStatusDied(AActor* Killer)
+{
+	(void)Killer;
+	bBeamMontageActive = false;
+	// 사망 시 새 방출을 멈춘다
+	for (UActorComponent* Comp : GetComponents())
+	{
+		UParticleSystemComponent* ParticleComp = Cast<UParticleSystemComponent>(Comp);
+		if (ParticleComp && ParticleComp->GetName() != "DeathParticleComponent" && ParticleComp->IsActive())
+			ParticleComp->DeactivateSystem();
+	}
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+		Movement->StopMovementImmediately();
+	if (UAnimGraphInstance* AnimGraph = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance()))
+	{
+		AnimGraph->StopMontage("", 0.08f);
+		AnimGraph->RequestDeath();
 	}
 }
 
@@ -451,13 +516,14 @@ void ASwordCharacter::OnParticleCollide(UParticleSystemComponent* Comp, const FP
 	}
 	AZombieActor* Zombie = Cast<AZombieActor>(Event.HitComponent->GetOwner());
 	if (!Zombie || Zombie->IsDead()) return;
+	if (GetWorld() && GetWorld()->IsNetClient()) return;
 	if (const float* LastHitTime = ZombieHitCooldowns.Find(Zombie))
 	{
 		if (ElapsedTime - *LastHitTime < 0.25f) return;
 	}
 	ZombieHitCooldowns.Add(Zombie, ElapsedTime);
 
-	Zombie->ReactToHit();
+	Zombie->ApplyDamage(1, this);
 	if (!Zombie->IsDead())
 	{
 		// 공격자에서 좀비 방향으로 소폭 띄워 밀어낸다

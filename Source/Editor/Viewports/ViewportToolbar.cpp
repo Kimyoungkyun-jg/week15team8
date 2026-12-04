@@ -24,6 +24,11 @@
 #include "GameFramework/TestCharacter.h"
 #include "GameFramework/TestCharacter1d.h"
 #include "GameFramework/Actor/ZombieActor.h"
+#include "GameFramework/Actor/SmokerZombie.h"
+#include "GameFramework/Actor/HunterZombie.h"
+#include "GameFramework/Actor/SpitterZombie.h"
+#include "GameFramework/Actor/ChargerZombie.h"
+#include "GameFramework/Actor/TankZombie.h"
 #include "GameFramework/Actor/StockingActor.h"
 #include "GameFramework/Actor/ParticleEventManager.h"
 #include "GameFramework/Actor/ParticleHitEffectActor.h"
@@ -465,6 +470,11 @@ void FViewportsPanel::DrawSpawnMenu(FEditorViewportClient& Client)
     Spawn("Test Character", ATestCharacter::StaticClass());
     Spawn("Test Character 1D", ATestCharacter1d::StaticClass());
     Spawn("Zombie", AZombieActor::StaticClass());
+	Spawn("Smoker Zombie", ASmokerZombie::StaticClass());
+	Spawn("Hunter Zombie", AHunterZombie::StaticClass());
+	Spawn("Spitter Zombie", ASpitterZombie::StaticClass());
+	Spawn("Charger Zombie", AChargerZombie::StaticClass());
+	Spawn("Tank Zombie", ATankZombie::StaticClass());
 	Spawn("Stocking Actor", AStockingActor::StaticClass());
     Spawn("Text", ATextRenderActor::StaticClass());
     ImGui::SeparatorText("Meshes");

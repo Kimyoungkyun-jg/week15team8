@@ -19,6 +19,7 @@ public:
 	static TUniquePtr<FStaticMeshData> CreateCube(float Size, const FVector4& Color = FVector4(1.0f, 1.0f, 1.0f, 1.0f));
 
 	static TUniquePtr<FStaticMeshData> CreateSphere(float _radius, uint32 _numSlices, uint32 _numStacks, const FVector4& Color);
+	static TUniquePtr<FStaticMeshData> CreateTongue(float Length, float BaseWidth, float BaseThickness, uint32 LengthSegments, uint32 RadialSegments, const FVector4& Color);
 
 	static FStaticMeshData* GetMeshData(const FString& InName);
 

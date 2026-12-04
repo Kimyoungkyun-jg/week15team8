@@ -4,10 +4,13 @@
 #include "Asset/AssetManager.h"
 #include "Components/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PathFollowingComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/ScriptComponent.h"
+#include "Components/ZombieStatusComponent.h"
 #include "GameFramework/SwordCharacter.h"
 #include "GameFramework/TestCharacter.h"
+#include "Network/ReplicationManager.h"
 #include "Render/SkeletalMesh.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
@@ -18,136 +21,505 @@ AZombieActor::AZombieActor()
 	PrimaryActorTick.bCanEverTick = true;
 	// CharacterMovement 속도는 cm 단위를 사용한다
 	GetCharacterMovement()->MaxWalkSpeed = 400.0f;
+	PathFollowingComponent = CreateDefaultSubobject<UPathFollowingComponent>("PathFollowingComponent");
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
-	MeshComponent->SetRelativeLocation(FVector(0.0f, 0.0f, -1.0f));
 	RightHandHitCapsule = CreateDefaultSubobject<UCapsuleComponent>("RightHandHitCapsule");
 	RightHandHitCapsule->SetupAttachment(MeshComponent);
 	RightHandHitCapsule->CapsuleRadius = 0.12f;
 	RightHandHitCapsule->CapsuleHalfHeight = 0.20f;
 	RightHandHitCapsule->bGenerateOverlapEvents = false;
-	USkeletalMesh* Mesh = UAssetManager::GetAssetByPath<USkeletalMesh>("Models/Zombie/SK_Zombie Idle_mixamorig_Hips.fbx.bin");
-	if (Mesh)
+	ConfigureZombieAssets(
+		"Models/Zombie/SK_Zombie Idle_mixamorig_Hips.fbx.bin",
+		"Animations/zombieanimgraph.animblueprint",
+		FVector(1.0f, 1.0f, 1.0f),
+		FVector(0.0f, 0.0f, -1.0f));
+	CombatTuningScript = CreateDefaultSubobject<UScriptComponent>("CombatTuningScript");
+	CombatTuningScript->SetScriptPath("Scripts/ZombieTuning.lua");
+	StatusComponent = CreateDefaultSubobject<UZombieStatusComponent>("StatusComponent");
+	StatusComponent->InitializeHealth(10);
+	BindStatusCallbacks();
+}
+
+void AZombieActor::BindStatusCallbacks()
+{
+	if (!StatusComponent)
 	{
-		MeshComponent->SetSkeletalMesh(Mesh);
-		if (!MeshComponent->SetAnimBlueprint("Animations/zombieanimgraph.animblueprint"))
-			KRS_LOG(Error, "Failed to assign zombieanimgraph.animblueprint to AZombieActor");
+		StatusComponent = Cast<UZombieStatusComponent>(FindComponentByName("StatusComponent"));
 	}
-	else KRS_LOG(Error, "Failed to load zombie idle mesh for AZombieActor");
-	UScriptComponent* TuningScript = CreateDefaultSubobject<UScriptComponent>("CombatTuningScript");
-	TuningScript->SetScriptPath("Scripts/ZombieTuning.lua");
+	if (!StatusComponent) return;
+	StatusComponent->OnDamaged = [this](int32 DamageAmount, int32 NewHealth, AActor* Instigator)
+	{
+		HandleStatusDamaged(DamageAmount, NewHealth, Instigator);
+	};
+	StatusComponent->OnDied = [this](AActor* Killer)
+	{
+		HandleStatusDied(Killer);
+	};
+}
+
+void AZombieActor::InitializeReplicatedPresentation()
+{
+	Super::InitializeReplicatedPresentation();
+	BindStatusCallbacks();
+}
+
+int32 AZombieActor::GetHealth() const
+{
+	return StatusComponent ? StatusComponent->GetHealth() : 0;
+}
+
+bool AZombieActor::IsDead() const
+{
+	return bIsDead || !StatusComponent || StatusComponent->IsDead();
+}
+
+void AZombieActor::DisableDefaultCombatTuningScript()
+{
+	if (CombatTuningScript)
+	{
+		CombatTuningScript->SetScriptPath("");
+	}
+}
+
+void AZombieActor::ConfigureZombieAssets(
+	const FString& MeshPath,
+	const FString& AnimBlueprintPath,
+	const FVector& MeshRelativeScale,
+	const FVector& MeshRelativeLocation)
+{
+	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
+	if (!MeshComponent)
+	{
+		return;
+	}
+
+	MeshComponent->SetRelativeLocation(MeshRelativeLocation);
+	MeshComponent->SetRelativeScale3D(MeshRelativeScale);
+
+	if (!MeshPath.empty())
+	{
+		USkeletalMesh* Mesh = UAssetManager::GetAssetByPath<USkeletalMesh>(MeshPath);
+		if (Mesh)
+		{
+			MeshComponent->SetSkeletalMesh(Mesh);
+			if (!AnimBlueprintPath.empty() && !MeshComponent->SetAnimBlueprint(AnimBlueprintPath))
+			{
+				KRS_LOG(Error, "Failed to assign {} to AZombieActor ({})",
+					AnimBlueprintPath, MeshComponent->GetAnimBlueprintError());
+			}
+		}
+		else
+		{
+			KRS_LOG(Error, "Failed to load zombie mesh {} for AZombieActor", MeshPath);
+		}
+	}
 }
 
 void AZombieActor::BeginPlay()
 {
 	Super::BeginPlay();
+	BindStatusCallbacks();
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	if (MeshComponent && MeshComponent->GetSkeletalMesh())
 		RightHandBoneIndex = MeshComponent->FindBoneIndex("mixamorig:RightHand");
 	if (RightHandHitCapsule)
 		RightHandHitCapsule->OnComponentBeginOverlap.AddDynamic(this, &AZombieActor::OnRightHandOverlap);
+	BindAbilityNotifies();
 }
 
-void AZombieActor::Tick(float DeltaTime)
+void AZombieActor::EndPlay()
 {
-	Super::Tick(DeltaTime);
-	UWorld* World = GetWorld();
-	if (!World || !World->IsGameWorld()) return;
-	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
-	UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent->GetAnimInstance());
-	if (IsDead())
+	ReleaseActiveAbilityEffects();
+	if (PathFollowingComponent)
 	{
-		if (!MeshComponent->IsRagdollActive())
-			StartRagdoll();
-		GetCharacterMovement()->StopMovementImmediately();
-		RightHandHitCapsule->bGenerateOverlapEvents = false;
+		PathFollowingComponent->CancelMove();
+	}
+	Super::EndPlay();
+}
+
+bool AZombieActor::HasServerAuthority() const
+{
+	UWorld* World = GetWorld();
+	return !World || !World->IsNetClient();
+}
+
+bool AZombieActor::IsActorAliveInWorld(const AActor* Candidate) const
+{
+	if (!Candidate)
+	{
+		return false;
+	}
+	UWorld* World = GetWorld();
+	if (!World || !World->GetPersistentLevel())
+	{
+		return false;
+	}
+	const TArray<AActor*>& Actors = World->GetPersistentLevel()->GetActors();
+	for (int32 Index = 0; Index < Actors.Num(); ++Index)
+	{
+		if (Actors[Index] == Candidate)
+		{
+			return !World->IsPendingDestroy(Candidate) && IsValid(Candidate);
+		}
+	}
+	return false;
+}
+
+uint32 AZombieActor::GetUniqueEffectSourceId() const
+{
+	if (GetNetActorId() != 0)
+	{
+		return GetNetActorId();
+	}
+	return GetUUID() != 0 ? GetUUID() : 1u;
+}
+
+void AZombieActor::FaceTargetHorizontal(const FVector& TargetLocation)
+{
+	FVector Direction = TargetLocation - GetActorLocation();
+	Direction.Z = 0.0f;
+	if (Direction.SizeSquared() <= 0.0001f || !GetRootComponent())
+	{
 		return;
 	}
-	RightHandHitCapsule->bGenerateOverlapEvents = Anim && Anim->IsStateActiveOrPending("Attack") &&
-		RightHandBoneIndex >= 0;
-	if (RightHandBoneIndex >= 0)
+	const float Yaw = FMath::RadiansToDegrees(std::atan2(Direction.Y, Direction.X));
+	GetRootComponent()->SetRelativeRotation(FRotator(0.0f, Yaw, 0.0f));
+}
+
+void AZombieActor::SetAbilityState(int32 NewPhase, AActor* PinnedTarget)
+{
+	AbilityPhase = NewPhase;
+	PinnedTargetNetActorId = (PinnedTarget && PinnedTarget->GetNetActorId() != 0)
+		? static_cast<int32>(PinnedTarget->GetNetActorId())
+		: 0;
+}
+
+AActor* AZombieActor::ResolveReplicatedActorByNetId(int32 NetId) const
+{
+	if (NetId <= 0)
 	{
-		const FMatrix HandOffset = FTransform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 0.10f)).GetLocalMatrix();
-		RightHandHitCapsule->SetWorldTransform(HandOffset * MeshComponent->GetBoneWorldMatrix(RightHandBoneIndex), false);
+		return nullptr;
 	}
-	AttackTimer = FMath::Max(0.0f, AttackTimer - DeltaTime);
-	Target = nullptr;
+	UWorld* World = GetWorld();
+	FReplicationManager* ReplicationManager = World ? World->GetReplicationManager() : nullptr;
+	return ReplicationManager ? ReplicationManager->FindActorByNetId(static_cast<uint32>(NetId)) : nullptr;
+}
+
+float AZombieActor::PlayAbilityMontage(const FString& MontagePath, float PlayRate, const FString& StartSection)
+{
+	BindAbilityNotifies();
+	return PlayAnimMontage(MontagePath, PlayRate, StartSection);
+}
+
+void AZombieActor::StopAbilityMontage(float BlendOutTime)
+{
+	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
+	if (UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent ? MeshComponent->GetAnimInstance() : nullptr))
+	{
+		Anim->StopMontage("", BlendOutTime);
+	}
+}
+
+void AZombieActor::BindAbilityNotifies()
+{
+	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
+	if (UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent ? MeshComponent->GetAnimInstance() : nullptr))
+	{
+		Anim->BindMontageNotify([this](const FString& NotifyName)
+		{
+			OnAbilityNotify(NotifyName);
+		});
+	}
+}
+
+bool AZombieActor::IsValidTarget(ACharacter* Candidate) const
+{
+	if (!IsValid(Candidate) || Candidate == this || Cast<AZombieActor>(Candidate))
+	{
+		return false;
+	}
+	if (Candidate->IsSurvivorDead())
+	{
+		return false;
+	}
+	if (const ATestCharacter* PlayerCandidate = Cast<ATestCharacter>(Candidate))
+	{
+		if (PlayerCandidate->IsDead()) return false;
+	}
+	if (const ASwordCharacter* SwordCandidate = Cast<ASwordCharacter>(Candidate))
+	{
+		if (SwordCandidate->IsDead()) return false;
+	}
+	return true;
+}
+
+ACharacter* AZombieActor::FindTarget()
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->GetPersistentLevel())
+	{
+		return nullptr;
+	}
+
+	ACharacter* BestTarget = nullptr;
 	float ClosestSquared = DetectionRadius * DetectionRadius;
 	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
 	{
 		ACharacter* Candidate = Cast<ACharacter>(Actor);
-		if (!IsValid(Candidate) || Candidate == this || Cast<AZombieActor>(Candidate)) continue;
-		if (ATestCharacter* PlayerCandidate = Cast<ATestCharacter>(Candidate))
+		if (!IsValidTarget(Candidate))
 		{
-			if (PlayerCandidate->IsDead()) continue;
-		}
-		if (ASwordCharacter* SwordCandidate = Cast<ASwordCharacter>(Candidate))
-		{
-			if (SwordCandidate->IsDead()) continue;
+			continue;
 		}
 		const FVector Difference = Candidate->GetActorLocation() - GetActorLocation();
 		const float DistanceSquared = Difference.SizeSquared();
 		if (DistanceSquared < ClosestSquared)
 		{
 			ClosestSquared = DistanceSquared;
-			Target = Candidate;
+			BestTarget = Candidate;
 		}
 	}
+	return BestTarget;
+}
+
+void AZombieActor::UpdateMovement(float DeltaTime)
+{
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	if (!Movement)
+	{
+		return;
+	}
+
+	if (!Target || (StatusComponent && !StatusComponent->CanChase()))
+	{
+		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+		if (Movement->IsMovingOnGround() && !Movement->IsLaunchActive()) Movement->StopMovementImmediately();
+		return;
+	}
+
+	FVector Direction = Target->GetActorLocation() - GetActorLocation();
+	Direction.Z = 0.0f;
+	if (Direction.SizeSquared() <= 0.0001f)
+	{
+		return;
+	}
+
+	FaceTargetHorizontal(Target->GetActorLocation());
+
+	if (Direction.SizeSquared() <= AttackRadius * AttackRadius)
+	{
+		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+		if (Movement->IsMovingOnGround() && !Movement->IsLaunchActive()) Movement->StopMovementImmediately();
+		return;
+	}
+
+	// 내비게이션 메시가 있으면 경로 추적을 사용하고 없으면 직선 이동으로 보완한다
+	bool bFollowingNavPath = false;
+	if (PathFollowingComponent)
+	{
+		PathRepathTimer -= DeltaTime;
+		if (PathRepathTimer <= 0.0f || PathFollowingComponent->GetMoveState() != ENavMoveState::Following)
+		{
+			PathRepathTimer = 0.25f;
+			const ENavPathStatus Status = PathFollowingComponent->RequestMoveTo(Target->GetActorLocation());
+			bFollowingNavPath = (Status == ENavPathStatus::Success || Status == ENavPathStatus::PartialPath);
+		}
+		else
+		{
+			bFollowingNavPath = true;
+		}
+	}
+
+	if (!bFollowingNavPath)
+	{
+		AddMovementInput(Direction, 1.0f);
+	}
+}
+
+void AZombieActor::TryPrimaryAttack(float DeltaTime)
+{
+	(void)DeltaTime;
+	if (!Target || (StatusComponent && !StatusComponent->CanUseAbility()))
+	{
+		return;
+	}
+
+	FVector Direction = Target->GetActorLocation() - GetActorLocation();
+	Direction.Z = 0.0f;
+	if (Direction.SizeSquared() > AttackRadius * AttackRadius)
+	{
+		return;
+	}
+
+	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
+	UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent ? MeshComponent->GetAnimInstance() : nullptr);
+	if (Anim && AttackTimer <= 0.0f)
+	{
+		Anim->RequestAttack();
+		AttackTimer = AttackCooldown;
+	}
+}
+
+void AZombieActor::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	UWorld* World = GetWorld();
+	if (!World || !World->IsGameWorld() || !HasServerAuthority()) return;
+	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
+	UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent->GetAnimInstance());
+	if (IsDead())
+	{
+		if (RightHandHitCapsule) RightHandHitCapsule->bGenerateOverlapEvents = false;
+		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
+		if (MeshComponent && MeshComponent->HasArticulatedBodies() && !MeshComponent->IsRagdollActive())
+			StartRagdoll();
+		return;
+	}
+	if (bUseBaseRightHandMelee && RightHandHitCapsule)
+	{
+		RightHandHitCapsule->bGenerateOverlapEvents = Anim && Anim->IsStateActiveOrPending("Attack") &&
+			RightHandBoneIndex >= 0;
+		if (RightHandBoneIndex >= 0)
+		{
+			const FMatrix HandOffset = FTransform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 0.10f)).GetLocalMatrix();
+			RightHandHitCapsule->SetWorldTransform(HandOffset * MeshComponent->GetBoneWorldMatrix(RightHandBoneIndex), false);
+		}
+	}
+	else if (RightHandHitCapsule)
+	{
+		RightHandHitCapsule->bGenerateOverlapEvents = false;
+	}
+
+	AttackTimer = FMath::Max(0.0f, AttackTimer - DeltaTime);
+	Target = FindTarget();
 
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	if (!Target || (Anim && (Anim->IsStateActiveOrPending("Attack") || Anim->IsStateActiveOrPending("Hit"))))
 	{
-		if (Movement->IsMovingOnGround() && !Movement->IsLaunchActive()) Movement->StopMovementImmediately();
+		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+		if (Movement && Movement->IsMovingOnGround() && !Movement->IsLaunchActive()) Movement->StopMovementImmediately();
 		return;
 	}
-	FVector Direction = Target->GetActorLocation() - GetActorLocation();
-	Direction.Z = 0.0f;
-	if (Direction.SizeSquared() <= 0.0001f) return;
-	const float Yaw = FMath::RadiansToDegrees(std::atan2(Direction.Y, Direction.X));
-	GetRootComponent()->SetRelativeRotation(FRotator(0.0f, Yaw, 0.0f));
-	if (Direction.SizeSquared() <= AttackRadius * AttackRadius)
-	{
-		if (Movement->IsMovingOnGround() && !Movement->IsLaunchActive()) Movement->StopMovementImmediately();
-		if (Anim && AttackTimer <= 0.0f)
-		{
-			Anim->RequestAttack();
-			AttackTimer = AttackCooldown;
-		}
-	}
-	else AddMovementInput(Direction, 1.0f);
+
+	UpdateMovement(DeltaTime);
+	TryPrimaryAttack(DeltaTime);
 }
 
 void AZombieActor::OnRightHandOverlap(UPrimitiveComponent* Self, AActor* OtherActor, UPrimitiveComponent* OtherComponent)
 {
+	(void)OtherComponent;
+	if (!HasServerAuthority() || !bUseBaseRightHandMelee) return;
 	if (Self != RightHandHitCapsule || !RightHandHitCapsule->bGenerateOverlapEvents) return;
-	if (ATestCharacter* Character = Cast<ATestCharacter>(OtherActor))
+	if (ACharacter* Character = Cast<ACharacter>(OtherActor))
 	{
-		Character->ReactToHit();
-	}
-	else if (ASwordCharacter* SwordCharacter = Cast<ASwordCharacter>(OtherActor))
-	{
-		SwordCharacter->ReactToHit();
+		if (!Cast<AZombieActor>(Character))
+		{
+			Character->TakeZombieDamage(1, this);
+		}
 	}
 }
 
 void AZombieActor::ReactToHit()
 {
-	if (IsDead()) return;
-	--Health;
-	if (IsDead())
+	ApplyDamage(1, nullptr);
+}
+
+void AZombieActor::ApplyDamage(int32 DamageAmount, AActor* DamageInstigator)
+{
+	if (!HasServerAuthority() || DamageAmount <= 0 || IsDead() || !StatusComponent) return;
+	StatusComponent->ApplyDamage(DamageAmount, DamageInstigator);
+}
+
+void AZombieActor::HandleStatusDamaged(int32 DamageAmount, int32 NewHealth, AActor* Instigator)
+{
+	(void)DamageAmount;
+	(void)Instigator;
+	if (NewHealth <= 0) return;
+	if (UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent() ? GetSkeletalMeshComponent()->GetAnimInstance() : nullptr))
 	{
-		RightHandHitCapsule->bGenerateOverlapEvents = false;
+		Anim->RequestHit();
+	}
+}
+
+void AZombieActor::HandleStatusDied(AActor* Killer)
+{
+	bIsDead = true;
+	if (HasServerAuthority())
+	{
+		OnDeath(Killer);
+	}
+	else
+	{
+		ApplyClientDeathPresentation();
+	}
+}
+
+void AZombieActor::ApplyClientDeathPresentation()
+{
+	if (bClientDeathPresentationApplied)
+	{
+		return;
+	}
+	bClientDeathPresentationApplied = true;
+	if (CapsuleComponent)
+	{
+		CapsuleComponent->bGenerateOverlapEvents = false;
+		CapsuleComponent->BodyInstance.SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+	if (UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent() ? GetSkeletalMeshComponent()->GetAnimInstance() : nullptr))
+	{
+		Anim->StopMontage("", 0.08f);
+		Anim->RequestDeath();
+	}
+}
+
+void AZombieActor::OnDeath(AActor* Killer)
+{
+	(void)Killer;
+	ReleaseActiveAbilityEffects();
+	SetAbilityState(0, nullptr);
+	if (RightHandHitCapsule) RightHandHitCapsule->bGenerateOverlapEvents = false;
+	if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+	if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
+
+	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
+	if (MeshComponent && MeshComponent->HasArticulatedBodies())
+	{
 		if (!StartRagdoll())
 			KRS_LOG(Warning, "Failed to start zombie ragdoll");
 	}
-	else if (UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance()))
-		Anim->RequestHit();
+	else
+	{
+		if (CapsuleComponent)
+		{
+			CapsuleComponent->bGenerateOverlapEvents = false;
+			CapsuleComponent->BodyInstance.SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		if (UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent ? MeshComponent->GetAnimInstance() : nullptr))
+		{
+			Anim->StopMontage("", 0.08f);
+			Anim->RequestDeath();
+		}
+	}
+}
+
+void AZombieActor::OnRep_IsDead()
+{
+	if (!bIsDead)
+	{
+		return;
+	}
+	ApplyClientDeathPresentation();
+}
+
+void AZombieActor::OnRep_AbilityState()
+{
+	OnAbilityStateReplicated();
 }
 
 bool AZombieActor::SetHealth(int32 InHealth)
 {
-	if (InHealth <= 0 || IsDead()) return false;
-	Health = InHealth;
-	return true;
+	return StatusComponent && StatusComponent->SetHealth(InHealth);
 }
 
 bool AZombieActor::SetCombatTuning(float InDetectionRadius, float InAttackRadius,

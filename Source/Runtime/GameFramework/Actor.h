@@ -23,6 +23,7 @@ public:
 
 	virtual void BeginPlay(); // xx World->AddPrimitive 책임이동 필요
 	virtual void InitializeReplicatedPresentation();
+	virtual void TickReplicatedPresentation(float DeltaTime) {}
 	bool HasBegunPlay() const { return bHasBegunPlay; }
 	// 액터 자신의 로직. 컴포넌트는 각자의 PrimaryComponentTick으로 따로 실행된다.
 	virtual void Tick(float DeltaTime) {}

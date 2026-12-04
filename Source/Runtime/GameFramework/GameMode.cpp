@@ -13,7 +13,7 @@
 #include "Camera/CameraActor.h"
 #include "Network/LanNetDriver.h"
 #include "Network/LanNetConnection.h"
-#include "Network/ActorReplicationManager.h"
+#include "Network/ReplicationManager.h"
 
 namespace
 {
@@ -317,7 +317,7 @@ void AGameMode::PostLogin(APlayerController* NewPlayer)
 
 	// 모든 플레이어 폰을 포함한 현재 월드 액터 초기 상태를 일반 복제 경로로 보낸다
 	UWorld* World = GetWorld();
-	if (FActorReplicationManager* ReplicationManager = World ? World->GetReplicationManager() : nullptr)
+	if (FReplicationManager* ReplicationManager = World ? World->GetReplicationManager() : nullptr)
 	{
 		ReplicationManager->BuildInitialState(NewConnection);
 	}

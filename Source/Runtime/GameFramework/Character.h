@@ -10,6 +10,7 @@ class UCharacterMovementComponent;
 class UMaterialInstanceDynamic;
 class UParticleSystemComponent;
 class UPathFollowingComponent;
+class USurvivorStatusComponent;
 struct FHitResult;
 struct FParticleEventCollisionData;
 
@@ -61,6 +62,11 @@ public:
 	virtual void OnParticleCollide(UParticleSystemComponent* Comp, const FParticleEventCollisionData& Event) {}
 	// 공중에서 바닥에 닿은 순간 (점프 착지, 떨어진 뒤 착지 모두)
 	virtual void Landed(const FHitResult& Hit) {}
+	virtual void TakeZombieDamage(int32 DamageAmount, AActor* DamageInstigator) {}
+	virtual bool IsSurvivorDead() const { return false; }
+	virtual USurvivorStatusComponent* GetSurvivorStatusComponent() const { return nullptr; }
+	bool IsControlLocked() const;
+	void SetControlLocked(bool bInLocked) { bControlLocked = bInLocked; }
 
 protected:
 	void SetDeathParticlePath(const FString& InPath);
@@ -83,4 +89,6 @@ private:
 	bool bDissolveStarted = false;
 	bool bDissolveCompleted = false;
 	float DissolveElapsed = 0.0f;
+	UPROPERTY(Replicated)
+	bool bControlLocked = false;
 };

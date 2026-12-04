@@ -1,6 +1,6 @@
 #include "EnginePCH.h"
 #include "Network/LanNetDriver.h"
-#include "Network/ActorReplicationManager.h"
+#include "Network/ReplicationManager.h"
 #include "Engine/World.h"
 #include "GameFramework/GameMode.h"
 #include "GameFramework/GameSession.h"
@@ -207,10 +207,12 @@ void FLanNetDriver::CaptureWorldState(float DeltaTime)
 		return;
 	}
 
-	if (FActorReplicationManager* ReplicationManager = World->GetReplicationManager())
+	if (FReplicationManager* ReplicationManager = World->GetReplicationManager())
 	{
 		ReplicationManager->CaptureTransforms();
 		ReplicationManager->CaptureReplicatedProperties();
+		ReplicationManager->CaptureReplicatedComponentProperties();
+		ReplicationManager->CaptureStatusEffectStates();
 		ReplicationManager->CaptureAnimationStates(DeltaTime);
 		ReplicationManager->CaptureClothStates(DeltaTime);
 	}
@@ -225,7 +227,7 @@ void FLanNetDriver::TickFlush()
 
 	if (bIsListenServer && World)
 	{
-		if (FActorReplicationManager* ReplicationManager = World->GetReplicationManager())
+		if (FReplicationManager* ReplicationManager = World->GetReplicationManager())
 		{
 			ReplicationManager->FlushServerEvents(this);
 		}
@@ -307,9 +309,9 @@ bool FLanNetDriver::SendActorRpc(AActor* Actor, const FFunction& Function, const
 void FLanNetDriver::HandleServerActorRpc(FLanNetConnection* Connection, const FLanActorRpc& Rpc)
 {
 	if (!Connection || !Connection->IsLoggedIn() || !World) return;
-	FActorReplicationManager* Manager = World->GetReplicationManager();
+	FReplicationManager* Manager = World->GetReplicationManager();
 	AActor* Actor = Manager ? Manager->FindActorByNetId(Rpc.NetActorId) : nullptr;
-	if (!Actor || !FActorReplicationManager::IsReplicableActor(Actor) ||
+	if (!Actor || !FReplicationManager::IsReplicableActor(Actor) ||
 		Actor->GetNetOwnerPlayerId() != Connection->GetPlayerId()) return;
 	const FFunction* Function = Actor->GetClass()->FindFunction(Rpc.FunctionName);
 	if (!Function || !Function->HasAnyFlags(FUNC_NetServer)) return;
@@ -320,7 +322,7 @@ void FLanNetDriver::HandleServerActorRpc(FLanNetConnection* Connection, const FL
 
 void FLanNetDriver::HandleClientActorRpc(const FLanActorRpc& Rpc)
 {
-	FActorReplicationManager* Manager = World ? World->GetReplicationManager() : nullptr;
+	FReplicationManager* Manager = World ? World->GetReplicationManager() : nullptr;
 	AActor* Actor = Manager ? Manager->FindActorByNetId(Rpc.NetActorId) : nullptr;
 	if (!Actor || !Actor->GetIsReplicated()) return;
 	const FFunction* Function = Actor->GetClass()->FindFunction(Rpc.FunctionName);
@@ -636,7 +638,7 @@ void FLanNetDriver::HandleClientReceive(const uint8* Data, size_t Size)
 		return;
 	}
 
-	FActorReplicationManager* ReplicationManager = World ? World->GetReplicationManager() : nullptr;
+	FReplicationManager* ReplicationManager = World ? World->GetReplicationManager() : nullptr;
 
 	if (Header.MessageType == ELanMessageType::LoginAccept)
 	{
@@ -754,6 +756,24 @@ void FLanNetDriver::HandleClientReceive(const uint8* Data, size_t Size)
 			if (LanProtocol::ParseActorPropertyPayload(Reader, Update))
 			{
 				ReplicationManager->ApplyPropertyUpdate(Update);
+			}
+		}
+		break;
+	case ELanMessageType::ComponentProperty:
+		{
+			FLanComponentPropertyUpdate Update;
+			if (LanProtocol::ParseComponentPropertyPayload(Reader, Update))
+			{
+				ReplicationManager->ApplyComponentPropertyUpdate(Update);
+			}
+		}
+		break;
+	case ELanMessageType::ComponentStatusEffects:
+		{
+			FLanComponentStatusEffectUpdate Update;
+			if (LanProtocol::ParseComponentStatusEffectPayload(Reader, Update))
+			{
+				ReplicationManager->ApplyComponentStatusEffectUpdate(Update);
 			}
 		}
 		break;

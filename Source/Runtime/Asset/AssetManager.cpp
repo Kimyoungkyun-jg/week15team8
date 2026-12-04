@@ -429,6 +429,9 @@ void UAssetManager::CreateDefaultMeshes()
 	FStaticMeshData* GizmoSphereData = FGeometryGenerator::GetMeshData("GizmoSphere");
 	RegisterAsset("GizmoSphere", CreateStaticMesh(GizmoSphereData));
 
+	FStaticMeshData* SmokerTongueData = FGeometryGenerator::GetMeshData("SmokerTongue");
+	RegisterAsset("SmokerTongue", CreateStaticMesh(SmokerTongueData));
+
 	const FBillboardVertex Vertices[] =
 	{
 		{ FVector(0.0f, -0.5f,  0.5f), FVector2(0.0f, 0.0f) },

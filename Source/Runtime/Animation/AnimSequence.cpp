@@ -335,7 +335,16 @@ const FBoneAnimationTrack* UAnimSequence::FindRootTrack() const
 	}
 
 	// "root"가 없으면 첫 트랙(스켈레톤 순서상 최상위 본)을 쓴다 (Unreal: 본 인덱스 0)
-	return Tracks.IsEmpty() ? nullptr : &Tracks[0];
+	if (Tracks.IsEmpty())
+	{
+		return nullptr;
+	}
+	// 컨테이너 루트 노드 아래 골반 본이 실제 이동을 갖는 스켈레톤 구조를 지원한다
+	if (Tracks.Num() >= 2 && (Tracks[0].Name == "Skeleton" || Tracks[0].Name == "Armature"))
+	{
+		return &Tracks[1];
+	}
+	return &Tracks[0];
 }
 
 void UAnimSequence::GetAnimationPose(float Time, FCompactPose& OutPose, const TArray<FBoneInfo>& RefSkeleton, bool bExtractRootMotion) const
@@ -431,7 +440,14 @@ void UAnimSequence::GetAnimationPose(float Time, FCompactPose& OutPose, const TA
 					break;
 				}
 				OutPose[Index].Location = LockTransform.Location;
-				OutPose[Index].Rotation = LockTransform.Rotation;
+				const TArray<FBoneAnimationTrack>& AllTracks = Model->GetBoneAnimationTracks();
+				const bool bPelvisUnderContainerRoot = AllTracks.Num() >= 2 &&
+					(AllTracks[0].Name == "Skeleton" || AllTracks[0].Name == "Armature") &&
+					RootTrack == &AllTracks[1];
+				if (!bPelvisUnderContainerRoot)
+				{
+					OutPose[Index].Rotation = LockTransform.Rotation;
+				}
 				break;                                          // Scale은 애니메이션 값 그대로
 			}
 		}
