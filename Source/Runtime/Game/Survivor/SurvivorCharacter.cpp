@@ -61,12 +61,15 @@ namespace
 	constexpr int32 KeyRButton = static_cast<int32>(EKeyCode::RButton);
 	constexpr int32 KeyE = static_cast<int32>(EKeyCode::E);
 
-	// 무기 종류별 애니메이션 자세 인덱스 (0=긴 총기, 1=권총, 2=SMG)
+	// 무기 종류별 애니메이션 자세 인덱스 (0=긴 총기, 1=권총, 2=SMG, 3=근접무기, 4=회복 아이템)
 	float GetWeaponPoseValue(ELifeState Life, EItemId Id)
 	{
 		if (Life != ELifeState::Alive) return 0.0f;
 		if (Id == EItemId::Pistol) return 1.0f;
 		if (Id == EItemId::SMG) return 2.0f;
+		const FItemDef& Def = GetItemDef(Id);
+		if (Def.IsMelee()) return 3.0f;
+		if (Def.IsHealItem()) return 4.0f;
 		return 0.0f;
 	}
 

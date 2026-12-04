@@ -12,6 +12,7 @@
 #include "GameFramework/TestCharacter.h"
 #include "Network/ReplicationManager.h"
 #include "Render/SkeletalMesh.h"
+#include "Render/Material.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "Game/EscapeGameMode.h"
@@ -52,8 +53,26 @@ AZombieActor::AZombieActor()
 	RightHandHitCapsule->CapsuleRadius = 0.12f;
 	RightHandHitCapsule->CapsuleHalfHeight = 0.20f;
 	RightHandHitCapsule->bGenerateOverlapEvents = false;
+
+	constexpr const char* EscapeMeshPath = "FBX/Infected_Common/Infected_Common.fbx.bin";
+	USkeletalMesh* EscapeMesh = UAssetManager::GetAssetByPath<USkeletalMesh>(EscapeMeshPath);
+	if (EscapeMesh)
+	{
+		// FBX 재질의 기본 반사광을 낮춘다.
+		const uint32 SlotCount = static_cast<uint32>(EscapeMesh->GetMaterialSlots().Num());
+		for (uint32 Index = 0; Index < SlotCount; ++Index)
+		{
+			if (UMaterial* Material = Cast<UMaterial>(EscapeMesh->GetMaterial(Index)))
+			{
+				Material->SpecularColor = FVector(0.15f, 0.15f, 0.15f);
+				Material->SpecularFactor = 0.15f;
+				Material->Shininess = 10.0f;
+			}
+		}
+	}
+
 	ConfigureZombieAssets(
-		"Models/Zombie/SK_Zombie Idle_mixamorig_Hips.fbx.bin",
+		EscapeMesh ? EscapeMeshPath : "Models/Zombie/SK_Zombie Idle_mixamorig_Hips.fbx.bin",
 		"Animations/zombieanimgraph.animblueprint",
 		FVector(ZombieMeshScale, ZombieMeshScale, ZombieMeshScale),
 		FVector(0.0f, 0.0f, -ZombieCapsuleHalfHeight));
@@ -154,7 +173,10 @@ void AZombieActor::BeginPlay()
 
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	if (MeshComponent && MeshComponent->GetSkeletalMesh())
-		RightHandBoneIndex = MeshComponent->FindBoneIndex("mixamorig:RightHand");
+	{
+		RightHandBoneIndex = MeshComponent->FindBoneIndex("ValveBiped.Bip01_R_Hand");
+		if (RightHandBoneIndex < 0) RightHandBoneIndex = MeshComponent->FindBoneIndex("mixamorig:RightHand");
+	}
 	if (RightHandHitCapsule)
 		RightHandHitCapsule->OnComponentBeginOverlap.AddDynamic(this, &AZombieActor::OnRightHandOverlap);
 	BindAbilityNotifies();

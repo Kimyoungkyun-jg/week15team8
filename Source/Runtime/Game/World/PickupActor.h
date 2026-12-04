@@ -4,6 +4,7 @@
 #include "Game/GameTypes.h"
 #include "PickupActor.generated.h"
 
+class UBoxComponent;
 class UStaticMeshComponent;
 class UWorld;
 
@@ -52,5 +53,6 @@ private:
 	void Take(ASurvivorCharacter* User);
 
 	UStaticMeshComponent* MeshComponent = nullptr;
+	UBoxComponent* InteractBox = nullptr;   // 작은 바닥 픽업(구급상자·진통제·아드레날린)도 안정적으로 조준되도록 하는 전용 충돌 박스
 	TArray<const ASurvivorCharacter*> TakenBy;
 };

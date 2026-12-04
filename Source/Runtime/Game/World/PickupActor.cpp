@@ -4,6 +4,7 @@
 #include "Game/Survivor/InventoryComponent.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Game/ItemTable.h"
+#include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Asset/AssetManager.h"
 #include "Engine/World.h"
@@ -30,11 +31,39 @@ APickupActor::APickupActor()
 
 	// 기본 메시(Cube)는 1m라서 임시로 줄여 둔다
 	MeshComponent->SetRelativeScale3D(FVector(PickupPlaceholderScale, PickupPlaceholderScale, PickupPlaceholderScale));
+
+	// 작은 바닥 픽업(구급상자·진통제·아드레날린 등)도 크로스헤어 레이에 안정적으로 맞도록 전용 충돌 박스를 둔다
+	InteractBox = CreateDefaultSubobject<UBoxComponent>("InteractBox");
+	InteractBox->SetupAttachment(MeshComponent);
+	InteractBox->BoxExtent = FVector(0.28f, 0.28f, 0.28f);
+	InteractBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	InteractBox->SetCollisionObjectType(ECollisionChannel::WorldDynamic);
+	InteractBox->SetCollisionResponseToAllChannels(ECollisionResponse::Ignore);
+	InteractBox->SetCollisionResponseToChannel(ECollisionChannel::Visibility, ECollisionResponse::Block);
 }
 
 void APickupActor::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// 씬에 미리 배치된 픽업은 역직렬화 시 생성자의 InteractBox가 없을 수 있으므로 BeginPlay에서 보장한다
+	if (!InteractBox)
+	{
+		InteractBox = Cast<UBoxComponent>(AddComponent(UBoxComponent::StaticClass(), FName("InteractBox")));
+		if (InteractBox)
+			InteractBox->SetupAttachment(MeshComponent);
+	}
+	if (InteractBox)
+	{
+		InteractBox->SetRelativeLocation(FVector(0.0f, 0.0f, 0.15f));
+		InteractBox->BoxExtent = FVector(0.40f, 0.40f, 0.35f);
+		InteractBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		InteractBox->SetCollisionObjectType(ECollisionChannel::WorldDynamic);
+		InteractBox->SetCollisionResponseToAllChannels(ECollisionResponse::Ignore);
+		InteractBox->SetCollisionResponseToChannel(ECollisionChannel::Visibility, ECollisionResponse::Block);
+		InteractBox->RecreatePhysicsState();
+	}
+
 	if (PickupKey.empty()) return;
 	if (PickupKey == "Ammo")
 	{

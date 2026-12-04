@@ -1,10 +1,10 @@
 {
   "Properties": {},
   "Version": 1,
-  "PreviewMesh": "Models/Zombie/SK_Zombie Idle_mixamorig_Hips.fbx.bin",
+  "PreviewMesh": "FBX/Infected_Common/Infected_Common.fbx.bin",
   "Samples": [
     {
-      "Animation": "Models/Zombie/AS_Zombie Idle.anim.bin",
+      "Animation": "FBX/Infected_Common/Infected_Common_Skeleton_Idle.anim.bin",
       "SampleValue": {
         "X": 0.0,
         "Y": 0.0,
@@ -12,7 +12,15 @@
       }
     },
     {
-      "Animation": "Models/Zombie/AS_Zombie Running.anim.bin",
+      "Animation": "FBX/Infected_Common/Infected_Common_Skeleton_Walk.anim.bin",
+      "SampleValue": {
+        "X": 150.0,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    },
+    {
+      "Animation": "FBX/Infected_Common/Infected_Common_Skeleton_Run.anim.bin",
       "SampleValue": {
         "X": 400.0,
         "Y": 0.0,

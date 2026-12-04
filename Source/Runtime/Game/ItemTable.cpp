@@ -34,18 +34,24 @@ namespace
 
 		// ---------------- 근접 ----------------
 		{ .Id = EItemId::Axe, .Kind = EItemKind::Melee, .Slot = ESlot::Secondary, .Name = "도끼",
+		  .MeshPath = "FBX/Weapon_FireAxe/Weapon_FireAxe_Static.fbx.bin",
 		  .Damage = 100.0f, .SwingTime = 1.0f, .Range = 2.0f, .ArcDeg = 90.0f },
 		{ .Id = EItemId::Katana, .Kind = EItemKind::Melee, .Slot = ESlot::Secondary, .Name = "카타나",
+		  .MeshPath = "FBX/Weapon_Katana/Weapon_Katana_Static.fbx.bin",
 		  .Damage = 100.0f, .SwingTime = 0.7f, .Range = 2.2f, .ArcDeg = 110.0f },
 		{ .Id = EItemId::Machete, .Kind = EItemKind::Melee, .Slot = ESlot::Secondary, .Name = "마체테",
+		  .MeshPath = "FBX/Weapon_Machete/Weapon_Machete_Static.fbx.bin",
 		  .Damage = 100.0f, .SwingTime = 0.6f, .Range = 1.8f, .ArcDeg = 90.0f },
 
 		// ---------------- 회복 아이템 ----------------
 		{ .Id = EItemId::Medkit, .Kind = EItemKind::Medkit, .Slot = ESlot::MainHeal, .Name = "체력 회복 키트",
+		  .MeshPath = "FBX/Weapon_FirstAidKit/Weapon_FirstAidKit_Static.fbx.bin",
 		  .Heal = 70.0f, .UseTime = 5.0f },
 		{ .Id = EItemId::Pills, .Kind = EItemKind::Pills, .Slot = ESlot::SubHeal, .Name = "진통제",
+		  .MeshPath = "FBX/Weapon_PainPills/Weapon_PainPills_Static.fbx.bin",
 		  .TempHeal = 80.0f, .UseTime = 0.0f },
 		{ .Id = EItemId::Adrenaline, .Kind = EItemKind::Adrenaline, .Slot = ESlot::SubHeal, .Name = "아드레날린",
+		  .MeshPath = "FBX/Weapon_Adrenaline/Weapon_Adrenaline_Static.fbx.bin",
 		  .TempHeal = 30.0f, .UseTime = 0.0f },
 	};
 
