@@ -4,7 +4,7 @@
   "PreviewMeshPath": "FBX/Survivor_Nick/Survivor_Nick.fbx.bin",
   "RootMotionMode": 1,
   "RootGraphId": 1,
-  "NextId": 80,
+  "NextId": 121,
   "Variables": [
     {
       "Name": "Speed",
@@ -529,6 +529,135 @@
             "EventName": "",
             "Assignments": []
           }
+        },
+        {
+          "Id": 82,
+          "Type": 6,
+          "Name": "Locomotion_Pistol",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": 80,
+          "TransitionOutputPinId": 81,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "ValveBiped.Bip01_Spine",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": false,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": 83,
+          "Position": {
+            "X": 250,
+            "Y": -180
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "OnEnter": {
+            "EventName": "",
+            "Assignments": []
+          },
+          "OnExit": {
+            "EventName": "",
+            "Assignments": []
+          }
+        },
+        {
+          "Id": 91,
+          "Type": 6,
+          "Name": "Locomotion_SMG",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": 89,
+          "TransitionOutputPinId": 90,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "ValveBiped.Bip01_Spine",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": false,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": 92,
+          "Position": {
+            "X": 250,
+            "Y": -340
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "OnEnter": {
+            "EventName": "",
+            "Assignments": []
+          },
+          "OnExit": {
+            "EventName": "",
+            "Assignments": []
+          }
+        },
+        {
+          "Id": 110,
+          "Type": 6,
+          "Name": "Crouch_Pistol",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": 108,
+          "TransitionOutputPinId": 109,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "ValveBiped.Bip01_Spine",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": false,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": 111,
+          "Position": {
+            "X": 450,
+            "Y": 200
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "OnEnter": {
+            "EventName": "",
+            "Assignments": []
+          },
+          "OnExit": {
+            "EventName": "",
+            "Assignments": []
+          }
         }
       ],
       "Links": [
@@ -666,6 +795,202 @@
           "Value": 0.0,
           "CrossfadeDuration": 0.1,
           "Priority": 8
+        },
+        {
+          "Id": 98,
+          "FromStateId": 24,
+          "ToStateId": 82,
+          "FromPinId": 23,
+          "ToPinId": 80,
+          "Rule": 2,
+          "Variable": "WeaponPose",
+          "bExpected": false,
+          "Compare": 4,
+          "Value": 1.0,
+          "CrossfadeDuration": 0.15,
+          "Priority": 9
+        },
+        {
+          "Id": 99,
+          "FromStateId": 24,
+          "ToStateId": 91,
+          "FromPinId": 23,
+          "ToPinId": 89,
+          "Rule": 2,
+          "Variable": "WeaponPose",
+          "bExpected": false,
+          "Compare": 4,
+          "Value": 2.0,
+          "CrossfadeDuration": 0.15,
+          "Priority": 10
+        },
+        {
+          "Id": 100,
+          "FromStateId": 82,
+          "ToStateId": 24,
+          "FromPinId": 81,
+          "ToPinId": 22,
+          "Rule": 2,
+          "Variable": "WeaponPose",
+          "bExpected": false,
+          "Compare": 4,
+          "Value": 0.0,
+          "CrossfadeDuration": 0.15,
+          "Priority": 11
+        },
+        {
+          "Id": 101,
+          "FromStateId": 82,
+          "ToStateId": 91,
+          "FromPinId": 81,
+          "ToPinId": 89,
+          "Rule": 2,
+          "Variable": "WeaponPose",
+          "bExpected": false,
+          "Compare": 4,
+          "Value": 2.0,
+          "CrossfadeDuration": 0.15,
+          "Priority": 12
+        },
+        {
+          "Id": 102,
+          "FromStateId": 91,
+          "ToStateId": 24,
+          "FromPinId": 90,
+          "ToPinId": 22,
+          "Rule": 2,
+          "Variable": "WeaponPose",
+          "bExpected": false,
+          "Compare": 4,
+          "Value": 0.0,
+          "CrossfadeDuration": 0.15,
+          "Priority": 13
+        },
+        {
+          "Id": 103,
+          "FromStateId": 91,
+          "ToStateId": 82,
+          "FromPinId": 90,
+          "ToPinId": 80,
+          "Rule": 2,
+          "Variable": "WeaponPose",
+          "bExpected": false,
+          "Compare": 4,
+          "Value": 1.0,
+          "CrossfadeDuration": 0.15,
+          "Priority": 14
+        },
+        {
+          "Id": 104,
+          "FromStateId": 82,
+          "ToStateId": 33,
+          "FromPinId": 81,
+          "ToPinId": 31,
+          "Rule": 1,
+          "Variable": "bFalling",
+          "bExpected": true,
+          "Compare": 2,
+          "Value": 0.0,
+          "CrossfadeDuration": 0.1,
+          "Priority": 15
+        },
+        {
+          "Id": 105,
+          "FromStateId": 82,
+          "ToStateId": 110,
+          "FromPinId": 81,
+          "ToPinId": 108,
+          "Rule": 1,
+          "Variable": "bCrouch",
+          "bExpected": true,
+          "Compare": 2,
+          "Value": 0.0,
+          "CrossfadeDuration": 0.15,
+          "Priority": 16
+        },
+        {
+          "Id": 106,
+          "FromStateId": 91,
+          "ToStateId": 33,
+          "FromPinId": 90,
+          "ToPinId": 31,
+          "Rule": 1,
+          "Variable": "bFalling",
+          "bExpected": true,
+          "Compare": 2,
+          "Value": 0.0,
+          "CrossfadeDuration": 0.1,
+          "Priority": 17
+        },
+        {
+          "Id": 107,
+          "FromStateId": 91,
+          "ToStateId": 67,
+          "FromPinId": 90,
+          "ToPinId": 65,
+          "Rule": 1,
+          "Variable": "bCrouch",
+          "bExpected": true,
+          "Compare": 2,
+          "Value": 0.0,
+          "CrossfadeDuration": 0.15,
+          "Priority": 18
+        },
+        {
+          "Id": 117,
+          "FromStateId": 110,
+          "ToStateId": 82,
+          "FromPinId": 109,
+          "ToPinId": 80,
+          "Rule": 1,
+          "Variable": "bCrouch",
+          "bExpected": false,
+          "Compare": 2,
+          "Value": 0.0,
+          "CrossfadeDuration": 0.15,
+          "Priority": 19
+        },
+        {
+          "Id": 118,
+          "FromStateId": 110,
+          "ToStateId": 33,
+          "FromPinId": 109,
+          "ToPinId": 31,
+          "Rule": 1,
+          "Variable": "bFalling",
+          "bExpected": true,
+          "Compare": 2,
+          "Value": 0.0,
+          "CrossfadeDuration": 0.1,
+          "Priority": 20
+        },
+        {
+          "Id": 119,
+          "FromStateId": 67,
+          "ToStateId": 110,
+          "FromPinId": 66,
+          "ToPinId": 108,
+          "Rule": 2,
+          "Variable": "WeaponPose",
+          "bExpected": false,
+          "Compare": 4,
+          "Value": 1.0,
+          "CrossfadeDuration": 0.15,
+          "Priority": 21
+        },
+        {
+          "Id": 120,
+          "FromStateId": 110,
+          "ToStateId": 67,
+          "FromPinId": 109,
+          "ToPinId": 65,
+          "Rule": 2,
+          "Variable": "WeaponPose",
+          "bExpected": false,
+          "Compare": 5,
+          "Value": 1.0,
+          "CrossfadeDuration": 0.15,
+          "Priority": 22
         }
       ]
     },
@@ -1115,6 +1440,276 @@
           "FromPinId": 70,
           "ToNodeId": 72,
           "ToPinId": 71
+        }
+      ],
+      "Transitions": []
+    },
+    {
+      "Id": 83,
+      "Name": "Locomotion_Pistol",
+      "Type": 0,
+      "ParentGraphId": 17,
+      "OwnerNodeId": 82,
+      "EditorSettings": "",
+      "Nodes": [
+        {
+          "Id": 84,
+          "Type": 2,
+          "Name": "Locomotion_Pistol_BS",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": 85,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "Animations/Survivor/SurvivorPistolLocomotion.blendspace",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "ValveBiped.Bip01_Spine",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": false,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 0,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": true,
+            "Variable": "Speed",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        },
+        {
+          "Id": 87,
+          "Type": 7,
+          "Name": "Output Animation Pose",
+          "InputPosePinId": 86,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "ValveBiped.Bip01_Spine",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": false,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 300,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        }
+      ],
+      "Links": [
+        {
+          "Id": 88,
+          "FromNodeId": 84,
+          "FromPinId": 85,
+          "ToNodeId": 87,
+          "ToPinId": 86
+        }
+      ],
+      "Transitions": []
+    },
+    {
+      "Id": 92,
+      "Name": "Locomotion_SMG",
+      "Type": 0,
+      "ParentGraphId": 17,
+      "OwnerNodeId": 91,
+      "EditorSettings": "",
+      "Nodes": [
+        {
+          "Id": 93,
+          "Type": 2,
+          "Name": "Locomotion_SMG_BS",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": 94,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "Animations/Survivor/SurvivorSMGLocomotion.blendspace",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "ValveBiped.Bip01_Spine",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": false,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 0,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": true,
+            "Variable": "Speed",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        },
+        {
+          "Id": 96,
+          "Type": 7,
+          "Name": "Output Animation Pose",
+          "InputPosePinId": 95,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "ValveBiped.Bip01_Spine",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": false,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 300,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        }
+      ],
+      "Links": [
+        {
+          "Id": 97,
+          "FromNodeId": 93,
+          "FromPinId": 94,
+          "ToNodeId": 96,
+          "ToPinId": 95
+        }
+      ],
+      "Transitions": []
+    },
+    {
+      "Id": 111,
+      "Name": "Crouch_Pistol",
+      "Type": 0,
+      "ParentGraphId": 17,
+      "OwnerNodeId": 110,
+      "EditorSettings": "",
+      "Nodes": [
+        {
+          "Id": 112,
+          "Type": 2,
+          "Name": "Crouch_Pistol_BS",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": 113,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "Animations/Survivor/SurvivorPistolCrouchLocomotion.blendspace",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "ValveBiped.Bip01_Spine",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": false,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 0,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": true,
+            "Variable": "Speed",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        },
+        {
+          "Id": 115,
+          "Type": 7,
+          "Name": "Output Animation Pose",
+          "InputPosePinId": 114,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "ValveBiped.Bip01_Spine",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": false,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 300,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        }
+      ],
+      "Links": [
+        {
+          "Id": 116,
+          "FromNodeId": 112,
+          "FromPinId": 113,
+          "ToNodeId": 115,
+          "ToPinId": 114
         }
       ],
       "Transitions": []

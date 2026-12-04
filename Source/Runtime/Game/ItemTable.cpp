@@ -12,18 +12,23 @@ namespace
 
 		// ---------------- 총기 ----------------
 		{ .Id = EItemId::Pistol, .Kind = EItemKind::Gun, .Slot = ESlot::Secondary, .Name = "권총",
+		  .MeshPath = "FBX/Weapon_P220/Weapon_P220_Static.fbx.bin",
 		  .Damage = 34.0f, .FireRate = 4.0f, .bAuto = false, .MagSize = 15, .MaxReserve = -1,
 		  .ReloadTime = 1.2f, .SpreadDeg = 1.5f, .Pellets = 1 },
 		{ .Id = EItemId::SMG, .Kind = EItemKind::Gun, .Slot = ESlot::Primary, .Name = "SMG",
+		  .MeshPath = "FBX/Weapon_Uzi/Weapon_Uzi_Static.fbx.bin",
 		  .Damage = 25.0f, .FireRate = 12.0f, .bAuto = true, .MagSize = 50, .MaxReserve = 300,
 		  .ReloadTime = 1.6f, .SpreadDeg = 2.5f, .Pellets = 1 },
 		{ .Id = EItemId::AssaultRifle, .Kind = EItemKind::Gun, .Slot = ESlot::Primary, .Name = "돌격소총",
+		  .MeshPath = "FBX/Weapon_M16/Weapon_M16_Static.fbx.bin",
 		  .Damage = 34.0f, .FireRate = 10.0f, .bAuto = true, .MagSize = 40, .MaxReserve = 240,
 		  .ReloadTime = 1.8f, .SpreadDeg = 2.0f, .Pellets = 1 },
 		{ .Id = EItemId::Shotgun, .Kind = EItemKind::Gun, .Slot = ESlot::Primary, .Name = "샷건",
+		  .MeshPath = "FBX/Weapon_SPAS/Weapon_SPAS_Static.fbx.bin",
 		  .Damage = 20.0f, .FireRate = 1.2f, .bAuto = false, .MagSize = 8, .MaxReserve = 64,
 		  .ReloadTime = 2.4f, .SpreadDeg = 7.0f, .Pellets = 8 },
 		{ .Id = EItemId::Sniper, .Kind = EItemKind::Gun, .Slot = ESlot::Primary, .Name = "저격소총",
+		  .MeshPath = "FBX/Weapon_MilitarySniper/Weapon_MilitarySniper_Static.fbx.bin",
 		  .Damage = 100.0f, .FireRate = 1.0f, .bAuto = false, .MagSize = 10, .MaxReserve = 60,
 		  .ReloadTime = 2.4f, .SpreadDeg = 0.5f, .Pellets = 1, .bCanAim = true },
 

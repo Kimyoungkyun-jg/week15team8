@@ -181,6 +181,15 @@ void USkeletalMeshComponent::TickComponent(float DeltaTime)
 		AnimInstance->EvaluateAnimation(Pose);
 		SetBoneSpaceTransforms(Pose.Pose);
 
+		// 본 포즈가 바뀌었으므로 소켓에 부착된 자식 컴포넌트의 월드 변환을 갱신한다
+		for (USceneComponent* Child : AttachChildren)
+		{
+			if (Child && !Child->GetAttachSocketName().empty())
+			{
+				Child->MarkTransformDirty();
+			}
+		}
+
 
 		// 루트 모션: AnimInstance에 모인 delta를 월드 공간으로 바꿔 CharacterMovement가 가져갈 때까지 쌓아 둔다
 		const FRootMotionMovementParams RootMotion = AnimInstance->ConsumeExtractedRootMotion();

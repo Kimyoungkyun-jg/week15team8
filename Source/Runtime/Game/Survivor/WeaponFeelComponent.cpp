@@ -33,6 +33,10 @@ namespace
 	constexpr float ViewModelNear = 0.42f;
 	constexpr float ViewModelRight = 0.2f;
 	constexpr float ViewModelDown = -0.2f;
+	constexpr float ViewModelMeshShortNear = 0.34f;   // 권총·SMG 실제 메시 앞 거리
+	constexpr float ViewModelMeshLongNear = 0.20f;    // 소총·샷건·저격 실제 메시 앞 거리 (몸 쪽으로 당김)
+	constexpr float ViewModelMeshRight = 0.18f;
+	constexpr float ViewModelMeshDown = -0.18f;
 	constexpr float KickRecoverSpeed = 14.0f;   // 뷰모델 반동이 돌아오는 속도 (1/s)
 	constexpr float SwingDuration = 0.25f;
 	// 반동 복구: 마지막 발사 후 RecoilRecoverDelay가 지나면 올라간 시점을 초당 RecoilRecoverSpeed도씩 되돌린다
@@ -181,7 +185,26 @@ void UWeaponFeelComponent::InitializePresentation()
 void UWeaponFeelComponent::SetHeldItem(EItemId Id)
 {
 	HeldItem = Id;
+	bViewModelHasMesh = false;
 	if (!ViewModel) return;
+
+	const FItemDef& Def = GetItemDef(Id);
+	if (Def.MeshPath && Def.MeshPath[0] != '\0')
+	{
+		if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(Def.MeshPath))
+		{
+			ViewModel->SetStaticMesh(Mesh);
+			ViewModel->ClearOverrideMaterials();
+			ViewModel->SetRelativeScale3D(FVector(1.0f, 1.0f, 1.0f));
+			bViewModelHasMesh = true;
+			ViewModel->SetVisibility(bFirstPerson);
+			KickBack = 0.0f;
+			KickPitch = 0.0f;
+			SwingTime = 0.0f;
+			UpdateViewModelTransform();
+			return;
+		}
+	}
 
 	const FWeaponPlaceholderShape& Shape = GetWeaponPlaceholderShape(Id);
 	if (Shape.Size.X <= 0.0f)
@@ -223,6 +246,16 @@ void UWeaponFeelComponent::UpdateViewModelTransform()
 		const float T = 1.0f - SwingTime / SwingDuration;   // 0 → 1
 		SwingYaw = 40.0f - 80.0f * T;
 		SwingPitch = -60.0f * std::sin(T * PI);
+	}
+
+	if (bViewModelHasMesh)
+	{
+		// 실제 무기 메시: 긴 총기(소총·샷건·저격)는 몸 쪽으로 더 당겨 배치한다
+		const bool bLongGun = (HeldItem == EItemId::AssaultRifle || HeldItem == EItemId::Shotgun || HeldItem == EItemId::Sniper);
+		const float Near = bLongGun ? ViewModelMeshLongNear : ViewModelMeshShortNear;
+		ViewModel->SetRelativeLocation(FVector(Near - KickBack, ViewModelMeshRight, ViewModelMeshDown));
+		ViewModel->SetRelativeRotation(FRotator(KickPitch + SwingPitch, SwingYaw, 0.0f));
+		return;
 	}
 
 	const float HalfLength = Shape.Size.X * 0.5f;

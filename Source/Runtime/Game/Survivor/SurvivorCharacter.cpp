@@ -61,6 +61,15 @@ namespace
 	constexpr int32 KeyRButton = static_cast<int32>(EKeyCode::RButton);
 	constexpr int32 KeyE = static_cast<int32>(EKeyCode::E);
 
+	// 무기 종류별 애니메이션 자세 인덱스 (0=긴 총기, 1=권총, 2=SMG)
+	float GetWeaponPoseValue(ELifeState Life, EItemId Id)
+	{
+		if (Life != ELifeState::Alive) return 0.0f;
+		if (Id == EItemId::Pistol) return 1.0f;
+		if (Id == EItemId::SMG) return 2.0f;
+		return 0.0f;
+	}
+
 	// 손에 든 물건 메시 교체. MeshPath가 비었으면 임시 모양(늘린 Cube), 그것도 없으면 숨긴다
 	void ApplyWeaponMesh(UStaticMeshComponent* WeaponMesh, const FItemDef& Def)
 	{
@@ -541,6 +550,13 @@ void ASurvivorCharacter::UpdateCameraLocation()
 	FVector Location(0.0f, 0.0f, GetEyeHeight());
 	if (DebugViewMode == 1) Location += DebugThirdPersonOffset;
 	Camera->SetRelativeLocation(Location);
+
+	// CameraComponent의 bUsePawnControlRotation은 렌더링 POV만 바꾸므로,
+	// Camera에 붙은 1인칭 ViewModel·총구 화염도 상하 시점(Pitch)을 따라가도록 회전을 동기화한다
+	float Pitch = 0.0f;
+	if (APlayerController* PC = GetController())
+		Pitch = PC->ControlRotation.Pitch;
+	Camera->SetRelativeRotation(FRotator(Pitch, 0.0f, 0.0f));
 }
 
 void ASurvivorCharacter::OnAim(bool bDown)
@@ -882,7 +898,7 @@ void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 	{
 		Anim->SetFloat("Speed", State.MoveSpeed);
 		Anim->SetFloat("SurvivorAimPitch", State.AimPitch);
-		Anim->SetFloat("WeaponPose", State.Life == ELifeState::Alive && GetItemDef(Held).IsMelee() ? 1.0f : 0.0f);
+		Anim->SetFloat("WeaponPose", GetWeaponPoseValue(State.Life, Held));
 		Anim->SetBool("bCrouch", bCrouching);
 		Anim->SetBool("bFalling", (State.Flags & FEscapeSurvivorState::Falling) != 0);
 		Anim->SetBool("bDowned", State.Life == ELifeState::Downed);
@@ -1032,9 +1048,7 @@ void ASurvivorCharacter::UpdateAnimationVariables(float DeltaTime)
 		AimPitch = std::clamp(-PC->ControlRotation.Pitch, -90.0f, 90.0f);   // 엔진 AimPitch와 같은 부호 (위 = +)
 
 	const ELifeState State = GetLifeState();
-	float WeaponPose = 0.0f;
-	if (State == ELifeState::Alive && GetItemDef(Inventory->GetCurrent().Id).IsMelee())
-		WeaponPose = 1.0f;
+	const float WeaponPose = GetWeaponPoseValue(State, Inventory->GetCurrent().Id);
 
 	AnimGraph->SetFloat("Speed", Horizontal.Size());   // m/s
 	AnimGraph->SetFloat("Direction", Direction);

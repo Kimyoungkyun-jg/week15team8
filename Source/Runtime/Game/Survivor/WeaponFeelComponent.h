@@ -53,6 +53,7 @@ private:
 
 	EItemId HeldItem = EItemId::None;
 	bool bFirstPerson = false;
+	bool bViewModelHasMesh = false;   // 실제 무기 StaticMesh 사용 여부 (false면 임시 큐브)
 	float KickBack = 0.0f;      // 뷰모델이 뒤로 밀린 거리 (m), 매 프레임 0으로 돌아온다
 	float KickPitch = 0.0f;     // 뷰모델이 들린 각도 (도)
 	float SwingTime = 0.0f;     // 근접 휘두르기 흔들림 남은 시간
