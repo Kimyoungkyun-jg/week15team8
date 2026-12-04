@@ -12,11 +12,11 @@ class FLanNetConnection;
 class FLanNetDriver;
 
 // 서버 권한 액터 복제 상태와 클라이언트 표현 보간을 관리한다
-class FActorReplicationManager
+class FReplicationManager
 {
 public:
-	explicit FActorReplicationManager(UWorld* InWorld);
-	~FActorReplicationManager() = default;
+	explicit FReplicationManager(UWorld* InWorld);
+	~FReplicationManager() = default;
 
 	static bool IsReplicableActor(const AActor* Actor);
 
@@ -28,6 +28,8 @@ public:
 	void QueueDestroy(uint32 NetActorId);
 	void CaptureTransforms();
 	void CaptureReplicatedProperties();
+	void CaptureReplicatedComponentProperties();
+	void CaptureStatusEffectStates();
 	void CaptureAnimationStates(float DeltaTime);
 	void CaptureClothStates(float DeltaTime);
 	void FlushServerEvents(FLanNetDriver* NetDriver);
@@ -42,6 +44,8 @@ public:
 	void ApplyStopReplication(const FLanActorStopReplication& Info);
 	void ApplyTransformSnapshot(const FLanActorTransformSnapshot& Snapshot);
 	void ApplyPropertyUpdate(const FLanActorPropertyUpdate& Update);
+	void ApplyComponentPropertyUpdate(const FLanComponentPropertyUpdate& Update);
+	void ApplyComponentStatusEffectUpdate(const FLanComponentStatusEffectUpdate& Update);
 	void ApplyAnimationState(const FLanAnimState& State, bool bReliableEvent);
 	void ApplyClothChunk(const FLanClothChunk& Chunk);
 	void TickPresentation(float DeltaTime);
@@ -65,6 +69,7 @@ private:
 		float LastControlPitch = 0.0f;
 		bool bHasCapturedState = false;
 		TMap<FString, FScriptValue> LastReplicatedProperties;
+		TMap<FString, FScriptValue> LastReplicatedComponentProperties;
 	};
 
 	struct FClientReplicatedEntry
@@ -98,7 +103,14 @@ private:
 		bool bRestingSynced = false;
 	};
 
+	struct FServerStatusEffectTrackState
+	{
+		TArray<FLanStatusEffectEntry> LastSentEffects;
+		bool bHasSent = false;
+	};
+
 	static FString MakeComponentTrackKey(uint32 NetActorId, const FString& ComponentName);
+	static FString MakeComponentPropertyKey(const FString& ComponentName, const FString& PropertyName);
 	static void BuildClothChunksFromParticles(
 		uint32 NetActorId,
 		const FString& ComponentName,
@@ -137,9 +149,12 @@ private:
 	TArray<FLanActorStopReplication> ServerDetachedLevelActors;
 	TArray<FLanActorTransformEntry> PendingTransformEntries;
 	TArray<FLanActorPropertyUpdate> PendingPropertyUpdates;
+	TArray<FLanComponentPropertyUpdate> PendingComponentPropertyUpdates;
+	TArray<FLanComponentStatusEffectUpdate> PendingStatusEffectUpdates;
 	uint32 PendingTransformSequence = 0;
 	TMap<FString, FServerAnimTrackState> ServerAnimTracks;
 	TMap<FString, FServerClothTrackState> ServerClothTracks;
+	TMap<FString, FServerStatusEffectTrackState> ServerStatusEffectTracks;
 	TArray<FLanAnimState> PendingReliableAnimEvents;
 	TArray<FLanAnimState> PendingUnreliableAnimSnapshots;
 	TArray<FLanClothChunk> PendingClothChunks;

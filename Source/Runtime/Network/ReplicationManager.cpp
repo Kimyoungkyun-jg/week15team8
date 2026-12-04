@@ -1,5 +1,5 @@
 #include "EnginePCH.h"
-#include "Network/ActorReplicationManager.h"
+#include "Network/ReplicationManager.h"
 #include "Network/LanNetConnection.h"
 #include "Network/LanNetDriver.h"
 #include "Engine/World.h"
@@ -18,6 +18,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/ClothComponent.h"
+#include "Components/StatusComponent.h"
 
 #include <algorithm>
 #include <cmath>
@@ -39,14 +40,14 @@ namespace
 	constexpr float ClothParticleDirtyEpsilonSq = 0.0001f;
 	constexpr float ClothTeleportDeltaSq = 4.0f;
 
-	bool ReadReplicatedValue(const FProperty* Property, const AActor* Actor, FScriptValue& OutValue)
+	bool ReadReplicatedValue(const FProperty* Property, const UObject* Object, FScriptValue& OutValue)
 	{
-		if (CastField<FBoolProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<bool>(Actor);
-		else if (CastField<FIntProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<int32>(Actor);
-		else if (CastField<FFloatProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<float>(Actor);
-		else if (CastField<FStrProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<FString>(Actor);
-		else if (CastField<FVectorProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<FVector>(Actor);
-		else if (CastField<FRotatorProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<FRotator>(Actor);
+		if (CastField<FBoolProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<bool>(Object);
+		else if (CastField<FIntProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<int32>(Object);
+		else if (CastField<FFloatProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<float>(Object);
+		else if (CastField<FStrProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<FString>(Object);
+		else if (CastField<FVectorProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<FVector>(Object);
+		else if (CastField<FRotatorProperty>(Property)) OutValue = *Property->ContainerPtrToValuePtr<FRotator>(Object);
 		else return false;
 		return true;
 	}
@@ -76,16 +77,26 @@ namespace
 		}
 	}
 
-	bool WriteReplicatedValue(const FProperty* Property, AActor* Actor, const FScriptValue& Value)
+	bool WriteReplicatedValue(const FProperty* Property, UObject* Object, const FScriptValue& Value)
 	{
-		if (CastField<FBoolProperty>(Property) && std::holds_alternative<bool>(Value)) *Property->ContainerPtrToValuePtr<bool>(Actor) = std::get<bool>(Value);
-		else if (CastField<FIntProperty>(Property) && std::holds_alternative<int32>(Value)) *Property->ContainerPtrToValuePtr<int32>(Actor) = std::get<int32>(Value);
-		else if (CastField<FFloatProperty>(Property) && std::holds_alternative<float>(Value)) *Property->ContainerPtrToValuePtr<float>(Actor) = std::get<float>(Value);
-		else if (CastField<FStrProperty>(Property) && std::holds_alternative<FString>(Value)) *Property->ContainerPtrToValuePtr<FString>(Actor) = std::get<FString>(Value);
-		else if (CastField<FVectorProperty>(Property) && std::holds_alternative<FVector>(Value)) *Property->ContainerPtrToValuePtr<FVector>(Actor) = std::get<FVector>(Value);
-		else if (CastField<FRotatorProperty>(Property) && std::holds_alternative<FRotator>(Value)) *Property->ContainerPtrToValuePtr<FRotator>(Actor) = std::get<FRotator>(Value);
+		if (CastField<FBoolProperty>(Property) && std::holds_alternative<bool>(Value)) *Property->ContainerPtrToValuePtr<bool>(Object) = std::get<bool>(Value);
+		else if (CastField<FIntProperty>(Property) && std::holds_alternative<int32>(Value)) *Property->ContainerPtrToValuePtr<int32>(Object) = std::get<int32>(Value);
+		else if (CastField<FFloatProperty>(Property) && std::holds_alternative<float>(Value)) *Property->ContainerPtrToValuePtr<float>(Object) = std::get<float>(Value);
+		else if (CastField<FStrProperty>(Property) && std::holds_alternative<FString>(Value)) *Property->ContainerPtrToValuePtr<FString>(Object) = std::get<FString>(Value);
+		else if (CastField<FVectorProperty>(Property) && std::holds_alternative<FVector>(Value)) *Property->ContainerPtrToValuePtr<FVector>(Object) = std::get<FVector>(Value);
+		else if (CastField<FRotatorProperty>(Property) && std::holds_alternative<FRotator>(Value)) *Property->ContainerPtrToValuePtr<FRotator>(Object) = std::get<FRotator>(Value);
 		else return false;
 		return true;
+	}
+
+	bool NeedsStatusEffectResend(const FLanStatusEffectEntry& Previous, const FLanStatusEffectEntry& Current)
+	{
+		return Previous.Duration != Current.Duration ||
+			Previous.DamagePerTick != Current.DamagePerTick ||
+			Previous.TickInterval != Current.TickInterval ||
+			Previous.DamageMultiplier != Current.DamageMultiplier ||
+			Previous.Restrictions != Current.Restrictions ||
+			Current.RemainingTime > Previous.RemainingTime + 0.05f;
 	}
 
 	USkeletalMeshComponent* FindSkeletalMeshComponentByName(AActor* Actor, const FString& ComponentName)
@@ -176,12 +187,12 @@ namespace
 	}
 }
 
-FActorReplicationManager::FActorReplicationManager(UWorld* InWorld)
+FReplicationManager::FReplicationManager(UWorld* InWorld)
 	: World(InWorld)
 {
 }
 
-bool FActorReplicationManager::IsReplicableActor(const AActor* Actor)
+bool FReplicationManager::IsReplicableActor(const AActor* Actor)
 {
 	if (!Actor || !Actor->GetClass())
 	{
@@ -202,7 +213,7 @@ bool FActorReplicationManager::IsReplicableActor(const AActor* Actor)
 	return Actor->GetIsReplicated();
 }
 
-uint32 FActorReplicationManager::ResolveActorOwnerPlayerId(const AActor* Actor) const
+uint32 FReplicationManager::ResolveActorOwnerPlayerId(const AActor* Actor) const
 {
 	if (!Actor)
 	{
@@ -223,7 +234,7 @@ uint32 FActorReplicationManager::ResolveActorOwnerPlayerId(const AActor* Actor) 
 	return Actor->GetNetOwnerPlayerId();
 }
 
-float FActorReplicationManager::ResolveActorControlPitch(const AActor* Actor) const
+float FReplicationManager::ResolveActorControlPitch(const AActor* Actor) const
 {
 	if (!Actor)
 	{
@@ -249,7 +260,7 @@ float FActorReplicationManager::ResolveActorControlPitch(const AActor* Actor) co
 	return 0.0f;
 }
 
-bool FActorReplicationManager::BuildSpawnInfo(const FServerReplicatedEntry& Entry, FLanActorSpawnInfo& OutInfo) const
+bool FReplicationManager::BuildSpawnInfo(const FServerReplicatedEntry& Entry, FLanActorSpawnInfo& OutInfo) const
 {
 	if (!Entry.Actor || !Entry.Actor->GetClass() || Entry.NetActorId == LanInvalidActorId)
 	{
@@ -268,7 +279,7 @@ bool FActorReplicationManager::BuildSpawnInfo(const FServerReplicatedEntry& Entr
 	return true;
 }
 
-uint32 FActorReplicationManager::RegisterActor(AActor* Actor, bool bFromLevel)
+uint32 FReplicationManager::RegisterActor(AActor* Actor, bool bFromLevel)
 {
 	if (!World || !World->IsNetServer() || !IsReplicableActor(Actor))
 	{
@@ -323,7 +334,7 @@ uint32 FActorReplicationManager::RegisterActor(AActor* Actor, bool bFromLevel)
 	return AssignedId;
 }
 
-void FActorReplicationManager::StopReplicatingActor(AActor* Actor)
+void FReplicationManager::StopReplicatingActor(AActor* Actor)
 {
 	if (!World || !World->IsNetServer() || !Actor)
 	{
@@ -389,6 +400,19 @@ void FActorReplicationManager::StopReplicatingActor(AActor* Actor)
 		ServerClothTracks.Remove(ClothKeysToRemove[Index]);
 	}
 
+	TArray<FString> StatusEffectKeysToRemove;
+	for (const auto& Pair : ServerStatusEffectTracks)
+	{
+		if (Pair.first.rfind(KeyPrefix, 0) == 0)
+		{
+			StatusEffectKeysToRemove.Add(Pair.first);
+		}
+	}
+	for (int32 Index = 0; Index < StatusEffectKeysToRemove.Num(); ++Index)
+	{
+		ServerStatusEffectTracks.Remove(StatusEffectKeysToRemove[Index]);
+	}
+
 	Actor->SetNetActorId(LanInvalidActorId);
 
 	FLanActorStopReplication StopInfo;
@@ -427,7 +451,7 @@ void FActorReplicationManager::StopReplicatingActor(AActor* Actor)
 	}
 }
 
-void FActorReplicationManager::BuildInitialState(FLanNetConnection* Connection)
+void FReplicationManager::BuildInitialState(FLanNetConnection* Connection)
 {
 	if (!World || !World->IsNetServer() || !Connection)
 	{
@@ -473,6 +497,50 @@ void FActorReplicationManager::BuildInitialState(FLanNetConnection* Connection)
 				if (!ReadReplicatedValue(Property, Entry->Actor, Update.Value)) continue;
 				TArray<uint8> PropertyPacket;
 				if (LanProtocol::BuildActorPropertyPacket(Update, PropertyPacket)) Connection->SendReliable(PropertyPacket);
+			}
+		}
+
+		// 복제 컴포넌트의 현재 프로퍼티와 활성 상태 효과 전체 목록을 중도 참가자에게 전송한다
+		for (UActorComponent* Component : Entry->Actor->GetComponents())
+		{
+			if (!Component || !Component->GetIsReplicated() || !Component->GetClass())
+			{
+				continue;
+			}
+			const FString ComponentName = Component->GetName();
+			if (ComponentName.empty())
+			{
+				continue;
+			}
+			for (const UStruct* Struct = Component->GetClass(); Struct; Struct = Struct->GetSuperStruct())
+			{
+				for (const FProperty* Property : Struct->GetProperties())
+				{
+					if (!Property || !Property->HasAnyFlags(CPF_Replicated)) continue;
+					FLanComponentPropertyUpdate CompUpdate;
+					CompUpdate.NetActorId = NetActorId;
+					CompUpdate.ComponentName = ComponentName;
+					CompUpdate.PropertyName = Property->Name;
+					if (!ReadReplicatedValue(Property, Component, CompUpdate.Value)) continue;
+					TArray<uint8> CompPropPacket;
+					if (LanProtocol::BuildComponentPropertyPacket(CompUpdate, CompPropPacket))
+					{
+						Connection->SendReliable(CompPropPacket);
+					}
+				}
+			}
+			if (UStatusComponent* StatusComp = Cast<UStatusComponent>(Component))
+			{
+				FLanComponentStatusEffectUpdate EffectSnapshot;
+				EffectSnapshot.NetActorId = NetActorId;
+				EffectSnapshot.ComponentName = ComponentName;
+				EffectSnapshot.Operation = ELanStatusEffectUpdateOp::FullSnapshot;
+				StatusComp->BuildReplicatedEffects(EffectSnapshot.Entries);
+				TArray<uint8> EffectPacket;
+				if (LanProtocol::BuildComponentStatusEffectPacket(EffectSnapshot, EffectPacket))
+				{
+					Connection->SendReliable(EffectPacket);
+				}
 			}
 		}
 
@@ -541,7 +609,7 @@ void FActorReplicationManager::BuildInitialState(FLanNetConnection* Connection)
 	}
 }
 
-void FActorReplicationManager::QueueSpawn(AActor* Actor)
+void FReplicationManager::QueueSpawn(AActor* Actor)
 {
 	if (!World || !World->IsNetServer() || !IsReplicableActor(Actor))
 	{
@@ -581,7 +649,7 @@ void FActorReplicationManager::QueueSpawn(AActor* Actor)
 	PendingSpawnEvents.Add(SpawnInfo);
 }
 
-void FActorReplicationManager::QueueDestroy(uint32 NetActorId)
+void FReplicationManager::QueueDestroy(uint32 NetActorId)
 {
 	if (!World || !World->IsNetServer() || NetActorId == LanInvalidActorId)
 	{
@@ -615,9 +683,23 @@ void FActorReplicationManager::QueueDestroy(uint32 NetActorId)
 	}
 
 	PendingDestroyEvents.Add(NetActorId);
+
+	const FString KeyPrefix = std::to_string(NetActorId) + ":";
+	TArray<FString> StatusEffectKeysToRemove;
+	for (const auto& Pair : ServerStatusEffectTracks)
+	{
+		if (Pair.first.rfind(KeyPrefix, 0) == 0)
+		{
+			StatusEffectKeysToRemove.Add(Pair.first);
+		}
+	}
+	for (int32 Index = 0; Index < StatusEffectKeysToRemove.Num(); ++Index)
+	{
+		ServerStatusEffectTracks.Remove(StatusEffectKeysToRemove[Index]);
+	}
 }
 
-void FActorReplicationManager::CaptureReplicatedProperties()
+void FReplicationManager::CaptureReplicatedProperties()
 {
 	PendingPropertyUpdates.Reset();
 	if (!World || !World->IsNetServer()) return;
@@ -643,7 +725,148 @@ void FActorReplicationManager::CaptureReplicatedProperties()
 	}
 }
 
-void FActorReplicationManager::CaptureTransforms()
+void FReplicationManager::CaptureReplicatedComponentProperties()
+{
+	PendingComponentPropertyUpdates.Reset();
+	if (!World || !World->IsNetServer()) return;
+	for (uint32 NetActorId : ServerActorOrder)
+	{
+		FServerReplicatedEntry* Entry = ServerActors.Find(NetActorId);
+		if (!Entry || !Entry->Actor || World->IsPendingDestroy(Entry->Actor)) continue;
+		for (UActorComponent* Component : Entry->Actor->GetComponents())
+		{
+			if (!Component || !Component->GetIsReplicated() || !Component->GetClass()) continue;
+			const FString ComponentName = Component->GetName();
+			if (ComponentName.empty()) continue;
+			for (const UStruct* Struct = Component->GetClass(); Struct; Struct = Struct->GetSuperStruct())
+			{
+				for (const FProperty* Property : Struct->GetProperties())
+				{
+					if (!Property || !Property->HasAnyFlags(CPF_Replicated)) continue;
+					FLanComponentPropertyUpdate Update;
+					Update.NetActorId = NetActorId;
+					Update.ComponentName = ComponentName;
+					Update.PropertyName = Property->Name;
+					if (!ReadReplicatedValue(Property, Component, Update.Value)) continue;
+					const FString PropKey = MakeComponentPropertyKey(ComponentName, Update.PropertyName);
+					const FScriptValue* Previous = Entry->LastReplicatedComponentProperties.Find(PropKey);
+					if (Previous && SameReplicatedValue(*Previous, Update.Value)) continue;
+					Entry->LastReplicatedComponentProperties.Add(PropKey, Update.Value);
+					PendingComponentPropertyUpdates.Add(Update);
+				}
+			}
+		}
+	}
+}
+
+void FReplicationManager::CaptureStatusEffectStates()
+{
+	PendingStatusEffectUpdates.Reset();
+	if (!World || !World->IsNetServer()) return;
+	for (uint32 NetActorId : ServerActorOrder)
+	{
+		FServerReplicatedEntry* Entry = ServerActors.Find(NetActorId);
+		if (!Entry || !Entry->Actor || World->IsPendingDestroy(Entry->Actor)) continue;
+		for (UActorComponent* Component : Entry->Actor->GetComponents())
+		{
+			UStatusComponent* StatusComp = Cast<UStatusComponent>(Component);
+			if (!StatusComp || !StatusComp->GetIsReplicated()) continue;
+			const FString ComponentName = StatusComp->GetName();
+			if (ComponentName.empty()) continue;
+
+			TArray<FLanStatusEffectEntry> CurrentEffects;
+			StatusComp->BuildReplicatedEffects(CurrentEffects);
+
+			const FString TrackKey = MakeComponentTrackKey(NetActorId, ComponentName);
+			FServerStatusEffectTrackState& Track = ServerStatusEffectTracks.FindOrAdd(TrackKey);
+
+			if (!Track.bHasSent)
+			{
+				Track.bHasSent = true;
+				Track.LastSentEffects = CurrentEffects;
+				if (!CurrentEffects.IsEmpty())
+				{
+					FLanComponentStatusEffectUpdate InitialAdd;
+					InitialAdd.NetActorId = NetActorId;
+					InitialAdd.ComponentName = ComponentName;
+					InitialAdd.Operation = ELanStatusEffectUpdateOp::AddOrUpdate;
+					InitialAdd.Entries = CurrentEffects;
+					PendingStatusEffectUpdates.Add(InitialAdd);
+				}
+				continue;
+			}
+
+			if (CurrentEffects.IsEmpty() && !Track.LastSentEffects.IsEmpty())
+			{
+				FLanComponentStatusEffectUpdate ClearUpdate;
+				ClearUpdate.NetActorId = NetActorId;
+				ClearUpdate.ComponentName = ComponentName;
+				ClearUpdate.Operation = ELanStatusEffectUpdateOp::ClearAll;
+				PendingStatusEffectUpdates.Add(ClearUpdate);
+				Track.LastSentEffects.Reset();
+				continue;
+			}
+
+			FLanComponentStatusEffectUpdate RemoveUpdate;
+			RemoveUpdate.NetActorId = NetActorId;
+			RemoveUpdate.ComponentName = ComponentName;
+			RemoveUpdate.Operation = ELanStatusEffectUpdateOp::Remove;
+			for (int32 PrevIdx = 0; PrevIdx < Track.LastSentEffects.Num(); ++PrevIdx)
+			{
+				const FLanStatusEffectEntry& PrevEntry = Track.LastSentEffects[PrevIdx];
+				bool bStillPresent = false;
+				for (int32 CurrIdx = 0; CurrIdx < CurrentEffects.Num(); ++CurrIdx)
+				{
+					if (CurrentEffects[CurrIdx].EffectType == PrevEntry.EffectType &&
+						CurrentEffects[CurrIdx].SourceActorId == PrevEntry.SourceActorId)
+					{
+						bStillPresent = true;
+						break;
+					}
+				}
+				if (!bStillPresent)
+				{
+					RemoveUpdate.Entries.Add(PrevEntry);
+				}
+			}
+
+			FLanComponentStatusEffectUpdate AddOrUpdate;
+			AddOrUpdate.NetActorId = NetActorId;
+			AddOrUpdate.ComponentName = ComponentName;
+			AddOrUpdate.Operation = ELanStatusEffectUpdateOp::AddOrUpdate;
+			for (int32 CurrIdx = 0; CurrIdx < CurrentEffects.Num(); ++CurrIdx)
+			{
+				const FLanStatusEffectEntry& CurrEntry = CurrentEffects[CurrIdx];
+				const FLanStatusEffectEntry* PrevMatch = nullptr;
+				for (int32 PrevIdx = 0; PrevIdx < Track.LastSentEffects.Num(); ++PrevIdx)
+				{
+					if (Track.LastSentEffects[PrevIdx].EffectType == CurrEntry.EffectType &&
+						Track.LastSentEffects[PrevIdx].SourceActorId == CurrEntry.SourceActorId)
+					{
+						PrevMatch = &Track.LastSentEffects[PrevIdx];
+						break;
+					}
+				}
+				if (!PrevMatch || NeedsStatusEffectResend(*PrevMatch, CurrEntry))
+				{
+					AddOrUpdate.Entries.Add(CurrEntry);
+				}
+			}
+
+			if (!RemoveUpdate.Entries.IsEmpty())
+			{
+				PendingStatusEffectUpdates.Add(RemoveUpdate);
+			}
+			if (!AddOrUpdate.Entries.IsEmpty())
+			{
+				PendingStatusEffectUpdates.Add(AddOrUpdate);
+			}
+			Track.LastSentEffects = CurrentEffects;
+		}
+	}
+}
+
+void FReplicationManager::CaptureTransforms()
 {
 	PendingTransformEntries.Reset();
 
@@ -704,12 +927,17 @@ void FActorReplicationManager::CaptureTransforms()
 	}
 }
 
-FString FActorReplicationManager::MakeComponentTrackKey(uint32 NetActorId, const FString& ComponentName)
+FString FReplicationManager::MakeComponentTrackKey(uint32 NetActorId, const FString& ComponentName)
 {
 	return std::to_string(NetActorId) + ":" + ComponentName;
 }
 
-void FActorReplicationManager::BuildClothChunksFromParticles(
+FString FReplicationManager::MakeComponentPropertyKey(const FString& ComponentName, const FString& PropertyName)
+{
+	return ComponentName + "." + PropertyName;
+}
+
+void FReplicationManager::BuildClothChunksFromParticles(
 	uint32 NetActorId,
 	const FString& ComponentName,
 	uint32 ConfigVersion,
@@ -770,7 +998,7 @@ void FActorReplicationManager::BuildClothChunksFromParticles(
 	}
 }
 
-void FActorReplicationManager::CaptureAnimationStates(float DeltaTime)
+void FReplicationManager::CaptureAnimationStates(float DeltaTime)
 {
 	PendingReliableAnimEvents.Reset();
 	PendingUnreliableAnimSnapshots.Reset();
@@ -849,7 +1077,7 @@ void FActorReplicationManager::CaptureAnimationStates(float DeltaTime)
 	}
 }
 
-void FActorReplicationManager::CaptureClothStates(float DeltaTime)
+void FReplicationManager::CaptureClothStates(float DeltaTime)
 {
 	PendingClothChunks.Reset();
 
@@ -954,7 +1182,7 @@ void FActorReplicationManager::CaptureClothStates(float DeltaTime)
 	}
 }
 
-void FActorReplicationManager::FlushServerEvents(FLanNetDriver* NetDriver)
+void FReplicationManager::FlushServerEvents(FLanNetDriver* NetDriver)
 {
 	if (!NetDriver || !NetDriver->IsListenServer())
 	{
@@ -963,6 +1191,8 @@ void FActorReplicationManager::FlushServerEvents(FLanNetDriver* NetDriver)
 		PendingStopReplicationEvents.Reset();
 		PendingTransformEntries.Reset();
 		PendingPropertyUpdates.Reset();
+		PendingComponentPropertyUpdates.Reset();
+		PendingStatusEffectUpdates.Reset();
 		PendingReliableAnimEvents.Reset();
 		PendingUnreliableAnimSnapshots.Reset();
 		PendingClothChunks.Reset();
@@ -996,6 +1226,18 @@ void FActorReplicationManager::FlushServerEvents(FLanNetDriver* NetDriver)
 		if (LanProtocol::BuildActorPropertyPacket(Update, PropertyPacket)) NetDriver->BroadcastReliable(PropertyPacket, nullptr);
 	}
 	PendingPropertyUpdates.Reset();
+	for (const FLanComponentPropertyUpdate& Update : PendingComponentPropertyUpdates)
+	{
+		TArray<uint8> CompPropertyPacket;
+		if (LanProtocol::BuildComponentPropertyPacket(Update, CompPropertyPacket)) NetDriver->BroadcastReliable(CompPropertyPacket, nullptr);
+	}
+	PendingComponentPropertyUpdates.Reset();
+	for (const FLanComponentStatusEffectUpdate& Update : PendingStatusEffectUpdates)
+	{
+		TArray<uint8> EffectPacket;
+		if (LanProtocol::BuildComponentStatusEffectPacket(Update, EffectPacket)) NetDriver->BroadcastReliable(EffectPacket, nullptr);
+	}
+	PendingStatusEffectUpdates.Reset();
 
 	// 생성 패킷 뒤, 삭제 패킷 전에 RPC를 보내 같은 틱의 액터 수명 순서를 유지한다
 	NetDriver->FlushPendingActorRpcs();
@@ -1066,7 +1308,7 @@ void FActorReplicationManager::FlushServerEvents(FLanNetDriver* NetDriver)
 	PendingClothChunks.Reset();
 }
 
-void FActorReplicationManager::SetLocalClientPlayerId(uint32 InPlayerId)
+void FReplicationManager::SetLocalClientPlayerId(uint32 InPlayerId)
 {
 	LocalClientPlayerId = InPlayerId;
 	if (!World || !World->IsNetClient() || LocalClientPlayerId == LanInvalidPlayerId)
@@ -1085,7 +1327,7 @@ void FActorReplicationManager::SetLocalClientPlayerId(uint32 InPlayerId)
 	}
 }
 
-void FActorReplicationManager::ApplyInitialStateBegin(uint32 SnapshotSequence)
+void FReplicationManager::ApplyInitialStateBegin(uint32 SnapshotSequence)
 {
 	if (!World || !World->IsNetClient())
 	{
@@ -1101,7 +1343,7 @@ void FActorReplicationManager::ApplyInitialStateBegin(uint32 SnapshotSequence)
 	}
 }
 
-void FActorReplicationManager::ApplyPropertyUpdate(const FLanActorPropertyUpdate& Update)
+void FReplicationManager::ApplyPropertyUpdate(const FLanActorPropertyUpdate& Update)
 {
 	if (!World || !World->IsNetClient() || Update.NetActorId == LanInvalidActorId) return;
 	FClientReplicatedEntry* Entry = ClientActors.Find(Update.NetActorId);
@@ -1121,7 +1363,40 @@ void FActorReplicationManager::ApplyPropertyUpdate(const FLanActorPropertyUpdate
 	RepNotify->Invoke(Actor, Args, Result, Error);
 }
 
-void FActorReplicationManager::ApplyInitialStateEnd(uint32 SnapshotSequence)
+void FReplicationManager::ApplyComponentPropertyUpdate(const FLanComponentPropertyUpdate& Update)
+{
+	if (!World || !World->IsNetClient() || Update.NetActorId == LanInvalidActorId ||
+		Update.ComponentName.empty() || Update.PropertyName.empty()) return;
+	FClientReplicatedEntry* Entry = ClientActors.Find(Update.NetActorId);
+	if (!Entry || !Entry->Actor || World->IsPendingDestroy(Entry->Actor)) return;
+	UActorComponent* Component = Entry->Actor->FindComponentByName(FName(Update.ComponentName));
+	if (!Component || !Component->GetClass()) return;
+	FProperty* Property = Component->GetClass()->FindPropertyByName(Update.PropertyName);
+	if (!Property || !Property->HasAnyFlags(CPF_Replicated)) return;
+	FScriptValue Previous;
+	if (!ReadReplicatedValue(Property, Component, Previous) || SameReplicatedValue(Previous, Update.Value)) return;
+	if (!WriteReplicatedValue(Property, Component, Update.Value)) return;
+	if (Property->RepNotifyName.empty()) return;
+	const FFunction* RepNotify = Component->GetClass()->FindFunction(Property->RepNotifyName);
+	if (!RepNotify || !RepNotify->ParamTypes.IsEmpty() || RepNotify->HasAnyFlags(FUNC_NetServer | FUNC_NetClient | FUNC_NetMulticast)) return;
+	TArray<FScriptValue> Args;
+	FScriptValue Result;
+	FString Error;
+	RepNotify->Invoke(Component, Args, Result, Error);
+}
+
+void FReplicationManager::ApplyComponentStatusEffectUpdate(const FLanComponentStatusEffectUpdate& Update)
+{
+	if (!World || !World->IsNetClient() || Update.NetActorId == LanInvalidActorId || Update.ComponentName.empty()) return;
+	FClientReplicatedEntry* Entry = ClientActors.Find(Update.NetActorId);
+	if (!Entry || !Entry->Actor || World->IsPendingDestroy(Entry->Actor)) return;
+	UActorComponent* Component = Entry->Actor->FindComponentByName(FName(Update.ComponentName));
+	UStatusComponent* StatusComp = Cast<UStatusComponent>(Component);
+	if (!StatusComp) return;
+	StatusComp->ApplyReplicatedStatusEffectUpdate(Update);
+}
+
+void FReplicationManager::ApplyInitialStateEnd(uint32 SnapshotSequence)
 {
 	if (!World || !World->IsNetClient())
 	{
@@ -1166,7 +1441,7 @@ void FActorReplicationManager::ApplyInitialStateEnd(uint32 SnapshotSequence)
 	InitialStateReceivedIds.Reset();
 }
 
-AActor* FActorReplicationManager::FindUnboundLevelActor(const FString& ActorName, const FString& ClassName) const
+AActor* FReplicationManager::FindUnboundLevelActor(const FString& ActorName, const FString& ClassName) const
 {
 	if (!World || ActorName.empty())
 	{
@@ -1198,7 +1473,7 @@ AActor* FActorReplicationManager::FindUnboundLevelActor(const FString& ActorName
 	return nullptr;
 }
 
-void FActorReplicationManager::ApplyActorOwnershipPresentation(AActor* Actor, uint32 OwnerPlayerId)
+void FReplicationManager::ApplyActorOwnershipPresentation(AActor* Actor, uint32 OwnerPlayerId)
 {
 	if (!World || !World->IsNetClient() || !Actor)
 	{
@@ -1231,7 +1506,7 @@ void FActorReplicationManager::ApplyActorOwnershipPresentation(AActor* Actor, ui
 	}
 }
 
-void FActorReplicationManager::ApplyTransformToClientActor(
+void FReplicationManager::ApplyTransformToClientActor(
 	AActor* Actor,
 	const FVector& Location,
 	const FRotator& Rotation,
@@ -1260,7 +1535,7 @@ void FActorReplicationManager::ApplyTransformToClientActor(
 	}
 }
 
-void FActorReplicationManager::ApplySpawn(const FLanActorSpawnInfo& Info)
+void FReplicationManager::ApplySpawn(const FLanActorSpawnInfo& Info)
 {
 	if (!World || !World->IsNetClient() || Info.NetActorId == LanInvalidActorId)
 	{
@@ -1337,7 +1612,7 @@ void FActorReplicationManager::ApplySpawn(const FLanActorSpawnInfo& Info)
 	ApplyPendingAnimationStatesForActor(Info.NetActorId);
 }
 
-void FActorReplicationManager::ApplyDestroy(uint32 NetActorId)
+void FReplicationManager::ApplyDestroy(uint32 NetActorId)
 {
 	if (!World || !World->IsNetClient() || NetActorId == LanInvalidActorId)
 	{
@@ -1369,7 +1644,7 @@ void FActorReplicationManager::ApplyDestroy(uint32 NetActorId)
 	ClientActors.Remove(NetActorId);
 }
 
-void FActorReplicationManager::ApplyStopReplication(const FLanActorStopReplication& Info)
+void FReplicationManager::ApplyStopReplication(const FLanActorStopReplication& Info)
 {
 	if (!World || !World->IsNetClient())
 	{
@@ -1432,7 +1707,7 @@ void FActorReplicationManager::ApplyStopReplication(const FLanActorStopReplicati
 	ClientActors.Remove(Info.NetActorId);
 }
 
-void FActorReplicationManager::ApplyTransformSnapshot(const FLanActorTransformSnapshot& Snapshot)
+void FReplicationManager::ApplyTransformSnapshot(const FLanActorTransformSnapshot& Snapshot)
 {
 	if (!World || !World->IsNetClient())
 	{
@@ -1483,7 +1758,7 @@ void FActorReplicationManager::ApplyTransformSnapshot(const FLanActorTransformSn
 	}
 }
 
-void FActorReplicationManager::TickPresentation(float DeltaTime)
+void FReplicationManager::TickPresentation(float DeltaTime)
 {
 	if (!World || !World->IsNetClient())
 	{
@@ -1525,10 +1800,11 @@ void FActorReplicationManager::TickPresentation(float DeltaTime)
 			Entry.CurrentRotation,
 			Entry.CurrentScale,
 			Entry.CurrentControlPitch);
+		Entry.Actor->TickReplicatedPresentation(ClampedDt);
 	}
 }
 
-void FActorReplicationManager::ApplyPendingAnimationStatesForActor(uint32 NetActorId)
+void FReplicationManager::ApplyPendingAnimationStatesForActor(uint32 NetActorId)
 {
 	for (int32 Index = PendingClientAnimStates.Num() - 1; Index >= 0; --Index)
 	{
@@ -1542,7 +1818,7 @@ void FActorReplicationManager::ApplyPendingAnimationStatesForActor(uint32 NetAct
 	}
 }
 
-void FActorReplicationManager::ApplyAnimationState(const FLanAnimState& State, bool bReliableEvent)
+void FReplicationManager::ApplyAnimationState(const FLanAnimState& State, bool bReliableEvent)
 {
 	if (!World || !World->IsNetClient() || State.NetActorId == LanInvalidActorId)
 	{
@@ -1597,7 +1873,7 @@ void FActorReplicationManager::ApplyAnimationState(const FLanAnimState& State, b
 	SkeletalComp->ApplyReplicatedAnimationState(State);
 }
 
-void FActorReplicationManager::ApplyClothChunk(const FLanClothChunk& Chunk)
+void FReplicationManager::ApplyClothChunk(const FLanClothChunk& Chunk)
 {
 	if (!World || !World->IsNetClient() || Chunk.NetActorId == LanInvalidActorId)
 	{
@@ -1624,7 +1900,7 @@ void FActorReplicationManager::ApplyClothChunk(const FLanClothChunk& Chunk)
 	ClothComp->ReceiveReplicatedClothChunk(Chunk);
 }
 
-void FActorReplicationManager::TickReplicatedAnimations(float DeltaTime)
+void FReplicationManager::TickReplicatedAnimations(float DeltaTime)
 {
 	if (!World || !World->IsNetClient())
 	{
@@ -1649,7 +1925,7 @@ void FActorReplicationManager::TickReplicatedAnimations(float DeltaTime)
 	}
 }
 
-void FActorReplicationManager::TickReplicatedCloths(float DeltaTime)
+void FReplicationManager::TickReplicatedCloths(float DeltaTime)
 {
 	if (!World || !World->IsNetClient())
 	{
@@ -1674,7 +1950,7 @@ void FActorReplicationManager::TickReplicatedCloths(float DeltaTime)
 	}
 }
 
-AActor* FActorReplicationManager::FindActorByNetId(uint32 NetActorId) const
+AActor* FReplicationManager::FindActorByNetId(uint32 NetActorId) const
 {
 	if (NetActorId == LanInvalidActorId)
 	{
@@ -1691,7 +1967,7 @@ AActor* FActorReplicationManager::FindActorByNetId(uint32 NetActorId) const
 	return Entry ? Entry->Actor : nullptr;
 }
 
-void FActorReplicationManager::OnActorRemovedFromWorld(AActor* Actor)
+void FReplicationManager::OnActorRemovedFromWorld(AActor* Actor)
 {
 	if (!Actor || Actor->GetNetActorId() == LanInvalidActorId)
 	{
@@ -1717,7 +1993,7 @@ void FActorReplicationManager::OnActorRemovedFromWorld(AActor* Actor)
 	}
 }
 
-void FActorReplicationManager::Clear()
+void FReplicationManager::Clear()
 {
 	NextNetActorId = 1;
 	ServerSnapshotSequence = 0;
@@ -1732,9 +2008,12 @@ void FActorReplicationManager::Clear()
 	ServerDetachedLevelActors.Empty();
 	PendingTransformEntries.Empty();
 	PendingPropertyUpdates.Empty();
+	PendingComponentPropertyUpdates.Empty();
+	PendingStatusEffectUpdates.Empty();
 	PendingTransformSequence = 0;
 	ServerAnimTracks.Reset();
 	ServerClothTracks.Reset();
+	ServerStatusEffectTracks.Reset();
 	PendingReliableAnimEvents.Empty();
 	PendingUnreliableAnimSnapshots.Empty();
 	PendingClothChunks.Empty();

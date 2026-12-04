@@ -8,7 +8,7 @@
 #include "UObject/Function.h"
 
 // LAN 프로토콜 상수
-inline constexpr uint16 LanProtocolVersion = 6;
+inline constexpr uint16 LanProtocolVersion = 7;
 inline constexpr uint32 LanPacketHeaderSize = 16;
 inline constexpr uint32 LanMaxPacketPayloadSize = 4096;
 inline constexpr uint16 LanMaxStringLength = 512;
@@ -41,6 +41,8 @@ enum class ELanMessageType : uint8
 	ActorStopReplication = 13,
 	ActorRpc = 14,
 	ActorProperty = 15,
+	ComponentProperty = 16,
+	ComponentStatusEffects = 17,
 };
 
 struct FLanActorRpc
@@ -55,6 +57,42 @@ struct FLanActorPropertyUpdate
 	uint32 NetActorId = LanInvalidActorId;
 	FString PropertyName;
 	FScriptValue Value;
+};
+
+struct FLanComponentPropertyUpdate
+{
+	uint32 NetActorId = LanInvalidActorId;
+	FString ComponentName;
+	FString PropertyName;
+	FScriptValue Value;
+};
+
+enum class ELanStatusEffectUpdateOp : uint8
+{
+	FullSnapshot = 0,
+	AddOrUpdate = 1,
+	Remove = 2,
+	ClearAll = 3,
+};
+
+struct FLanStatusEffectEntry
+{
+	uint8 EffectType = 0;
+	uint32 SourceActorId = 0;
+	float Duration = 0.0f;
+	float RemainingTime = 0.0f;
+	int32 DamagePerTick = 0;
+	float TickInterval = 0.0f;
+	float DamageMultiplier = 1.0f;
+	uint8 Restrictions = 0;
+};
+
+struct FLanComponentStatusEffectUpdate
+{
+	uint32 NetActorId = LanInvalidActorId;
+	FString ComponentName;
+	ELanStatusEffectUpdateOp Operation = ELanStatusEffectUpdateOp::FullSnapshot;
+	TArray<FLanStatusEffectEntry> Entries;
 };
 
 enum class ELanAnimStateFlags : uint8
@@ -277,6 +315,10 @@ namespace LanProtocol
 	bool ParseActorRpcPayload(FLanPacketReader& Reader, FLanActorRpc& OutRpc);
 	bool BuildActorPropertyPacket(const FLanActorPropertyUpdate& Update, TArray<uint8>& OutPacket);
 	bool ParseActorPropertyPayload(FLanPacketReader& Reader, FLanActorPropertyUpdate& OutUpdate);
+	bool BuildComponentPropertyPacket(const FLanComponentPropertyUpdate& Update, TArray<uint8>& OutPacket);
+	bool ParseComponentPropertyPayload(FLanPacketReader& Reader, FLanComponentPropertyUpdate& OutUpdate);
+	bool BuildComponentStatusEffectPacket(const FLanComponentStatusEffectUpdate& Update, TArray<uint8>& OutPacket);
+	bool ParseComponentStatusEffectPayload(FLanPacketReader& Reader, FLanComponentStatusEffectUpdate& OutUpdate);
 
 	bool BuildActorTransformSnapshotPacket(const FLanActorTransformSnapshot& Snapshot, TArray<uint8>& OutPacket);
 	bool ParseActorTransformSnapshotPayload(FLanPacketReader& Reader, const FLanPacketHeader& Header, FLanActorTransformSnapshot& OutSnapshot);

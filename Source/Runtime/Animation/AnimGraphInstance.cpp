@@ -998,6 +998,20 @@ float UAnimGraphInstance::PlayMontageFromAsset(const FString& MontagePath, FAnim
 	{
 		// 기존 슬롯 몽타주의 활성 State를 종료한다
 		EndAllAnimNotifyStates();
+		// 교체될 노티파이 배열을 가리키는 대기 큐 포인터를 미리 제거한다
+		if (!Target->NotifyEvents.IsEmpty())
+		{
+			const FAnimNotifyEvent* OldBegin = Target->NotifyEvents.GetData();
+			const FAnimNotifyEvent* OldEnd = OldBegin + Target->NotifyEvents.Num();
+			for (int32 QueueIdx = NotifyQueue.AnimNotifies.Num() - 1; QueueIdx >= 0; --QueueIdx)
+			{
+				const FAnimNotifyEvent* QueuedEvent = NotifyQueue.AnimNotifies[QueueIdx].GetNotify();
+				if (QueuedEvent >= OldBegin && QueuedEvent < OldEnd)
+				{
+					NotifyQueue.AnimNotifies.RemoveAt(static_cast<uint32>(QueueIdx));
+				}
+			}
+		}
 	}
 
 	Target->Path = MontagePath;
@@ -1212,6 +1226,7 @@ void UAnimGraphInstance::UpdateMontages(float DeltaSeconds)
 	if (!std::isfinite(DeltaSeconds) || DeltaSeconds <= 0.0f)
 		return;
 
+	TArray<FString> DeferredNotifyCallbacks;
 	for (FActiveMontage& Montage : ActiveMontages)
 	{
 		if (!Montage.bPlaying || Montage.Segments.IsEmpty())
@@ -1303,7 +1318,7 @@ void UAnimGraphInstance::UpdateMontages(float DeltaSeconds)
 			if (bTriggered)
 			{
 				if (OnMontageNotify)
-					OnMontageNotify(NotifyDef.Name);
+					DeferredNotifyCallbacks.Add(NotifyDef.Name);
 				MontageNotifyRefs.Add(FAnimNotifyEventReference(&Event, Montage.Sequence));
 			}
 		}
@@ -1380,6 +1395,16 @@ void UAnimGraphInstance::UpdateMontages(float DeltaSeconds)
 			const float BlendOutAlpha = (bWillEnd && Montage.Asset.BlendOutTime > 0.0f)
 				? std::clamp(RemainingSeconds / Montage.Asset.BlendOutTime, 0.0f, 1.0f) : 1.0f;
 			Montage.BlendWeight = std::min(BlendInAlpha, BlendOutAlpha);
+		}
+	}
+
+	// 노티파이 콜백에서 새 몽타주를 시작해도 현재 루프 상태가 덮어쓰지 않게 루프 이후 호출한다
+	if (OnMontageNotify && !DeferredNotifyCallbacks.IsEmpty())
+	{
+		for (int32 Index = 0; Index < DeferredNotifyCallbacks.Num(); ++Index)
+		{
+			if (!OnMontageNotify) break;
+			OnMontageNotify(DeferredNotifyCallbacks[Index]);
 		}
 	}
 }

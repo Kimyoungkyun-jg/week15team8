@@ -11,6 +11,7 @@ struct FGameSettings
 {
 	FString StartupMap = "Content/Scenes/Main.scene";   // [Game] GameDefaultMap
 	FString LoadingScreenImage;                         // [Game] LoadingScreenImage. 비어 있으면 검은 화면
+	FString GameInstanceClassName;                      // [Game] GameInstanceClass. 비어 있으면 UGameInstance
 
 	std::wstring WindowTitle = L"Kurisu Engine";
 	uint32 Width = 1600;
@@ -28,4 +29,5 @@ struct FGameSettings
 	}
 
 	static FGameSettings Load(const FString& Path);
+	static bool SaveGameInstanceClass(const FString& Path, const FString& ClassName);
 };

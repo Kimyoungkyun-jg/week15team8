@@ -4,7 +4,10 @@
 #include "ZombieActor.generated.h"
 
 class UCapsuleComponent;
+class UPathFollowingComponent;
 class UPrimitiveComponent;
+class UScriptComponent;
+class UZombieStatusComponent;
 
 UCLASS()
 class AZombieActor : public ACharacter
@@ -13,24 +16,76 @@ class AZombieActor : public ACharacter
 public:
 	AZombieActor();
 	void BeginPlay() override;
+	void InitializeReplicatedPresentation() override;
 	void Tick(float DeltaTime) override;
+	void EndPlay() override;
 	void ReactToHit();
+	virtual void ApplyDamage(int32 DamageAmount, AActor* DamageInstigator);
 	bool SetHealth(int32 InHealth);
-	bool IsDead() const { return Health <= 0; }
+	int32 GetHealth() const;
+	bool IsDead() const;
+	UZombieStatusComponent* GetStatusComponent() const { return StatusComponent; }
 	bool SetCombatTuning(float InDetectionRadius, float InAttackRadius,
 		float InAttackCooldown, float InWalkSpeed);
 	ACharacter* GetTarget() const { return Target; }
 	float GetBulletHitLaunchStrength() const { return BulletHitLaunchStrength; }
 	float GetRagdollBulletImpulseStrength() const { return RagdollBulletImpulseStrength; }
+	int32 GetAbilityPhase() const { return AbilityPhase; }
+	int32 GetPinnedTargetNetActorId() const { return PinnedTargetNetActorId; }
 
-private:
-	void OnRightHandOverlap(UPrimitiveComponent* Self, AActor* OtherActor, UPrimitiveComponent* OtherComponent);
+	UFUNCTION()
+	void OnRep_IsDead();
+	UFUNCTION()
+	void OnRep_AbilityState();
+
+protected:
+	void ConfigureZombieAssets(
+		const FString& MeshPath,
+		const FString& AnimBlueprintPath,
+		const FVector& MeshRelativeScale = FVector(1.0f, 1.0f, 1.0f),
+		const FVector& MeshRelativeLocation = FVector(0.0f, 0.0f, -1.0f));
+
+	virtual bool IsValidTarget(ACharacter* Candidate) const;
+	virtual ACharacter* FindTarget();
+	virtual void UpdateMovement(float DeltaTime);
+	virtual void TryPrimaryAttack(float DeltaTime);
+	virtual void OnDeath(AActor* Killer);
+	virtual void OnAbilityNotify(const FString& NotifyName) {}
+	virtual void OnAbilityStateReplicated() {}
+	virtual void ReleaseActiveAbilityEffects() {}
+
+	float PlayAbilityMontage(const FString& MontagePath, float PlayRate = 1.0f, const FString& StartSection = "");
+	void StopAbilityMontage(float BlendOutTime = 0.1f);
+	void BindAbilityNotifies();
+	bool HasServerAuthority() const;
+	bool IsActorAliveInWorld(const AActor* Candidate) const;
+	uint32 GetUniqueEffectSourceId() const;
+	void FaceTargetHorizontal(const FVector& TargetLocation);
+	void SetAbilityState(int32 NewPhase, AActor* PinnedTarget = nullptr);
+	AActor* ResolveReplicatedActorByNetId(int32 NetId) const;
+	void DisableDefaultCombatTuningScript();
+
+	void BindStatusCallbacks();
+	void HandleStatusDamaged(int32 DamageAmount, int32 NewHealth, AActor* Instigator);
+	void HandleStatusDied(AActor* Killer);
+	void ApplyClientDeathPresentation();
+
 	UCapsuleComponent* RightHandHitCapsule = nullptr;
+	UPathFollowingComponent* PathFollowingComponent = nullptr;
+	UScriptComponent* CombatTuningScript = nullptr;
+	UZombieStatusComponent* StatusComponent = nullptr;
 	int32 RightHandBoneIndex = -1;
 	ACharacter* Target = nullptr;
 	float AttackTimer = 0.0f;
-	UPROPERTY(EditAnywhere)
-	int32 Health = 10;
+	float PathRepathTimer = 0.0f;
+	bool bUseBaseRightHandMelee = true;
+	bool bClientDeathPresentationApplied = false;
+	UPROPERTY(ReplicatedUsing=OnRep_IsDead)
+	bool bIsDead = false;
+	UPROPERTY(ReplicatedUsing=OnRep_AbilityState)
+	int32 AbilityPhase = 0;
+	UPROPERTY(ReplicatedUsing=OnRep_AbilityState)
+	int32 PinnedTargetNetActorId = 0;
 
 	UPROPERTY(EditAnywhere)
 	float DetectionRadius = 12.0f;
@@ -43,4 +98,7 @@ private:
 
 	UPROPERTY(EditAnywhere)
 	float RagdollBulletImpulseStrength = 3.0f;
+
+private:
+	void OnRightHandOverlap(UPrimitiveComponent* Self, AActor* OtherActor, UPrimitiveComponent* OtherComponent);
 };

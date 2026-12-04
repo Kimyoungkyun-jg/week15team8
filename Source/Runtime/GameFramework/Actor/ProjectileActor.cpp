@@ -216,9 +216,14 @@ void AProjectileActor::HandleProjectileImpact(AActor* OtherActor, const FHitResu
 	if (!bInFlight) return;
 	if (AZombieActor* Zombie = Cast<AZombieActor>(OtherActor))
 	{
+		if (GetWorld() && GetWorld()->IsNetClient())
+		{
+			ReturnToPool();
+			return;
+		}
 		if (!Zombie->IsDead())
 		{
-			Zombie->ReactToHit();
+			Zombie->ApplyDamage(1, this);
 			if (!Zombie->IsDead()) Zombie->LaunchCharacter(-Hit.ImpactNormal, Zombie->GetBulletHitLaunchStrength());
 			else if (USkeletalMeshComponent* Mesh = Zombie->GetSkeletalMeshComponent(); Mesh && Mesh->IsRagdollActive())
 			{

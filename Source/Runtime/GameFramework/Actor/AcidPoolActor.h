@@ -1,0 +1,45 @@
+#pragma once
+
+#include "GameFramework/Actor.h"
+#include "AcidPoolActor.generated.h"
+
+class UPointLightComponent;
+class UStaticMeshComponent;
+
+// Spitter 산성 웅덩이 액터. 범위 내 생존자에게 주기적 피해를 준다
+UCLASS()
+class AAcidPoolActor : public AActor
+{
+	GENERATED_BODY()
+public:
+	AAcidPoolActor();
+
+	void InitializeReplicatedPresentation() override;
+	void Tick(float DeltaTime) override;
+	void EndPlay() override;
+
+	void ActivatePool(float InRadius, float InDuration, AActor* InInstigator);
+	bool IsPoolActive() const { return bPoolActive; }
+	float GetPoolRadius() const { return PoolRadius; }
+
+	UFUNCTION()
+	void OnRep_PoolState();
+
+private:
+	void UpdatePoolPresentation();
+	void ClearAllPoolEffects();
+	uint32 GetPoolEffectSourceId() const;
+
+	UStaticMeshComponent* PoolMeshComponent = nullptr;
+	UPointLightComponent* PoolLightComponent = nullptr;
+	AActor* InstigatorActor = nullptr;
+
+	UPROPERTY(ReplicatedUsing=OnRep_PoolState)
+	bool bPoolActive = false;
+	UPROPERTY(ReplicatedUsing=OnRep_PoolState)
+	float PoolRadius = 3.2f;
+
+	float RemainingDuration = 8.0f;
+	float DamageInterval = 0.65f;
+	int32 DamagePerTick = 1;
+};

@@ -7,6 +7,7 @@
 #include "Components/ClothComponent.h"
 #include "Components/ParticleSystemComponent.h"
 #include "Components/ScriptComponent.h"
+#include "Components/SurvivorStatusComponent.h"
 #include "GameFramework/Actor/RifleActor.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
@@ -137,11 +138,54 @@ ATestCharacter::ATestCharacter()
 
 	UScriptComponent* TuningScript = CreateDefaultSubobject<UScriptComponent>("CameraTuningScript");
 	TuningScript->SetScriptPath("Scripts/TestCharacterTuning.lua");
+
+	StatusComponent = CreateDefaultSubobject<USurvivorStatusComponent>("StatusComponent");
+	StatusComponent->InitializeHealth(5);
+	BindStatusCallbacks();
+}
+
+void ATestCharacter::BindStatusCallbacks()
+{
+	if (!StatusComponent)
+	{
+		StatusComponent = Cast<USurvivorStatusComponent>(FindComponentByName("StatusComponent"));
+	}
+	if (!StatusComponent) return;
+	StatusComponent->OnDamaged = [this](int32 DamageAmount, int32 NewHealth, AActor* Instigator)
+	{
+		HandleStatusDamaged(DamageAmount, NewHealth, Instigator);
+	};
+	StatusComponent->OnDied = [this](AActor* Killer)
+	{
+		HandleStatusDied(Killer);
+	};
+}
+
+void ATestCharacter::InitializeReplicatedPresentation()
+{
+	Super::InitializeReplicatedPresentation();
+	BindStatusCallbacks();
+}
+
+bool ATestCharacter::IsDead() const
+{
+	return !StatusComponent || StatusComponent->IsDead();
+}
+
+int32 ATestCharacter::GetHealth() const
+{
+	return StatusComponent ? StatusComponent->GetHealth() : 0;
+}
+
+bool ATestCharacter::SetHealth(int32 InHealth)
+{
+	return StatusComponent && StatusComponent->SetHealth(InHealth);
 }
 
 void ATestCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	BindStatusCallbacks();
 	UWorld* World = GetWorld();
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	if (DashRibbonComponent)
@@ -260,6 +304,7 @@ bool ATestCharacter::SetAimBlendAlphaOverride(float Alpha)
 
 void ATestCharacter::EndPlay()
 {
+	if (StatusComponent) StatusComponent->ClearAllEffects();
 	StopAim();
 	if (IsValid(EquippedRifle)) EquippedRifle->Destroy();
 	EquippedRifle = nullptr;
@@ -268,13 +313,13 @@ void ATestCharacter::EndPlay()
 
 void ATestCharacter::AddMovementInput(const FVector& WorldDirection, float ScaleValue)
 {
-	if (IsDead()) return;
+	if (IsDead() || (StatusComponent && !StatusComponent->CanMove()) || IsControlLocked()) return;
 	Super::AddMovementInput(FVector(WorldDirection.X, WorldDirection.Y, 0.0f), ScaleValue);
 }
 
 void ATestCharacter::StartAim()
 {
-	if (IsDead()) return;
+	if (IsDead() || (StatusComponent && !StatusComponent->CanAttack()) || IsControlLocked()) return;
 	if (GetWorld() && GetWorld()->IsNetClient())
 	{
 		if (bLocalAimRequested) return;
@@ -316,12 +361,13 @@ void ATestCharacter::StopAim()
 
 void ATestCharacter::Attack()
 {
+	if (IsDead() || (StatusComponent && !StatusComponent->CanAttack()) || IsControlLocked()) return;
 	if (GetWorld() && GetWorld()->IsNetClient())
 	{
-		if (!IsDead()) ServerAttack();
+		ServerAttack();
 		return;
 	}
-	if (IsDead() || bAttackLocked || !IsValid(EquippedRifle)) return;
+	if (bAttackLocked || !IsValid(EquippedRifle)) return;
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	if (UAnimGraphInstance* AnimGraph = Cast<UAnimGraphInstance>(MeshComponent ? MeshComponent->GetAnimInstance() : nullptr))
 	{
@@ -370,7 +416,7 @@ void ATestCharacter::ClientPlayFireShake_Implementation()
 
 void ATestCharacter::Jump()
 {
-	if (IsDead()) return;
+	if (IsDead() || (StatusComponent && !StatusComponent->CanJump()) || IsControlLocked()) return;
 	if (GetWorld() && GetWorld()->IsNetClient())
 	{
 		ServerJump();
@@ -381,7 +427,7 @@ void ATestCharacter::Jump()
 
 void ATestCharacter::Dash()
 {
-	if (IsDead()) return;
+	if (IsDead() || (StatusComponent && !StatusComponent->CanMove()) || IsControlLocked()) return;
 	if (GetWorld() && GetWorld()->IsNetClient())
 	{
 		ServerDash();
@@ -427,22 +473,37 @@ void ATestCharacter::OnRep_IsAiming()
 
 void ATestCharacter::ReactToHit()
 {
-	if (IsDead()) return;
-	--Health;
-	UAnimGraphInstance* AnimGraph = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance());
-	if (IsDead())
-	{
-		StopAim();
-		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
-		if (AnimGraph)
-		{
-			AnimGraph->StopMontage("", 0.08f);
-			AnimGraph->RequestDeath();
-		}
-	}
-	else if (AnimGraph)
+	TakeZombieDamage(1, nullptr);
+}
+
+void ATestCharacter::TakeZombieDamage(int32 DamageAmount, AActor* DamageInstigator)
+{
+	if (!StatusComponent || DamageAmount <= 0 || IsDead()) return;
+	if (GetWorld() && GetWorld()->IsNetClient()) return;
+
+	StatusComponent->ApplyDamage(DamageAmount, DamageInstigator);
+}
+
+void ATestCharacter::HandleStatusDamaged(int32 DamageAmount, int32 NewHealth, AActor* Instigator)
+{
+	(void)DamageAmount;
+	(void)Instigator;
+	if (NewHealth <= 0) return;
+	if (UAnimGraphInstance* AnimGraph = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance()))
 	{
 		AnimGraph->RequestHit();
+	}
+}
+
+void ATestCharacter::HandleStatusDied(AActor* Killer)
+{
+	(void)Killer;
+	StopAim();
+	if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
+	if (UAnimGraphInstance* AnimGraph = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance()))
+	{
+		AnimGraph->StopMontage("", 0.08f);
+		AnimGraph->RequestDeath();
 	}
 }
 

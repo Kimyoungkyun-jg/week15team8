@@ -17,6 +17,7 @@ class UGameInstance : public UObject
 public:
 	UGameInstance();
 	virtual ~UGameInstance() override;
+	static UGameInstance* CreateConfigured(const FString& ClassName);
 
 	virtual void Init() {}
 	virtual void Shutdown();

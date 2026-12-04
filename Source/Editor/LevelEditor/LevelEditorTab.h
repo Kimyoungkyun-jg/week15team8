@@ -66,6 +66,10 @@ public:
 	}
 
 private:
+	void DrawProjectSettings();
+	bool bOpenProjectSettings = false;
+	FString SelectedGameInstanceClass;
+	FString ProjectSettingsError;
 	std::function<bool()> IsPackaging;
 	std::function<bool()> CanUndoQuery;
 	std::function<bool()> CanRedoQuery;

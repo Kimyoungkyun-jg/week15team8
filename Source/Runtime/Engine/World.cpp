@@ -46,7 +46,7 @@
 #include "Script/LuaBindings.h"
 #include "Physics/Collision.h"
 #include "Components/ShapeComponent.h"
-#include "Network/ActorReplicationManager.h"
+#include "Network/ReplicationManager.h"
 #include "Network/LanProtocol.h"
 
 namespace
@@ -98,7 +98,7 @@ bool UWorld::Init()
 	LineBatcher = MakeUnique<FLineBatcher>();
 	LineBatcher->Init(nullptr, this);
 
-	ReplicationManager = MakeUnique<FActorReplicationManager>(this);
+	ReplicationManager = MakeUnique<FReplicationManager>(this);
 
 	CreatePhysicsScene();
 
@@ -188,7 +188,7 @@ void UWorld::FinishSpawningActor(AActor* Actor)
 	}
 
 	// 서버에서는 스폰 완료 시점의 복제 설정을 기준으로 동일하게 등록하고 실행 중 생성은 즉시 전송한다
-	if (IsNetServer() && ReplicationManager && FActorReplicationManager::IsReplicableActor(Actor))
+	if (IsNetServer() && ReplicationManager && FReplicationManager::IsReplicableActor(Actor))
 	{
 		ReplicationManager->RegisterActor(Actor, false);
 		if (bBegunPlay)
@@ -1056,7 +1056,7 @@ void UWorld::BeginPlay()
 			{
 				if (!Actor) continue;
 				Actor->SetPlacedInLevel(true);
-				if (FActorReplicationManager::IsReplicableActor(Actor))
+				if (FReplicationManager::IsReplicableActor(Actor))
 				{
 					ReplicationManager->RegisterActor(Actor, true);
 				}

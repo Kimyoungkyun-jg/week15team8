@@ -1,0 +1,174 @@
+#include "EnginePCH.h"
+#include "GameFramework/Actor/SpitterZombie.h"
+#include "Components/CharacterMovementComponent.h"
+#include "Components/PathFollowingComponent.h"
+#include "Components/ZombieStatusComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/Actor/AcidSpitProjectile.h"
+
+ASpitterZombie::ASpitterZombie()
+{
+	SetReplicates(true);
+	DisableDefaultCombatTuningScript();
+	bUseBaseRightHandMelee = false;
+
+	if (StatusComponent) StatusComponent->InitializeHealth(10);
+	DetectionRadius = 22.0f;
+	AttackRadius = 2.0f;
+	AttackCooldown = 1.5f;
+	GetCharacterMovement()->MaxWalkSpeed = 420.0f;
+
+	ConfigureZombieAssets(
+		"FBX/Spitter_All/Spitter_All.fbx.bin",
+		"Animations/Spitter.animblueprint",
+		FVector(0.01f, 0.01f, 0.01f),
+		FVector(0.0f, 0.0f, -1.0f));
+}
+
+bool ASpitterZombie::CanSpit() const
+{
+	if (!HasServerAuthority() || IsDead() || AbilityPhase != PhaseIdle)
+	{
+		return false;
+	}
+	if (StatusComponent && !StatusComponent->CanUseAbility())
+	{
+		return false;
+	}
+	if (SpitCooldownTimer > 0.0f || !IsValidTarget(Target))
+	{
+		return false;
+	}
+
+	const float DistSq = (Target->GetActorLocation() - GetActorLocation()).SizeSquared();
+	return DistSq >= SpitMinRange * SpitMinRange && DistSq <= SpitMaxRange * SpitMaxRange;
+}
+
+void ASpitterZombie::Spit()
+{
+	UWorld* World = GetWorld();
+	if (!World || !HasServerAuthority() || IsDead())
+	{
+		return;
+	}
+
+	const FVector MouthOrigin = GetActorLocation() + GetActorQuat().GetForwardVector() * 1.05f + FVector(0.0f, 0.0f, 0.70f);
+	FVector AimDirection = GetActorQuat().GetForwardVector();
+	if (IsValidTarget(Target))
+	{
+		const FVector ToTarget = Target->GetActorLocation() - MouthOrigin;
+		const float Dist = ToTarget.Size();
+		const FVector ArcTarget = Target->GetActorLocation() + FVector(0.0f, 0.0f, FMath::Clamp(Dist * 0.18f, 0.4f, 3.0f));
+		AimDirection = (ArcTarget - MouthOrigin).GetSafeNormal();
+	}
+
+	FTransform SpawnTransform(FRotator::Identitiy, MouthOrigin, FVector::OneVector);
+	AAcidSpitProjectile* Projectile = Cast<AAcidSpitProjectile>(
+		World->SpawnActorDeferred(AAcidSpitProjectile::StaticClass(), NAME_None, &SpawnTransform));
+	if (Projectile)
+	{
+		World->FinishSpawningActor(Projectile);
+		Projectile->LaunchProjectile(MouthOrigin, AimDirection, SpitSpeed, 0.85f, this);
+	}
+	SpitCooldownTimer = SpitCooldown;
+}
+
+void ASpitterZombie::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	if (!HasServerAuthority() || IsDead())
+	{
+		return;
+	}
+
+	SpitCooldownTimer = FMath::Max(0.0f, SpitCooldownTimer - DeltaTime);
+	if (AbilityPhase != PhaseIdle)
+	{
+		AbilityElapsed += DeltaTime;
+		if (IsValidTarget(Target))
+		{
+			FaceTargetHorizontal(Target->GetActorLocation());
+		}
+		const float MaxDuration = (AbilityPhase == PhaseSpitting) ? 1.45f : 0.95f;
+		if (AbilityElapsed >= MaxDuration)
+		{
+			SetAbilityState(PhaseIdle, nullptr);
+			AbilityElapsed = 0.0f;
+		}
+	}
+}
+
+void ASpitterZombie::UpdateMovement(float DeltaTime)
+{
+	if (AbilityPhase != PhaseIdle)
+	{
+		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
+		return;
+	}
+	AZombieActor::UpdateMovement(DeltaTime);
+}
+
+void ASpitterZombie::TryPrimaryAttack(float DeltaTime)
+{
+	(void)DeltaTime;
+	if (AbilityPhase != PhaseIdle || !IsValidTarget(Target))
+	{
+		return;
+	}
+
+	if (CanSpit())
+	{
+		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
+		FaceTargetHorizontal(Target->GetActorLocation());
+		AbilityElapsed = 0.0f;
+		SetAbilityState(PhaseSpitting, nullptr);
+		PlayAbilityMontage("Animations/Spitter_Spit.animmontage", 1.1f);
+		return;
+	}
+
+	FVector Diff = Target->GetActorLocation() - GetActorLocation();
+	Diff.Z = 0.0f;
+	if (Diff.SizeSquared() <= AttackRadius * AttackRadius && AttackTimer <= 0.0f)
+	{
+		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
+		FaceTargetHorizontal(Target->GetActorLocation());
+		AbilityElapsed = 0.0f;
+		AttackTimer = AttackCooldown;
+		SetAbilityState(PhaseMelee, nullptr);
+		PlayAbilityMontage("Animations/Spitter_Melee.animmontage", 1.1f);
+	}
+}
+
+void ASpitterZombie::OnAbilityNotify(const FString& NotifyName)
+{
+	if (!HasServerAuthority() || IsDead())
+	{
+		return;
+	}
+
+	if (NotifyName == "SpitRelease" && AbilityPhase == PhaseSpitting)
+	{
+		Spit();
+	}
+	else if (NotifyName == "MeleeHit" && AbilityPhase == PhaseMelee)
+	{
+		if (IsValidTarget(Target))
+		{
+			FVector Diff = Target->GetActorLocation() - GetActorLocation();
+			Diff.Z = 0.0f;
+			if (Diff.SizeSquared() <= (AttackRadius + 0.6f) * (AttackRadius + 0.6f))
+			{
+				Target->TakeZombieDamage(1, this);
+			}
+		}
+	}
+}
+
+void ASpitterZombie::ReleaseActiveAbilityEffects()
+{
+	SetAbilityState(PhaseIdle, nullptr);
+	AbilityElapsed = 0.0f;
+}
