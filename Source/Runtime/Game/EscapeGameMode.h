@@ -14,4 +14,5 @@ class AEscapeGameMode : public AGameMode
 public:
 	virtual UClass* GetDefaultPawnClass() const override;
 	virtual UClass* GetPlayerControllerClass() const override;
+	virtual UClass* GetHUDClass() const override;   // 디버그 HUD (AEscapeHUD)
 };

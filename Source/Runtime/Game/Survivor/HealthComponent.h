@@ -18,6 +18,8 @@ public:
 	virtual float GetMaxHealth() const { return MaxHealth; }
 
 	float GetHealth() const { return Health; }
+	// 최대 체력을 바꾸고 가득 채운다 (좀비 Lua 튜닝용)
+	void SetMaxHealthAndFill(float InMax) { MaxHealth = InMax; Health = GetMaxHealth(); bDead = false; }
 	virtual bool IsDead() const { return bDead; }
 
 	std::function<void(const FDamageInfo&)> OnDamaged;

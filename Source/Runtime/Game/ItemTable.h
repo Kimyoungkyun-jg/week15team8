@@ -46,3 +46,6 @@ const FItemDef& GetItemDef(EItemId Id);
 
 // 픽업을 처음 만들 때 쓰는 꽉 찬 상태 (장탄 가득, 탄약 최대).
 FInventorySlot MakeFullSlot(EItemId Id);
+
+// 씬·에디터에서 쓰는 영문 키("Pistol", "Medkit" 등, EItemId 이름과 같다). 없으면 EItemId::None
+EItemId FindItemIdByKey(const FString& Key);

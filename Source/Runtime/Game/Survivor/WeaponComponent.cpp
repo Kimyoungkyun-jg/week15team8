@@ -12,8 +12,10 @@
 #include "Collision/Ray.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
+#include <format>
 #include "Math/RandomStream.h"
 #include <cmath>
+#include <limits>
 
 namespace
 {
@@ -190,6 +192,7 @@ void UWeaponComponent::TickComponent(float DeltaTime)
 	Super::TickComponent(DeltaTime);
 
 	FireCooldown = FMath::Max(0.0f, FireCooldown - DeltaTime);
+	LastHitAge += DeltaTime;
 	ShoveCooldown = FMath::Max(0.0f, ShoveCooldown - DeltaTime);
 
 	if (ReloadTimeLeft > 0.0f)
@@ -321,8 +324,7 @@ void UWeaponComponent::SwingMelee(const FItemDef& Def)
 	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
 	{
 		if (!IsValid(Actor) || Actor == Survivor) continue;
-		// TODO 좀비가 UHealthComponent를 갖게 되면 AZombieActor 예외는 지운다
-		if (!FindHealth(Actor) && !Cast<AZombieActor>(Actor)) continue;
+		if (!Cast<AZombieActor>(Actor) && !FindHealth(Actor)) continue;
 		if (!IsInFrontArc(Origin, Forward, Actor, Def.Range, Def.ArcDeg)) continue;
 		Targets.Add(Actor);
 	}
@@ -360,24 +362,27 @@ float UWeaponComponent::GetSpreadDeg(const FItemDef& Def) const
 
 void UWeaponComponent::DealDamage(AActor* Target, float Amount)
 {
-	if (!IsValid(Target) || Amount <= 0.0f) return;
+	if (!IsValid(Target) || !std::isfinite(Amount) || Amount <= 0.0f) return;
 
-	if (UHealthComponent* Health = FindHealth(Target))
+	int32 RemainingHealth;
+	if (AZombieActor* Zombie = Cast<AZombieActor>(Target))
+	{
+		const double ClampedDamage = FMath::Clamp<double>(Amount, 1.0, std::numeric_limits<int32>::max());
+		Zombie->ApplyDamage(static_cast<int32>(std::lround(ClampedDamage)), GetOwner());
+		RemainingHealth = Zombie->GetHealth();
+	}
+	else if (UHealthComponent* Health = FindHealth(Target))
 	{
 		// 생존자가 맞으면 아군 사격 (감소는 생존자 체력 컴포넌트가 한다).
-		// 좀비 쪽은 Source를 보지 않으므로 그대로 Survivor로 둔다.
 		FDamageInfo Info;
 		Info.Amount = Amount;
 		Info.Source = EDamageSource::Survivor;
 		Info.Instigator = GetOwner();
 		Health->ApplyDamage(Info);
-		return;
+		RemainingHealth = static_cast<int32>(Health->GetHealth());
 	}
+	else return;
 
-	// TODO 임시: 기존 AZombieActor는 아직 UHealthComponent가 없어서 정수 체력을 1 깎는다.
-	//      좀비에 UHealthComponent가 붙으면 이 분기는 지운다.
-	if (AZombieActor* Zombie = Cast<AZombieActor>(Target))
-	{
-		if (!Zombie->IsDead()) Zombie->ReactToHit();
-	}
+	LastHitText = std::format("{} {}", Target->GetName(), RemainingHealth);
+	LastHitAge = 0.0f;
 }

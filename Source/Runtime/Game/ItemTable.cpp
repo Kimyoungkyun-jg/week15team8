@@ -66,3 +66,16 @@ FInventorySlot MakeFullSlot(EItemId Id)
 	}
 	return Slot;
 }
+
+EItemId FindItemIdByKey(const FString& Key)
+{
+	// EItemId 순서와 같아야 한다
+	static const char* const Keys[] = {
+		"None", "Pistol", "SMG", "AssaultRifle", "Shotgun", "Sniper",
+		"Axe", "Katana", "Machete", "Medkit", "Pills", "Adrenaline",
+	};
+	static_assert(std::size(Keys) == static_cast<size_t>(EItemId::Count), "Keys must match EItemId");
+	for (size_t i = 1; i < std::size(Keys); ++i)
+		if (Key == Keys[i]) return static_cast<EItemId>(i);
+	return EItemId::None;
+}

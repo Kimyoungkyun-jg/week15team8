@@ -14,7 +14,16 @@
 #include "Render/SkeletalMesh.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
+#include "Game/EscapeGameMode.h"
+#include "Game/GameTypes.h"
+#include "Game/Survivor/HealthComponent.h"
 #include <cmath>
+
+namespace
+{
+	// 예전 데모 무기(ReactToHit)는 정수 체력 10에서 1씩 깎았다. 체력 100 기준으로 같은 타수가 되게 한다
+	constexpr int32 LegacyHitDamage = 10;
+}
 
 AZombieActor::AZombieActor()
 {
@@ -119,12 +128,23 @@ void AZombieActor::BeginPlay()
 {
 	Super::BeginPlay();
 	BindStatusCallbacks();
+	if (HasServerAuthority() && UsesEscapeGameTuning())
+	{
+		SetHealth(static_cast<int32>(GameTuning::ZombieMaxHealth));
+	}
+
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	if (MeshComponent && MeshComponent->GetSkeletalMesh())
 		RightHandBoneIndex = MeshComponent->FindBoneIndex("mixamorig:RightHand");
 	if (RightHandHitCapsule)
 		RightHandHitCapsule->OnComponentBeginOverlap.AddDynamic(this, &AZombieActor::OnRightHandOverlap);
 	BindAbilityNotifies();
+}
+
+bool AZombieActor::UsesEscapeGameTuning() const
+{
+	UWorld* World = GetWorld();
+	return GetClass() == AZombieActor::StaticClass() && World && Cast<AEscapeGameMode>(World->GetGameMode());
 }
 
 void AZombieActor::EndPlay()
@@ -250,6 +270,10 @@ bool AZombieActor::IsValidTarget(ACharacter* Candidate) const
 	{
 		if (SwordCandidate->IsDead()) return false;
 	}
+	if (const UHealthComponent* Health = FindHealth(Candidate))
+	{
+		return !Health->IsDead();
+	}
 	return true;
 }
 
@@ -269,6 +293,10 @@ ACharacter* AZombieActor::FindTarget()
 		if (!IsValidTarget(Candidate))
 		{
 			continue;
+		}
+		if (UHealthComponent* CandidateHealth = FindHealth(Candidate))
+		{
+			if (CandidateHealth->IsDead()) continue;   // 생존자: 빈사는 계속 노리고 사망은 무시한다
 		}
 		const FVector Difference = Candidate->GetActorLocation() - GetActorLocation();
 		const float DistanceSquared = Difference.SizeSquared();
@@ -356,6 +384,7 @@ void AZombieActor::TryPrimaryAttack(float DeltaTime)
 	{
 		Anim->RequestAttack();
 		AttackTimer = AttackCooldown;
+		bAttackLanded = false;
 	}
 }
 
@@ -368,6 +397,11 @@ void AZombieActor::Tick(float DeltaTime)
 	UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent->GetAnimInstance());
 	if (IsDead())
 	{
+		if (bRemoveCorpse)
+		{
+			Destroy();
+			return;
+		}
 		if (RightHandHitCapsule) RightHandHitCapsule->bGenerateOverlapEvents = false;
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
 		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
@@ -417,18 +451,28 @@ void AZombieActor::OnRightHandOverlap(UPrimitiveComponent* Self, AActor* OtherAc
 	(void)OtherComponent;
 	if (!HasServerAuthority() || !bUseBaseRightHandMelee) return;
 	if (Self != RightHandHitCapsule || !RightHandHitCapsule->bGenerateOverlapEvents) return;
+	if (!IsValid(OtherActor) || OtherActor == this || Cast<AZombieActor>(OtherActor)) return;
+	// 생존자 (UHealthComponent): 공격 한 번에 한 번만 피해를 준다
+	if (UHealthComponent* TargetHealth = FindHealth(OtherActor))
+	{
+		if (bAttackLanded || TargetHealth->IsDead()) return;
+		bAttackLanded = true;
+		FDamageInfo Info;
+		Info.Amount = GameTuning::ZombieAttackDamage;
+		Info.Source = EDamageSource::Zombie;
+		Info.Instigator = this;
+		TargetHealth->ApplyDamage(Info);
+		return;
+	}
 	if (ACharacter* Character = Cast<ACharacter>(OtherActor))
 	{
-		if (!Cast<AZombieActor>(Character))
-		{
-			Character->TakeZombieDamage(1, this);
-		}
+		Character->TakeZombieDamage(1, this);
 	}
 }
 
 void AZombieActor::ReactToHit()
 {
-	ApplyDamage(1, nullptr);
+	ApplyDamage(UsesEscapeGameTuning() ? LegacyHitDamage : 1, nullptr);
 }
 
 void AZombieActor::ApplyDamage(int32 DamageAmount, AActor* DamageInstigator)
@@ -492,8 +536,8 @@ void AZombieActor::OnDeath(AActor* Killer)
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	if (MeshComponent && MeshComponent->HasArticulatedBodies())
 	{
-		if (!StartRagdoll())
-			KRS_LOG(Warning, "Failed to start zombie ragdoll");
+		if (StartRagdoll()) return;
+		KRS_LOG(Warning, "Failed to start zombie ragdoll");
 	}
 	else
 	{
@@ -508,6 +552,8 @@ void AZombieActor::OnDeath(AActor* Killer)
 			Anim->RequestDeath();
 		}
 	}
+	// 탈출 모드의 일반 좀비는 래그돌이 없으면 피해 처리가 끝난 다음 Tick에서 제거한다.
+	bRemoveCorpse = UsesEscapeGameTuning();
 }
 
 void AZombieActor::OnRep_IsDead()

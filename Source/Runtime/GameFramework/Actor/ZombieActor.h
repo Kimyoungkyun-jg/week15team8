@@ -104,5 +104,8 @@ protected:
 	float RagdollBulletImpulseStrength = 3.0f;
 
 private:
+	bool UsesEscapeGameTuning() const;
 	void OnRightHandOverlap(UPrimitiveComponent* Self, AActor* OtherActor, UPrimitiveComponent* OtherComponent);
+	bool bAttackLanded = false;
+	bool bRemoveCorpse = false;
 };

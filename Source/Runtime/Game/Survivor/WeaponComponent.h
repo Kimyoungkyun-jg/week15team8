@@ -28,6 +28,10 @@ public:
 	float GetReloadProgress() const;     // 0~1, HUD용
 	bool IsAiming() const { return bAiming; }
 
+	// 디버그 HUD용: 마지막으로 맞힌 대상과 남은 체력 ("Zombie1 40")
+	const FString& GetLastHitText() const { return LastHitText; }
+	float GetLastHitAge() const { return LastHitAge; }
+
 	// 빈사인데 보조 슬롯이 근접무기일 때 쓰는 임시 권총. 빈사에서 벗어나면 사라진다.
 	void SetDownedPistol(bool bEnable);
 
@@ -48,6 +52,8 @@ private:
 
 	bool bTriggerDown = false;
 	bool bAiming = false;
+	FString LastHitText;
+	float LastHitAge = 1000.0f;
 	float SavedFov = 0.0f;               // 정조준 전 FOV (끌 때 되돌린다)
 	float FireCooldown = 0.0f;
 	float ReloadTimeLeft = 0.0f;

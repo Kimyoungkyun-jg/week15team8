@@ -31,6 +31,26 @@ APickupActor::APickupActor()
 	MeshComponent->SetRelativeScale3D(FVector(PickupPlaceholderScale, PickupPlaceholderScale, PickupPlaceholderScale));
 }
 
+void APickupActor::BeginPlay()
+{
+	Super::BeginPlay();
+	if (PickupKey.empty()) return;
+	if (PickupKey == "Ammo")
+	{
+		Type = EPickupType::Ammo;
+		bInfinite = true;   // 탄약 더미는 항상 무한
+		return;
+	}
+	const EItemId Id = FindItemIdByKey(PickupKey);
+	if (Id == EItemId::None)
+	{
+		KRS_LOG(Warning, "APickupActor: unknown PickupKey '{}'", PickupKey);
+		return;
+	}
+	Type = EPickupType::Item;
+	SetItem(MakeFullSlot(Id));
+}
+
 bool APickupActor::GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction)
 {
 	if (!User) return false;

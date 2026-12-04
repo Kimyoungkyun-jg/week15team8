@@ -27,6 +27,7 @@ class APickupActor : public AInteractableActor
 
 public:
 	APickupActor();
+	virtual void BeginPlay() override;
 
 	virtual bool GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction) override;
 
@@ -41,6 +42,11 @@ public:
 
 	UPROPERTY(EditAnywhere)
 	bool bInfinite = false;
+
+	// 씬에 배치할 때 무엇인지 정한다: EItemId 이름("Pistol", "SMG", "Medkit" ...) 또는 "Ammo"(탄약 더미).
+	// 비어 있으면 코드에서 정한 Type·Item을 그대로 쓴다 (SpawnDropped 등)
+	UPROPERTY(EditAnywhere)
+	FString PickupKey;
 
 private:
 	void Take(ASurvivorCharacter* User);

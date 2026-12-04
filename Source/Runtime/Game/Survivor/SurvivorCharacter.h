@@ -49,6 +49,8 @@ public:
 	bool CanAct() const;
 	bool IsCrouching() const { return bCrouching; }
 	ELifeState GetLifeState() const;
+	bool IsSurvivorDead() const override;
+	void TakeZombieDamage(int32 DamageAmount, AActor* DamageInstigator) override;
 
 	// 빈사 동료를 일으키는 상호작용. 빈사가 아니면 false
 	bool MakeReviveInteraction(ASurvivorCharacter* Reviver, FInteraction& OutInteraction);

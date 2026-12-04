@@ -129,6 +129,10 @@ namespace GameTuning
 	constexpr float FallDamageMinSpeed = 10.0f;   // TODO 조정: 이 속도(m/s) 이상으로 착지하면
 	constexpr float FallDamagePerSpeed = 10.0f;   // TODO 조정: (착지 속도 - Min) * 이 값
 
+	// 좀비
+	constexpr float ZombieMaxHealth = 100.0f;     // 기획서: 좀비 체력 100 기준
+	constexpr float ZombieAttackDamage = 5.0f;    // TODO 조정: 좀비 한 대 피해
+
 	// 빈사·부활
 	constexpr float DownedMaxHealth = 100.0f;
 	constexpr float DownedDecayPerSec = 2.0f;

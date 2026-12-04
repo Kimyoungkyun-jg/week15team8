@@ -425,6 +425,18 @@ ELifeState ASurvivorCharacter::GetLifeState() const
 	return Health ? Health->GetState() : ELifeState::Alive;
 }
 
+bool ASurvivorCharacter::IsSurvivorDead() const
+{
+	return GetLifeState() == ELifeState::Dead;
+}
+
+void ASurvivorCharacter::TakeZombieDamage(int32 DamageAmount, AActor* DamageInstigator)
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority() || !Health || DamageAmount <= 0) return;
+	Health->ApplyDamage(FDamageInfo{ static_cast<float>(DamageAmount), EDamageSource::Zombie, DamageInstigator });
+}
+
 bool ASurvivorCharacter::MakeReviveInteraction(ASurvivorCharacter* Reviver, FInteraction& OutInteraction)
 {
 	if (!Health || !Health->IsDowned()) return false;
@@ -554,10 +566,28 @@ void ASurvivorCharacter::HandleCurrentSlotChanged(ESlot Slot)
 
 // ---------------- 회복 아이템 ----------------
 
+namespace
+{
+	// 키트: 체력이 가득이면 효과 없음. 진통제: 체력 + 임시 체력이 가득이면 효과 없음.
+	// 아드레날린은 이동 속도 버프가 있으니 언제든 쓸 수 있다.
+	bool CanBenefitFromHeal(const USurvivorHealthComponent* HealthComp, EItemKind Kind)
+	{
+		if (!HealthComp) return false;
+		const float Max = HealthComp->GetMaxHealth();
+		switch (Kind)
+		{
+		case EItemKind::Medkit: return HealthComp->GetHealth() < Max;
+		case EItemKind::Pills:  return HealthComp->GetHealth() + HealthComp->GetTempHealth() < Max;
+		default:                return true;
+		}
+	}
+}
+
 void ASurvivorCharacter::UseHealItemOnSelf()
 {
 	const FItemDef& Def = GetItemDef(Inventory->GetCurrent().Id);
 	if (!Def.IsHealItem()) return;
+	if (!CanBenefitFromHeal(Health, Def.Kind)) return;   // 효과가 없으면 쓰지 않는다 (아이템 보존)
 
 	// 진통제·아드레날린은 UseTime 0 → Begin 안에서 즉시 완료된다
 	FInteraction Info;
@@ -603,6 +633,7 @@ bool ASurvivorCharacter::UseHealItemOnTarget(ASurvivorCharacter* Target)
 
 	if (Def.Kind == EItemKind::Medkit)
 	{
+		if (!CanBenefitFromHeal(Target->GetHealth(), Def.Kind)) return false;
 		FInteraction Info;
 		Info.Text = "치료 중";
 		Info.Duration = Def.UseTime;
