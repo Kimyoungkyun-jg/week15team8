@@ -570,6 +570,7 @@ void FEditorUndoHistory::Push(TUniquePtr<IEditorUndoCommand> Command)
 		UndoStack.RemoveAt(0);
 	}
 	RedoStack.Empty();
+	++Revision;
 }
 
 const char* FEditorUndoHistory::GetUndoDescription() const
@@ -597,6 +598,7 @@ void FEditorUndoHistory::Undo(UEditorEngine& Editor)
 		Command->Undo(Editor);
 	}
 	RedoStack.Add(std::move(Command));
+	++Revision;
 }
 
 void FEditorUndoHistory::Redo(UEditorEngine& Editor)
@@ -614,12 +616,14 @@ void FEditorUndoHistory::Redo(UEditorEngine& Editor)
 		Command->Redo(Editor);
 	}
 	UndoStack.Add(std::move(Command));
+	++Revision;
 }
 
 void FEditorUndoHistory::Clear()
 {
 	UndoStack.Empty();
 	RedoStack.Empty();
+	++Revision;
 }
 
 namespace EditorUndoUtils

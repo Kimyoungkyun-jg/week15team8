@@ -17,9 +17,51 @@
 #include "Render/Swapchain.h"
 #include "Render/Texture2D.h"
 #include "Audio/AudioDevice.h"
+#include "Core/Misc/Paths.h"
+
+#include <cstdlib>
+#include <shellapi.h>
+#include <string_view>
+
 namespace
 {
 	constexpr const char* GameConfigPath = "Config/DefaultGame.ini";
+
+	FString WideToUtf8String(const std::wstring& WideText)
+	{
+		if (WideText.empty())
+		{
+			return FString();
+		}
+		const int32 Required = ::WideCharToMultiByte(
+			CP_UTF8, 0, WideText.c_str(), static_cast<int32>(WideText.size()),
+			nullptr, 0, nullptr, nullptr);
+		if (Required <= 0)
+		{
+			return FString();
+		}
+		FString Result(static_cast<size_t>(Required), '\0');
+		::WideCharToMultiByte(
+			CP_UTF8, 0, WideText.c_str(), static_cast<int32>(WideText.size()),
+			Result.data(), Required, nullptr, nullptr);
+		return Result;
+	}
+
+	bool TryParsePortValue(const FString& Text, uint16& OutPort)
+	{
+		if (Text.empty())
+		{
+			return false;
+		}
+		char* EndPtr = nullptr;
+		const unsigned long Parsed = std::strtoul(Text.c_str(), &EndPtr, 10);
+		if (!EndPtr || *EndPtr != '\0' || Parsed == 0 || Parsed > 65535ul)
+		{
+			return false;
+		}
+		OutPort = static_cast<uint16>(Parsed);
+		return true;
+	}
 }
 
 FEngineConfig UGameEngine::GetConfig() const
@@ -46,6 +88,7 @@ bool UGameEngine::Init()
 
 	// GetConfig는 GEngine이 생기기 전에 클래스 기본 객체에서 불린다. 실제 엔진 객체는 여기서 설정을 읽는다.
 	Settings = FGameSettings::Load(GameConfigPath);
+	ParseLaunchNetOptions();
 
 	UIRenderer = MakeUnique<FUIRenderer>();
 	UIRenderer->Init();
@@ -55,14 +98,114 @@ bool UGameEngine::Init()
 	return true;
 }
 
+void UGameEngine::ParseLaunchNetOptions()
+{
+	LaunchNetOptions = FGameLaunchNetOptions{};
+
+	int32 ArgCount = 0;
+	LPWSTR* Args = ::CommandLineToArgvW(::GetCommandLineW(), &ArgCount);
+	if (!Args)
+	{
+		return;
+	}
+
+	for (int32 Index = 1; Index < ArgCount; ++Index)
+	{
+		const std::wstring ArgW = Args[Index];
+		if (_wcsicmp(ArgW.c_str(), L"-listen") == 0)
+		{
+			LaunchNetOptions.NetMode = EGameLaunchNetMode::ListenServer;
+			continue;
+		}
+		if (_wcsicmp(ArgW.c_str(), L"-client") == 0)
+		{
+			LaunchNetOptions.NetMode = EGameLaunchNetMode::Client;
+			continue;
+		}
+
+		constexpr std::wstring_view MapPrefix = L"-map=";
+		if (ArgW.size() > MapPrefix.size() &&
+			_wcsnicmp(ArgW.c_str(), MapPrefix.data(), MapPrefix.size()) == 0)
+		{
+			LaunchNetOptions.OverrideMapPath = WideToUtf8String(ArgW.substr(MapPrefix.size()));
+			continue;
+		}
+
+		constexpr std::wstring_view ServerPrefix = L"-server=";
+		if (ArgW.size() > ServerPrefix.size() &&
+			_wcsnicmp(ArgW.c_str(), ServerPrefix.data(), ServerPrefix.size()) == 0)
+		{
+			FString ServerSpec = WideToUtf8String(ArgW.substr(ServerPrefix.size()));
+			const size_t ColonPos = ServerSpec.rfind(':');
+			if (ColonPos != FString::npos)
+			{
+				uint16 ParsedPort = 0;
+				if (TryParsePortValue(ServerSpec.substr(ColonPos + 1), ParsedPort))
+				{
+					LaunchNetOptions.Port = ParsedPort;
+				}
+				ServerSpec = ServerSpec.substr(0, ColonPos);
+			}
+			if (!ServerSpec.empty())
+			{
+				LaunchNetOptions.ServerAddress = ServerSpec;
+			}
+			if (LaunchNetOptions.NetMode == EGameLaunchNetMode::Standalone)
+			{
+				LaunchNetOptions.NetMode = EGameLaunchNetMode::Client;
+			}
+			continue;
+		}
+
+		constexpr std::wstring_view PortPrefix = L"-port=";
+		if (ArgW.size() > PortPrefix.size() &&
+			_wcsnicmp(ArgW.c_str(), PortPrefix.data(), PortPrefix.size()) == 0)
+		{
+			uint16 ParsedPort = 0;
+			if (TryParsePortValue(WideToUtf8String(ArgW.substr(PortPrefix.size())), ParsedPort))
+			{
+				LaunchNetOptions.Port = ParsedPort;
+			}
+			continue;
+		}
+	}
+
+	::LocalFree(Args);
+}
+
 bool UGameEngine::Start()
 {
-	if (!OpenStartupMap(Settings.StartupMap))
+	const FString MapToOpen = LaunchNetOptions.OverrideMapPath.empty()
+		? Settings.StartupMap
+		: LaunchNetOptions.OverrideMapPath;
+
+	if (!OpenStartupMap(MapToOpen))
 	{
-		const FString Message = "Cannot open startup map:\n" + Settings.StartupMap +
+		const FString Message = "Cannot open startup map:\n" + MapToOpen +
 			"\n\nCheck GameDefaultMap in Config/DefaultGame.ini and the Scenes folder.";
 		MessageBoxW(GetEngineLoop().GetMainWindow()->GetHandle(), std::wstring(Message.begin(), Message.end()).c_str(), L"Kurisu Engine", MB_OK | MB_ICONERROR);
 		return false;
+	}
+
+	FWorldContext* Context = GetWorldContextFromType(EWorldType::Game);
+	UGameInstance* GameInstance = Context ? Context->OwningGameInstance : nullptr;
+	if (GameInstance)
+	{
+		if (LaunchNetOptions.NetMode == EGameLaunchNetMode::ListenServer)
+		{
+			if (!GameInstance->StartListenServer(LaunchNetOptions.Port))
+			{
+				KRS_LOG(Error, "[LanNet] Failed to start listen server on port {}", LaunchNetOptions.Port);
+			}
+		}
+		else if (LaunchNetOptions.NetMode == EGameLaunchNetMode::Client)
+		{
+			if (!GameInstance->ConnectToListenServer(LaunchNetOptions.ServerAddress, LaunchNetOptions.Port))
+			{
+				KRS_LOG(Error, "[LanNet] Failed to connect client to {}:{}",
+					LaunchNetOptions.ServerAddress, LaunchNetOptions.Port);
+			}
+		}
 	}
 
 	return true;
@@ -113,7 +256,19 @@ void UGameEngine::Tick(float DeltaTime)
 	if (APlayerController* PC = World->GetPlayerController(); PC && PC->GetCursorMode() == ECursorMode::Locked)
 		SetGameMouseCapture(World, true);
 
+	// 네트워크 수신, 월드 틱, 상태 수집, 송신 순서로 실행한다
+	if (UGameInstance* GameInstance = Context->OwningGameInstance)
+	{
+		GameInstance->TickNetDispatch();
+	}
+
 	World->Tick(DeltaTime);
+
+	if (UGameInstance* GameInstance = Context->OwningGameInstance)
+	{
+		GameInstance->CaptureReplicationState(DeltaTime);
+		GameInstance->TickNetFlush();
+	}
 	if (FAudioDevice* AudioDevice = GetMainAudioDevice())
 	{
 		if (APlayerController* PC = World->GetPlayerController())
@@ -145,6 +300,19 @@ bool UGameEngine::OpenStartupMap(const FString& MapPath)
 	FWorldContext& Context = CreateNewWorldContext(EWorldType::Game);
 	UGameInstance* GameInstance = NewObject<UGameInstance>();
 	GameInstance->SetWorldContext(&Context);
+
+	// 월드 시작 전에 네트워크 권한 모드를 설정해 클라이언트 자체 폰 생성을 막는다
+	EWorldNetMode InitialNetMode = EWorldNetMode::Standalone;
+	if (LaunchNetOptions.NetMode == EGameLaunchNetMode::ListenServer)
+	{
+		InitialNetMode = EWorldNetMode::ListenServer;
+	}
+	else if (LaunchNetOptions.NetMode == EGameLaunchNetMode::Client)
+	{
+		InitialNetMode = EWorldNetMode::Client;
+	}
+	GameInstance->SetPendingNetMode(InitialNetMode);
+
 	if (!GameInstance->InitializeStandalone(MapPath) || !GameInstance->StartGameInstance())
 	{
 		DestroyWorldContext(Context.World());

@@ -9,6 +9,7 @@
 
 class UStaticMesh;
 class USkeletalMeshComponent;
+struct FLanClothChunk;
 
 struct FClothBoneCapsule
 {
@@ -70,6 +71,15 @@ public:
 	// 물리 씬에서 시뮬레이션 전후로 호출
 	void PreClothSimulate();
 	void PostClothSimulate();
+
+	// 서버 입자 복제 수집과 클라이언트 정점 보간 적용
+	void InitializeReplicatedPresentation();
+	uint32 GetSimVertexCount() const { return static_cast<uint32>(RestPositions.Num()); }
+	uint32 GetReplicationConfigVersion() const;
+	bool CaptureReplicatedParticles(TArray<FVector>& OutLocalParticles) const;
+	bool ReceiveReplicatedClothChunk(const FLanClothChunk& Chunk);
+	void ApplyReplicatedParticles(const TArray<FVector>& InLocalParticles, uint32 Sequence, bool bSnapImmediate);
+	void TickReplicatedPresentation(float DeltaTime);
 
 	const FVertexFactory* GetVertexFactory() const { return &VertexFactory; }
 	FClothInstanceHandle GetClothHandle() const { return ClothHandle; }
@@ -195,6 +205,7 @@ private:
 	void PushBoneColliders();
 	void UpdateBonePins(bool bInitializeFullMesh);
 	FMatrix ComputeBoneSkinMatrix(int32 BoneIndex) const;
+	void CommitReplicatedVerticesToRenderMesh();
 
 	USkeletalMeshComponent* TargetSkeletalMesh = nullptr;
 	TArray<FClothBoneCapsule> BoneCapsules;
@@ -227,4 +238,16 @@ private:
 	FClothInstanceHandle ClothHandle = nullptr;
 	bool bParamsDirty = true;
 	bool bTeleportPending = true;
+
+	// 클라이언트 망토 복제 조립 및 보간 상태
+	TArray<FVector> CurrentReplicatedParticles;
+	TArray<FVector> TargetReplicatedParticles;
+	TArray<FVector> AssemblingParticles;
+	TArray<uint8> AssemblingReceivedMask;
+	uint32 AssemblingClothSequence = 0;
+	uint32 AssemblingReceivedCount = 0;
+	bool bAssemblingSnapImmediate = false;
+	uint32 LastAppliedClothSequence = 0;
+	bool bHasAppliedClothSequence = false;
+	bool bHasReplicatedParticles = false;
 };

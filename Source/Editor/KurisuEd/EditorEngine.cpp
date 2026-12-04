@@ -813,6 +813,8 @@ void UEditorEngine::InitCommands()
 		[this]() { return PlayMode; },
 		[this](EPlayModeType Mode) { PlayMode = Mode; },
 		[this]() { return !IsPlaying(); });
+	LevelEditorToolbar.SetPlayNetSettingsBinding(
+		[this]() { return &PlayNetSettings; });
 }
 
 // 프레임 시작·View 상태·월드 갱신 후 View별 오프스크린 렌더와 UI 합성을 진행한다.
@@ -1179,6 +1181,19 @@ void UEditorEngine::Tick(const float DeltaTime)
 	}
 	bTogglePIESIERequested = false;
 
+	// 일시 정지 중에도 네트워크 연결 이벤트를 계속 처리한다
+	if (PlayWorld)
+	{
+		if (FWorldContext* PIEContext = GetWorldContextFromWorld(PlayWorld))
+		{
+			if (PIEContext->OwningGameInstance)
+			{
+				PIEContext->OwningGameInstance->TickNetDispatch();
+			}
+		}
+	}
+
+	float ReplicationDeltaTime = 0.0f;
 	{
 		SCOPE_CYCLE_COUNTER(STAT_WorldTick);
 		if (bStepRequested && bIsPaused)
@@ -1187,10 +1202,26 @@ void UEditorEngine::Tick(const float DeltaTime)
 			GetActiveWorld()->Tick(1.0f / 60.0f);
 			GetActiveWorld()->SetPaused(true);
 			bStepRequested = false;
+			ReplicationDeltaTime = 1.0f / 60.0f;
 		}
 		else if (!bIsPaused && !bPIEShowingLoadingScreen)
+		{
 			GetActiveWorld()->Tick(DeltaTime);
+			ReplicationDeltaTime = DeltaTime;
+		}
 
+	}
+
+	if (PlayWorld)
+	{
+		if (FWorldContext* PIEContext = GetWorldContextFromWorld(PlayWorld))
+		{
+			if (PIEContext->OwningGameInstance)
+			{
+				PIEContext->OwningGameInstance->CaptureReplicationState(ReplicationDeltaTime);
+				PIEContext->OwningGameInstance->TickNetFlush();
+			}
+		}
 	}
 	if (PlayWorld && !bIsPaused)
 	{
@@ -1898,6 +1929,7 @@ void UEditorEngine::PreExit()
 	UndoHistory.Clear();
 	ActorClipboard.Reset();
 	EndPlayMap();
+	TerminateLaunchedPIEClients();
 	// 시퀀서는 에디터 월드 액터를 가리키므로 월드보다 먼저 정리한다
 	EditorWorld->ClearWorld();
 	// PIE 창이 열린 채 종료하면 Device가 살아 있을 때 Swapchain과 타깃을 먼저 정리한다.
@@ -2303,6 +2335,7 @@ void UEditorEngine::CreateNewScene()
 
 	bTrackingGizmoDrag = false;
 	UndoHistory.Clear();
+	SavedSceneRevision = UndoHistory.GetRevision();
 	ResetSceneSelection();
 	LevelEditorTab->OnLevelLoaded.Broadcast(FEditorFileUtils::CurrentScenePath);
 }
@@ -2320,6 +2353,7 @@ void UEditorEngine::OpenScene()
 
 	bTrackingGizmoDrag = false;
 	UndoHistory.Clear();
+	SavedSceneRevision = UndoHistory.GetRevision();
 	ResetSceneSelection();
 
 	LevelEditorTab->OnLevelLoaded.Broadcast(FEditorFileUtils::CurrentScenePath);
@@ -2339,6 +2373,7 @@ void UEditorEngine::OpenSceneFromPath(const FString& Path)
 
 	bTrackingGizmoDrag = false;
 	UndoHistory.Clear();
+	SavedSceneRevision = UndoHistory.GetRevision();
 	ResetSceneSelection();
 
 	LevelEditorTab->OnLevelLoaded.Broadcast(FEditorFileUtils::CurrentScenePath);
@@ -2353,7 +2388,11 @@ void UEditorEngine::SaveCurrentScene()
 		KRS_LOG(Warning, "Cannot save during PIE. Stop the play session first.");
 		return;
 	}
-	if (FEditorFileUtils::SaveScene(EditorWorld)) QueueProjectThumbnail();
+	if (FEditorFileUtils::SaveScene(EditorWorld))
+	{
+		SavedSceneRevision = UndoHistory.GetRevision();
+		QueueProjectThumbnail();
+	}
 }
 
 // 공통 파일 유틸리티로 새 경로에 씬을 저장한다.
@@ -2364,7 +2403,11 @@ void UEditorEngine::SaveSceneAs()
 		KRS_LOG(Warning, "Cannot save during PIE. Stop the play session first.");
 		return;
 	}
-	if (FEditorFileUtils::SaveSceneAs(EditorWorld)) QueueProjectThumbnail();
+	if (FEditorFileUtils::SaveSceneAs(EditorWorld))
+	{
+		SavedSceneRevision = UndoHistory.GetRevision();
+		QueueProjectThumbnail();
+	}
 }
 
 const UPathFollowingComponent* UEditorEngine::GetSelectedNavigationFollower(const UWorld* World) const

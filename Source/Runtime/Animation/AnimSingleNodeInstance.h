@@ -30,6 +30,9 @@ public:
 
 	UAnimationAsset* GetCurrentAsset() const;
 
+	virtual bool CaptureReplicatedAnimationState(FLanAnimState& OutState) const override;
+	virtual void ApplyReplicatedAnimationState(const FLanAnimState& State) override;
+
 protected:
 	void NativeInitializeAnimation() override;
 

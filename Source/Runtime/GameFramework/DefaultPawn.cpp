@@ -38,7 +38,14 @@ void ADefaultPawn::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	const FVector Input = ConsumeMovementInputVector();
 	if (GetRootComponent() && Input.SizeSquared() > 0.0f)
-		GetRootComponent()->SetRelativeLocation(GetActorLocation() + Input * (MoveSpeed * DeltaTime));
+	{
+		LastVelocity = Input * MoveSpeed;
+		GetRootComponent()->SetRelativeLocation(GetActorLocation() + LastVelocity * DeltaTime);
+	}
+	else
+	{
+		LastVelocity = FVector::ZeroVector;
+	}
 }
 
 void ADefaultPawn::AddControllerYawInput(float Value)

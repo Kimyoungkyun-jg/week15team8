@@ -16,7 +16,11 @@ UShapeComponent::~UShapeComponent()
 {
 	UBodySetup* ToDelete = ShapeBodySetup;
 	ShapeBodySetup = nullptr;
-	delete ToDelete;
+	if (ToDelete)
+	{
+		ToDelete->SetOuter(nullptr);
+		delete ToDelete;
+	}
 }
 
 void UShapeComponent::ClearShapeBodySetup(const UBodySetup* InBodySetup)

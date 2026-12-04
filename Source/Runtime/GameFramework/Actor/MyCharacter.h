@@ -20,6 +20,7 @@ public:
 	virtual void AddControllerYawInput(float Value) override {}
 	virtual void AddControllerPitchInput(float Value) override {}
 	virtual void BeginPlay() override;
+	virtual void InitializeReplicatedPresentation() override;
 
 	virtual FRotator GetMovementInputRotation() const override;
 

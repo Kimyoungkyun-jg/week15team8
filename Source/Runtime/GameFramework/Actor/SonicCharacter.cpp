@@ -69,6 +69,24 @@ void ASonicCharacter::BeginPlay()
 	}
 }
 
+void ASonicCharacter::InitializeReplicatedPresentation()
+{
+	ACharacter::InitializeReplicatedPresentation();
+
+	if (SkeletalMeshComponent &&
+		SkeletalMeshComponent->GetAnimBlueprintPath().empty() &&
+		!Cast<UAnimGraphInstance>(SkeletalMeshComponent->GetAnimInstance()) &&
+		!Cast<USonicAnimInstance>(SkeletalMeshComponent->GetAnimInstance()))
+	{
+		USonicAnimInstance* Instance = NewObject<USonicAnimInstance>(SkeletalMeshComponent);
+		Instance->IdleAnimationPath = IdleAnimationPath;
+		Instance->RunAnimationPath = RunAnimationPath;
+		Instance->HitAnimationPath = HitAnimationPath;
+		SkeletalMeshComponent->SetAnimInstance(Instance);
+		SkeletalMeshComponent->InitializeReplicatedPresentation();
+	}
+}
+
 void ASonicCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);

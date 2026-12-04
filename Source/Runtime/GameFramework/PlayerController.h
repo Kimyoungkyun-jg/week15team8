@@ -3,6 +3,7 @@
 #include "GameFramework/Actor.h"
 #include "Input/InputSystem.h"
 #include "Input/MouseCapture.h"
+#include "Network/LanProtocol.h"
 #include "PlayerController.generated.h"
 
 class APawn;
@@ -24,6 +25,13 @@ public:
 	APlayerController();
 	void Tick(float DeltaTime) override;
 	void ProcessPlayerInput(float DeltaTime);
+	bool ApplyInputCommand(const FLanPlayerInputCommand& Command, float DeltaTime);
+	bool IsLocalController() const { return bIsLocalController; }
+	void SetIsLocalController(bool bInLocal) { bIsLocalController = bInLocal; }
+	uint32 GetNetPlayerId() const { return NetPlayerId; }
+	void SetNetPlayerId(uint32 InPlayerId) { NetPlayerId = InPlayerId; }
+	uint32 GetLastProcessedInputSequence() const { return LastProcessedInputSequence; }
+	void BindClientReplicatedPawn(APawn* InPawn);
 	void Possess(APawn* InPawn);
 	void UnPossess();
 	APawn* GetPawn() const { return PossessedPawn; }
@@ -32,7 +40,7 @@ public:
 	void InputAxis(EGameInputAxis Axis, float Delta);
 	void ClearInputState();
 	AGameHUD* GetHUD() const { return HUD; }
-	void SetHUD(AGameHUD* InHUD) { HUD = InHUD; }
+	void SetHUD(AGameHUD* InHUD);
 	void SetCursorMode(ECursorMode Mode);
 	ECursorMode GetCursorMode() const { return CursorMode; }
 	virtual void EndPlay() override;
@@ -54,6 +62,8 @@ public:
 	void EndRightDragLook();
 	bool IsRightDragLookActive() const { return bRightDragLookActive; }
 private:
+	FLanPlayerInputCommand ReadLocalInputCommand(float DeltaTime);
+	void ApplyMovementAndLookInput(float Forward, float Right, float Up, float YawDelta, float PitchDelta);
 
 	APlayerCameraManager* PlayerCameraManager = nullptr;
 	APawn* PossessedPawn = nullptr;
@@ -65,4 +75,9 @@ private:
 	ECursorMode CursorMode = ECursorMode::Free;
 	EPlayerMouseMode PlayerMouseMode = EPlayerMouseMode::Default;
 	bool bRightDragLookActive = false;
+	bool bIsLocalController = true;
+	uint32 NetPlayerId = LanInvalidPlayerId;
+	uint32 LastProcessedInputSequence = 0;
+	bool bHasProcessedInputSequence = false;
+	uint32 NextClientInputSequence = 0;
 };

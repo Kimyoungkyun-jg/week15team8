@@ -136,6 +136,9 @@ public:
 	float GetRunSpeed() const { return RunSpeed; }
 	float GetMaxRunSpeed() const { return RunSpeed * std::max(MaxRunPlayRate, 1.0f); }
 
+	virtual bool CaptureReplicatedAnimationState(FLanAnimState& OutState) const override;
+	virtual void ApplyReplicatedAnimationState(const FLanAnimState& State) override;
+
 private:
 	bool bIsInAir = false;
 	float VerticalSpeed = 0.0f;     // cm/s, 위가 +

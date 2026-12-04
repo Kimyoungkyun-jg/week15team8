@@ -5,6 +5,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/ClothSceneProxy.h"
 #include "Engine/World.h"
+#include "Network/LanProtocol.h"
 #include "Physics/ClothCore.h"
 #include "Physics/PhysScene.h"
 #include "Render/Mesh.h"
@@ -133,6 +134,11 @@ void UClothComponent::PostEditChangeProperty(const FProperty& Property)
 
 bool UClothComponent::ShouldCreatePhysicsState() const
 {
+	// 복제 클라이언트에서는 물리 시뮬레이션 상태를 생성하지 않는다
+	if (GetWorld() && GetWorld()->IsNetClient())
+	{
+		return false;
+	}
 	return bEnableClothSimulation && !RestPositions.IsEmpty();
 }
 
@@ -409,6 +415,277 @@ void UClothComponent::PostClothSimulate()
 		CachedProxyBounds = FBox(LocalBounds.Min - Margin, LocalBounds.Max + Margin);
 		OnTransformDirty(ETeleportType::None);
 	}
+}
+
+void UClothComponent::InitializeReplicatedPresentation()
+{
+	if (RestPositions.IsEmpty())
+	{
+		RebuildClothMesh();
+	}
+	if (IsPhysicsStateCreated())
+	{
+		OnDestroyPhysicsState();
+	}
+
+	CurrentReplicatedParticles.Reset();
+	TargetReplicatedParticles.Reset();
+	AssemblingParticles.Reset();
+	AssemblingReceivedMask.Reset();
+	AssemblingClothSequence = 0;
+	AssemblingReceivedCount = 0;
+	bAssemblingSnapImmediate = false;
+	LastAppliedClothSequence = 0;
+	bHasAppliedClothSequence = false;
+	bHasReplicatedParticles = false;
+}
+
+uint32 UClothComponent::GetReplicationConfigVersion() const
+{
+	uint32 Hash = 2166136261u;
+	const uint32 Values[] = {
+		static_cast<uint32>(Preset),
+		static_cast<uint32>(SegmentsX),
+		static_cast<uint32>(SegmentsY),
+		static_cast<uint32>(RestPositions.Num()),
+		bDoubleSidedMesh ? 1u : 0u,
+	};
+	for (size_t Index = 0; Index < std::size(Values); ++Index)
+	{
+		Hash ^= Values[Index];
+		Hash *= 16777619u;
+	}
+	if (SourceStaticMesh)
+	{
+		Hash ^= LanProtocol::HashStringIdentifier(SourceStaticMesh->GetName());
+		Hash *= 16777619u;
+	}
+	return Hash;
+}
+
+bool UClothComponent::CaptureReplicatedParticles(TArray<FVector>& OutLocalParticles) const
+{
+	OutLocalParticles.Reset();
+	const uint32 SimVertexCount = static_cast<uint32>(RestPositions.Num());
+	if (SimVertexCount == 0 || !bEnableClothSimulation)
+	{
+		return false;
+	}
+
+	OutLocalParticles.Reserve(static_cast<int32>(SimVertexCount));
+	if (ClothHandle)
+	{
+		TArray<FClothBridgeVec4> ReadBuffer;
+		ReadBuffer.SetNum(static_cast<int32>(SimVertexCount));
+		ClothBridge_ReadParticles(ClothHandle, ReadBuffer.GetData(), SimVertexCount);
+		for (uint32 Index = 0; Index < SimVertexCount; ++Index)
+		{
+			OutLocalParticles.Add(FVector(ReadBuffer[Index].X, ReadBuffer[Index].Y, ReadBuffer[Index].Z));
+		}
+		return true;
+	}
+
+	if (static_cast<uint32>(RenderVertices.Num()) >= SimVertexCount)
+	{
+		for (uint32 Index = 0; Index < SimVertexCount; ++Index)
+		{
+			OutLocalParticles.Add(RenderVertices[Index].Position);
+		}
+		return true;
+	}
+
+	return false;
+}
+
+bool UClothComponent::ReceiveReplicatedClothChunk(const FLanClothChunk& Chunk)
+{
+	if (RestPositions.IsEmpty())
+	{
+		RebuildClothMesh();
+	}
+
+	const uint32 SimVertexCount = static_cast<uint32>(RestPositions.Num());
+	if (SimVertexCount == 0 ||
+		Chunk.TotalParticleCount != static_cast<uint16>(SimVertexCount) ||
+		Chunk.ConfigVersion != GetReplicationConfigVersion())
+	{
+		return false;
+	}
+
+	if (Chunk.ChunkParticleCount == 0 ||
+		static_cast<uint32>(Chunk.StartIndex) + static_cast<uint32>(Chunk.ChunkParticleCount) > SimVertexCount ||
+		Chunk.QuantizedCoords.Num() != static_cast<int32>(Chunk.ChunkParticleCount) * 3)
+	{
+		return false;
+	}
+
+	// 이미 적용된 순번보다 오래된 청크는 버린다
+	if (bHasAppliedClothSequence && Chunk.Sequence != 0)
+	{
+		const int32 AppliedDiff = static_cast<int32>(Chunk.Sequence - LastAppliedClothSequence);
+		if (AppliedDiff <= 0)
+		{
+			return false;
+		}
+	}
+
+	if (AssemblingClothSequence != Chunk.Sequence)
+	{
+		if (AssemblingClothSequence != 0 && Chunk.Sequence != 0)
+		{
+			const int32 AssemblingDiff = static_cast<int32>(Chunk.Sequence - AssemblingClothSequence);
+			if (AssemblingDiff < 0)
+			{
+				return false;
+			}
+		}
+
+		AssemblingClothSequence = Chunk.Sequence;
+		AssemblingParticles.SetNum(static_cast<int32>(SimVertexCount));
+		AssemblingReceivedMask.SetNum(static_cast<int32>(SimVertexCount));
+		for (uint32 Index = 0; Index < SimVertexCount; ++Index)
+		{
+			AssemblingParticles[Index] = RestPositions[Index];
+			AssemblingReceivedMask[Index] = 0;
+		}
+		AssemblingReceivedCount = 0;
+		bAssemblingSnapImmediate = Chunk.bSnapImmediate;
+	}
+	else if (Chunk.bSnapImmediate)
+	{
+		bAssemblingSnapImmediate = true;
+	}
+
+	const FVector BoundsSize = Chunk.BoundsMax - Chunk.BoundsMin;
+	constexpr float InvMaxU16 = 1.0f / 65535.0f;
+	for (uint16 LocalIndex = 0; LocalIndex < Chunk.ChunkParticleCount; ++LocalIndex)
+	{
+		const uint32 VertexIndex = static_cast<uint32>(Chunk.StartIndex) + static_cast<uint32>(LocalIndex);
+		const int32 BaseCoord = static_cast<int32>(LocalIndex) * 3;
+		const float AlphaX = static_cast<float>(Chunk.QuantizedCoords[BaseCoord]) * InvMaxU16;
+		const float AlphaY = static_cast<float>(Chunk.QuantizedCoords[BaseCoord + 1]) * InvMaxU16;
+		const float AlphaZ = static_cast<float>(Chunk.QuantizedCoords[BaseCoord + 2]) * InvMaxU16;
+
+		AssemblingParticles[VertexIndex] = FVector(
+			Chunk.BoundsMin.X + BoundsSize.X * AlphaX,
+			Chunk.BoundsMin.Y + BoundsSize.Y * AlphaY,
+			Chunk.BoundsMin.Z + BoundsSize.Z * AlphaZ);
+
+		if (AssemblingReceivedMask[VertexIndex] == 0)
+		{
+			AssemblingReceivedMask[VertexIndex] = 1;
+			++AssemblingReceivedCount;
+		}
+	}
+
+	if (AssemblingReceivedCount >= SimVertexCount)
+	{
+		ApplyReplicatedParticles(AssemblingParticles, AssemblingClothSequence, bAssemblingSnapImmediate);
+		return true;
+	}
+
+	return false;
+}
+
+void UClothComponent::ApplyReplicatedParticles(const TArray<FVector>& InLocalParticles, uint32 Sequence, bool bSnapImmediate)
+{
+	const int32 SimVertexCount = RestPositions.Num();
+	if (SimVertexCount == 0 || InLocalParticles.Num() != SimVertexCount)
+	{
+		return;
+	}
+
+	LastAppliedClothSequence = Sequence;
+	bHasAppliedClothSequence = true;
+	bHasReplicatedParticles = true;
+	TargetReplicatedParticles = InLocalParticles;
+
+	bool bShouldSnap = bSnapImmediate || CurrentReplicatedParticles.Num() != SimVertexCount;
+	if (!bShouldSnap)
+	{
+		constexpr float SnapThresholdSq = 6.25f;
+		float MaxDeltaSq = 0.0f;
+		for (int32 Index = 0; Index < SimVertexCount; ++Index)
+		{
+			const float DeltaSq = (TargetReplicatedParticles[Index] - CurrentReplicatedParticles[Index]).SizeSquared();
+			if (DeltaSq > MaxDeltaSq)
+			{
+				MaxDeltaSq = DeltaSq;
+			}
+		}
+		if (MaxDeltaSq > SnapThresholdSq)
+		{
+			bShouldSnap = true;
+		}
+	}
+
+	if (bShouldSnap)
+	{
+		CurrentReplicatedParticles = TargetReplicatedParticles;
+		CommitReplicatedVerticesToRenderMesh();
+	}
+}
+
+void UClothComponent::CommitReplicatedVerticesToRenderMesh()
+{
+	const uint32 SimVertexCount = static_cast<uint32>(RestPositions.Num());
+	if (SimVertexCount == 0 || static_cast<uint32>(CurrentReplicatedParticles.Num()) != SimVertexCount)
+	{
+		return;
+	}
+
+	const uint32 ExpectedRenderCount = bDoubleSidedMesh ? (SimVertexCount * 2u) : SimVertexCount;
+	if (static_cast<uint32>(RenderVertices.Num()) < ExpectedRenderCount)
+	{
+		return;
+	}
+
+	for (uint32 Index = 0; Index < SimVertexCount; ++Index)
+	{
+		const FVector& Pos = CurrentReplicatedParticles[Index];
+		RenderVertices[Index].Position = Pos;
+		if (bDoubleSidedMesh)
+		{
+			RenderVertices[SimVertexCount + Index].Position = Pos;
+		}
+	}
+
+	RecomputeVertexNormals();
+	UpdateBoundsFromVertices();
+	UpdateDynamicVertexBuffer();
+
+	if (LocalBounds.Min.X < CachedProxyBounds.Min.X || LocalBounds.Min.Y < CachedProxyBounds.Min.Y || LocalBounds.Min.Z < CachedProxyBounds.Min.Z ||
+		LocalBounds.Max.X > CachedProxyBounds.Max.X || LocalBounds.Max.Y > CachedProxyBounds.Max.Y || LocalBounds.Max.Z > CachedProxyBounds.Max.Z)
+	{
+		const FVector Margin = (LocalBounds.Max - LocalBounds.Min) * 0.25f;
+		CachedProxyBounds = FBox(LocalBounds.Min - Margin, LocalBounds.Max + Margin);
+		OnTransformDirty(ETeleportType::None);
+	}
+}
+
+void UClothComponent::TickReplicatedPresentation(float DeltaTime)
+{
+	if (!bHasReplicatedParticles ||
+		CurrentReplicatedParticles.Num() != TargetReplicatedParticles.Num() ||
+		CurrentReplicatedParticles.IsEmpty())
+	{
+		return;
+	}
+
+	const float ClampedDt = std::clamp(DeltaTime, 0.0f, 0.1f);
+	constexpr float ClothInterpSpeed = 16.0f;
+	const float Alpha = ClampedDt > 0.0f
+		? std::clamp(1.0f - std::exp(-ClothInterpSpeed * ClampedDt), 0.0f, 1.0f)
+		: 1.0f;
+
+	for (int32 Index = 0; Index < CurrentReplicatedParticles.Num(); ++Index)
+	{
+		CurrentReplicatedParticles[Index] =
+			CurrentReplicatedParticles[Index] +
+			(TargetReplicatedParticles[Index] - CurrentReplicatedParticles[Index]) * Alpha;
+	}
+
+	CommitReplicatedVerticesToRenderMesh();
 }
 
 void UClothComponent::BuildGridData()

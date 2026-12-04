@@ -1601,6 +1601,7 @@ namespace
 	bool DrawTexturePicker(UTexture2D* Current, const char* Label,
 		const std::function<void(UTexture2D*)>& OnPick)
 	{
+		ImGui::PushID(Label);
 		const float ThumbnailSize{ EditorStyle::Scale(64.0f) };
 		const float ItemThumbnailSize{ EditorStyle::Scale(24.0f) };
 
@@ -1707,6 +1708,7 @@ namespace
 			ImGui::EndCombo();
 		}
 
+		ImGui::PopID();
 		return bChanged;
 	}
 
@@ -1779,6 +1781,7 @@ namespace
 
 			for (int32 TextureSlot = 0; TextureSlot < 2; ++TextureSlot)
 			{
+				ImGui::PushID(TextureSlot);
 				FMaterialRenderProxy Proxy{};
 				if (Effective)
 				{
@@ -1806,6 +1809,7 @@ namespace
 					}
 					ImGui::EndDragDropTarget();
 				}
+				ImGui::PopID();
 			}
 
 			if (Effective)

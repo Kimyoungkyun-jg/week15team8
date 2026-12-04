@@ -39,6 +39,9 @@ public:
 	// 캐릭터가 이 속도로 움직이면 발이 덜 미끄러진다 (cm/s)
 	float GetRunSpeed() const { return RunSpeed; }
 
+	virtual bool CaptureReplicatedAnimationState(FLanAnimState& OutState) const override;
+	virtual void ApplyReplicatedAnimationState(const FLanAnimState& State) override;
+
 private:
 	bool bHitRequested = false;
 	bool bWantsToRun = false;

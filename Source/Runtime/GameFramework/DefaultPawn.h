@@ -17,10 +17,12 @@ public:
 	void AddControllerYawInput(float Value) override;
 	void AddControllerPitchInput(float Value) override;
 	FRotator GetMovementInputRotation() const override;
+	FVector GetVelocity() const override { return LastVelocity; }
 	UCameraComponent* GetCameraComponent() const { return CameraComponent; }
 	UStaticMeshComponent* GetStaticMeshComponent() const { return StaticMeshComponent; }
 private:
 	UCameraComponent* CameraComponent = nullptr;
 	UStaticMeshComponent* StaticMeshComponent = nullptr;
 	float MoveSpeed = 20.0f;
+	FVector LastVelocity = FVector::ZeroVector;
 };

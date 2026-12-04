@@ -29,8 +29,10 @@ class APawn;
 class APlayerController;
 class AGameMode;
 class AGameHUD;
+class FActorReplicationManager;
 
 struct FViewContext;
+struct FLanActorSpawnInfo;
 
 UCLASS()
 class UWorld : public UObject
@@ -148,6 +150,19 @@ public:
 	void SetWorldType(EWorldType InType) { WorldType = InType; }
 	EWorldType GetWorldType() const { return WorldType; }
 
+	void SetNetMode(EWorldNetMode InNetMode) { NetMode = InNetMode; }
+	EWorldNetMode GetNetMode() const { return NetMode; }
+	bool IsNetServer() const { return NetMode == EWorldNetMode::ListenServer; }
+	bool IsNetClient() const { return NetMode == EWorldNetMode::Client; }
+	bool HasAuthority() const { return NetMode != EWorldNetMode::Client; }
+	FActorReplicationManager* GetReplicationManager() const { return ReplicationManager.get(); }
+
+	// 검증된 서버 복제 패킷만 호출하는 클라이언트 액터 적용 경로
+	AActor* SpawnReplicatedActor(const FLanActorSpawnInfo& Info);
+	bool DestroyReplicatedActor(uint32 NetActorId);
+	bool DestroyUnboundClientMapActor(AActor* Actor);
+	void BindClientOwnedPawn(APawn* OwnedPawn);
+
 	static UWorld* CreateWorld(const EWorldType InWorldType, bool bInformEngineOfWorld, FName WorldName = NAME_None); /*, UPackage* InWorldPackage = NULL, bool bAddToRoot = true, ERHIFeatureLevel::Type InFeatureLevel = ERHIFeatureLevel::Num, const InitializationValues* InIVS = nullptr, bool bInSkipInitWorld = false);*/
 
 	bool IsPlayInEditor() const { return WorldType == EWorldType::PIE; }
@@ -185,6 +200,7 @@ public:
 private:
 
 	void GameWorldTick(float DeltaTime);
+	void ClientWorldTick(float DeltaTime);
 	void EditorWorldTick(float DeltaTime);
 	void PreviewWorldTick(float DeltaTime);
 
@@ -194,6 +210,10 @@ private:
 	void FlushPendingDestroyActors();
 
 	EWorldType WorldType = EWorldType::None;
+	EWorldNetMode NetMode = EWorldNetMode::Standalone;
+	TUniquePtr<FActorReplicationManager> ReplicationManager;
+	bool bInReplicatedActorMutation = false;
+	bool bOwnsClientLocalController = false;
 
 	// 등록된 Tick 함수만 실행한다. Actor보다 먼저 사라져도 남은 함수와의 연결을 스스로 끊는다.
 	FTickTaskManager TickTaskManager;

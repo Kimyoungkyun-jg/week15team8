@@ -1,12 +1,30 @@
 #pragma once
 
 #include "Core/Types.h"
+#include "Core/EngineString.h"
+#include "Network/LanProtocol.h"
 
 // PIE를 어디에 띄울지 고른다. UE의 Play 버튼 옆 모드 선택에 해당한다.
 enum class EPlayModeType : uint8
 {
 	InViewport,         // 선택한 패널 View에서 실행
 	InEditorFloating,   // 별도 OS 창에서 실행
+};
+
+// PIE 네트워크 실행 모드
+enum class EPlayNetMode : uint8
+{
+	Standalone,
+	ListenServer,
+	Client,
+};
+
+struct FPlayNetSettings
+{
+	EPlayNetMode NetMode = EPlayNetMode::Standalone;
+	int32 NumberOfPlayers = 1;
+	uint16 ServerPort = LanDefaultServerPort;
+	FString ServerAddress = "127.0.0.1";
 };
 
 enum class EPIEState : uint8

@@ -3,6 +3,7 @@
 #include "Asset/AssetManager.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFrameWork/Pawn.h"
+#include "Network/LanProtocol.h"
 
 // 발소리(Walk/Jog의 PlaySound)와 공격 판정(Punch_Jab의 AttackWindow) Notify는 .anim.bin에 저장돼 있다.
 // AnimSequence 에디터의 타임라인에서 편집한다.
@@ -85,12 +86,42 @@ void UMyAnimInstance::NativeInitializeAnimation()
 
 void UMyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
-	if (APawn* Pawn = TryGetPawnOwner())
+	if (!IsReplicatedPresentationMode())
 	{
-		// UE GroundSpeed: 수평 속도만, cm/s 단위 (BlendSpace 샘플이 UE 값 기준)
-		const FVector Velocity = Pawn->GetVelocity();
-		Speed = FVector(Velocity.X, Velocity.Y, 0.0f).Size() * WorldToCm;
+		if (APawn* Pawn = TryGetPawnOwner())
+		{
+			// UE GroundSpeed: 수평 속도만, cm/s 단위 (BlendSpace 샘플이 UE 값 기준)
+			const FVector Velocity = Pawn->GetVelocity();
+			Speed = FVector(Velocity.X, Velocity.Y, 0.0f).Size() * WorldToCm;
+		}
 	}
 
 	LocomotionPlayer.X = Speed;                     // UE 에서는 핀 바인딩이 대신한다
+}
+
+bool UMyAnimInstance::CaptureReplicatedAnimationState(FLanAnimState& OutState) const
+{
+	OutState.AnimAssetId = "UMyAnimInstance|" + IdleAnimationPath + "|" + WalkAnimationPath + "|" + RunAnimationPath;
+	OutState.AnimAssetHash = LanProtocol::HashStringIdentifier(OutState.AnimAssetId);
+	OutState.GroundSpeed = Speed;
+	OutState.CurrentStateName = StateMachine.GetCurrentStateName().ToString();
+	ELanAnimStateFlags Flags = ELanAnimStateFlags::None;
+	if (bIsAttacking) Flags |= ELanAnimStateFlags::IsAttacking;
+	if (bIsHit) Flags |= ELanAnimStateFlags::IsHit;
+	OutState.Flags = Flags;
+	return true;
+}
+
+void UMyAnimInstance::ApplyReplicatedAnimationState(const FLanAnimState& State)
+{
+	SetReplicatedPresentationMode(true);
+	StateMachine.SetExternalStateControl(true);
+	Speed = State.GroundSpeed;
+	bIsAttacking = HasFlag(State.Flags, ELanAnimStateFlags::IsAttacking);
+	bIsHit = HasFlag(State.Flags, ELanAnimStateFlags::IsHit);
+	LocomotionPlayer.X = Speed;
+	if (!State.CurrentStateName.empty())
+	{
+		StateMachine.ForceStateByName(FName(State.CurrentStateName), 0.1f);
+	}
 }

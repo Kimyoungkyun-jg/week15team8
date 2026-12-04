@@ -22,6 +22,7 @@ public:
 	virtual ~AActor();
 
 	virtual void BeginPlay(); // xx World->AddPrimitive 책임이동 필요
+	virtual void InitializeReplicatedPresentation();
 	bool HasBegunPlay() const { return bHasBegunPlay; }
 	// 액터 자신의 로직. 컴포넌트는 각자의 PrimaryComponentTick으로 따로 실행된다.
 	virtual void Tick(float DeltaTime) {}
@@ -98,6 +99,19 @@ public:
 	// 담당: C
 	bool IsOverlappingActor(const AActor* Other) const;
 	void GetOverlappingActors(TArray<AActor*>& OutActors) const;
+
+	bool GetIsReplicated() const { return bReplicates; }
+	void SetReplicates(bool bInReplicates);
+	virtual void PostEditChangeProperty(const FProperty& Property) override;
+
+	uint32 GetNetActorId() const { return NetActorId; }
+	void SetNetActorId(uint32 InNetActorId) { NetActorId = InNetActorId; }
+	uint32 GetNetOwnerPlayerId() const { return NetOwnerPlayerId; }
+	void SetNetOwnerPlayerId(uint32 InOwnerPlayerId) { NetOwnerPlayerId = InOwnerPlayerId; }
+	bool IsReplicatedClientActor() const { return bIsReplicatedClientActor; }
+	void SetIsReplicatedClientActor(bool bInReplicated) { bIsReplicatedClientActor = bInReplicated; }
+	bool IsPlacedInLevel() const { return bPlacedInLevel; }
+	void SetPlacedInLevel(bool bInPlaced) { bPlacedInLevel = bInPlaced; }
 protected:
 	virtual void OnDefaultSubobjectCreated(UObject* Subobject) override;
 
@@ -108,9 +122,17 @@ protected:
 	UWorld* World = nullptr;
 	ULevel* Level = nullptr;
 private:
+	void SyncReplicationRegistration();
+
 	UPROPERTY(EditAnywhere)
 	bool bActorEnableCollision = true;
+	UPROPERTY(EditAnywhere)
+	bool bReplicates = false;
 	bool bHasBegunPlay = false;
 	bool bComponentRegistrationDeferred = false;
+	uint32 NetActorId = 0;
+	uint32 NetOwnerPlayerId = 0xFFFFFFFFu;
+	bool bIsReplicatedClientActor = false;
+	bool bPlacedInLevel = false;
 
 };

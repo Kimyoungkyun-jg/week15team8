@@ -46,6 +46,8 @@
 #include "Script/LuaBindings.h"
 #include "Physics/Collision.h"
 #include "Components/ShapeComponent.h"
+#include "Network/ActorReplicationManager.h"
+#include "Network/LanProtocol.h"
 
 namespace
 {
@@ -96,6 +98,8 @@ bool UWorld::Init()
 	LineBatcher = MakeUnique<FLineBatcher>();
 	LineBatcher->Init(nullptr, this);
 
+	ReplicationManager = MakeUnique<FActorReplicationManager>(this);
+
 	CreatePhysicsScene();
 
 	return true;
@@ -126,6 +130,13 @@ AActor* UWorld::SpawnActorDeferred(UClass* Class, FName InName, const FTransform
 {
 	if (!Class) return nullptr;
 	if (!Class->IsChildOf(AActor::StaticClass())) return nullptr;
+
+	// 클라이언트 게임 로직은 독자적으로 액터를 생성할 수 없다
+	if (IsNetClient() && bBegunPlay && !bInReplicatedActorMutation)
+	{
+		KRS_LOG(Warning, "[LanRep] Blocked non-authoritative SpawnActor({}) on client world", Class->Name);
+		return nullptr;
+	}
 
 	// 1. ObjectFactory로 Actor 생성
 	AActor* NewActor = NewObject<AActor>(PersistentLevel, Class, InName);
@@ -163,8 +174,123 @@ void UWorld::FinishSpawningActor(AActor* Actor)
 	// 컴포넌트를 월드에 연결한다. 이때 바디·씬 프록시가 현재 Transform으로 만들어진다.
 	Actor->RegisterAllComponents();
 
+	// 클라이언트 복제 액터는 게임 로직과 틱을 시작하지 않는다
+	if (IsNetClient())
+	{
+		Actor->RegisterAllActorTickFunctions(false);
+		return;
+	}
+
 	// 월드가 재생 중일 때 생성된 액터만 별도 BeginPlay 대기열에 넣는다.
-	if (bBegunPlay) BeginPlayList.Enqueue(Actor);
+	if (bBegunPlay)
+	{
+		BeginPlayList.Enqueue(Actor);
+	}
+
+	// 서버에서는 스폰 완료 시점의 복제 설정을 기준으로 동일하게 등록하고 실행 중 생성은 즉시 전송한다
+	if (IsNetServer() && ReplicationManager && FActorReplicationManager::IsReplicableActor(Actor))
+	{
+		ReplicationManager->RegisterActor(Actor, false);
+		if (bBegunPlay)
+		{
+			ReplicationManager->QueueSpawn(Actor);
+		}
+	}
+}
+
+AActor* UWorld::SpawnReplicatedActor(const FLanActorSpawnInfo& Info)
+{
+	if (!IsNetClient() || Info.NetActorId == LanInvalidActorId || Info.ClassName.empty())
+	{
+		return nullptr;
+	}
+
+	UClass* ActorClass = FindClass(Info.ClassName);
+	if (!ActorClass || !ActorClass->IsChildOf(AActor::StaticClass()) || !ActorClass->Constructor)
+	{
+		KRS_LOG(Warning, "[LanRep] Unknown replicated actor class: {}", Info.ClassName);
+		return nullptr;
+	}
+
+	const FTransform SpawnTransform(Info.Rotation, Info.Location, Info.Scale);
+	const bool bPrevMutation = bInReplicatedActorMutation;
+	bInReplicatedActorMutation = true;
+
+	AActor* NewActor = SpawnActorDeferred(ActorClass, NAME_None, &SpawnTransform);
+	if (NewActor)
+	{
+		NewActor->SetNetActorId(Info.NetActorId);
+		NewActor->SetNetOwnerPlayerId(Info.OwnerPlayerId);
+		NewActor->SetIsReplicatedClientActor(true);
+		NewActor->SetReplicates(true);
+		NewActor->SetActorEnableCollision(false);
+		FinishSpawningActor(NewActor);
+		NewActor->InitializeReplicatedPresentation();
+		NewActor->RegisterAllActorTickFunctions(false);
+	}
+
+	bInReplicatedActorMutation = bPrevMutation;
+	return NewActor;
+}
+
+bool UWorld::DestroyReplicatedActor(uint32 NetActorId)
+{
+	if (!IsNetClient() || NetActorId == LanInvalidActorId)
+	{
+		return false;
+	}
+
+	AActor* Target = ReplicationManager ? ReplicationManager->FindActorByNetId(NetActorId) : nullptr;
+	if (!Target && PersistentLevel)
+	{
+		for (AActor* Actor : PersistentLevel->GetActors())
+		{
+			if (Actor && Actor->GetNetActorId() == NetActorId)
+			{
+				Target = Actor;
+				break;
+			}
+		}
+	}
+
+	if (!Target)
+	{
+		return false;
+	}
+
+	const bool bPrevMutation = bInReplicatedActorMutation;
+	bInReplicatedActorMutation = true;
+	const bool bDestroyed = DestroyActor(Target);
+	bInReplicatedActorMutation = bPrevMutation;
+	return bDestroyed;
+}
+
+bool UWorld::DestroyUnboundClientMapActor(AActor* Actor)
+{
+	if (!IsNetClient() || !Actor)
+	{
+		return false;
+	}
+
+	const bool bPrevMutation = bInReplicatedActorMutation;
+	bInReplicatedActorMutation = true;
+	const bool bDestroyed = DestroyActor(Actor);
+	bInReplicatedActorMutation = bPrevMutation;
+	return bDestroyed;
+}
+
+void UWorld::BindClientOwnedPawn(APawn* OwnedPawn)
+{
+	if (!IsNetClient())
+	{
+		return;
+	}
+
+	PlayerPawn = OwnedPawn;
+	if (PlayerController)
+	{
+		PlayerController->BindClientReplicatedPawn(OwnedPawn);
+	}
 }
 
 void UWorld::Tick(float RealDeltaTime)
@@ -252,6 +378,12 @@ void UWorld::FinishPhysicsSim()
 
 void UWorld::GameWorldTick(float DeltaTime)
 {
+	if (IsNetClient())
+	{
+		ClientWorldTick(DeltaTime);
+		return;
+	}
+
 	// 새로운 Actor들의 BeginPlay 실행
 	while (!BeginPlayList.IsEmpty())
 	{
@@ -285,9 +417,30 @@ void UWorld::GameWorldTick(float DeltaTime)
 	FLuaBindings::FlushPendingDestroy(this);
 
 	// 플레이어 카메라 업데이트
-	if (PlayerController)
+	if (PlayerController && PlayerController->IsLocalController())
 	{
 		PlayerController->UpdateCameraManager(DeltaTime);
+	}
+}
+
+void UWorld::ClientWorldTick(float DeltaTime)
+{
+	if (bIsPaused)
+	{
+		return;
+	}
+
+	// 클라이언트는 입력 전송 후 변환 보간, 애니메이션 평가, 망토 정점 적용 순서로 갱신한다
+	if (PlayerController && PlayerController->IsLocalController())
+	{
+		PlayerController->ProcessPlayerInput(DeltaTime);
+	}
+
+	if (ReplicationManager)
+	{
+		ReplicationManager->TickPresentation(DeltaTime);
+		ReplicationManager->TickReplicatedAnimations(DeltaTime);
+		ReplicationManager->TickReplicatedCloths(DeltaTime);
 	}
 }
 
@@ -470,7 +623,14 @@ void UWorld::ReleaseWorldReferences(AActor* Actor)
 	// 컨트롤러가 사라질 폰을 계속 빙의하고 있지 않게 먼저 푼다. 폰이 아직 살아 있을 때 UnPossessed가 불린다.
 	if (PlayerController && PlayerController->GetPawn() == Actor)
 	{
-		PlayerController->UnPossess();
+		if (bOwnsClientLocalController)
+		{
+			PlayerController->BindClientReplicatedPawn(nullptr);
+		}
+		else
+		{
+			PlayerController->UnPossess();
+		}
 	}
 	if (PlayerPawn == Actor)
 	{
@@ -481,6 +641,14 @@ void UWorld::ReleaseWorldReferences(AActor* Actor)
 		PlayerController->ClearInputState();
 		PlayerController->UnPossess();
 		PlayerController = nullptr;
+	}
+	if (GameMode && GameMode != Actor)
+	{
+		GameMode->OnSessionActorDestroyed(Actor);
+	}
+	if (ReplicationManager)
+	{
+		ReplicationManager->OnActorRemovedFromWorld(Actor);
 	}
 	if (GameMode == Actor) GameMode = nullptr;
 	if (HUD == Actor) HUD = nullptr;
@@ -543,6 +711,13 @@ bool UWorld::DestroyActor(AActor* Actor)
 	if (!Actor)
 		return false;
 
+	// 클라이언트 게임 로직은 독자적으로 액터를 삭제할 수 없다
+	if (IsNetClient() && bBegunPlay && !bInReplicatedActorMutation)
+	{
+		KRS_LOG(Warning, "[LanRep] Blocked non-authoritative DestroyActor({}) on client world", Actor->GetName());
+		return false;
+	}
+
 	// 이번 Tick에 이미 정리된 액터. 두 번 EndPlay/delete되지 않게 막는다.
 	if (IsPendingDestroy(Actor))
 		return true;
@@ -551,6 +726,11 @@ bool UWorld::DestroyActor(AActor* Actor)
 
 	if (!Level)
 		return false;
+
+	if (IsNetServer() && ReplicationManager && Actor->GetNetActorId() != LanInvalidActorId)
+	{
+		ReplicationManager->QueueDestroy(Actor->GetNetActorId());
+	}
 
 	// 1. BeginPlay 대기열에서 제거
 	TQueue<AActor*> NewBeginPlayList;
@@ -828,11 +1008,68 @@ void UWorld::BeginPlay()
 {
 	if (!IsGameWorld() || bBegunPlay) return;
 
+	if (IsNetClient())
+	{
+		// 클라이언트는 서버 복제 결과를 표시할 월드만 준비하고 게임 로직을 시작하지 않는다
+		if (ReplicationManager)
+		{
+			ReplicationManager->Clear();
+		}
+
+		for (ULevel* Level : Levels)
+		{
+			if (!Level) continue;
+			for (AActor* Actor : Level->GetActors())
+			{
+				if (!Actor) continue;
+				Actor->SetPlacedInLevel(true);
+				Actor->SetActorEnableCollision(false);
+				Actor->RegisterAllActorTickFunctions(false);
+			}
+		}
+
+		// 게임 액터를 생성하지 않고 입력 전송 전용 로컬 컨트롤러만 준비한다
+		PlayerController = NewObject<APlayerController>();
+		if (PlayerController)
+		{
+			PlayerController->World = this;
+			PlayerController->Level = nullptr;
+			PlayerController->SetIsLocalController(true);
+			bOwnsClientLocalController = true;
+		}
+		PlayerPawn = nullptr;
+		GameMode = nullptr;
+		HUD = nullptr;
+		bBegunPlay = true;
+		bShouldSimulatePhysics = false;
+		return;
+	}
+
+	if (IsNetServer() && ReplicationManager)
+	{
+		ReplicationManager->Clear();
+		// 맵에 원래 배치된 복제 대상 액터를 먼저 등록한다
+		for (ULevel* Level : Levels)
+		{
+			if (!Level) continue;
+			for (AActor* Actor : Level->GetActors())
+			{
+				if (!Actor) continue;
+				Actor->SetPlacedInLevel(true);
+				if (FActorReplicationManager::IsReplicableActor(Actor))
+				{
+					ReplicationManager->RegisterActor(Actor, true);
+				}
+			}
+		}
+	}
+
 	UClass* ModeClass = FindClass(GameModeClassName);
 	if (!ModeClass || !ModeClass->IsChildOf(AGameMode::StaticClass()) || !ModeClass->Constructor)
 		ModeClass = AGameMode::StaticClass();
 	GameMode = Cast<AGameMode>(SpawnActor(ModeClass));
 	if (!GameMode) return;
+	GameMode->InitGameSession();
 	if (!PlayerPawn && PlayerPawnClassName.empty())
 	{
 		for (AActor* Actor : PersistentLevel->GetActors())
@@ -843,12 +1080,25 @@ void UWorld::BeginPlay()
 	GameMode->SpawnPlayer(PlayerPawn, PlayerController);
 	if (PlayerController)
 	{
-		UClass* HUDClass = GetHUDClass();
-		HUD = Cast<AGameHUD>(SpawnActor(HUDClass));
-		if (HUD)
+		GameMode->RegisterHostPlayer(PlayerController);
+		if (PlayerPawn)
 		{
-			HUD->SetOwningPlayerController(PlayerController);
-			PlayerController->SetHUD(HUD);
+			PlayerPawn->SetNetOwnerPlayerId(PlayerController->GetNetPlayerId());
+			PlayerPawn->SetReplicates(true);
+			if (IsNetServer() && ReplicationManager && PlayerPawn->GetNetActorId() == LanInvalidActorId)
+			{
+				ReplicationManager->RegisterActor(PlayerPawn, PlayerPawn->IsPlacedInLevel());
+			}
+		}
+		if (PlayerController->IsLocalController())
+		{
+			UClass* HUDClass = GetHUDClass();
+			HUD = Cast<AGameHUD>(SpawnActor(HUDClass));
+			if (HUD)
+			{
+				HUD->SetOwningPlayerController(PlayerController);
+				PlayerController->SetHUD(HUD);
+			}
 		}
 	}
 
@@ -877,13 +1127,26 @@ void UWorld::EndPlay()
 {
 	CoroutineScheduler.Reset();
 	bBegunPlay = false;
+	if (ReplicationManager)
+	{
+		ReplicationManager->Clear();
+	}
 	if (HUD) HUD->HideWidget();
 	if (PlayerController)
 	{
 		PlayerController->SetHUD(nullptr);
 		PlayerController->ClearInputState();
-		PlayerController->UnPossess();
+		if (bOwnsClientLocalController)
+		{
+			PlayerController->BindClientReplicatedPawn(nullptr);
+			delete PlayerController;
+		}
+		else
+		{
+			PlayerController->UnPossess();
+		}
 	}
+	bOwnsClientLocalController = false;
 	PlayerController = nullptr;
 	PlayerPawn = nullptr;
 	GameMode = nullptr;

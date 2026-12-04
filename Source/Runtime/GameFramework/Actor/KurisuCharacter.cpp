@@ -64,6 +64,19 @@ void AKurisuCharacter::BeginPlay()
 	}
 }
 
+void AKurisuCharacter::InitializeReplicatedPresentation()
+{
+	ACharacter::InitializeReplicatedPresentation();
+
+	if (SkeletalMeshComponent &&
+		SkeletalMeshComponent->GetAnimBlueprintPath().empty() &&
+		!GetKurisuAnimInstance())
+	{
+		SkeletalMeshComponent->SetAnimInstance(NewObject<UKurisuAnimInstance>(SkeletalMeshComponent));
+		SkeletalMeshComponent->InitializeReplicatedPresentation();
+	}
+}
+
 void AKurisuCharacter::AddMovementInput(const FVector& WorldDirection, float ScaleValue)
 {
 	// 방향은 늘 기억한다 (액션 캔슬, 구르기 방향, 회전에 쓴다). 이동으로는 받아도 될 때만 넘긴다

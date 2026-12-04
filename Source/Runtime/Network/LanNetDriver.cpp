@@ -1,0 +1,673 @@
+#include "EnginePCH.h"
+#include "Network/LanNetDriver.h"
+#include "Network/ActorReplicationManager.h"
+#include "Engine/World.h"
+#include "GameFramework/GameMode.h"
+#include "GameFramework/GameSession.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/Pawn.h"
+
+#include <enet/enet.h>
+
+namespace
+{
+	int32 GENetRuntimeRefCount = 0;
+}
+
+FLanNetDriver::FLanNetDriver() = default;
+
+FLanNetDriver::~FLanNetDriver()
+{
+	Shutdown();
+}
+
+bool FLanNetDriver::AcquireENetRuntime()
+{
+	if (GENetRuntimeRefCount == 0)
+	{
+		if (enet_initialize() != 0)
+		{
+			KRS_LOG(Error, "[LanNet] Failed to initialize ENet runtime");
+			return false;
+		}
+	}
+	++GENetRuntimeRefCount;
+	return true;
+}
+
+void FLanNetDriver::ReleaseENetRuntime()
+{
+	if (GENetRuntimeRefCount <= 0)
+	{
+		return;
+	}
+	--GENetRuntimeRefCount;
+	if (GENetRuntimeRefCount == 0)
+	{
+		enet_deinitialize();
+	}
+}
+
+void FLanNetDriver::SetMapIdentifier(const FString& InMapId)
+{
+	MapIdentifier = LanProtocol::NormalizeMapIdentifier(InMapId);
+}
+
+bool FLanNetDriver::InitListen(uint16 Port)
+{
+	Shutdown();
+
+	if (Port == 0)
+	{
+		KRS_LOG(Error, "[LanNet] Invalid listen port");
+		return false;
+	}
+
+	if (!AcquireENetRuntime())
+	{
+		return false;
+	}
+	bENetAcquired = true;
+
+	ENetAddress Address{};
+	Address.host = ENET_HOST_ANY;
+	Address.port = Port;
+
+	// 호스트 외 원격 피어 한도를 제한한다
+	Host = enet_host_create(
+		&Address,
+		static_cast<size_t>(LanMaxRemotePeers),
+		LanChannelCount,
+		0,
+		0);
+	if (!Host)
+	{
+		KRS_LOG(Error, "[LanNet] Failed to bind ENet listen host on port {}", Port);
+		Shutdown();
+		return false;
+	}
+
+	ActivePort = Port;
+	bIsListenServer = true;
+	bIsClient = false;
+	KRS_LOG(Info, "[LanNet] Listen server started on port {} (max remote peers: {})", Port, LanMaxRemotePeers);
+	return true;
+}
+
+bool FLanNetDriver::InitClient(const FString& HostAddress, uint16 Port)
+{
+	Shutdown();
+
+	if (HostAddress.empty() || Port == 0)
+	{
+		KRS_LOG(Error, "[LanNet] Invalid client target address or port");
+		return false;
+	}
+
+	if (!AcquireENetRuntime())
+	{
+		return false;
+	}
+	bENetAcquired = true;
+
+	Host = enet_host_create(nullptr, 1, LanChannelCount, 0, 0);
+	if (!Host)
+	{
+		KRS_LOG(Error, "[LanNet] Failed to create ENet client host");
+		Shutdown();
+		return false;
+	}
+
+	ENetAddress Address{};
+	if (enet_address_set_host(&Address, HostAddress.c_str()) != 0)
+	{
+		KRS_LOG(Error, "[LanNet] Failed to resolve host address: {}", HostAddress);
+		Shutdown();
+		return false;
+	}
+	Address.port = Port;
+
+	ServerPeer = enet_host_connect(Host, &Address, LanChannelCount, 0);
+	if (!ServerPeer)
+	{
+		KRS_LOG(Error, "[LanNet] Failed to create ENet peer for {}:{}", HostAddress, Port);
+		Shutdown();
+		return false;
+	}
+
+	ActivePort = Port;
+	bIsListenServer = false;
+	bIsClient = true;
+	bClientConnected = false;
+	LocalClientPlayerId = LanInvalidPlayerId;
+	KRS_LOG(Info, "[LanNet] Connecting to listen server {}:{}", HostAddress, Port);
+	return true;
+}
+
+void FLanNetDriver::TickDispatch()
+{
+	if (!Host)
+	{
+		return;
+	}
+
+	ENetEvent Event{};
+	while (enet_host_service(Host, &Event, 0) > 0)
+	{
+		if (bIsListenServer)
+		{
+			switch (Event.type)
+			{
+			case ENET_EVENT_TYPE_CONNECT:
+				HandleServerConnect(Event.peer);
+				break;
+			case ENET_EVENT_TYPE_RECEIVE:
+				if (Event.packet)
+				{
+					HandleServerReceive(Event.peer, Event.packet->data, Event.packet->dataLength);
+					enet_packet_destroy(Event.packet);
+				}
+				break;
+			case ENET_EVENT_TYPE_DISCONNECT:
+				HandleServerDisconnect(Event.peer);
+				break;
+			default:
+				break;
+			}
+		}
+		else if (bIsClient)
+		{
+			switch (Event.type)
+			{
+			case ENET_EVENT_TYPE_CONNECT:
+				HandleClientConnect(Event.peer);
+				break;
+			case ENET_EVENT_TYPE_RECEIVE:
+				if (Event.packet)
+				{
+					HandleClientReceive(Event.packet->data, Event.packet->dataLength);
+					enet_packet_destroy(Event.packet);
+				}
+				break;
+			case ENET_EVENT_TYPE_DISCONNECT:
+				HandleClientDisconnect();
+				break;
+			default:
+				break;
+			}
+		}
+	}
+}
+
+void FLanNetDriver::CaptureWorldState(float DeltaTime)
+{
+	if (!IsListenServer() || !World)
+	{
+		return;
+	}
+
+	if (FActorReplicationManager* ReplicationManager = World->GetReplicationManager())
+	{
+		ReplicationManager->CaptureTransforms();
+		ReplicationManager->CaptureAnimationStates(DeltaTime);
+		ReplicationManager->CaptureClothStates(DeltaTime);
+	}
+}
+
+void FLanNetDriver::TickFlush()
+{
+	if (!Host)
+	{
+		return;
+	}
+
+	if (bIsListenServer && World)
+	{
+		if (FActorReplicationManager* ReplicationManager = World->GetReplicationManager())
+		{
+			ReplicationManager->FlushServerEvents(this);
+		}
+	}
+
+	enet_host_flush(Host);
+}
+
+bool FLanNetDriver::SendClientInputCommand(const FLanPlayerInputCommand& Command)
+{
+	if (!IsClient() || !bClientConnected || !ServerPeer)
+	{
+		return false;
+	}
+
+	TArray<uint8> InputPacket;
+	if (!LanProtocol::BuildPlayerInputPacket(Command, InputPacket))
+	{
+		return false;
+	}
+
+	ENetPacket* Packet = enet_packet_create(
+		InputPacket.GetData(),
+		InputPacket.size(),
+		0);
+	if (!Packet)
+	{
+		return false;
+	}
+
+	if (enet_peer_send(ServerPeer, LanChannelUnreliable, Packet) != 0)
+	{
+		enet_packet_destroy(Packet);
+		return false;
+	}
+	return true;
+}
+
+void FLanNetDriver::Shutdown()
+{
+	if (Host)
+	{
+		if (bIsListenServer)
+		{
+			for (int32 Index = 0; Index < Connections.Num(); ++Index)
+			{
+				if (Connections[Index])
+				{
+					Connections[Index]->DisconnectNow(0);
+				}
+			}
+		}
+		else if (bIsClient && ServerPeer)
+		{
+			enet_peer_disconnect_now(ServerPeer, 0);
+			ServerPeer = nullptr;
+		}
+
+		enet_host_flush(Host);
+		enet_host_destroy(Host);
+		Host = nullptr;
+	}
+
+	Connections.Empty();
+	ServerPeer = nullptr;
+	ActivePort = 0;
+	LocalClientPlayerId = LanInvalidPlayerId;
+	bIsListenServer = false;
+	bIsClient = false;
+	bClientConnected = false;
+
+	if (bENetAcquired)
+	{
+		bENetAcquired = false;
+		ReleaseENetRuntime();
+	}
+}
+
+void FLanNetDriver::HandleLoginRequest(FLanNetConnection* Connection, const FLanLoginRequest& Request)
+{
+	if (!Connection || !IsListenServer())
+	{
+		return;
+	}
+
+	AGameMode* GameMode = World ? World->GetGameMode() : nullptr;
+	if (!GameMode)
+	{
+		FLanLoginResult RejectResult;
+		RejectResult.bApproved = false;
+		RejectResult.Reason = ELanLoginRejectReason::NotListening;
+		RejectResult.ReasonText = "Server GameMode is not ready";
+		TArray<uint8> RejectPacket;
+		if (LanProtocol::BuildLoginRejectPacket(RejectResult, RejectPacket))
+		{
+			Connection->SendReliable(RejectPacket);
+		}
+		Connection->DisconnectLater(static_cast<uint32>(RejectResult.Reason));
+		return;
+	}
+
+	const FLanLoginResult LoginResult = GameMode->PreLogin(Request);
+	if (!LoginResult.bApproved)
+	{
+		KRS_LOG(Warning, "[LanNet] Login rejected for connection {}: {}",
+			Connection->GetConnectionId(), LoginResult.ReasonText);
+		TArray<uint8> RejectPacket;
+		if (LanProtocol::BuildLoginRejectPacket(LoginResult, RejectPacket))
+		{
+			Connection->SendReliable(RejectPacket);
+		}
+		Connection->DisconnectLater(static_cast<uint32>(LoginResult.Reason));
+		return;
+	}
+
+	AGameSession* Session = GameMode->GetGameSession();
+	if (Session)
+	{
+		Session->BeginPendingLogin(Connection);
+	}
+	Connection->SetPendingLogin(true);
+
+	APlayerController* NewController = GameMode->Login(Connection);
+	Connection->SetPendingLogin(false);
+	if (Session)
+	{
+		Session->EndPendingLogin(Connection);
+	}
+
+	if (!NewController)
+	{
+		FLanLoginResult RejectResult;
+		RejectResult.bApproved = false;
+		RejectResult.Reason = ELanLoginRejectReason::ServerFull;
+		RejectResult.ReasonText = "Failed to assign player slot";
+		TArray<uint8> RejectPacket;
+		if (LanProtocol::BuildLoginRejectPacket(RejectResult, RejectPacket))
+		{
+			Connection->SendReliable(RejectPacket);
+		}
+		Connection->DisconnectLater(static_cast<uint32>(RejectResult.Reason));
+		return;
+	}
+
+	Connection->SetLoggedIn(true);
+	GameMode->PostLogin(NewController);
+}
+
+void FLanNetDriver::BroadcastReliable(const TArray<uint8>& Message, const FLanNetConnection* ExcludeConnection)
+{
+	for (int32 Index = 0; Index < Connections.Num(); ++Index)
+	{
+		FLanNetConnection* Connection = Connections[Index].get();
+		if (!Connection || Connection == ExcludeConnection || !Connection->IsLoggedIn())
+		{
+			continue;
+		}
+		Connection->SendReliable(Message);
+	}
+}
+
+void FLanNetDriver::BroadcastUnreliable(const TArray<uint8>& Message, const FLanNetConnection* ExcludeConnection)
+{
+	for (int32 Index = 0; Index < Connections.Num(); ++Index)
+	{
+		FLanNetConnection* Connection = Connections[Index].get();
+		if (!Connection || Connection == ExcludeConnection || !Connection->IsLoggedIn())
+		{
+			continue;
+		}
+		Connection->SendUnreliable(Message);
+	}
+}
+
+FLanNetConnection* FLanNetDriver::FindConnectionByController(const APlayerController* Controller) const
+{
+	if (!Controller)
+	{
+		return nullptr;
+	}
+
+	for (int32 Index = 0; Index < Connections.Num(); ++Index)
+	{
+		FLanNetConnection* Connection = Connections[Index].get();
+		if (Connection && Connection->GetOwningController() == Controller)
+		{
+			return Connection;
+		}
+	}
+	return nullptr;
+}
+
+void FLanNetDriver::HandleServerConnect(ENetPeer* Peer)
+{
+	if (!Peer)
+	{
+		return;
+	}
+
+	TUniquePtr<FLanNetConnection> Connection = MakeUnique<FLanNetConnection>(this, NextConnectionId++);
+	Connection->HandleConnect(Peer);
+	const uint32 Id = Connection->GetConnectionId();
+	Connections.Add(std::move(Connection));
+	KRS_LOG(Info, "[LanNet] Peer connected (connection {})", Id);
+}
+
+void FLanNetDriver::HandleServerReceive(ENetPeer* Peer, const uint8* Data, size_t Size)
+{
+	if (!Peer || !Peer->data)
+	{
+		return;
+	}
+
+	FLanNetConnection* Connection = static_cast<FLanNetConnection*>(Peer->data);
+	Connection->HandlePacket(Data, Size);
+}
+
+void FLanNetDriver::HandleServerDisconnect(ENetPeer* Peer)
+{
+	if (!Peer)
+	{
+		return;
+	}
+
+	FLanNetConnection* Connection = static_cast<FLanNetConnection*>(Peer->data);
+	if (!Connection)
+	{
+		return;
+	}
+
+	const uint32 ConnectionId = Connection->GetConnectionId();
+	APlayerController* Controller = Connection->GetOwningController();
+
+	AGameMode* GameMode = World ? World->GetGameMode() : nullptr;
+	if (GameMode)
+	{
+		if (AGameSession* Session = GameMode->GetGameSession())
+		{
+			Session->EndPendingLogin(Connection);
+		}
+
+		if (Controller)
+		{
+			GameMode->Logout(Controller);
+		}
+		else if (AGameSession* Session = GameMode->GetGameSession())
+		{
+			Session->UnregisterPlayer(Connection);
+		}
+	}
+
+	Connection->DetachPeer();
+	RemoveConnection(Connection);
+	KRS_LOG(Info, "[LanNet] Peer disconnected (connection {})", ConnectionId);
+}
+
+void FLanNetDriver::HandleClientConnect(ENetPeer* Peer)
+{
+	bClientConnected = true;
+	ServerPeer = Peer;
+
+	FLanLoginRequest Request;
+	Request.ProtocolVersion = LanProtocolVersion;
+	Request.MapId = MapIdentifier;
+	Request.PlayerName = "Client";
+
+	TArray<uint8> LoginPacket;
+	if (LanProtocol::BuildLoginRequestPacket(Request, LoginPacket) && ServerPeer)
+	{
+		ENetPacket* Packet = enet_packet_create(
+			LoginPacket.GetData(),
+			LoginPacket.size(),
+			ENET_PACKET_FLAG_RELIABLE);
+		if (Packet && enet_peer_send(ServerPeer, LanChannelReliable, Packet) != 0)
+		{
+			enet_packet_destroy(Packet);
+		}
+	}
+	KRS_LOG(Info, "[LanNet] Connected to listen server, login request sent (map: {})", MapIdentifier);
+}
+
+void FLanNetDriver::HandleClientReceive(const uint8* Data, size_t Size)
+{
+	if (!Data || Size < static_cast<size_t>(LanPacketHeaderSize))
+	{
+		return;
+	}
+
+	FLanPacketReader Reader(Data, Size);
+	FLanPacketHeader Header;
+	if (!LanProtocol::ReadPacketHeader(Reader, Header))
+	{
+		return;
+	}
+
+	if (Header.MessageType == ELanMessageType::LoginReject)
+	{
+		FLanLoginResult RejectResult;
+		if (LanProtocol::ParseLoginRejectPayload(Reader, RejectResult))
+		{
+			KRS_LOG(Warning, "[LanNet] Login rejected by server: {}", RejectResult.ReasonText);
+		}
+		return;
+	}
+
+	if (Header.ProtocolVersion != LanProtocolVersion)
+	{
+		KRS_LOG(Warning, "[LanNet] Client dropped packet with mismatched protocol version {}",
+			Header.ProtocolVersion);
+		return;
+	}
+
+	FActorReplicationManager* ReplicationManager = World ? World->GetReplicationManager() : nullptr;
+
+	if (Header.MessageType == ELanMessageType::LoginAccept)
+	{
+		uint32 AssignedId = LanInvalidPlayerId;
+		FString AcceptedMap;
+		if (LanProtocol::ParseLoginAcceptPayload(Reader, Header, AssignedId, AcceptedMap))
+		{
+			LocalClientPlayerId = AssignedId;
+			if (World && World->GetPlayerController())
+			{
+				World->GetPlayerController()->SetNetPlayerId(AssignedId);
+			}
+			if (ReplicationManager)
+			{
+				ReplicationManager->SetLocalClientPlayerId(AssignedId);
+			}
+			KRS_LOG(Info, "[LanNet] Login accepted by server (playerId={}, map={})", AssignedId, AcceptedMap);
+		}
+		return;
+	}
+
+	if (!ReplicationManager)
+	{
+		return;
+	}
+
+	switch (Header.MessageType)
+	{
+	case ELanMessageType::InitialStateBegin:
+		{
+			uint32 SnapshotSeq = 0;
+			if (LanProtocol::ParseInitialStateMarkerPayload(Reader, Header, SnapshotSeq))
+			{
+				ReplicationManager->ApplyInitialStateBegin(SnapshotSeq);
+			}
+		}
+		break;
+	case ELanMessageType::InitialStateEnd:
+		{
+			uint32 SnapshotSeq = 0;
+			if (LanProtocol::ParseInitialStateMarkerPayload(Reader, Header, SnapshotSeq))
+			{
+				ReplicationManager->ApplyInitialStateEnd(SnapshotSeq);
+			}
+		}
+		break;
+	case ELanMessageType::ActorSpawn:
+		{
+			FLanActorSpawnInfo SpawnInfo;
+			if (LanProtocol::ParseActorSpawnPayload(Reader, SpawnInfo))
+			{
+				ReplicationManager->ApplySpawn(SpawnInfo);
+			}
+		}
+		break;
+	case ELanMessageType::ActorDestroy:
+		{
+			uint32 NetActorId = LanInvalidActorId;
+			if (LanProtocol::ParseActorDestroyPayload(Reader, NetActorId))
+			{
+				ReplicationManager->ApplyDestroy(NetActorId);
+			}
+		}
+		break;
+	case ELanMessageType::ActorStopReplication:
+		{
+			FLanActorStopReplication StopInfo;
+			if (LanProtocol::ParseActorStopReplicationPayload(Reader, StopInfo))
+			{
+				ReplicationManager->ApplyStopReplication(StopInfo);
+			}
+		}
+		break;
+	case ELanMessageType::ActorTransformSnapshot:
+		{
+			FLanActorTransformSnapshot Snapshot;
+			if (LanProtocol::ParseActorTransformSnapshotPayload(Reader, Header, Snapshot))
+			{
+				ReplicationManager->ApplyTransformSnapshot(Snapshot);
+			}
+		}
+		break;
+	case ELanMessageType::ActorAnimEvent:
+	case ELanMessageType::ActorAnimSnapshot:
+		{
+			FLanAnimState AnimState;
+			if (LanProtocol::ParseActorAnimPayload(Reader, Header, AnimState))
+			{
+				const bool bReliableEvent = (Header.MessageType == ELanMessageType::ActorAnimEvent);
+				ReplicationManager->ApplyAnimationState(AnimState, bReliableEvent);
+			}
+		}
+		break;
+	case ELanMessageType::ActorClothChunk:
+		{
+			FLanClothChunk ClothChunk;
+			if (LanProtocol::ParseActorClothChunkPayload(Reader, Header, ClothChunk))
+			{
+				ReplicationManager->ApplyClothChunk(ClothChunk);
+			}
+		}
+		break;
+	default:
+		break;
+	}
+}
+
+void FLanNetDriver::HandleClientDisconnect()
+{
+	bClientConnected = false;
+	ServerPeer = nullptr;
+	LocalClientPlayerId = LanInvalidPlayerId;
+	if (World)
+	{
+		if (World->GetPlayerController())
+		{
+			World->GetPlayerController()->SetNetPlayerId(LanInvalidPlayerId);
+		}
+		World->BindClientOwnedPawn(nullptr);
+	}
+	KRS_LOG(Info, "[LanNet] Disconnected from listen server");
+}
+
+void FLanNetDriver::RemoveConnection(FLanNetConnection* Connection)
+{
+	for (int32 Index = 0; Index < Connections.Num(); ++Index)
+	{
+		if (Connections[Index].get() == Connection)
+		{
+			Connections.RemoveAt(static_cast<uint32>(Index));
+			return;
+		}
+	}
+}

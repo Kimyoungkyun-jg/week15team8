@@ -157,6 +157,9 @@ public:
 	virtual void HandleNamedNotifyStateTick(const FName& NotifyName, float DeltaTime) override;
 	virtual void HandleNamedNotifyStateEnd(const FName& NotifyName) override;
 
+	virtual bool CaptureReplicatedAnimationState(FLanAnimState& OutState) const override;
+	virtual void ApplyReplicatedAnimationState(const FLanAnimState& State) override;
+
 protected:
 	virtual void NativeInitializeAnimation() override;
 	virtual void NativeUpdateAnimation(float DeltaSeconds) override;

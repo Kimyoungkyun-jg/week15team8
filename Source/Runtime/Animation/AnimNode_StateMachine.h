@@ -51,6 +51,8 @@ struct FAnimNode_StateMachine : public FAnimNode_Base
     FName GetCurrentStateName() const;     // ImGui 디버그용
     int32 GetCurrentStateIndex() const;
 	bool IsStateActiveOrBlending(FName StateName) const;
+	void SetExternalStateControl(bool bInExternal) { bExternalStateControl = bInExternal; }
+	bool ForceStateByName(FName TargetStateName, float CrossfadeDuration = 0.1f);
 
     void Update(const FAnimationUpdateContext& Context) override;
     void Evaluate(FPoseContext& Output) override;
@@ -78,4 +80,5 @@ private:
     void Bake();
     bool bTransitionDirty = true;
 	bool bFirstEnter = true; // 첫 진입 시 OnEnter 호출 여부
+	bool bExternalStateControl = false;
 };

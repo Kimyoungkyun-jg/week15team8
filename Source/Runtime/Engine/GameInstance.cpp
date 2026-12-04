@@ -3,11 +3,19 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Engine/GameViewportClient.h"
+#include "Network/LanNetDriver.h"
 
 #include "Serialization/JsonArchive.h"
 
+UGameInstance::UGameInstance() = default;
+UGameInstance::~UGameInstance()
+{
+	ShutdownNetDriver();
+}
+
 void UGameInstance::Shutdown()
 {
+	ShutdownNetDriver();
 	if (!WorldContext) return;
 	if (WorldContext->GameViewport)
 	{
@@ -58,6 +66,7 @@ bool UGameInstance::InitializeStandalone(const FString& MapPath)
 		KRS_LOG(Error, "Failed to load startup map: {}", MapPath);
 		return false;
 	}
+	SetMapIdentifier(MapPath);
 	Init();
 	return true;
 }
@@ -66,10 +75,102 @@ bool UGameInstance::StartGameInstance()
 {
 	UWorld* World = GetWorld();
 	if (!World || !WorldContext) return false;
+	World->SetNetMode(PendingNetMode);
 	WorldContext->GameViewport = MakeShared<FGameViewportClient>();
 	WorldContext->GameViewport->Init(*WorldContext, GetEngine());
 	World->BeginPlay();
 	return true;
+}
+
+bool UGameInstance::StartListenServer(uint16 Port)
+{
+	ShutdownNetDriver();
+
+	PendingNetMode = EWorldNetMode::ListenServer;
+	if (UWorld* World = GetWorld())
+	{
+		World->SetNetMode(EWorldNetMode::ListenServer);
+	}
+
+	TUniquePtr<FLanNetDriver> Driver = MakeUnique<FLanNetDriver>();
+	Driver->SetWorld(GetWorld());
+	Driver->SetMapIdentifier(MapIdentifier);
+	if (!Driver->InitListen(Port))
+	{
+		return false;
+	}
+
+	NetDriver = std::move(Driver);
+	return true;
+}
+
+bool UGameInstance::ConnectToListenServer(const FString& HostAddress, uint16 Port)
+{
+	ShutdownNetDriver();
+
+	PendingNetMode = EWorldNetMode::Client;
+	if (UWorld* World = GetWorld())
+	{
+		World->SetNetMode(EWorldNetMode::Client);
+	}
+
+	TUniquePtr<FLanNetDriver> Driver = MakeUnique<FLanNetDriver>();
+	Driver->SetWorld(GetWorld());
+	Driver->SetMapIdentifier(MapIdentifier);
+	if (!Driver->InitClient(HostAddress, Port))
+	{
+		return false;
+	}
+
+	NetDriver = std::move(Driver);
+	return true;
+}
+
+void UGameInstance::ShutdownNetDriver()
+{
+	if (NetDriver)
+	{
+		NetDriver->Shutdown();
+		NetDriver.reset();
+	}
+}
+
+void UGameInstance::TickNetDispatch()
+{
+	if (!NetDriver)
+	{
+		return;
+	}
+	NetDriver->SetWorld(GetWorld());
+	NetDriver->TickDispatch();
+}
+
+void UGameInstance::CaptureReplicationState(float DeltaTime)
+{
+	if (!NetDriver)
+	{
+		return;
+	}
+	NetDriver->SetWorld(GetWorld());
+	NetDriver->CaptureWorldState(DeltaTime);
+}
+
+void UGameInstance::TickNetFlush()
+{
+	if (!NetDriver)
+	{
+		return;
+	}
+	NetDriver->TickFlush();
+}
+
+void UGameInstance::SetMapIdentifier(const FString& InMapId)
+{
+	MapIdentifier = LanProtocol::NormalizeMapIdentifier(InMapId);
+	if (NetDriver)
+	{
+		NetDriver->SetMapIdentifier(MapIdentifier);
+	}
 }
 
 UEngine* UGameInstance::GetEngine() const

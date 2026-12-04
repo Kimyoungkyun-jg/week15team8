@@ -5,6 +5,7 @@
 #include "Animation/AnimSequence.h"
 #include "GameFramework/Animation/AnimNotifyState_AttackWindow.h"
 #include "Asset/AssetManager.h"
+#include "Network/LanProtocol.h"
 #include <algorithm>
 
 namespace
@@ -286,6 +287,11 @@ void UKurisuAnimInstance::NativeInitializeAnimation()
 
 void UKurisuAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
+	if (IsReplicatedPresentationMode())
+	{
+		return;
+	}
+
 	if (const AKurisuCharacter* Character = Cast<AKurisuCharacter>(TryGetPawnOwner()))
 	{
 		// Blend Space 축은 실제 속도다. Run 속도를 넘는 만큼은 Run 클립을 빨리 돌려 발을 맞춘다
@@ -430,4 +436,28 @@ bool UKurisuAnimInstance::ConsumeJumpTakeoff()
 	const bool bResult = bJumpTakeoffPending;
 	bJumpTakeoffPending = false;
 	return bResult;
+}
+
+bool UKurisuAnimInstance::CaptureReplicatedAnimationState(FLanAnimState& OutState) const
+{
+	OutState.AnimAssetId = "UKurisuAnimInstance|" + IdleAnimationPath + "|" + RunAnimationPath;
+	OutState.AnimAssetHash = LanProtocol::HashStringIdentifier(OutState.AnimAssetId);
+	OutState.GroundSpeed = LocomotionPlayer.X * std::max(LocomotionPlayer.PlayRate, 1.0f);
+	OutState.CurrentStateName = StateMachine.GetCurrentStateName().ToString();
+	OutState.Flags = bIsInAir ? ELanAnimStateFlags::IsFalling : ELanAnimStateFlags::None;
+	return true;
+}
+
+void UKurisuAnimInstance::ApplyReplicatedAnimationState(const FLanAnimState& State)
+{
+	SetReplicatedPresentationMode(true);
+	StateMachine.SetExternalStateControl(true);
+	const float GroundSpeed = std::max(State.GroundSpeed, 0.0f);
+	LocomotionPlayer.X = std::min(GroundSpeed, RunSpeed);
+	LocomotionPlayer.PlayRate = (GroundSpeed > RunSpeed && RunSpeed > 0.0f) ? GroundSpeed / RunSpeed : 1.0f;
+	bIsInAir = HasFlag(State.Flags, ELanAnimStateFlags::IsFalling);
+	if (!State.CurrentStateName.empty())
+	{
+		StateMachine.ForceStateByName(FName(State.CurrentStateName), 0.1f);
+	}
 }

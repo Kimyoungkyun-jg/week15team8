@@ -75,6 +75,54 @@ bool FAnimNode_StateMachine::IsStateActiveOrBlending(FName StateName) const
 	return false;
 }
 
+bool FAnimNode_StateMachine::ForceStateByName(FName TargetStateName, float CrossfadeDuration)
+{
+	if (States.IsEmpty() || TargetStateName.IsNone())
+	{
+		return false;
+	}
+
+	int32 TargetIndex = INDEX_NONE;
+	for (int32 Index = 0; Index < States.Num(); ++Index)
+	{
+		if (States[Index].Name == TargetStateName)
+		{
+			TargetIndex = Index;
+			break;
+		}
+	}
+
+	if (TargetIndex == INDEX_NONE)
+	{
+		return false;
+	}
+
+	bFirstEnter = false;
+	if (TargetIndex == CurrentState)
+	{
+		return true;
+	}
+
+	if (CrossfadeDuration > 0.0f)
+	{
+		ActiveBlends.Add({ CurrentState, 0.0f, CrossfadeDuration });
+	}
+	else
+	{
+		ActiveBlends.Empty();
+	}
+
+	CurrentState = TargetIndex;
+	ElapsedTime = 0.0f;
+
+	if (States[CurrentState].bResetOnEntry)
+	{
+		FAnimationInitializeContext InitializeContext;
+		States[CurrentState].Pose.Initialize(InitializeContext);
+	}
+	return true;
+}
+
 void FAnimNode_StateMachine::Update(const FAnimationUpdateContext& Context)
 {
     if (States.IsEmpty())
@@ -84,23 +132,26 @@ void FAnimNode_StateMachine::Update(const FAnimationUpdateContext& Context)
 
     UAnimInstance* AnimInstance = Context.GetAnimInstance<UAnimInstance>();
 
-    if (bFirstEnter)
-    {
-        if (States[CurrentState].OnEnter)
-        {
-            States[CurrentState].OnEnter(AnimInstance);
-        }
+	if (bFirstEnter)
+	{
+		if (!bExternalStateControl && States[CurrentState].OnEnter)
+		{
+			States[CurrentState].OnEnter(AnimInstance);
+		}
 
-        bFirstEnter = false;
-    }
+		bFirstEnter = false;
+	}
 
-    if (bTransitionDirty)
-    {
-        Bake();
-        bTransitionDirty = false;
-    }
+	if (bTransitionDirty)
+	{
+		Bake();
+		bTransitionDirty = false;
+	}
 
-    ProcessState(AnimInstance);
+	if (!bExternalStateControl)
+	{
+		ProcessState(AnimInstance);
+	}
     const float DeltaTime = Context.GetDeltaTime();
     int32 LastCompletedBlend = INDEX_NONE;
 

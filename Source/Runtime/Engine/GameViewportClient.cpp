@@ -277,7 +277,16 @@ FSceneView FGameViewportClient::CalcSceneView(const FRect& InViewRect)
 
 	const float Aspect = static_cast<float>(Width) / static_cast<float>(Height);
 
-	if (!CameraComponent && World)
+	if (World && World->IsNetClient())
+	{
+		// 클라이언트는 서버가 복제한 자기 소유 폰의 카메라를 동적으로 연결한다
+		CameraComponent = FindPlayerCamera();
+		if (!CameraComponent && World->GetMainCamera())
+		{
+			CameraComponent = World->GetMainCamera()->GetCameraComponent();
+		}
+	}
+	else if (!CameraComponent && World)
 	{
 		CameraComponent = FindPlayerCamera();
 

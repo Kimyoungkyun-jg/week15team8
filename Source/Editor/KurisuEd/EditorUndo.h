@@ -75,12 +75,14 @@ public:
 	void Undo(UEditorEngine& Editor);
 	void Redo(UEditorEngine& Editor);
 	void Clear();
+	uint64 GetRevision() const { return Revision; }
 
 private:
 	TArray<TUniquePtr<IEditorUndoCommand>> UndoStack;
 	TArray<TUniquePtr<IEditorUndoCommand>> RedoStack;
 	bool bRecordingEnabled = true;
 	bool bSuppressRecording = false;
+	uint64 Revision = 0;
 };
 
 namespace EditorUndoUtils

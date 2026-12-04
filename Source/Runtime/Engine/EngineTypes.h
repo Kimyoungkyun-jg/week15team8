@@ -8,3 +8,10 @@ enum class EWorldType : uint8
 	PIE,
 	EditorPreview,
 };
+
+enum class EWorldNetMode : uint8
+{
+	Standalone,
+	ListenServer,
+	Client,
+};

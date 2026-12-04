@@ -7,6 +7,7 @@
 
 struct FAnimNode_Base;
 struct FPoseContext;
+struct FLanAnimState;
 class AActor;
 class APawn;
 class USkeletalMeshComponent;
@@ -57,6 +58,11 @@ public:
 	virtual void HandleNamedNotifyStateTick(const FName& NotifyName, float DeltaTime) {}
 	virtual void HandleNamedNotifyStateEnd(const FName& NotifyName) {}
 
+	void SetReplicatedPresentationMode(bool bInReplicated) { bReplicatedPresentation = bInReplicated; }
+	bool IsReplicatedPresentationMode() const { return bReplicatedPresentation; }
+	virtual bool CaptureReplicatedAnimationState(FLanAnimState& OutState) const { return false; }
+	virtual void ApplyReplicatedAnimationState(const FLanAnimState& State) {}
+
 protected:
 	virtual void NativeInitializeAnimation() {}
 	virtual void NativeUpdateAnimation(float DeltaSeconds) {}
@@ -79,4 +85,5 @@ private:
 	// 이번 프레임 큐와 비교해 새로 들어온 것은 Begin, 사라진 것은 End를 보낸다 (UE ActiveAnimNotifyState).
 	// 주의: 시퀀스의 Notify 배열 원소를 포인터로 가리키므로 재생 중에 시퀀스 Notify를 편집하면 안 된다.
 	TArray<FAnimNotifyEventReference> ActiveAnimNotifyStates;
+	bool bReplicatedPresentation = false;
 };

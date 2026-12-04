@@ -98,6 +98,10 @@ public:
 	//실제 PIE 를 실행
 	void StartPlayInEditorSession(bool bSimulate = false);
 	UWorld* CreatePIEWorldByDuplication(FWorldContext& PIEContext, UWorld* InEditorWorld);
+	bool LaunchPIEClients(int32 ClientCount, const FString& ServerAddress);
+	void TerminateLaunchedPIEClients();
+	bool HasUnsavedMapChanges() const;
+	FString GetCurrentSceneMapIdentifier() const;
 
 	void OnActiveWorldChanged();
 
@@ -224,6 +228,9 @@ private:
 
 	// Play 버튼이 다음 세션을 띄울 위치
 	EPlayModeType PlayMode = EPlayModeType::InViewport;
+	FPlayNetSettings PlayNetSettings;
+	TArray<HANDLE> LaunchedPIEClientProcesses;
+	uint64 SavedSceneRevision = 0;
 
 	// New Editor Window(PIE) 모드에서만 존재한다. Swapchain이 창 핸들을 쓰므로 창보다 먼저 해제한다.
 	TUniquePtr<FWindow> PIEWindow;

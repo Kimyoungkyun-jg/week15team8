@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "SkeletalMeshComponent.h"
+#include "Network/LanProtocol.h"
 
 #include <PxPhysics.h>
 #include <PxScene.h>
@@ -200,6 +201,94 @@ void USkeletalMeshComponent::TickComponent(float DeltaTime)
 	// UE처럼 target 제출 뒤 notify를 전달한다. callback 이후 component 상태를 사용하지 않는다.
 	if (AnimInstance && GetSkeletalMesh())
 		AnimInstance->TriggerAnimNotifies(DeltaTime);
+}
+
+void USkeletalMeshComponent::InitializeReplicatedPresentation()
+{
+	if (!AnimBlueprintPath.empty() && (bBlueprintReloadRequested || !ManagedAnimGraph))
+	{
+		bBlueprintReloadRequested = false;
+		ReloadAnimBlueprint();
+	}
+
+	if (AnimInstance)
+	{
+		AnimInstance->SetReplicatedPresentationMode(true);
+		AnimInstance->InitializeAnimation();
+		if (UAnimSingleNodeInstance* Instance = GetSingleNodeInstance())
+		{
+			if (Instance->GetCurrentAsset())
+			{
+				Instance->SetPlaying(true);
+			}
+		}
+	}
+
+	UpdateBoneTransformsNow();
+}
+
+void USkeletalMeshComponent::TickReplicatedAnimation(float DeltaTime)
+{
+	if (bBlueprintReloadRequested)
+	{
+		bBlueprintReloadRequested = false;
+		ReloadAnimBlueprint();
+	}
+
+	bool bPoseUpdated = false;
+	if (AnimInstance && GetSkeletalMesh())
+	{
+		bUpdatingAnimation = true;
+		AnimInstance->SetReplicatedPresentationMode(true);
+		AnimInstance->UpdateAnimation(DeltaTime);
+
+		FPoseContext Pose(AnimInstance, GetBones());
+		AnimInstance->EvaluateAnimation(Pose);
+		SetBoneSpaceTransforms(Pose.Pose);
+		bPoseUpdated = true;
+
+		// 클라이언트에서는 루트 모션 이동과 게임 판정용 노티파이를 실행하지 않는다
+		(void)AnimInstance->ConsumeExtractedRootMotion();
+		bUpdatingAnimation = false;
+	}
+
+	UpdatePreviewDissolve(DeltaTime);
+
+	// 갱신된 본 포즈를 스키닝 데이터와 소켓 부착 자식 컴포넌트에 반영한다
+	Super::TickComponent(DeltaTime);
+	if (bPoseUpdated)
+	{
+		for (USceneComponent* Child : AttachChildren)
+		{
+			if (Child && !Child->GetAttachSocketName().empty())
+			{
+				Child->MarkTransformDirty();
+			}
+		}
+	}
+}
+
+bool USkeletalMeshComponent::CaptureReplicatedAnimationState(FLanAnimState& OutState) const
+{
+	if (!AnimInstance)
+	{
+		return false;
+	}
+	OutState.ComponentName = GetName();
+	return AnimInstance->CaptureReplicatedAnimationState(OutState);
+}
+
+void USkeletalMeshComponent::ApplyReplicatedAnimationState(const FLanAnimState& State)
+{
+	if (!AnimInstance)
+	{
+		InitializeReplicatedPresentation();
+	}
+	if (!AnimInstance)
+	{
+		return;
+	}
+	AnimInstance->ApplyReplicatedAnimationState(State);
 }
 
 void USkeletalMeshComponent::RegisterComponentTickFunctions(bool bRegister)

@@ -29,6 +29,9 @@ public:
 	// false 복귀는 Hit 상태의 OnExit가 맡는다
 	void SetIsHit(bool bInIsHit) { bIsHit = bInIsHit; }
 
+	virtual bool CaptureReplicatedAnimationState(FLanAnimState& OutState) const override;
+	virtual void ApplyReplicatedAnimationState(const FLanAnimState& State) override;
+
 private:
 	float Speed = 0.0f;
 	bool bIsAttacking = false;

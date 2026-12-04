@@ -48,6 +48,21 @@ void AMyCharacter::BeginPlay()
 	}
 }
 
+void AMyCharacter::InitializeReplicatedPresentation()
+{
+	ACharacter::InitializeReplicatedPresentation();
+
+	if (SkeletalMeshComponent &&
+		SkeletalMeshComponent->GetAnimBlueprintPath().empty() &&
+		!Cast<UAnimGraphInstance>(SkeletalMeshComponent->GetAnimInstance()) &&
+		!SkeletalMeshComponent->GetAnimInstance())
+	{
+		UMyAnimInstance* Instance = NewObject<UMyAnimInstance>(SkeletalMeshComponent);
+		SkeletalMeshComponent->SetAnimInstance(Instance);
+		SkeletalMeshComponent->InitializeReplicatedPresentation();
+	}
+}
+
 void AMyCharacter::Attack()
 {
 	UAnimInstance* AnimInstance = SkeletalMeshComponent->GetAnimInstance();

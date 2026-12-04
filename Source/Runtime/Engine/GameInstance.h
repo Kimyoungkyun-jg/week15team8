@@ -2,10 +2,12 @@
 
 #include "UObject/Object.h"
 #include "UObject/Class.h"
+#include "Engine/EngineTypes.h"
 #include "GameInstance.generated.h"
 
 class UWorld;
 class UEngine;
+class FLanNetDriver;
 struct FWorldContext;
 
 UCLASS()
@@ -13,6 +15,9 @@ class UGameInstance : public UObject
 {
 	GENERATED_BODY()
 public:
+	UGameInstance();
+	virtual ~UGameInstance() override;
+
 	virtual void Init() {}
 	virtual void Shutdown();
 	UWorld* GetWorld() const;
@@ -27,6 +32,20 @@ public:
 	// 게임 뷰포트를 만들고 월드 BeginPlay를 호출한다. PIE와 패키징 게임이 같이 쓴다.
 	virtual bool StartGameInstance();
 
+	void SetPendingNetMode(EWorldNetMode InNetMode) { PendingNetMode = InNetMode; }
+	EWorldNetMode GetPendingNetMode() const { return PendingNetMode; }
+
+	bool StartListenServer(uint16 Port);
+	bool ConnectToListenServer(const FString& HostAddress, uint16 Port);
+	void ShutdownNetDriver();
+	void TickNetDispatch();
+	void CaptureReplicationState(float DeltaTime);
+	void TickNetFlush();
+	FLanNetDriver* GetNetDriver() const { return NetDriver.get(); }
+
+	void SetMapIdentifier(const FString& InMapId);
+	const FString& GetMapIdentifier() const { return MapIdentifier; }
+
 	void SetValue(const FString& Key, double Value) { Values.FindOrAdd(Key) = Value; }
 	double GetValue(const FString& Key, double Default = 0.0) const
 	{
@@ -38,4 +57,7 @@ public:
 private:
 	FWorldContext* WorldContext = nullptr;
 	TMap<FString, double> Values;
+	TUniquePtr<FLanNetDriver> NetDriver;
+	FString MapIdentifier;
+	EWorldNetMode PendingNetMode = EWorldNetMode::Standalone;
 };

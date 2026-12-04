@@ -56,8 +56,35 @@
 #include "Core/SplashScreen.h"
 #include "Core/Misc/Paths.h"
 #include "Engine/GameSettings.h"
+#include "Network/LanProtocol.h"
 #include "Editor/EditorUI/EditorTitleBar.h"
+#include <algorithm>
 #include <imgui_internal.h>
+
+namespace
+{
+	std::filesystem::path ResolveGameClientExecutablePath()
+	{
+		wchar_t EditorExePath[MAX_PATH] = {};
+		if (::GetModuleFileNameW(nullptr, EditorExePath, MAX_PATH) > 0)
+		{
+			const std::filesystem::path SameDirCandidate = std::filesystem::path(EditorExePath).parent_path() / L"KurisuGame.exe";
+			std::error_code Ec;
+			if (std::filesystem::is_regular_file(SameDirCandidate, Ec))
+			{
+				return SameDirCandidate;
+			}
+		}
+
+		const std::filesystem::path DistCandidate = FPaths::EngineResourcesDir() / L"Runtime/Windows-x86_64/KurisuGame.exe";
+		std::error_code Ec;
+		if (std::filesystem::is_regular_file(DistCandidate, Ec))
+		{
+			return DistCandidate;
+		}
+		return {};
+	}
+}
 
 // UEditorEngine의 PIE(Play In Editor) 부분. UE도 같은 클래스의 PIE 함수들을 PlayLevel.cpp에 둔다.
 // 세션 시작과 종료, PIE 입력과 마우스 캡처, 별도 PIE 창을 다룬다.
@@ -467,8 +494,137 @@ void UEditorEngine::StartQueuedPlaySessionRequest()
 	}
 }
 
+bool UEditorEngine::HasUnsavedMapChanges() const
+{
+	if (FEditorFileUtils::CurrentScenePath.empty())
+	{
+		return true;
+	}
+	return UndoHistory.GetRevision() != SavedSceneRevision;
+}
+
+FString UEditorEngine::GetCurrentSceneMapIdentifier() const
+{
+	if (!FEditorFileUtils::CurrentScenePath.empty())
+	{
+		return FEditorFileUtils::CurrentScenePath;
+	}
+	if (FPaths::HasProject())
+	{
+		const FGameSettings GameSettings = FGameSettings::Load(FPaths::ToUtf8(FPaths::ProjectDir() / L"Config/DefaultGame.ini"));
+		return GameSettings.StartupMap;
+	}
+	return FString();
+}
+
+bool UEditorEngine::LaunchPIEClients(int32 ClientCount, const FString& ServerAddress)
+{
+	const int32 ClampedCount = std::clamp(ClientCount, 0, LanMaxRemotePeers);
+	if (ClampedCount <= 0)
+	{
+		return true;
+	}
+
+	const std::filesystem::path GameExePath = ResolveGameClientExecutablePath();
+	if (GameExePath.empty())
+	{
+		KRS_LOG(Error, "[LanNet] Cannot launch PIE clients: KurisuGame.exe was not found.");
+		::MessageBoxW(MainWindow ? MainWindow->GetHandle() : nullptr,
+			L"KurisuGame.exe was not found. Build KurisuGame before launching multiplayer PIE clients.",
+			L"Multiplayer PIE", MB_OK | MB_ICONERROR);
+		return false;
+	}
+
+	const std::wstring ProjectArg = FPaths::HasProject() ? FPaths::ProjectFilePath().wstring() : std::wstring();
+	const FString MapPathUtf8 = GetCurrentSceneMapIdentifier();
+	const std::wstring MapArg = FPaths::FromUtf8(MapPathUtf8).wstring();
+	const std::wstring ServerArg(ServerAddress.begin(), ServerAddress.end());
+	const std::wstring PortArg = std::to_wstring(PlayNetSettings.ServerPort);
+	const std::wstring WorkingDir = FPaths::HasProject()
+		? FPaths::ProjectDir().wstring()
+		: FPaths::EngineDir().wstring();
+
+	bool bAllLaunched = true;
+	for (int32 Index = 0; Index < ClampedCount; ++Index)
+	{
+		std::wstring CommandLine = L"\"" + GameExePath.wstring() + L"\"";
+		if (!ProjectArg.empty())
+		{
+			CommandLine += L" \"" + ProjectArg + L"\"";
+		}
+		if (!MapArg.empty())
+		{
+			CommandLine += L" -map=\"" + MapArg + L"\"";
+		}
+		CommandLine += L" -client -server=" + ServerArg + L" -port=" + PortArg;
+
+		STARTUPINFOW StartupInfo{};
+		StartupInfo.cb = sizeof(StartupInfo);
+		PROCESS_INFORMATION ProcessInfo{};
+
+		const BOOL bCreated = ::CreateProcessW(
+			GameExePath.c_str(),
+			CommandLine.data(),
+			nullptr,
+			nullptr,
+			FALSE,
+			0,
+			nullptr,
+			WorkingDir.empty() ? nullptr : WorkingDir.c_str(),
+			&StartupInfo,
+			&ProcessInfo);
+		if (!bCreated)
+		{
+			KRS_LOG(Error, "[LanNet] Failed to launch PIE client process {} (error {})", Index, ::GetLastError());
+			bAllLaunched = false;
+			continue;
+		}
+
+		::CloseHandle(ProcessInfo.hThread);
+		LaunchedPIEClientProcesses.Add(ProcessInfo.hProcess);
+		KRS_LOG(Info, "[LanNet] Launched PIE client process {} (pid={})", Index, ProcessInfo.dwProcessId);
+	}
+
+	return bAllLaunched;
+}
+
+void UEditorEngine::TerminateLaunchedPIEClients()
+{
+	// 에디터가 직접 실행한 클라이언트 프로세스만 정리한다
+	for (int32 Index = 0; Index < LaunchedPIEClientProcesses.Num(); ++Index)
+	{
+		HANDLE ProcessHandle = LaunchedPIEClientProcesses[Index];
+		if (!ProcessHandle)
+		{
+			continue;
+		}
+
+		if (::WaitForSingleObject(ProcessHandle, 0) == WAIT_TIMEOUT)
+		{
+			::TerminateProcess(ProcessHandle, 0);
+			::WaitForSingleObject(ProcessHandle, 1000);
+		}
+		::CloseHandle(ProcessHandle);
+	}
+	LaunchedPIEClientProcesses.Empty();
+}
+
 void UEditorEngine::StartPlayInEditorSession(bool bSimulate)
 {
+	const EPlayNetMode EffectiveNetMode = bSimulate ? EPlayNetMode::Standalone : PlayNetSettings.NetMode;
+
+	// 별도 프로세스는 디스크의 저장된 맵을 읽으므로 미저장 변경이 있으면 실행을 막는다
+	if (EffectiveNetMode != EPlayNetMode::Standalone && HasUnsavedMapChanges())
+	{
+		KRS_LOG(Warning, "[LanNet] Multiplayer PIE blocked: save the current map before launching.");
+		::MessageBoxW(
+			MainWindow ? MainWindow->GetHandle() : nullptr,
+			L"Save the current map before starting multiplayer PIE.\nSeparate client processes load the saved map file from disk.",
+			L"Multiplayer PIE",
+			MB_OK | MB_ICONWARNING);
+		return;
+	}
+
 	// 에디터와 게임이 동시에 커서를 고정하거나 NoMouse를 서로 해제하지 않게 한다.
 	EndViewportNavCapture();
 	LeftPressViewIndex = -1;
@@ -494,6 +650,20 @@ void UEditorEngine::StartPlayInEditorSession(bool bSimulate)
 	PIEContext.PIEInstance = 0;
 	UGameInstance* GameInstance = NewObject<UGameInstance>();
 	GameInstance->SetWorldContext(&PIEContext);
+	GameInstance->SetMapIdentifier(GetCurrentSceneMapIdentifier());
+
+	// PIE 월드 시작 전에 네트워크 권한 모드를 먼저 지정한다
+	EWorldNetMode InitialWorldNetMode = EWorldNetMode::Standalone;
+	if (EffectiveNetMode == EPlayNetMode::ListenServer)
+	{
+		InitialWorldNetMode = EWorldNetMode::ListenServer;
+	}
+	else if (EffectiveNetMode == EPlayNetMode::Client)
+	{
+		InitialWorldNetMode = EWorldNetMode::Client;
+	}
+	GameInstance->SetPendingNetMode(InitialWorldNetMode);
+
 	if (!GameInstance->InitializeForPlayInEditor(0) ||
 		!GameInstance->StartPlayInEditorGameInstance())
 	{
@@ -504,6 +674,49 @@ void UEditorEngine::StartPlayInEditorSession(bool bSimulate)
 		DestroyPIEWindow();
 		return;
 	}
+
+	if (EffectiveNetMode == EPlayNetMode::ListenServer)
+	{
+		if (!GameInstance->StartListenServer(PlayNetSettings.ServerPort))
+		{
+			UWorld* FailedWorld = PIEContext.World();
+			DestroyWorldContext(FailedWorld);
+			PIEViewIndex = InvalidViewIndex;
+			PIEStartEditorViewIndex = InvalidViewIndex;
+			DestroyPIEWindow();
+			::MessageBoxW(
+				MainWindow ? MainWindow->GetHandle() : nullptr,
+				L"Failed to start ENet listen server on the configured port.",
+				L"Multiplayer PIE",
+				MB_OK | MB_ICONERROR);
+			return;
+		}
+
+		// 리슨 서버가 정상적으로 열린 뒤에만 클라이언트 프로세스를 실행한다
+		const int32 TotalPlayers = std::clamp(PlayNetSettings.NumberOfPlayers, 1, LanMaxTotalPlayers);
+		if (TotalPlayers > 1)
+		{
+			LaunchPIEClients(TotalPlayers - 1, "127.0.0.1");
+		}
+	}
+	else if (EffectiveNetMode == EPlayNetMode::Client)
+	{
+		if (!GameInstance->ConnectToListenServer(PlayNetSettings.ServerAddress, PlayNetSettings.ServerPort))
+		{
+			UWorld* FailedWorld = PIEContext.World();
+			DestroyWorldContext(FailedWorld);
+			PIEViewIndex = InvalidViewIndex;
+			PIEStartEditorViewIndex = InvalidViewIndex;
+			DestroyPIEWindow();
+			::MessageBoxW(
+				MainWindow ? MainWindow->GetHandle() : nullptr,
+				L"Failed to connect PIE client to the specified server address and port.",
+				L"Multiplayer PIE",
+				MB_OK | MB_ICONERROR);
+			return;
+		}
+	}
+
 	PlayWorld = GameInstance->GetWorld();
 
 	// PIE 게임 화면은 게임 뷰포트 클라이언트의 Draw가 그린다. 그 위에 에디터가 올릴 디버그 표시를 여기서 등록해 둔다.
@@ -562,11 +775,23 @@ UWorld* UEditorEngine::CreatePIEWorldByDuplication(FWorldContext& PIEContext, UW
 void UEditorEngine::EndPlayMap()
 {
 	if (!PlayWorld)
+	{
+		TerminateLaunchedPIEClients();
 		return;
+	}
 	EndPIEMouseCapture();
 	bIsPaused = false;
 	bStepRequested = false;
 	bIsSimulatingInEditor = false;
+
+	if (FWorldContext* PIEContext = GetWorldContextFromWorld(PlayWorld))
+	{
+		if (PIEContext->OwningGameInstance)
+		{
+			PIEContext->OwningGameInstance->ShutdownNetDriver();
+		}
+	}
+	TerminateLaunchedPIEClients();
 
 	ResetSceneSelection();
 	if (ViewportsPanel)

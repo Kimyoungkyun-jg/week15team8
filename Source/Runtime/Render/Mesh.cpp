@@ -13,8 +13,15 @@
 
 UStaticMesh::~UStaticMesh()
 {
-    for (FPrimitiveSceneProxy* Proxy : RenderProxies)
-        Proxy->OnMeshDestroyed();
+	UBodySetup* ToDelete = BodySetup;
+	BodySetup = nullptr;
+	if (ToDelete)
+	{
+		ToDelete->SetOuter(nullptr);
+		delete ToDelete;
+	}
+	for (FPrimitiveSceneProxy* Proxy : RenderProxies)
+		Proxy->OnMeshDestroyed();
 	VertexBuffer = nullptr;
 	IndexBuffer = nullptr;
 }

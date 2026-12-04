@@ -125,6 +125,7 @@ IncludeDir["lua"]   = ProjectRoot .. "/Source/ThirdParty/lua/src"
 IncludeDir["sol2"]  = ProjectRoot .. "/Source/ThirdParty/sol2/include"
 IncludeDir["miniaudio"]  = ProjectRoot .. "/Source/ThirdParty/miniaudio"
 IncludeDir["NvClothBridge"] = ProjectRoot .. "/Source/ThirdParty/NvClothBridge"
+IncludeDir["enet"] = ProjectRoot .. "/Source/ThirdParty/enet/include"
 
 local RecastNavigationRoot = ProjectRoot .. "/Source/ThirdParty/RecastNavigation"
 IncludeDir["Recast"] = RecastNavigationRoot .. "/Recast"
@@ -345,11 +346,15 @@ project "KurisuEngine"
 		"%{IncludeDir.NvClothBridge}",
 		"%{IncludeDir.Recast}/Include",
 		"%{IncludeDir.Detour}/Include",
+		"%{IncludeDir.enet}",
 	}
 
 	-- Lua는 엔진에 포함한다. 인터프리터/컴파일러 실행 파일의 main은 제외한다.
 	files { "%{IncludeDir.lua}/*.h", "%{IncludeDir.lua}/*.c" }
 	removefiles { "%{IncludeDir.lua}/lua.c", "%{IncludeDir.lua}/luac.c" }
+	-- ENet C 소스를 엔진에 포함한다.
+	files { "%{IncludeDir.enet}/enet/*.h", ProjectRoot .. "/Source/ThirdParty/enet/*.c" }
+	removefiles { ProjectRoot .. "/Source/ThirdParty/enet/unix.c" }
 	-- vpaths를 쓰는 프로젝트는 패턴에 안 걸린 파일의 경로를 그대로 필터 이름으로 쓴다.
 	-- GenerateProjects.ps1이 드라이브 루트(subst)에서 생성하면 그 경로가 "Z:\..."처럼 절대 경로가 되어
 	-- 필터가 깨지므로, 프로젝트의 모든 파일이 어느 패턴에든 걸리게 한다.
@@ -361,10 +366,17 @@ project "KurisuEngine"
 		["ThirdParty/DDSLoader/*"] = "%{IncludeDir.DDSLoader}/*",
 		["ThirdParty/Recast/*"] = "%{IncludeDir.Recast}/**",
 		["ThirdParty/Detour/*"] = "%{IncludeDir.Detour}/**",
+		["ThirdParty/ENet/*"] = ProjectRoot .. "/Source/ThirdParty/enet/**",
 	}
 	filter "files:**/lua/src/**.c"
 		compileas "C"
 		enablepch "Off"
+	filter {}
+
+	filter "files:**/enet/**.c"
+		compileas "C"
+		enablepch "Off"
+		defines { "ENET_BUILDING_LIB", "_WINSOCK_DEPRECATED_NO_WARNINGS" }
 	filter {}
 
 	filter "files:**/RecastNavigation/Recast/Source/*.cpp"
@@ -499,6 +511,8 @@ project "KurisuEditor"
 		"dxgi.lib",
 		"dxguid.lib",
 		"d3dcompiler.lib",
+		"ws2_32.lib",
+		"winmm.lib",
 	}
 
 
@@ -555,6 +569,8 @@ function ConfigureGameRuntime()
 		"dxgi.lib",
 		"dxguid.lib",
 		"d3dcompiler.lib",
+		"ws2_32.lib",
+		"winmm.lib",
 	}
 end
 

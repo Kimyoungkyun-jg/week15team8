@@ -2,12 +2,28 @@
 
 #include "Engine.h"
 #include "Engine/GameSettings.h"
+#include "Network/LanProtocol.h"
 
 #include "UI/UIRenderer.h"
 #include "UI/UIDrawList.h"
 #include "GameEngine.generated.h"
 
 class FGameViewportClient;
+
+enum class EGameLaunchNetMode : uint8
+{
+	Standalone,
+	ListenServer,
+	Client,
+};
+
+struct FGameLaunchNetOptions
+{
+	EGameLaunchNetMode NetMode = EGameLaunchNetMode::Standalone;
+	FString OverrideMapPath;
+	FString ServerAddress = "127.0.0.1";
+	uint16 Port = LanDefaultServerPort;
+};
 
 UCLASS()
 class UGameEngine : public UEngine
@@ -28,6 +44,7 @@ public:
 	// 이후 전환은 UGameplayStatics::OpenLevel → UEngine::LoadMap으로 간다.
 	bool OpenStartupMap(const FString& MapPath);
 private:
+	void ParseLaunchNetOptions();
 	void DispatchInput(FGameViewportClient& Viewport, float DeltaTime);
 	// 게임 뷰포트를 다시 그린다. UE의 UGameEngine::RedrawViewports에 해당한다.
 	void RedrawViewports(FGameViewportClient& Viewport);
@@ -35,6 +52,7 @@ private:
 
 	// GetConfig(클래스 기본 객체에서 const로 불린다)와 Init이 각각 읽는다.
 	mutable FGameSettings Settings;
+	FGameLaunchNetOptions LaunchNetOptions;
 
 	TUniquePtr<FUIRenderer> UIRenderer;
 };

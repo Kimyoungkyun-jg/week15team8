@@ -8,9 +8,12 @@
 #include "GameFramework/GameMode.h"
 #include "GameFramework/GameHUD.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
+#include "Network/LanNetDriver.h"
 #include "Camera/PlayerCameraManager.h" 
 #include "Engine/World.h"               
 #include "Camera/CameraShakeBase.h"
+#include <cmath>
 #include <cstring>
 #include "GameFramework/DefaultPawn.h"
 #include "GameFramework/Actor/WheeledVehiclePawn.h"
@@ -26,29 +29,26 @@ void APlayerController::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (!UsesFreeCursorInput())
+	if (IsLocalController() && !UsesFreeCursorInput())
 		ProcessPlayerInput(DeltaTime);
 }
 
-void APlayerController::ProcessPlayerInput(float DeltaTime)
+FLanPlayerInputCommand APlayerController::ReadLocalInputCommand(float DeltaTime)
 {
-	if (!PossessedPawn) return;
-	if (GetWorld() && GetWorld()->GetGameMode() && !GetWorld()->GetGameMode()->AllowsPlayerControllerInput())
-	{
-		MouseAxisX = MouseAxisY = 0.0f;
-		return;
-	}
-	const float Forward = static_cast<float>(bKeyDown[static_cast<int32>(EKeyCode::W)]) -
+	FLanPlayerInputCommand Command;
+	Command.PlayerId = NetPlayerId;
+	Command.DeltaTime = DeltaTime;
+	Command.Forward = static_cast<float>(bKeyDown[static_cast<int32>(EKeyCode::W)]) -
 		static_cast<float>(bKeyDown[static_cast<int32>(EKeyCode::S)]);
-	const float Right = static_cast<float>(bKeyDown[static_cast<int32>(EKeyCode::D)]) -
+	Command.Right = static_cast<float>(bKeyDown[static_cast<int32>(EKeyCode::D)]) -
 		static_cast<float>(bKeyDown[static_cast<int32>(EKeyCode::A)]);
 
 	if (UsesFreeCursorInput())
 	{
 		const bool bManualMoveRequested =
-			IsKeyDown(static_cast<int32>(EKeyCode::W)) || 
-			IsKeyDown(static_cast<int32>(EKeyCode::A)) || 
-			IsKeyDown(static_cast<int32>(EKeyCode::S)) || 
+			IsKeyDown(static_cast<int32>(EKeyCode::W)) ||
+			IsKeyDown(static_cast<int32>(EKeyCode::A)) ||
+			IsKeyDown(static_cast<int32>(EKeyCode::S)) ||
 			IsKeyDown(static_cast<int32>(EKeyCode::D));
 
 		if (bManualMoveRequested)
@@ -61,28 +61,146 @@ void APlayerController::ProcessPlayerInput(float DeltaTime)
 		}
 	}
 
+	Command.YawDelta = MouseAxisX * LookSensitivity;
+	Command.PitchDelta = MouseAxisY * LookSensitivity;
+	MouseAxisX = MouseAxisY = 0.0f;
 
-	
-	PossessedPawn->AddControllerYawInput(MouseAxisX * LookSensitivity);
-	PossessedPawn->AddControllerPitchInput(MouseAxisY * LookSensitivity);
+	if (!PossessedPawn || Cast<ADefaultPawn>(PossessedPawn))
+	{
+		Command.Up = static_cast<float>(bKeyDown[static_cast<int32>(EKeyCode::E)]) -
+			static_cast<float>(bKeyDown[static_cast<int32>(EKeyCode::Q)]);
+	}
+	return Command;
+}
+
+void APlayerController::BindClientReplicatedPawn(APawn* InPawn)
+{
+	PossessedPawn = InPawn;
+	if (PossessedPawn)
+	{
+		ControlRotation = PossessedPawn->GetActorRotation();
+	}
+}
+
+void APlayerController::ApplyMovementAndLookInput(float Forward, float Right, float Up, float YawDelta, float PitchDelta)
+{
+	if (!PossessedPawn) return;
+
+	PossessedPawn->AddControllerYawInput(YawDelta);
+	PossessedPawn->AddControllerPitchInput(PitchDelta);
 
 	// ControlRotation 업데이트
-	ControlRotation.Yaw += MouseAxisX * LookSensitivity;
+	ControlRotation.Yaw += YawDelta;
 	ControlRotation.Pitch = FMath::Clamp(
-		ControlRotation.Pitch + MouseAxisY * LookSensitivity,
+		ControlRotation.Pitch + PitchDelta,
 		-89.9f, 89.9f);
 
-	MouseAxisX = MouseAxisY = 0.0f;
 	const FQuat Rotation = PossessedPawn->GetMovementInputRotation().Quaternion();
 	// UE와 같이 축 값(-1~1)만 넘긴다. DeltaTime은 입력을 소비해 실제로 움직이는 쪽(MovementComponent / Pawn Tick)이 곱한다.
 	if (Forward != 0.0f) PossessedPawn->AddMovementInput(Rotation.GetForwardVector(), Forward);
 	if (Right != 0.0f) PossessedPawn->AddMovementInput(Rotation.GetRightVector(), Right);
-	if (Cast<ADefaultPawn>(PossessedPawn))
+	if (Cast<ADefaultPawn>(PossessedPawn) && Up != 0.0f)
 	{
-		const float Up = static_cast<float>(bKeyDown[static_cast<int32>(EKeyCode::E)]) -
-			static_cast<float>(bKeyDown[static_cast<int32>(EKeyCode::Q)]);
-		if (Up != 0.0f) PossessedPawn->AddMovementInput(FVector(0, 0, 1), Up);
+		PossessedPawn->AddMovementInput(FVector(0, 0, 1), Up);
 	}
+}
+
+void APlayerController::ProcessPlayerInput(float DeltaTime)
+{
+	if (!IsLocalController()) return;
+
+	UWorld* World = GetWorld();
+	if (World && World->IsNetClient())
+	{
+		// 클라이언트는 이동을 직접 적용하지 않고 입력 명령만 서버로 전송한다
+		FLanPlayerInputCommand Command = ReadLocalInputCommand(DeltaTime);
+		if (NetPlayerId == LanInvalidPlayerId || !GEngine)
+		{
+			return;
+		}
+
+		++NextClientInputSequence;
+		if (NextClientInputSequence == 0)
+		{
+			++NextClientInputSequence;
+		}
+		Command.PlayerId = NetPlayerId;
+		Command.InputSequence = NextClientInputSequence;
+
+		FWorldContext* Context = GEngine->GetWorldContextFromWorld(World);
+		FLanNetDriver* NetDriver = (Context && Context->OwningGameInstance)
+			? Context->OwningGameInstance->GetNetDriver()
+			: nullptr;
+		if (NetDriver && NetDriver->IsClient())
+		{
+			NetDriver->SendClientInputCommand(Command);
+		}
+		return;
+	}
+
+	if (!PossessedPawn) return;
+	if (World && World->GetGameMode() && !World->GetGameMode()->AllowsPlayerControllerInput())
+	{
+		MouseAxisX = MouseAxisY = 0.0f;
+		return;
+	}
+
+	const FLanPlayerInputCommand Command = ReadLocalInputCommand(DeltaTime);
+	ApplyMovementAndLookInput(
+		Command.Forward,
+		Command.Right,
+		Command.Up,
+		Command.YawDelta,
+		Command.PitchDelta);
+}
+
+bool APlayerController::ApplyInputCommand(const FLanPlayerInputCommand& Command, float DeltaTime)
+{
+	if (!PossessedPawn) return false;
+	if (GetWorld() && GetWorld()->GetGameMode() && !GetWorld()->GetGameMode()->AllowsPlayerControllerInput())
+	{
+		return false;
+	}
+
+	// 슬롯 소유권 검사
+	if (NetPlayerId == LanInvalidPlayerId || Command.PlayerId != NetPlayerId)
+	{
+		return false;
+	}
+
+	// 입력 순번 역전 및 중복 검사
+	if (bHasProcessedInputSequence)
+	{
+		const int32 SequenceDiff = static_cast<int32>(Command.InputSequence - LastProcessedInputSequence);
+		if (SequenceDiff <= 0)
+		{
+			return false;
+		}
+	}
+
+	// 값 유한성 및 허용 범위 검사
+	if (!std::isfinite(Command.Forward) ||
+		!std::isfinite(Command.Right) ||
+		!std::isfinite(Command.Up) ||
+		!std::isfinite(Command.YawDelta) ||
+		!std::isfinite(Command.PitchDelta) ||
+		!std::isfinite(DeltaTime))
+	{
+		return false;
+	}
+
+	const float ClampedForward = FMath::Clamp(Command.Forward, -1.0f, 1.0f);
+	const float ClampedRight = FMath::Clamp(Command.Right, -1.0f, 1.0f);
+	const float ClampedUp = FMath::Clamp(Command.Up, -1.0f, 1.0f);
+	const float ClampedYaw = FMath::Clamp(Command.YawDelta, -45.0f, 45.0f);
+	const float ClampedPitch = FMath::Clamp(Command.PitchDelta, -45.0f, 45.0f);
+	(void)DeltaTime;
+
+	LastProcessedInputSequence = Command.InputSequence;
+	bHasProcessedInputSequence = true;
+
+	ApplyMovementAndLookInput(ClampedForward, ClampedRight, ClampedUp, ClampedYaw, ClampedPitch);
+	return true;
 }
 
 void APlayerController::Possess(APawn* InPawn)
@@ -109,9 +227,14 @@ void APlayerController::UnPossess()
 
 void APlayerController::InputKey(int32 Key, bool bDown)
 {
+	if (!IsLocalController()) return;
 	if (Key < 0 || Key >= 256) return;
 	const bool bJustPressed = bDown && !bKeyDown[Key];
 	bKeyDown[Key] = bDown;
+	if (GetWorld() && GetWorld()->IsNetClient())
+	{
+		return;
+	}
 	ACharacter* Character = Cast<ACharacter>(PossessedPawn);
 	const bool bInputAllowed = GetWorld() && !GetWorld()->IsPaused() &&
 		(!GetWorld()->GetGameMode() || GetWorld()->GetGameMode()->AllowsPlayerControllerInput());
@@ -225,15 +348,26 @@ void APlayerController::InputKey(int32 Key, bool bDown)
 
 void APlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 {
+	if (!IsLocalController()) return;
 	if (UsesFreeCursorInput() && !bRightDragLookActive) return;
 	if (Axis == EGameInputAxis::MouseX) MouseAxisX += Delta;
 	else if (Axis == EGameInputAxis::MouseY) MouseAxisY += Delta;
 }
 
+void APlayerController::SetHUD(AGameHUD* InHUD)
+{
+	if (!IsLocalController() && InHUD != nullptr)
+	{
+		return;
+	}
+	HUD = InHUD;
+}
+
 void APlayerController::ClearInputState()
 {
 	EndRightDragLook();
-	if (PossessedPawn)
+	const bool bClientWorld = GetWorld() && GetWorld()->IsNetClient();
+	if (!bClientWorld && PossessedPawn)
 	{
 		if (ATestCharacter* Character = Cast<ATestCharacter>(PossessedPawn)) Character->StopAim();
 		if (ACharacter* Character = Cast<ACharacter>(PossessedPawn)) Character->StopJumping();
@@ -245,14 +379,14 @@ void APlayerController::ClearInputState()
 void APlayerController::SpawnPlayerCameraManager()
 {
 	// 중복생성방지
-	if (PlayerCameraManager || !GetWorld()) return;
+	if (!IsLocalController() || PlayerCameraManager || !GetWorld()) return;
 
 	PlayerCameraManager = GetWorld()->SpawnActor<APlayerCameraManager>();
 	PlayerCameraManager->InitializeFor(this);
 }
 void APlayerController::UpdateCameraManager(float DeltaTime)
 {
-	if (PlayerCameraManager)
+	if (IsLocalController() && PlayerCameraManager)
 	{
 		PlayerCameraManager->UpdateCamera(DeltaTime);
 	}
@@ -260,6 +394,7 @@ void APlayerController::UpdateCameraManager(float DeltaTime)
 
 void APlayerController::SetCursorMode(ECursorMode Mode)
 {
+	if (!IsLocalController()) return;
 	if (Mode == ECursorMode::Locked && UsesFreeCursorInput())
 		SetPlayerMouseMode(EPlayerMouseMode::Default);
 
@@ -272,6 +407,7 @@ void APlayerController::SetCursorMode(ECursorMode Mode)
 
 void APlayerController::SetPlayerMouseMode(EPlayerMouseMode Mode)
 {
+	if (!IsLocalController()) return;
 	if (PlayerMouseMode == Mode)
 		return;
 	
@@ -285,6 +421,8 @@ void APlayerController::SetPlayerMouseMode(EPlayerMouseMode Mode)
 
 bool APlayerController::BeginRightDragLook()
 {
+	if (!IsLocalController())
+		return false;
 	UWorld* World = GetWorld();
 	if (!UsesFreeCursorInput() || bRightDragLookActive ||
 		!PossessedPawn || !World || World->IsPaused() || !GEngine)

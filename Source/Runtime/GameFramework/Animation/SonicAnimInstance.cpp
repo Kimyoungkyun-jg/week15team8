@@ -2,6 +2,7 @@
 #include "GameFramework/Animation/SonicAnimInstance.h"
 #include "Animation/AnimSequence.h"
 #include "Asset/AssetManager.h"
+#include "Network/LanProtocol.h"
 
 namespace
 {
@@ -102,4 +103,26 @@ bool USonicAnimInstance::IsInHit() const
 bool USonicAnimInstance::IsRunning() const
 {
 	return !bHitRequested && StateMachine.GetCurrentStateIndex() == RunState;
+}
+
+bool USonicAnimInstance::CaptureReplicatedAnimationState(FLanAnimState& OutState) const
+{
+	OutState.AnimAssetId = "USonicAnimInstance|" + IdleAnimationPath + "|" + RunAnimationPath + "|" + HitAnimationPath;
+	OutState.AnimAssetHash = LanProtocol::HashStringIdentifier(OutState.AnimAssetId);
+	OutState.CurrentStateName = StateMachine.GetCurrentStateName().ToString();
+	OutState.GroundSpeed = IsRunning() ? RunSpeed : 0.0f;
+	OutState.Flags = IsInHit() ? ELanAnimStateFlags::IsHit : ELanAnimStateFlags::None;
+	return true;
+}
+
+void USonicAnimInstance::ApplyReplicatedAnimationState(const FLanAnimState& State)
+{
+	SetReplicatedPresentationMode(true);
+	StateMachine.SetExternalStateControl(true);
+	bWantsToRun = (State.CurrentStateName == "Run");
+	bHitRequested = false;
+	if (!State.CurrentStateName.empty())
+	{
+		StateMachine.ForceStateByName(FName(State.CurrentStateName), 0.1f);
+	}
 }

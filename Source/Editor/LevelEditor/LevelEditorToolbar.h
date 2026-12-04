@@ -20,6 +20,10 @@ public:
 		SetPlayMode = std::move(InSetPlayMode);
 		CanChangePlayMode = std::move(InCanChangePlayMode);
 	}
+	void SetPlayNetSettingsBinding(std::function<FPlayNetSettings*()> InGetPlayNetSettings)
+	{
+		GetPlayNetSettings = std::move(InGetPlayNetSettings);
+	}
 	// UE 메인 툴바의 Add(액터 배치)와 그리드 스냅 드롭다운. 메뉴 내용은 뷰포트 패널이 그린다.
 	void SetPlacementMenus(std::function<void()> InDrawAddMenu, std::function<void()> InDrawGridMenu,
 		std::function<int32()> InGetGridSpacing)
@@ -59,6 +63,7 @@ private:
 	std::function<EPlayModeType()> GetPlayMode;
 	std::function<void(EPlayModeType)> SetPlayMode;
 	std::function<bool()> CanChangePlayMode;
+	std::function<FPlayNetSettings*()> GetPlayNetSettings;
 	std::function<void()> DrawAddMenu;
 	std::function<void()> DrawGridMenu;
 	std::function<int32()> GetGridSpacing;

@@ -16,7 +16,11 @@ void UPhysicsAsset::ClearBodies()
 	BodySetups.Empty();
 	for (UBodySetup* Body : ToDelete)
 	{
-		delete Body;
+		if (Body)
+		{
+			Body->SetOuter(nullptr);
+			delete Body;
+		}
 	}
 }
 

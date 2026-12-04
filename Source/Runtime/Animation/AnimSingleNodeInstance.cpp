@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "AnimSingleNodeInstance.h"
+#include "Network/LanProtocol.h"
 #include "UObject/Casts.h"
 #include <cmath>
 
@@ -97,4 +98,26 @@ float UAnimSingleNodeInstance::GetLength() const
 UAnimationAsset* UAnimSingleNodeInstance::GetCurrentAsset() const
 {
 	return CurrentAsset;
+}
+
+bool UAnimSingleNodeInstance::CaptureReplicatedAnimationState(FLanAnimState& OutState) const
+{
+	OutState.AnimAssetId = CurrentAsset ? CurrentAsset->GetName() : FString("UAnimSingleNodeInstance");
+	OutState.AnimAssetHash = LanProtocol::HashStringIdentifier(OutState.AnimAssetId);
+	OutState.Flags = IsPlaying() ? ELanAnimStateFlags::SingleNodePlaying : ELanAnimStateFlags::None;
+	OutState.SingleNodePosition = GetCurrentTime();
+	OutState.SingleNodePlayRate = GetPlayRate();
+	return true;
+}
+
+void UAnimSingleNodeInstance::ApplyReplicatedAnimationState(const FLanAnimState& State)
+{
+	SetReplicatedPresentationMode(true);
+	const bool bShouldPlay = HasFlag(State.Flags, ELanAnimStateFlags::SingleNodePlaying);
+	SetPlaying(bShouldPlay);
+	SetPlayRate(State.SingleNodePlayRate);
+	if (std::fabs(GetCurrentTime() - State.SingleNodePosition) > 0.12f)
+	{
+		SetPosition(State.SingleNodePosition);
+	}
 }

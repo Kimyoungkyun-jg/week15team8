@@ -13,6 +13,7 @@
 
 ARifleActor::ARifleActor()
 {
+	SetReplicates(true);
 	SetActorEnableCollision(false);
 	SkeletalMeshComponent = CreateDefaultSubobject<USkeletalMeshComponent>("RifleMeshComponent");
 	SetRootComponent(SkeletalMeshComponent);

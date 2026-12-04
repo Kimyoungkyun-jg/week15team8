@@ -19,6 +19,7 @@ public:
 	ASonicCharacter();
 
 	virtual void BeginPlay() override;
+	virtual void InitializeReplicatedPresentation() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetIsHit(AActor* Attacker = nullptr) override;
 

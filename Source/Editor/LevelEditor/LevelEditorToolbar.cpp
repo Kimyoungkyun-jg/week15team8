@@ -236,11 +236,24 @@ void FLevelEditorToolbar::DrawPlayModeMenu()
 		for (int Dot = -1; Dot <= 1; ++Dot)
 			ImGui::GetWindowDrawList()->AddCircleFilled({ Center.x, Center.y + Step * Dot }, Radius, Color);
 	}
-	const auto PopupAnchor = EditorStyle::LastItemAnchor();
+	const EditorStyle::FPopupAnchor PopupAnchor = EditorStyle::LastItemAnchor();
 	ImGui::EndDisabled();
 	if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-		ImGui::SetTooltip("Play Mode: %s",
-			GetPlayMode() == EPlayModeType::InViewport ? "Selected Viewport" : "New Editor Window (PIE)");
+	{
+		const char* ViewModeLabel = GetPlayMode() == EPlayModeType::InViewport
+			? "Selected Viewport" : "New Editor Window (PIE)";
+		if (FPlayNetSettings* NetSettings = GetPlayNetSettings ? GetPlayNetSettings() : nullptr)
+		{
+			const char* NetModeLabel = "Standalone";
+			if (NetSettings->NetMode == EPlayNetMode::ListenServer) NetModeLabel = "Listen Server";
+			else if (NetSettings->NetMode == EPlayNetMode::Client) NetModeLabel = "Client";
+			ImGui::SetTooltip("Play Mode: %s | Net Mode: %s", ViewModeLabel, NetModeLabel);
+		}
+		else
+		{
+			ImGui::SetTooltip("Play Mode: %s", ViewModeLabel);
+		}
+	}
 
 	if (EditorStyle::BeginButtonPopup("PlayModePopup", PopupAnchor))
 	{
@@ -249,6 +262,48 @@ void FLevelEditorToolbar::DrawPlayModeMenu()
 			SetPlayMode(EPlayModeType::InViewport);
 		if (ImGui::MenuItem("New Editor Window (PIE)", nullptr, Current == EPlayModeType::InEditorFloating))
 			SetPlayMode(EPlayModeType::InEditorFloating);
+
+		if (FPlayNetSettings* NetSettings = GetPlayNetSettings ? GetPlayNetSettings() : nullptr)
+		{
+			ImGui::Separator();
+			ImGui::TextDisabled("Net Mode");
+			if (ImGui::MenuItem("Play Standalone", nullptr, NetSettings->NetMode == EPlayNetMode::Standalone))
+				NetSettings->NetMode = EPlayNetMode::Standalone;
+			if (ImGui::MenuItem("Play As Listen Server", nullptr, NetSettings->NetMode == EPlayNetMode::ListenServer))
+				NetSettings->NetMode = EPlayNetMode::ListenServer;
+			if (ImGui::MenuItem("Play As Client", nullptr, NetSettings->NetMode == EPlayNetMode::Client))
+				NetSettings->NetMode = EPlayNetMode::Client;
+
+			ImGui::Separator();
+			ImGui::TextDisabled("Multiplayer Options");
+
+			ImGui::SetNextItemWidth(EditorStyle::Scale(140.0f));
+			int32 PlayerCount = std::clamp(NetSettings->NumberOfPlayers, 1, LanMaxTotalPlayers);
+			if (ImGui::SliderInt("Players", &PlayerCount, 1, LanMaxTotalPlayers))
+			{
+				NetSettings->NumberOfPlayers = std::clamp(PlayerCount, 1, LanMaxTotalPlayers);
+			}
+
+			ImGui::SetNextItemWidth(EditorStyle::Scale(140.0f));
+			int32 PortValue = static_cast<int32>(NetSettings->ServerPort);
+			if (ImGui::InputInt("Port", &PortValue))
+			{
+				PortValue = std::clamp(PortValue, 1024, 65535);
+				NetSettings->ServerPort = static_cast<uint16>(PortValue);
+			}
+
+			if (NetSettings->NetMode == EPlayNetMode::Client)
+			{
+				ImGui::SetNextItemWidth(EditorStyle::Scale(140.0f));
+				char IpBuffer[64] = {};
+				std::snprintf(IpBuffer, sizeof(IpBuffer), "%s", NetSettings->ServerAddress.c_str());
+				if (ImGui::InputText("Server IP", IpBuffer, sizeof(IpBuffer)))
+				{
+					NetSettings->ServerAddress = IpBuffer;
+				}
+			}
+		}
+
 		ImGui::EndPopup();
 	}
 }

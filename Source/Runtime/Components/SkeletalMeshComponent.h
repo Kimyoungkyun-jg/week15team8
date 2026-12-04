@@ -69,6 +69,10 @@ public:
 	UAnimInstance* GetAnimInstance() const { return AnimInstance; }
 	void BeginPlay() override;
 	void TickComponent(float DeltaTime) override;
+	void InitializeReplicatedPresentation();
+	void TickReplicatedAnimation(float DeltaTime);
+	bool CaptureReplicatedAnimationState(FLanAnimState& OutState) const;
+	void ApplyReplicatedAnimationState(const FLanAnimState& State);
 
 	virtual void RegisterComponentTickFunctions(bool bRegister) override;
 	void EndPhysicsTickComponent(float DeltaTime);

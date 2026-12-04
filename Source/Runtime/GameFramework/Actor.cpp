@@ -2,7 +2,10 @@
 #include "Actor.h"
 #include "Engine/World.h"
 #include "Engine/Level.h"
+#include "Network/ActorReplicationManager.h"
 #include "Components/SceneComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/ClothComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Core/EngineLog.h"
 #include "UObject/Object.h"
@@ -67,6 +70,27 @@ void AActor::BeginPlay()
 
 	for (UActorComponent* Component : Begun)
 		if (Component && Cast<UScriptComponent>(Component)) Component->BeginPlayComponent();
+}
+
+void AActor::InitializeReplicatedPresentation()
+{
+	// 스크립트와 게임 로직은 건너뛰고 화면 표시에 필요한 컴포넌트만 초기화한다
+	for (UActorComponent* Component : Components)
+	{
+		if (!Component)
+		{
+			continue;
+		}
+		if (USkeletalMeshComponent* SkeletalMesh = Cast<USkeletalMeshComponent>(Component))
+		{
+			SkeletalMesh->InitializeReplicatedPresentation();
+		}
+		else if (UClothComponent* Cloth = Cast<UClothComponent>(Component))
+		{
+			Cloth->InitializeReplicatedPresentation();
+		}
+	}
+	RegisterAllActorTickFunctions(false);
 }
 
 void AActor::TickActor(float DeltaTime)
@@ -605,4 +629,51 @@ bool AActor::AttachToActor(AActor* ParentActor, EAttachmentRule Rule, USceneComp
 		return false;
 	RootComponent->SetupAttachment(ParentComp, Rule);
 	return RootComponent->GetAttachParent() == ParentComp;
+}
+
+void AActor::SetReplicates(bool bInReplicates)
+{
+	if (bReplicates == bInReplicates)
+	{
+		return;
+	}
+
+	bReplicates = bInReplicates;
+	SyncReplicationRegistration();
+}
+
+void AActor::PostEditChangeProperty(const FProperty& Property)
+{
+	Super::PostEditChangeProperty(Property);
+	if (Property.Name == "bReplicates")
+	{
+		SyncReplicationRegistration();
+	}
+}
+
+void AActor::SyncReplicationRegistration()
+{
+	if (!World || !World->IsNetServer() || bComponentRegistrationDeferred)
+	{
+		return;
+	}
+
+	FActorReplicationManager* ReplicationManager = World->GetReplicationManager();
+	if (!ReplicationManager)
+	{
+		return;
+	}
+
+	if (bReplicates)
+	{
+		ReplicationManager->RegisterActor(this, bPlacedInLevel);
+		if (World->HasBegunPlay())
+		{
+			ReplicationManager->QueueSpawn(this);
+		}
+	}
+	else
+	{
+		ReplicationManager->StopReplicatingActor(this);
+	}
 }

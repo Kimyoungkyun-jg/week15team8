@@ -1,5 +1,7 @@
 #include "EnginePCH.h"
 #include "AnimGraphInstance.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Network/LanProtocol.h"
 #include "AnimNode_SequencePlayer.h"
 #include "AnimNode_BlendSpacePlayer.h"
 #include "AnimNode_BlendSpace2DPlayer.h"
@@ -617,6 +619,145 @@ void UAnimGraphInstance::HandleNamedNotifyStateEnd(const FName& NotifyName)
 		Handlers->OnEnd(0.0f);
 }
 
+bool UAnimGraphInstance::CaptureReplicatedAnimationState(FLanAnimState& OutState) const
+{
+	const USkeletalMeshComponent* MeshComp = GetSkelMeshComponent();
+	const FString BlueprintPath = MeshComp ? MeshComp->GetAnimBlueprintPath() : FString();
+	OutState.AnimAssetId = !BlueprintPath.empty() ? BlueprintPath : FString("UAnimGraphInstance");
+	OutState.AnimAssetHash = LanProtocol::HashStringIdentifier(OutState.AnimAssetId) ^ static_cast<uint32>(Nodes.Num());
+
+	OutState.GroundSpeed = GetFloat(GroundSpeedVariable, 0.0f);
+	OutState.Direction = GetFloat(DirectionVariable, 0.0f);
+	OutState.AimPitch = GetFloat(AimPitchVariable, 0.0f);
+
+	ELanAnimStateFlags Flags = ELanAnimStateFlags::None;
+	if (GetBool(IsFallingVariable, false)) Flags |= ELanAnimStateFlags::IsFalling;
+	if (GetBool(IsAimingVariable, false)) Flags |= ELanAnimStateFlags::IsAiming;
+	if (GetBool(IsAttackingVariable, false)) Flags |= ELanAnimStateFlags::IsAttacking;
+	if (GetBool(IsHitVariable, false)) Flags |= ELanAnimStateFlags::IsHit;
+	if (GetBool(IsDeadVariable, false)) Flags |= ELanAnimStateFlags::IsDead;
+
+	OutState.CurrentStateName.clear();
+	for (int32 Index = 0; Index < Nodes.Num(); ++Index)
+	{
+		if (const FAnimNode_StateMachine* Machine = dynamic_cast<const FAnimNode_StateMachine*>(Nodes[Index].get()))
+		{
+			OutState.CurrentStateName = Machine->GetCurrentStateName().ToString();
+			break;
+		}
+	}
+
+	OutState.MontagePath.clear();
+	OutState.MontageSlotName.clear();
+	OutState.MontageSectionName.clear();
+	OutState.MontagePosition = 0.0f;
+	OutState.MontagePlayRate = 1.0f;
+
+	for (int32 Index = 0; Index < ActiveMontages.Num(); ++Index)
+	{
+		const FActiveMontage& Montage = ActiveMontages[Index];
+		if (!Montage.bPlaying || Montage.bStopping)
+		{
+			continue;
+		}
+
+		Flags |= ELanAnimStateFlags::MontagePlaying;
+		if (Montage.bPaused)
+		{
+			Flags |= ELanAnimStateFlags::MontagePaused;
+		}
+		OutState.MontagePath = Montage.Path;
+		OutState.MontageSlotName = Montage.Asset.SlotName;
+		if (Montage.CurrentSectionIndex >= 0 && Montage.CurrentSectionIndex < Montage.Asset.Sections.Num())
+		{
+			OutState.MontageSectionName = Montage.Asset.Sections[Montage.CurrentSectionIndex].Name;
+		}
+		OutState.MontagePosition = Montage.Position;
+		OutState.MontagePlayRate = Montage.PlayRate;
+		break;
+	}
+
+	OutState.Flags = Flags;
+	return true;
+}
+
+void UAnimGraphInstance::ApplyReplicatedAnimationState(const FLanAnimState& State)
+{
+	SetReplicatedPresentationMode(true);
+
+	const USkeletalMeshComponent* MeshComp = GetSkelMeshComponent();
+	const FString LocalAssetId = (MeshComp && !MeshComp->GetAnimBlueprintPath().empty())
+		? MeshComp->GetAnimBlueprintPath()
+		: FString("UAnimGraphInstance");
+	const uint32 LocalHash = LanProtocol::HashStringIdentifier(LocalAssetId) ^ static_cast<uint32>(Nodes.Num());
+	if (!State.AnimAssetId.empty() && State.AnimAssetHash != 0 && State.AnimAssetHash != LocalHash)
+	{
+		KRS_LOG(Warning, "[LanAnim] AnimGraph asset mismatch (server={}, client={})",
+			State.AnimAssetId, LocalAssetId);
+	}
+
+	SetFloat(GroundSpeedVariable, State.GroundSpeed);
+	SetFloat(DirectionVariable, State.Direction);
+	SetFloat(AimPitchVariable, State.AimPitch);
+	SetBool(IsFallingVariable, HasFlag(State.Flags, ELanAnimStateFlags::IsFalling));
+	SetIsAiming(HasFlag(State.Flags, ELanAnimStateFlags::IsAiming));
+	SetBool(IsAttackingVariable, HasFlag(State.Flags, ELanAnimStateFlags::IsAttacking));
+	SetBool(IsHitVariable, HasFlag(State.Flags, ELanAnimStateFlags::IsHit));
+	SetBool(IsDeadVariable, HasFlag(State.Flags, ELanAnimStateFlags::IsDead));
+
+	// 상태 머신은 서버에서 확정된 상태로 동기화한다
+	if (!State.CurrentStateName.empty())
+	{
+		for (int32 Index = 0; Index < Nodes.Num(); ++Index)
+		{
+			if (FAnimNode_StateMachine* Machine = dynamic_cast<FAnimNode_StateMachine*>(Nodes[Index].get()))
+			{
+				Machine->SetExternalStateControl(true);
+				Machine->ForceStateByName(FName(State.CurrentStateName), 0.1f);
+				break;
+			}
+		}
+	}
+
+	const bool bServerMontagePlaying = HasFlag(State.Flags, ELanAnimStateFlags::MontagePlaying) && !State.MontagePath.empty();
+	const bool bServerMontagePaused = HasFlag(State.Flags, ELanAnimStateFlags::MontagePaused);
+
+	if (bServerMontagePlaying)
+	{
+		FActiveMontage* MatchingMontage = nullptr;
+		for (int32 Index = 0; Index < ActiveMontages.Num(); ++Index)
+		{
+			if (ActiveMontages[Index].bPlaying &&
+				ActiveMontages[Index].Path == State.MontagePath &&
+				(State.MontageSlotName.empty() || ActiveMontages[Index].Asset.SlotName == State.MontageSlotName))
+			{
+				MatchingMontage = &ActiveMontages[Index];
+				break;
+			}
+		}
+
+		if (!MatchingMontage)
+		{
+			const float Rate = State.MontagePlayRate > 0.0f ? State.MontagePlayRate : 1.0f;
+			PlayMontage(State.MontagePath, Rate, State.MontageSectionName);
+			SetMontagePosition(State.MontagePosition, bServerMontagePaused, State.MontageSlotName);
+		}
+		else
+		{
+			MatchingMontage->PlayRate = State.MontagePlayRate > 0.0f ? State.MontagePlayRate : 1.0f;
+			MatchingMontage->bPaused = bServerMontagePaused;
+			if (std::fabs(MatchingMontage->Position - State.MontagePosition) > 0.12f)
+			{
+				SetMontagePosition(State.MontagePosition, bServerMontagePaused, State.MontageSlotName);
+			}
+		}
+	}
+	else if (IsPlayingMontage(State.MontageSlotName))
+	{
+		StopMontage(State.MontageSlotName);
+	}
+}
+
 // ---------------- 갱신 ----------------
 
 void UAnimGraphInstance::NativeInitializeAnimation()
@@ -627,39 +768,42 @@ void UAnimGraphInstance::NativeInitializeAnimation()
 
 void UAnimGraphInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
-	if (APawn* Pawn = TryGetPawnOwner())
+	if (!IsReplicatedPresentationMode())
 	{
-		const FVector Velocity = Pawn->GetVelocity();
-		const FVector HorizontalVelocity(Velocity.X, Velocity.Y, 0.0f);
-		SetFloat(GroundSpeedVariable, HorizontalVelocity.Size() * WorldToCm);
-
-		float Direction = 0.0f;
-		if (HorizontalVelocity.SizeSquared() > SMALL_NUMBER)
+		if (APawn* Pawn = TryGetPawnOwner())
 		{
-			const FQuat Facing = Pawn->GetActorQuat();
-			const float Forward = HorizontalVelocity.Dot(Facing.GetForwardVector());
-			const float Right = HorizontalVelocity.Dot(Facing.GetRightVector());
-			Direction = FMath::RadiansToDegrees(std::atan2(Right, Forward));
-		}
-		SetFloat(DirectionVariable, Direction);
+			const FVector Velocity = Pawn->GetVelocity();
+			const FVector HorizontalVelocity(Velocity.X, Velocity.Y, 0.0f);
+			SetFloat(GroundSpeedVariable, HorizontalVelocity.Size() * WorldToCm);
 
-		if (const ACharacter* Character = Cast<ACharacter>(Pawn))
-			SetBool(IsFallingVariable, Character->IsFalling());
-
-		float AimPitch = 0.0f;
-		const APlayerController* PC = Pawn->GetController();
-		for (UActorComponent* Comp : Pawn->GetComponents())
-		{
-			if (const USpringArmComponent* SpringArm = Cast<USpringArmComponent>(Comp))
+			float Direction = 0.0f;
+			if (HorizontalVelocity.SizeSquared() > SMALL_NUMBER)
 			{
-				const float Pitch = (SpringArm->bUsePawnControlRotation && PC)
-					? PC->ControlRotation.Pitch
-					: SpringArm->GetRelativeRotation().Pitch;
-				AimPitch = std::clamp(-Pitch, -90.0f, 90.0f);
-				break;
+				const FQuat Facing = Pawn->GetActorQuat();
+				const float Forward = HorizontalVelocity.Dot(Facing.GetForwardVector());
+				const float Right = HorizontalVelocity.Dot(Facing.GetRightVector());
+				Direction = FMath::RadiansToDegrees(std::atan2(Right, Forward));
 			}
+			SetFloat(DirectionVariable, Direction);
+
+			if (const ACharacter* Character = Cast<ACharacter>(Pawn))
+				SetBool(IsFallingVariable, Character->IsFalling());
+
+			float AimPitch = 0.0f;
+			const APlayerController* PC = Pawn->GetController();
+			for (UActorComponent* Comp : Pawn->GetComponents())
+			{
+				if (const USpringArmComponent* SpringArm = Cast<USpringArmComponent>(Comp))
+				{
+					const float Pitch = (SpringArm->bUsePawnControlRotation && PC)
+						? PC->ControlRotation.Pitch
+						: SpringArm->GetRelativeRotation().Pitch;
+					AimPitch = std::clamp(-Pitch, -90.0f, 90.0f);
+					break;
+				}
+			}
+			SetFloat(AimPitchVariable, AimPitch);
 		}
-		SetFloat(AimPitchVariable, AimPitch);
 	}
 
 	UpdateMontages(DeltaSeconds);
