@@ -29,6 +29,8 @@ namespace
 	// 캡슐 중심 기준 카메라(눈) 높이. 캡슐 HalfHeight = 1m, 메시 발끝 = -1m
 	constexpr float StandEyeHeight = 0.65f;    // TODO 조정: 캐릭터 메시 눈 높이에 맞춘다
 	constexpr float CrouchEyeHeight = 0.15f;   // TODO 조정: 앉았을 때 카메라 높이 (캡슐은 그대로)
+	constexpr float DownedEyeHeight = -0.6f;   // TODO 조정: 누운 자세 카메라 높이
+	const FVector DebugThirdPersonOffset(-4.0f, 0.0f, 0.0f);   // F5 확인용 3인칭: 눈 높이에서 뒤로 4m
 	constexpr float Gravity = 9.81f;
 	const char* const SurvivorMeshPath = "FBX/UAL2_Standard/UAL2_Standard.fbx.bin";   // Content 기준 경로
 	constexpr float SurvivorMeshScale = 0.01f;
@@ -156,7 +158,7 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 	// TODO 네트워크가 붙으면 "로컬 플레이어인가"로 판단을 바꾼다
 	if (USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent())
 	{
-		const bool bHideBody = GetController() != nullptr;
+		const bool bHideBody = GetController() != nullptr && !bDebugThirdPerson;
 		if (MeshComponent->IsHiddenInGame() != bHideBody)
 			MeshComponent->SetHiddenInGame(bHideBody);
 	}
@@ -171,6 +173,7 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 	}
 
 	UpdateMovementSpeed();
+	UpdateCameraLocation();
 	UpdateAnimationVariables(DeltaTime);
 }
 
@@ -313,9 +316,26 @@ void ASurvivorCharacter::OnCrouch(bool bDown)
 	else
 		Stats->RemoveSource(EStatSource::Crouch);
 
-	// 캡슐 크기는 그대로 두고 카메라 높이만 바꾼다
-	if (Camera)
-		Camera->SetRelativeLocation(FVector(0.0f, 0.0f, bCrouching ? CrouchEyeHeight : StandEyeHeight));
+	// 캡슐 크기는 그대로 두고 카메라 높이만 바꾼다 (UpdateCameraLocation)
+}
+
+void ASurvivorCharacter::OnToggleDebugView()
+{
+	bDebugThirdPerson = !bDebugThirdPerson;
+}
+
+float ASurvivorCharacter::GetEyeHeight() const
+{
+	if (GetLifeState() == ELifeState::Downed) return DownedEyeHeight;
+	return bCrouching ? CrouchEyeHeight : StandEyeHeight;
+}
+
+void ASurvivorCharacter::UpdateCameraLocation()
+{
+	if (!Camera) return;
+	FVector Location(0.0f, 0.0f, GetEyeHeight());
+	if (bDebugThirdPerson) Location += DebugThirdPersonOffset;
+	Camera->SetRelativeLocation(Location);
 }
 
 void ASurvivorCharacter::OnAim(bool bDown)
@@ -352,7 +372,10 @@ void ASurvivorCharacter::OnLastSlot()
 
 FVector ASurvivorCharacter::GetAimOrigin() const
 {
-	return Camera ? Camera->GetWorldLocation() : GetActorLocation();
+	// F5 확인용 3인칭에서도 사격·상호작용은 눈 위치에서 나간다
+	if (bDebugThirdPerson || !Camera)
+		return GetActorLocation() + FVector(0.0f, 0.0f, GetEyeHeight());
+	return Camera->GetWorldLocation();
 }
 
 FVector ASurvivorCharacter::GetAimDirection() const
@@ -475,8 +498,6 @@ void ASurvivorCharacter::Respawn(const FVector& Location, const FRotator& Rotati
 
 	LastFallSpeed = 0.0f;
 	bCrouching = false;
-	if (Camera)
-		Camera->SetRelativeLocation(FVector(0.0f, 0.0f, StandEyeHeight));
 
 	Interaction->Cancel();
 	Weapon->SetTrigger(false);
@@ -503,9 +524,7 @@ void ASurvivorCharacter::HandleDowned()
 	{
 		bCrouching = false;
 		Stats->RemoveSource(EStatSource::Crouch);
-		if (Camera) Camera->SetRelativeLocation(FVector(0.0f, 0.0f, StandEyeHeight));
 	}
-	// TODO 눕는 자세 카메라 높이 (애니메이션이 붙으면 조정)
 
 	const FInventorySlot& Secondary = Inventory->GetSlot(ESlot::Secondary);
 	if (Secondary.IsEmpty() || GetItemDef(Secondary.Id).IsMelee())
@@ -594,6 +613,7 @@ void ASurvivorCharacter::UseHealItemOnSelf()
 	Info.Text = "치료 중";
 	Info.Duration = Def.UseTime;
 	Info.bCancelOnZombieHit = true;
+	PlayAnimMontage(SurvivorMontage::UseItem);
 	const EItemKind Kind = Def.Kind;
 	const float HealAmount = Def.Heal;
 	const float TempHealAmount = Def.TempHeal;
@@ -638,6 +658,7 @@ bool ASurvivorCharacter::UseHealItemOnTarget(ASurvivorCharacter* Target)
 		Info.Text = "치료 중";
 		Info.Duration = Def.UseTime;
 		Info.bCancelOnZombieHit = true;
+		PlayAnimMontage(SurvivorMontage::UseItem);
 		const float HealAmount = Def.Heal;
 		Info.OnComplete = [this, Target, HealAmount]()
 		{
@@ -696,7 +717,7 @@ void ASurvivorCharacter::UpdateAnimationVariables(float DeltaTime)
 
 	float AimPitch = 0.0f;
 	if (const APlayerController* PC = GetController())
-		AimPitch = std::clamp(-PC->ControlRotation.Pitch, -90.0f, 90.0f);   // 엔진 AimPitch와 같은 부호
+		AimPitch = std::clamp(-PC->ControlRotation.Pitch, -90.0f, 90.0f);   // 엔진 AimPitch와 같은 부호 (위 = +)
 
 	const ELifeState State = GetLifeState();
 	float WeaponPose = 0.0f;
@@ -708,6 +729,7 @@ void ASurvivorCharacter::UpdateAnimationVariables(float DeltaTime)
 	AnimGraph->SetBool("bCrouch", bCrouching);
 	AnimGraph->SetBool("bFalling", IsFalling());
 	AnimGraph->SetBool("bDowned", State == ELifeState::Downed);
-	AnimGraph->SetFloat("AimPitch", AimPitch);
+	AnimGraph->SetBool("bDead", State == ELifeState::Dead);
+	AnimGraph->SetFloat("SurvivorAimPitch", AimPitch);   // "AimPitch"는 엔진이 매 프레임 덮어쓴다
 	AnimGraph->SetFloat("WeaponPose", WeaponPose);
 }

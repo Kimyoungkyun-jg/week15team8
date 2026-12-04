@@ -1,0 +1,948 @@
+{
+  "Format": "KurisuAnimBlueprint",
+  "Version": 1,
+  "PreviewMeshPath": "FBX/UAL2_Standard/UAL2_Standard.fbx.bin",
+  "RootMotionMode": 1,
+  "RootGraphId": 1,
+  "NextId": 65,
+  "Variables": [
+    {
+      "Name": "Speed",
+      "Type": 0,
+      "DefaultFloat": 0.0,
+      "bDefaultBool": false
+    },
+    {
+      "Name": "Direction",
+      "Type": 0,
+      "DefaultFloat": 0.0,
+      "bDefaultBool": false
+    },
+    {
+      "Name": "SurvivorAimPitch",
+      "Type": 0,
+      "DefaultFloat": 0.0,
+      "bDefaultBool": false
+    },
+    {
+      "Name": "WeaponPose",
+      "Type": 0,
+      "DefaultFloat": 0.0,
+      "bDefaultBool": false
+    },
+    {
+      "Name": "bCrouch",
+      "Type": 1,
+      "DefaultFloat": 0.0,
+      "bDefaultBool": false
+    },
+    {
+      "Name": "bFalling",
+      "Type": 1,
+      "DefaultFloat": 0.0,
+      "bDefaultBool": false
+    },
+    {
+      "Name": "bDowned",
+      "Type": 1,
+      "DefaultFloat": 0.0,
+      "bDefaultBool": false
+    },
+    {
+      "Name": "bDead",
+      "Type": 1,
+      "DefaultFloat": 0.0,
+      "bDefaultBool": false
+    }
+  ],
+  "Graphs": [
+    {
+      "Id": 1,
+      "Name": "AnimGraph",
+      "Type": 0,
+      "ParentGraphId": -1,
+      "OwnerNodeId": -1,
+      "EditorSettings": "",
+      "Nodes": [
+        {
+          "Id": 3,
+          "Type": 4,
+          "Name": "Locomotion",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": 2,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": 17,
+          "Position": {
+            "X": 0,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        },
+        {
+          "Id": 6,
+          "Type": 10,
+          "Name": "UpperBody Slot",
+          "InputPosePinId": 4,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": 5,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 250,
+            "Y": 120
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        },
+        {
+          "Id": 10,
+          "Type": 11,
+          "Name": "Upper Body Blend",
+          "InputPosePinId": 7,
+          "SecondInputPosePinId": 8,
+          "OutputPosePinId": 9,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 500,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 1.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        },
+        {
+          "Id": 12,
+          "Type": 0,
+          "Name": "Output Pose",
+          "InputPosePinId": 11,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 750,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        }
+      ],
+      "Links": [
+        {
+          "Id": 13,
+          "FromNodeId": 3,
+          "FromPinId": 2,
+          "ToNodeId": 10,
+          "ToPinId": 7
+        },
+        {
+          "Id": 14,
+          "FromNodeId": 3,
+          "FromPinId": 2,
+          "ToNodeId": 6,
+          "ToPinId": 4
+        },
+        {
+          "Id": 15,
+          "FromNodeId": 6,
+          "FromPinId": 5,
+          "ToNodeId": 10,
+          "ToPinId": 8
+        },
+        {
+          "Id": 16,
+          "FromNodeId": 10,
+          "FromPinId": 9,
+          "ToNodeId": 12,
+          "ToPinId": 11
+        }
+      ],
+      "Transitions": []
+    },
+    {
+      "Id": 17,
+      "Name": "Locomotion",
+      "Type": 1,
+      "ParentGraphId": 1,
+      "OwnerNodeId": 3,
+      "EditorSettings": "",
+      "Nodes": [
+        {
+          "Id": 19,
+          "Type": 5,
+          "Name": "Entry",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": 18,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": -300,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        },
+        {
+          "Id": 21,
+          "Type": 8,
+          "Name": "Any State",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": 20,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": -300,
+            "Y": 250
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        },
+        {
+          "Id": 24,
+          "Type": 6,
+          "Name": "Locomotion",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": 22,
+          "TransitionOutputPinId": 23,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": 25,
+          "Position": {
+            "X": 0,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "OnEnter": {
+            "EventName": "",
+            "Assignments": []
+          },
+          "OnExit": {
+            "EventName": "",
+            "Assignments": []
+          }
+        },
+        {
+          "Id": 33,
+          "Type": 6,
+          "Name": "Falling",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": 31,
+          "TransitionOutputPinId": 32,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": 34,
+          "Position": {
+            "X": 300,
+            "Y": -200
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "OnEnter": {
+            "EventName": "",
+            "Assignments": []
+          },
+          "OnExit": {
+            "EventName": "",
+            "Assignments": []
+          }
+        },
+        {
+          "Id": 42,
+          "Type": 6,
+          "Name": "Downed",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": 40,
+          "TransitionOutputPinId": 41,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": 43,
+          "Position": {
+            "X": 300,
+            "Y": 200
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "OnEnter": {
+            "EventName": "",
+            "Assignments": []
+          },
+          "OnExit": {
+            "EventName": "",
+            "Assignments": []
+          }
+        },
+        {
+          "Id": 51,
+          "Type": 6,
+          "Name": "Dead",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": 49,
+          "TransitionOutputPinId": 50,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": 52,
+          "Position": {
+            "X": 600,
+            "Y": 200
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "OnEnter": {
+            "EventName": "",
+            "Assignments": []
+          },
+          "OnExit": {
+            "EventName": "",
+            "Assignments": []
+          }
+        }
+      ],
+      "Links": [
+        {
+          "Id": 58,
+          "FromNodeId": 19,
+          "FromPinId": 18,
+          "ToNodeId": 24,
+          "ToPinId": 22
+        }
+      ],
+      "Transitions": [
+        {
+          "Id": 59,
+          "FromStateId": 21,
+          "ToStateId": 51,
+          "FromPinId": 20,
+          "ToPinId": 49,
+          "Rule": 1,
+          "Variable": "bDead",
+          "bExpected": true,
+          "Compare": 2,
+          "Value": 0.0,
+          "CrossfadeDuration": 0.1,
+          "Priority": 0
+        },
+        {
+          "Id": 60,
+          "FromStateId": 21,
+          "ToStateId": 42,
+          "FromPinId": 20,
+          "ToPinId": 40,
+          "Rule": 1,
+          "Variable": "bDowned",
+          "bExpected": true,
+          "Compare": 2,
+          "Value": 0.0,
+          "CrossfadeDuration": 0.2,
+          "Priority": 1
+        },
+        {
+          "Id": 61,
+          "FromStateId": 42,
+          "ToStateId": 24,
+          "FromPinId": 41,
+          "ToPinId": 22,
+          "Rule": 1,
+          "Variable": "bDowned",
+          "bExpected": false,
+          "Compare": 2,
+          "Value": 0.0,
+          "CrossfadeDuration": 0.3,
+          "Priority": 2
+        },
+        {
+          "Id": 62,
+          "FromStateId": 51,
+          "ToStateId": 24,
+          "FromPinId": 50,
+          "ToPinId": 22,
+          "Rule": 1,
+          "Variable": "bDead",
+          "bExpected": false,
+          "Compare": 2,
+          "Value": 0.0,
+          "CrossfadeDuration": 0.2,
+          "Priority": 3
+        },
+        {
+          "Id": 63,
+          "FromStateId": 24,
+          "ToStateId": 33,
+          "FromPinId": 23,
+          "ToPinId": 31,
+          "Rule": 1,
+          "Variable": "bFalling",
+          "bExpected": true,
+          "Compare": 2,
+          "Value": 0.0,
+          "CrossfadeDuration": 0.1,
+          "Priority": 4
+        },
+        {
+          "Id": 64,
+          "FromStateId": 33,
+          "ToStateId": 24,
+          "FromPinId": 32,
+          "ToPinId": 22,
+          "Rule": 1,
+          "Variable": "bFalling",
+          "bExpected": false,
+          "Compare": 2,
+          "Value": 0.0,
+          "CrossfadeDuration": 0.1,
+          "Priority": 5
+        }
+      ]
+    },
+    {
+      "Id": 25,
+      "Name": "Locomotion",
+      "Type": 0,
+      "ParentGraphId": 17,
+      "OwnerNodeId": 24,
+      "EditorSettings": "",
+      "Nodes": [
+        {
+          "Id": 26,
+          "Type": 2,
+          "Name": "SurvivorLocomotion",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": 27,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "Animations/Survivor/SurvivorLocomotion.blendspace",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 0,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": true,
+            "Variable": "Speed",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        },
+        {
+          "Id": 29,
+          "Type": 7,
+          "Name": "Output Animation Pose",
+          "InputPosePinId": 28,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 300,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        }
+      ],
+      "Links": [
+        {
+          "Id": 30,
+          "FromNodeId": 26,
+          "FromPinId": 27,
+          "ToNodeId": 29,
+          "ToPinId": 28
+        }
+      ],
+      "Transitions": []
+    },
+    {
+      "Id": 34,
+      "Name": "Falling",
+      "Type": 0,
+      "ParentGraphId": 17,
+      "OwnerNodeId": 33,
+      "EditorSettings": "",
+      "Nodes": [
+        {
+          "Id": 35,
+          "Type": 1,
+          "Name": "Fall",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": 36,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "FBX/UAL2_Standard/UAL2_Standard_Armature_NinjaJump_Idle_Loop.anim.bin",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 0,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        },
+        {
+          "Id": 38,
+          "Type": 7,
+          "Name": "Output Animation Pose",
+          "InputPosePinId": 37,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 300,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        }
+      ],
+      "Links": [
+        {
+          "Id": 39,
+          "FromNodeId": 35,
+          "FromPinId": 36,
+          "ToNodeId": 38,
+          "ToPinId": 37
+        }
+      ],
+      "Transitions": []
+    },
+    {
+      "Id": 43,
+      "Name": "Downed",
+      "Type": 0,
+      "ParentGraphId": 17,
+      "OwnerNodeId": 42,
+      "EditorSettings": "",
+      "Nodes": [
+        {
+          "Id": 44,
+          "Type": 1,
+          "Name": "Downed",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": 45,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "FBX/UAL2_Standard/UAL2_Standard_Armature_LayToIdle.anim.bin",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": false,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 0.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 0,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        },
+        {
+          "Id": 47,
+          "Type": 7,
+          "Name": "Output Animation Pose",
+          "InputPosePinId": 46,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 300,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        }
+      ],
+      "Links": [
+        {
+          "Id": 48,
+          "FromNodeId": 44,
+          "FromPinId": 45,
+          "ToNodeId": 47,
+          "ToPinId": 46
+        }
+      ],
+      "Transitions": []
+    },
+    {
+      "Id": 52,
+      "Name": "Dead",
+      "Type": 0,
+      "ParentGraphId": 17,
+      "OwnerNodeId": 51,
+      "EditorSettings": "",
+      "Nodes": [
+        {
+          "Id": 53,
+          "Type": 1,
+          "Name": "Dead",
+          "InputPosePinId": -1,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": 54,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "FBX/UAL2_Standard/UAL2_Standard_Armature_Hit_Knockback.anim.bin",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": false,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 0,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        },
+        {
+          "Id": 56,
+          "Type": 7,
+          "Name": "Output Animation Pose",
+          "InputPosePinId": 55,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "spine_01",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 300,
+            "Y": 0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        }
+      ],
+      "Links": [
+        {
+          "Id": 57,
+          "FromNodeId": 53,
+          "FromPinId": 54,
+          "ToNodeId": 56,
+          "ToPinId": 55
+        }
+      ],
+      "Transitions": []
+    }
+  ]
+}

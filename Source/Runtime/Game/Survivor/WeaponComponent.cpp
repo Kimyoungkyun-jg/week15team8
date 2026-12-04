@@ -103,7 +103,7 @@ void UWeaponComponent::Reload()
 	}
 	ReloadDuration = Duration;
 	ReloadTimeLeft = Duration;
-	// TODO 몽타주 "Reload" (애셋 경로 미정): Survivor->PlayAnimMontage(...)
+	// TODO 몽타주 Reload: UAL2에 총 클립이 없다 (SurvivorMontage 참고)
 }
 
 void UWeaponComponent::CancelReload()
@@ -122,7 +122,7 @@ void UWeaponComponent::TryShove()
 
 	ShoveCooldown = GameTuning::ShoveCooldown;
 	// 재장전은 건드리지 않는다
-	// TODO 몽타주 "Shove" (애셋 경로 미정): Survivor->PlayAnimMontage(...)
+	Survivor->PlayAnimMontage(SurvivorMontage::Shove);
 
 	const FVector Origin = Survivor->GetActorLocation();
 	const FVector Forward = Flatten(Survivor->GetAimDirection());
@@ -279,7 +279,7 @@ void UWeaponComponent::FireGun(const FItemDef& Def, FInventorySlot& Slot)
 	if (!Survivor || !World) return;
 
 	Slot.Clip -= 1;
-	// TODO 몽타주 "Fire" (애셋 경로 미정): Survivor->PlayAnimMontage(...)
+	// TODO 몽타주 Fire: UAL2에 총 클립이 없다 (SurvivorMontage 참고)
 
 	const FVector Origin = Survivor->GetAimOrigin();
 	const FVector AimDir = Survivor->GetAimDirection();
@@ -309,7 +309,7 @@ void UWeaponComponent::SwingMelee(const FItemDef& Def)
 	UWorld* World = GetWorld();
 	if (!Survivor || !World || !World->GetPersistentLevel()) return;
 
-	// TODO 몽타주 "Swing" (애셋 경로 미정): Survivor->PlayAnimMontage(...)
+	Survivor->PlayAnimMontage(SurvivorMontage::Swing);
 
 	const FVector Origin = Survivor->GetActorLocation();
 	const FVector Forward = Flatten(Survivor->GetAimDirection());

@@ -13,7 +13,8 @@ void DispatchGameKeyboardInput(TReceiver&& Receive)
 		EKeyCode::Q, EKeyCode::E, EKeyCode::F, EKeyCode::Space, EKeyCode::Shift,
 		EKeyCode::C, EKeyCode::R, EKeyCode::K, EKeyCode::L,
 		EKeyCode::Control,
-		EKeyCode::Num1, EKeyCode::Num2, EKeyCode::Num3, EKeyCode::Num4, EKeyCode::Num5
+		EKeyCode::Num1, EKeyCode::Num2, EKeyCode::Num3, EKeyCode::Num4, EKeyCode::Num5,
+		EKeyCode::F5   // ZombieEscape: 확인용 3인칭 전환
 	};
 	for (EKeyCode Key : Keys)
 	{

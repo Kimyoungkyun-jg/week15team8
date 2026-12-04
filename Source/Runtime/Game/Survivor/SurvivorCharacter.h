@@ -17,8 +17,19 @@ struct FInteraction;
 //
 // 애니메이션 그래프에 넘기는 변수 (Tick)
 //   하체:  Speed, Direction, bCrouch, bFalling, bDowned
-//   상체:  AimPitch (AimOffset1D), WeaponPose (0 = 총, 1 = 근접)
-//   몽타주 (상체 Slot): Fire, Reload, Shove, Swing, UseItem
+//   하체:  bDead
+//   상체:  SurvivorAimPitch (AimOffset1D 예정), WeaponPose (0 = 총, 1 = 근접)
+//          엔진이 "AimPitch"를 스프링암 기준으로 매 프레임 덮어쓰므로 이름을 따로 쓴다
+//   몽타주 (상체 Slot "UpperBody"): SurvivorMontage 경로 참고
+// 그래프·몽타주: Content/Animations/Survivor/ (UAL2 임시 클립, 실제 애셋이 오면 클립 경로만 바꾼다)
+namespace SurvivorMontage
+{
+	constexpr const char* Shove = "Animations/Survivor/Shove.animmontage";
+	constexpr const char* Swing = "Animations/Survivor/Swing.animmontage";
+	constexpr const char* UseItem = "Animations/Survivor/UseItem.animmontage";
+	// TODO Fire, Reload: UAL2에 총 클립이 없다. 총 애니메이션 애셋이 오면 추가한다
+}
+
 UCLASS()
 class ASurvivorCharacter : public ACharacter
 {
@@ -37,9 +48,10 @@ public:
 	void OnSelectSlot(int32 Index);    // 1~5 (0부터)
 	void OnWheel(int32 Direction);     // 휠: 다음·이전 슬롯
 	void OnLastSlot();                 // Q
+	void OnToggleDebugView();          // F5: 확인용 3인칭 시점 전환 (애니메이션 확인용)
 
 	// ---------------- 조회 ----------------
-	FVector GetAimOrigin() const;      // 카메라 위치. 레이캐스트 시작점
+	FVector GetAimOrigin() const;      // 눈(1인칭 카메라) 위치. 레이캐스트 시작점
 	FVector GetAimDirection() const;   // 카메라 정면
 	// 크로스헤어가 보는 생존자 (MaxDistance 안). 없으면 nullptr
 	ASurvivorCharacter* TraceSurvivor(float MaxDistance) const;
@@ -74,7 +86,7 @@ public:
 	virtual void Landed(const FHitResult& Hit) override;   // 낙하 피해 (Tick에서 기록한 직전 낙하 속도 사용)
 
 protected:
-	virtual const char* GetAnimationBlueprintPath() const { return ""; }   // TODO 애니 그래프 경로
+	virtual const char* GetAnimationBlueprintPath() const { return "Animations/Survivor/SurvivorAnimGraph.animblueprint"; }
 
 private:
 	// 상태 전환 (Health 컴포넌트 콜백에서 호출)
@@ -87,6 +99,8 @@ private:
 	void UseHealItemOnSelf();
 	bool UseHealItemOnTarget(ASurvivorCharacter* Target);   // 키트: 치료, 진통제·아드레날린: 건네주기
 	void UpdateMovementSpeed();
+	float GetEyeHeight() const;    // 캡슐 중심 기준 눈 높이 (서기·앉기·빈사)
+	void UpdateCameraLocation();   // 눈 높이 + F5 확인용 3인칭
 	void UpdateAnimationVariables(float DeltaTime);
 
 	UCameraComponent* Camera = nullptr;           // 머리 위치. 1인칭
@@ -98,5 +112,6 @@ private:
 	UInteractionComponent* Interaction = nullptr;
 
 	bool bCrouching = false;
+	bool bDebugThirdPerson = false;   // F5 확인용 3인칭
 	float LastFallSpeed = 0.0f;   // 공중에 있는 동안의 아래 방향 속도 (낙하 피해용)
 };

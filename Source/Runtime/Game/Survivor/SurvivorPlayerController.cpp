@@ -49,6 +49,8 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 		Survivor->OnReload();
 	else if (Key == KeyOf(EKeyCode::Q))
 		Survivor->OnLastSlot();
+	else if (Key == KeyOf(EKeyCode::F5))
+		Survivor->OnToggleDebugView();
 	else if (Key >= KeyOf(EKeyCode::Num1) && Key <= KeyOf(EKeyCode::Num5))
 		Survivor->OnSelectSlot(Key - KeyOf(EKeyCode::Num1));
 }
