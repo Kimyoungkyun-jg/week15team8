@@ -272,6 +272,18 @@ void ASurvivorCharacter::AcquireAugment(EEscapeAugment Augment)
 	}
 }
 
+void ASurvivorCharacter::RestoreAugments(const TArray<int32>& Augments)
+{
+	if (!GetWorld() || !GetWorld()->HasAuthority()) return;
+	for (int32 Value : Augments)
+	{
+		const EEscapeAugment Augment = static_cast<EEscapeAugment>(Value);
+		if (FindAugment(Augment) && !HasAugment(Augment)) AcquireAugment(Augment);
+	}
+	++AugmentRevision;
+	RestoredAugmentSyncDelay = 1.0f;
+}
+
 void ASurvivorCharacter::ApplyAugment(EEscapeAugment Augment)
 {
 	const uint32 Source = AugmentSource(Augment);

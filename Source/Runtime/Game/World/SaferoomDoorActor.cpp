@@ -92,6 +92,12 @@ bool ASaferoomDoorActor::GetInteraction(ASurvivorCharacter* User, FInteraction& 
 {
 	if (!User) return false;
 
+	// 문 가운데(경첩에서 0.7m)에서 2.2m 안에 있어야 쓸 수 있다
+	const float Radians = FMath::DegreesToRadians(ClosedYaw);
+	const FVector Center = GetActorLocation() + FVector(std::cos(Radians) * 0.7f, std::sin(Radians) * 0.7f, 0.0f);
+	const FVector Offset = User->GetActorLocation() - Center;
+	if (Offset.SizeSquared() > 2.2f * 2.2f || std::fabs(Offset.Z) > 2.5f) return false;
+
 	OutInteraction.Text = bOpen ? "문 닫기" : "문 열기";
 	OutInteraction.Duration = 0.0f;
 	OutInteraction.OnComplete = [this]() { SetOpen(!bOpen); };

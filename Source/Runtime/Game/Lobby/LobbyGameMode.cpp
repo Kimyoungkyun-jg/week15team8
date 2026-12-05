@@ -79,7 +79,10 @@ void ALobbyGameMode::StartGameFromLobby(const FString& MapPath)
 		{
 			const auto& Slot = GetGameSession()->GetSlot(Index);
 			if (auto* Pawn = Slot.Controller ? Cast<ALobbyPawn>(Slot.Controller->GetPawn()) : nullptr)
+			{
 				Instance->SaveCharacterSelection(Slot.PlayerId, Pawn->GetCharacterIndex());
+				Instance->SavePlayerName(Slot.PlayerId, Pawn->GetPlayerName());
+			}
 		}
 	bTravelStarted = true;
 	HostPawn->MulticastTravel(MapPath);

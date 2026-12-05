@@ -1,0 +1,16 @@
+{
+  "Version": 1,
+  "Sequence": "FBX/Smoker_All/Smoker_All_tongue_attack_antic.anim.bin",
+  "Slot": "UpperBody",
+  "PlayRate": 1.0,
+  "BlendInTime": 0.05,
+  "BlendOutTime": 0.1,
+  "Loop": false,
+  "PreviewMesh": "FBX/Smoker_All/Smoker_All.fbx.bin",
+  "Notifies": [
+    {
+      "Name": "TongueFire",
+      "Time": 1.1
+    }
+  ]
+}

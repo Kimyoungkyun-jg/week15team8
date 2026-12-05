@@ -4,7 +4,7 @@
   "PreviewMesh": "FBX/Rochelle_Pistol/Rochelle_Pistol.fbx.bin",
   "Samples": [
     {
-      "Animation": "FBX/Rochelle_Pistol/Rochelle_Pistol_Idle_Crouching_Pistol.anim.bin",
+      "Animation": "FBX/Rochelle_Pistol/Rochelle_MeleeCrouchIdle.anim.bin",
       "SampleValue": {
         "X": 0.0,
         "Y": 0.0,
@@ -12,7 +12,7 @@
       }
     },
     {
-      "Animation": "FBX/Rochelle_Pistol/Rochelle_Pistol_CrouchWalk_Pistol_N.anim.bin",
+      "Animation": "FBX/Rochelle_Pistol/Rochelle_MeleeCrouchWalk.anim.bin",
       "SampleValue": {
         "X": 1.5,
         "Y": 0.0,

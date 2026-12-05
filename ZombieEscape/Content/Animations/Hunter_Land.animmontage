@@ -1,0 +1,11 @@
+{
+  "Version": 1,
+  "Sequence": "FBX/Hunter_All/Hunter_All_Lunge_Land_low_nav_01.anim.bin",
+  "Slot": "UpperBody",
+  "PlayRate": 1.0,
+  "BlendInTime": 0.05,
+  "BlendOutTime": 0.1,
+  "Loop": false,
+  "PreviewMesh": "FBX/Hunter_All/Hunter_All.fbx.bin",
+  "Notifies": []
+}

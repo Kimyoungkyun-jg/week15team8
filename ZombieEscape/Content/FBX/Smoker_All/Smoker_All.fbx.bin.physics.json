@@ -1,0 +1,196 @@
+{
+    "Version": 1,
+    "Class": "UPhysicsAsset",
+    "Object": {
+        "Properties": {
+            "Constraints": [
+                {
+                    "ChildBone": "ValveBiped.Bip01_Spine2",
+                    "ParentBone": "ValveBiped.Bip01_Pelvis"
+                },
+                {
+                    "ChildBone": "ValveBiped.Bip01_Head1",
+                    "ParentBone": "ValveBiped.Bip01_Spine2"
+                },
+                {
+                    "ChildBone": "ValveBiped.Bip01_L_Thigh",
+                    "ParentBone": "ValveBiped.Bip01_Pelvis"
+                },
+                {
+                    "ChildBone": "ValveBiped.Bip01_L_Calf",
+                    "ParentBone": "ValveBiped.Bip01_L_Thigh"
+                },
+                {
+                    "ChildBone": "ValveBiped.Bip01_R_Thigh",
+                    "ParentBone": "ValveBiped.Bip01_Pelvis"
+                },
+                {
+                    "ChildBone": "ValveBiped.Bip01_R_Calf",
+                    "ParentBone": "ValveBiped.Bip01_R_Thigh"
+                },
+                {
+                    "ChildBone": "ValveBiped.Bip01_L_UpperArm",
+                    "ParentBone": "ValveBiped.Bip01_Spine2"
+                },
+                {
+                    "ChildBone": "ValveBiped.Bip01_L_Forearm",
+                    "ParentBone": "ValveBiped.Bip01_L_UpperArm"
+                },
+                {
+                    "ChildBone": "ValveBiped.Bip01_R_UpperArm",
+                    "ParentBone": "ValveBiped.Bip01_Spine2"
+                },
+                {
+                    "ChildBone": "ValveBiped.Bip01_R_Forearm",
+                    "ParentBone": "ValveBiped.Bip01_R_UpperArm"
+                }
+            ]
+        },
+        "PreviewMeshPath": "FBX/Smoker_All/Smoker_All.fbx.bin",
+        "Bodies": [
+            {
+                "Properties": {
+                    "BoneName": "ValveBiped.Bip01_Pelvis",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.137,
+                                "Length": 0.234
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "ValveBiped.Bip01_Spine2",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.147,
+                                "Length": 0.286
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "ValveBiped.Bip01_Head1",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.105,
+                                "Length": 0.208
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "ValveBiped.Bip01_L_Thigh",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.074,
+                                "Length": 0.442
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "ValveBiped.Bip01_L_Calf",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.058,
+                                "Length": 0.442
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "ValveBiped.Bip01_R_Thigh",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.074,
+                                "Length": 0.442
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "ValveBiped.Bip01_R_Calf",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.058,
+                                "Length": 0.442
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "ValveBiped.Bip01_L_UpperArm",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.068,
+                                "Length": 0.299
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "ValveBiped.Bip01_L_Forearm",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.053,
+                                "Length": 0.286
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "ValveBiped.Bip01_R_UpperArm",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.068,
+                                "Length": 0.299
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "ValveBiped.Bip01_R_Forearm",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.053,
+                                "Length": 0.286
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    }
+}

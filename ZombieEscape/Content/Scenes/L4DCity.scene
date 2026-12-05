@@ -163012,6 +163012,7 @@
                     "ParentActor": "",
                     "ParentComponent": "",
                     "Properties": {
+                        "ActivationRadius": 45.0,
                         "ScriptPath": "",
                         "bActorEnableCollision": false,
                         "bReplicates": false

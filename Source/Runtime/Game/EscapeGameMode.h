@@ -3,6 +3,7 @@
 #include "GameFramework/GameMode.h"
 #include "Containers/Array.h"
 #include "Math/Transform.h"
+#include "Game/ZombieWaveManager.h"
 #include "EscapeGameMode.generated.h"
 
 // 탈출 게임 모드. 씬의 GameModeClassName을 "AEscapeGameMode"로 두면
@@ -30,8 +31,10 @@ private:
 	// 끝 세이프룸 도착 판정과 다음 맵 이동 (UE: AGameMode::EndMatch → ServerTravel)
 	void UpdateSaferoom(float DeltaTime);
 	void SpawnZombiesAtPoint(class AZombieSpawnPoint& Point);
+	class AZombieActor* SpawnWaveZombie(class AZombieSpawnPoint& Point);
 	class AZombieActor* AcquireZombie(int32 Type, const FTransform& SpawnTransform);
 	TArray<class AZombieActor*> ZombiePools[6];
+	FZombieWaveManager WaveManager;
 	uint32 AppliedTuningVersion = 0;
 	class ASaferoomVolume* EndingSaferoom = nullptr;   // 레벨이 소유한다. 지역이 끝난 세이프룸
 	float RoundEndElapsed = 0.0f;

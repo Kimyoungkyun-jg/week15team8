@@ -68,7 +68,7 @@ void ASmokerZombie::InitializeReplicatedPresentation()
 
 void ASmokerZombie::TickReplicatedPresentation(float DeltaTime)
 {
-	(void)DeltaTime;
+	Super::TickReplicatedPresentation(DeltaTime);
 	UpdateTongueVisual();
 }
 

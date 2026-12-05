@@ -57,6 +57,8 @@ public:
 	void SetDeathDissolveParams(float InDuration, const FVector4& InEdgeColor);
 	void StartDeathDissolve();
 	void UpdateDeathDissolve(float DeltaTime);
+	// 녹아 사라진 몸을 다시 보이게 한다 (풀링된 액터를 다시 쓸 때)
+	void ResetDeathDissolve();
 	bool HasStartedDeathDissolve() const { return bDissolveStarted; }
 	bool IsDeathDissolveFinished() const;
 	virtual void OnParticleCollide(UParticleSystemComponent* Comp, const FParticleEventCollisionData& Event) {}

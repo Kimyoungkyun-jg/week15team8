@@ -10,6 +10,7 @@
 #include "Game/World/ZombieSpawnPoint.h"
 #include "Game/World/SaferoomDoorActor.h"
 #include "Game/World/SaferoomVolume.h"
+#include "Game/World/ZombieWaveTrigger.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/Actor/SmokerZombie.h"
 #include "GameFramework/Actor/HunterZombie.h"
@@ -81,8 +82,12 @@ void AEscapeGameMode::ApplyPlayerSettings(APlayerController* NewPlayer)
 	if (!Survivor) return;
 	if (auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
 	{
-		const int32 Index = Instance->GetCharacterSelection(NewPlayer->GetNetPlayerId());
+		const uint32 PlayerId = NewPlayer->GetNetPlayerId();
+		const int32 Index = Instance->GetCharacterSelection(PlayerId);
 		if (Index >= 0) Survivor->SetSurvivorCharacterIndex(Index);
+		Survivor->SetPlayerName(Instance->GetPlayerName(PlayerId));
+		// 이전 지역에서 가진 증강을 이어 준다
+		Survivor->RestoreAugments(Instance->GetSavedAugments(PlayerId));
 	}
 	GameTuningLua::Update();
 	Survivor->SetBaseMoveSpeeds(GameTuning::MoveSpeed, GameTuning::CrouchMoveSpeed);
@@ -106,6 +111,7 @@ void AEscapeGameMode::Tick(float DeltaTime)
 		}
 	}
 	UpdateZombieSpawnPoints();
+	WaveManager.Tick(DeltaTime, [this](AZombieSpawnPoint& Point) { return SpawnWaveZombie(Point); });
 	UpdateSaferoom(DeltaTime);
 }
 
@@ -155,6 +161,21 @@ void AEscapeGameMode::UpdateSaferoom(float DeltaTime)
 		if (!bDoorsClosed) continue;
 
 		KRS_LOG(Info, "[Saferoom] Round ended in {} -> {}", Room->GetName(), Room->NextMapPath);
+		auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(World));
+		for (AActor* Actor : Level->GetActors())
+		{
+			auto* Survivor = Cast<ASurvivorCharacter>(Actor);
+			if (!Survivor) continue;
+			// 통계를 보는 동안 움직이거나 쏘지 못하게 한다
+			Survivor->SetRoundEndLocked(true);
+			// 다음 맵에서 이어 줄 증강을 저장한다 (죽은 생존자도 증강은 유지)
+			if (Instance && Survivor->GetController())
+			{
+				TArray<int32> Augments;
+				for (EEscapeAugment Augment : Survivor->GetOwnedAugments()) Augments.Add(static_cast<int32>(Augment));
+				Instance->SaveAugments(Survivor->GetController()->GetNetPlayerId(), Augments);
+			}
+		}
 		Room->SetRoundEnded();
 		EndingSaferoom = Room;
 		RoundEndElapsed = 0.0f;
@@ -190,6 +211,7 @@ void AEscapeGameMode::UpdateZombieSpawnPoints()
 	if (!World || !World->HasAuthority()) return;
 	TArray<ASurvivorCharacter*> Players;
 	TArray<AZombieSpawnPoint*> Points;
+	TArray<AZombieWaveTrigger*> Triggers;
 	for (ULevel* Level : World->GetLevels())
 	{
 		if (!Level) continue;
@@ -197,6 +219,7 @@ void AEscapeGameMode::UpdateZombieSpawnPoints()
 		{
 			if (auto* Player = Cast<ASurvivorCharacter>(Actor); Player && !Player->IsSurvivorDead()) Players.Add(Player);
 			if (auto* Point = Cast<AZombieSpawnPoint>(Actor)) Points.Add(Point);
+			if (auto* Trigger = Cast<AZombieWaveTrigger>(Actor)) Triggers.Add(Trigger);
 		}
 	}
 	if (Players.IsEmpty() || Points.IsEmpty()) return;
@@ -209,9 +232,35 @@ void AEscapeGameMode::UpdateZombieSpawnPoints()
 			const float Distance = (Point->GetActorLocation() - Player->GetActorLocation()).SizeSquared();
 			if (Distance < BestDistance) { BestDistance = Distance; NearestPlayer = Player; }
 		}
-		if (NearestPlayer && Point->TryActivate(NearestPlayer->GetActorLocation()))
+		if (Point->WaveId.empty() && NearestPlayer && Point->TryActivate(NearestPlayer->GetActorLocation()))
 			SpawnZombiesAtPoint(*Point);
 	}
+	for (AZombieWaveTrigger* Trigger : Triggers)
+	{
+		if (!Trigger || Trigger->IsActivated() || Trigger->WaveId.empty()) continue;
+		TArray<AZombieSpawnPoint*> WavePoints;
+		for (AZombieSpawnPoint* Point : Points)
+			if (Point && Point->WaveId == Trigger->WaveId) WavePoints.Add(Point);
+		if (WavePoints.IsEmpty()) continue;
+		for (ASurvivorCharacter* Player : Players)
+		{
+			if (Trigger->TryActivate(Player->GetActorLocation()))
+			{
+				WaveManager.StartWave(*Trigger, WavePoints);
+				break;
+			}
+		}
+	}
+}
+
+AZombieActor* AEscapeGameMode::SpawnWaveZombie(AZombieSpawnPoint& Point)
+{
+	const FVector Extent = Point.GetSpawnExtent();
+	std::uniform_real_distribution<float> X(-Extent.X, Extent.X);
+	std::uniform_real_distribution<float> Y(-Extent.Y, Extent.Y);
+	std::uniform_real_distribution<float> Yaw(-180.0f, 180.0f);
+	const FTransform SpawnTransform = Point.MakeSpawnTransform(X(SpawnRandom), Y(SpawnRandom), Yaw(SpawnRandom));
+	return AcquireZombie(0, SpawnTransform);
 }
 
 void AEscapeGameMode::SpawnZombiesAtPoint(AZombieSpawnPoint& Point)

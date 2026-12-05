@@ -115,6 +115,7 @@ void UCoopGameInstance::OnWorldLoaded(const FString& MapPath)
 	const FString MapId = LanProtocol::NormalizeMapIdentifier(MapPath);
 	if (MapId == "content/scenes/lobby.scene" || MapId == "lobby.scene")
 	{
+		ClearCampaignState();
 		if (Flow == ESessionFlow::Hosting)
 		{
 			KRS_LOG(Info, "[Discovery] Hosting Lobby. GamePort={} discoveryPort={}", SessionPort, SessionPort + 1);
@@ -145,22 +146,22 @@ void UCoopGameInstance::OnWorldLoaded(const FString& MapPath)
 		else if (GetNetDriver()) GetNetDriver()->RestoreConnectionsAfterWorldTravel();
 		return;
 	}
-	if (MapId == "content/scenes/main.scene" || MapId == "main.scene" ||
-		MapId == "content/scenes/l4dcity.scene" || MapId == "l4dcity.scene")
-	{
-		Discovery.Stop();
-		Flow = ESessionFlow::Playing;
-		if (GetNetDriver()) GetNetDriver()->RestoreConnectionsAfterWorldTravel();
-		if (UWorld* World = GetWorld())
-			if (APlayerController* Controller = World->GetPlayerController())
-				Controller->SetCursorMode(ECursorMode::Locked);
-		return;
-	}
 	if (MapId == "content/scenes/mainmenu.scene" || MapId == "mainmenu.scene")
 	{
+		ClearCampaignState();
 		Flow = ESessionFlow::Menu;
 		SetPendingNetMode(EWorldNetMode::Standalone);
+		return;
 	}
+
+	// 로비·메인 메뉴가 아니면 게임 맵이다 (L4DCity → L4DCity2처럼 세이프룸에서 이어지는 맵 포함).
+	// 맵 이름을 하나씩 적어 두면 새 맵으로 넘어갈 때 접속 복원과 마우스 잠금이 빠져 클라이언트가 멈춘다
+	Discovery.Stop();
+	Flow = ESessionFlow::Playing;
+	if (GetNetDriver()) GetNetDriver()->RestoreConnectionsAfterWorldTravel();
+	if (UWorld* World = GetWorld())
+		if (APlayerController* Controller = World->GetPlayerController())
+			Controller->SetCursorMode(ECursorMode::Locked);
 }
 
 void UCoopGameInstance::LeaveLobby()
@@ -187,4 +188,30 @@ int32 UCoopGameInstance::GetCharacterSelection(uint32 PlayerId) const
 void UCoopGameInstance::ClearCharacterSelection(uint32 PlayerId)
 {
 	if (PlayerId < 4) CharacterSelections[PlayerId] = -1;
+}
+
+void UCoopGameInstance::SavePlayerName(uint32 PlayerId, const FString& Name)
+{
+	if (PlayerId < 4) PlayerNames[PlayerId] = Name;
+}
+
+FString UCoopGameInstance::GetPlayerName(uint32 PlayerId) const
+{
+	return PlayerId < 4 ? PlayerNames[PlayerId] : FString();
+}
+
+void UCoopGameInstance::SaveAugments(uint32 PlayerId, const TArray<int32>& Augments)
+{
+	if (PlayerId < 4) SavedAugments[PlayerId] = Augments;
+}
+
+TArray<int32> UCoopGameInstance::GetSavedAugments(uint32 PlayerId) const
+{
+	return PlayerId < 4 ? SavedAugments[PlayerId] : TArray<int32>();
+}
+
+void UCoopGameInstance::ClearCampaignState()
+{
+	for (FString& Name : PlayerNames) Name.clear();
+	for (TArray<int32>& Augments : SavedAugments) Augments.Reset();
 }

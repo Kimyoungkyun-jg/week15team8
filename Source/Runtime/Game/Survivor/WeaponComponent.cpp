@@ -108,6 +108,7 @@ void UWeaponComponent::Reload()
 	}
 	ReloadDuration = Duration;
 	ReloadTimeLeft = Duration;
+	++ReloadSequence;
 	// TODO 몽타주 Reload: UAL2에 총 클립이 없다 (SurvivorMontage 참고)
 }
 
@@ -219,8 +220,8 @@ void UWeaponComponent::TickComponent(float DeltaTime)
 		ReloadTimeLeft -= DeltaTime;
 		if (ReloadTimeLeft <= 0.0f)
 		{
-			ReloadTimeLeft = 0.0f;
-			FinishReload();
+			if (GetWorld() && GetWorld()->IsNetClient()) ReloadTimeLeft = 0.001f;
+			else FinishReload();
 		}
 	}
 
@@ -341,7 +342,15 @@ void UWeaponComponent::SwingMelee(const FItemDef& Def)
 	UWorld* World = GetWorld();
 	if (!Survivor || !World || !World->GetPersistentLevel()) return;
 
-	Survivor->PlayAnimMontage(SurvivorMontage::Swing);
+	FString SwingMontage = SurvivorMontage::Swing;
+	const int32 CharacterIndex = Survivor->GetSurvivorCharacterIndex();
+	if (CharacterIndex > 0 && CharacterIndex < 4)
+	{
+		constexpr const char* CharacterNames[] = { "Nick", "Coach", "Rochelle", "Ellis" };
+		SwingMontage = FString("Animations/Survivor/") + CharacterNames[CharacterIndex] +
+			(Def.Id == EItemId::Axe ? "/Swing_Axe.animmontage" : "/Swing_Katana.animmontage");
+	}
+	Survivor->PlayAnimMontage(SwingMontage);
 	UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel();
 	if (Feel) Feel->OnMeleeSwing(Def.Id);
 
@@ -403,13 +412,33 @@ void UWeaponComponent::FinishReload()
 }
 
 void UWeaponComponent::ApplyPresentation(const FInventorySlot& InDownedPistol, bool bInAiming,
-	float ReloadProgress, int32 InShotgunReloadShellCount, float Spread, float HitAge, const FString& HitText)
+	float ReloadProgress, float InReloadDuration, uint16 InReloadSequence,
+	int32 InShotgunReloadShellCount, float Spread, float HitAge, const FString& HitText)
 {
 	bUseDownedPistol = !InDownedPistol.IsEmpty();
 	DownedPistol = InDownedPistol;
 	SetAiming(bInAiming);
-	ReloadDuration = 1.0f;
-	ReloadTimeLeft = ReloadProgress < 0.0f ? 0.0f : std::max(0.001f, 1.0f - ReloadProgress);
+	const int16 SequenceDelta = static_cast<int16>(InReloadSequence - PresentedReloadSequence);
+	if (SequenceDelta >= 0)
+	{
+		if (SequenceDelta > 0)
+		{
+			PresentedReloadSequence = InReloadSequence;
+			bPresentedReloadFinished = false;
+		}
+		if (ReloadProgress < 0.0f)
+		{
+			ReloadTimeLeft = 0.0f;
+			bPresentedReloadFinished = true;
+		}
+		else if (!bPresentedReloadFinished && InReloadDuration > 0.0f)
+		{
+			const float ServerRemaining = std::max(0.001f, (1.0f - ReloadProgress) * InReloadDuration);
+			if (SequenceDelta > 0 || ReloadTimeLeft <= 0.0f) ReloadTimeLeft = ServerRemaining;
+			else ReloadTimeLeft = std::min(ReloadTimeLeft, ServerRemaining);
+			ReloadDuration = InReloadDuration;
+		}
+	}
 	ShotgunReloadShellCount = FMath::Clamp(InShotgunReloadShellCount, 0, GetItemDef(EItemId::Shotgun).MagSize);
 	ReplicatedSpread = Spread;
 	LastHitAge = HitAge;

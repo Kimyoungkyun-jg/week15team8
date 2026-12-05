@@ -58,15 +58,27 @@ def generate(character):
     if not (CONTENT / mesh).is_file():
         raise FileNotFoundError(mesh)
     pistol, smg, rifle = (clips(character, weapon) for weapon in ("Pistol", "SMG", "Rifle"))
+    def imported(name):
+        path = f"FBX/{character}_Pistol/{character}_{name}.anim.bin"
+        if not (CONTENT / path).is_file():
+            raise FileNotFoundError(path)
+        return path
+    melee = {
+        "Idle": imported("MeleeIdle"),
+        "Walk": imported("MeleeWalk"),
+        "Run": imported("MeleeRun"),
+        "CrouchIdle": imported("MeleeCrouchIdle"),
+        "CrouchWalk": imported("MeleeCrouchWalk"),
+    }
     families = {
         "SurvivorLocomotion": rifle,
         "SurvivorCrouchLocomotion": rifle,
         "SurvivorPistolLocomotion": pistol,
         "SurvivorPistolCrouchLocomotion": pistol,
         "SurvivorSMGLocomotion": smg,
-        # The supplied FBX sets contain no melee or item animation stacks.
-        "SurvivorMeleeLocomotion": pistol,
-        "SurvivorMeleeCrouchLocomotion": pistol,
+        # The supplied FBX sets contain no melee or item animation stacks; melee SMD clips are imported separately.
+        "SurvivorMeleeLocomotion": melee,
+        "SurvivorMeleeCrouchLocomotion": melee,
         "SurvivorItemLocomotion": pistol,
         "SurvivorItemCrouchLocomotion": pistol,
     }
@@ -96,11 +108,18 @@ def generate(character):
             if path.endswith("_Jump.anim.bin"):
                 node["SequencePath"] = clip(character, "Pistol", "Jump_Pistol_01_Jump_Center_Pistol")
             elif path.endswith("_Downed.anim.bin"):
-                node["SequencePath"] = pistol["CrouchIdle"]
+                node["SequencePath"] = imported("Downed")
             elif path.endswith("_Dead.anim.bin"):
                 node["SequencePath"] = pistol["CrouchIdle"]
     (output / "SurvivorAnimGraph.animblueprint").write_text(
         json.dumps(graph, indent=2) + "\n", encoding="utf-8")
+
+    for weapon, clip_name in (("Katana", "KatanaSwing"), ("Axe", "AxeSwing")):
+        montage = json.loads((TEMPLATE / "Swing.animmontage").read_text(encoding="utf-8"))
+        montage["Sequence"] = imported(clip_name)
+        montage["PreviewMesh"] = mesh
+        (output / f"Swing_{weapon}.animmontage").write_text(
+            json.dumps(montage, indent=2) + "\n", encoding="utf-8")
 
 
 for survivor in CHARACTERS:

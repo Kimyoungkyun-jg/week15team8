@@ -71,6 +71,9 @@ public:
 	int32 GetCommonKills() const { return StatCommonKills; }
 	int32 GetSpecialKills() const { return StatSpecialKills; }
 	int32 GetMeleeKills() const { return StatMeleeKills; }
+	// 로비에서 정한 유저 이름 (통계 화면에 "유저(캐릭터)"로 표시)
+	const FString& GetPlayerName() const { return PlayerName; }
+	void SetPlayerName(const FString& InName) { PlayerName = InName; }
 	UFUNCTION()
 	void OnRep_SurvivorCharacterIndex();
 	void SetBaseMoveSpeeds(float Walk, float Crouch);
@@ -126,6 +129,11 @@ public:
 	bool CanStartAugmentOffer() const;
 	void BeginAugmentOffer(APickupActor& Pickup);
 	bool HasAugmentOffer() const { return AugmentOfferId != 0; }
+	// 증강 선택 중이거나 지역이 끝나 통계를 보는 중이면 이동·시점·행동 입력을 막는다
+	bool IsInputLocked() const { return HasAugmentOffer() || bRoundEndLocked; }
+	void SetRoundEndLocked(bool bLocked) { bRoundEndLocked = bLocked; }
+	// 맵 이동으로 넘어온 증강을 다시 적용한다 (서버). 클라이언트 표시는 폰이 생긴 뒤 조금 있다 보낸다
+	void RestoreAugments(const TArray<int32>& Augments);
 	int32 GetAugmentOfferId() const { return AugmentOfferId; }
 	uint32 GetAugmentRevision() const { return AugmentRevision; }
 	int32 GetAugmentRerollFlags() const { return AugmentRerollFlags; }
@@ -208,6 +216,11 @@ private:
 	int32 StatSpecialKills = 0;   // 특수 좀비 처치
 	UPROPERTY(Replicated)
 	int32 StatMeleeKills = 0;     // 근접 무기로 처치 (일반·특수 모두)
+	UPROPERTY(Replicated)
+	FString PlayerName;
+	UPROPERTY(Replicated)
+	bool bRoundEndLocked = false;
+	float RestoredAugmentSyncDelay = -1.0f;   // 0 이상이면 이 시간 뒤 클라이언트에 복원된 증강을 알린다
 	UPROPERTY(Replicated)
 	float BaseMoveSpeed = 3.0f;
 	UPROPERTY(Replicated)

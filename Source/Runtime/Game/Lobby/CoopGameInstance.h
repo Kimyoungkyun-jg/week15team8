@@ -22,6 +22,15 @@ public:
 	int32 GetCharacterSelection(uint32 PlayerId) const;
 	void ClearCharacterSelection(uint32 PlayerId);
 
+	// 맵을 넘어가도 유지할 플레이어별 상태. 서버만 쓴다.
+	// UE에선 Seamless Travel 때 APlayerState::CopyProperties로 넘기는 값이다 (이 엔진엔 PlayerState가 없다)
+	void SavePlayerName(uint32 PlayerId, const FString& Name);
+	FString GetPlayerName(uint32 PlayerId) const;
+	void SaveAugments(uint32 PlayerId, const TArray<int32>& Augments);
+	TArray<int32> GetSavedAugments(uint32 PlayerId) const;
+	// 새 캠페인(로비 진입·메뉴 복귀)에서 이전 이름·증강을 지운다
+	void ClearCampaignState();
+
 private:
 	enum class ESessionFlow { Menu, Searching, Hosting, Connecting, Lobby, Playing };
 	FLanSessionDiscovery Discovery;
@@ -30,6 +39,8 @@ private:
 	FString HostAddress;
 	uint16 SessionPort = 7777;
 	int32 CharacterSelections[4] = { -1, -1, -1, -1 };
+	FString PlayerNames[4];
+	TArray<int32> SavedAugments[4];
 	float SearchElapsed = 0.0f;
 	float ConnectElapsed = 0.0f;
 };

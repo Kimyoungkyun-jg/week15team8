@@ -1,0 +1,31 @@
+{
+  "Properties": {},
+  "Version": 1,
+  "PreviewMesh": "FBX/Hunter_All/Hunter_All.fbx.bin",
+  "Samples": [
+    {
+      "Animation": "FBX/Hunter_All/Hunter_All_Idle_Standing_01.anim.bin",
+      "SampleValue": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    },
+    {
+      "Animation": "FBX/Hunter_All/Hunter_All_a_Walk_Upper_KnifeN.anim.bin",
+      "SampleValue": {
+        "X": 150.0,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    },
+    {
+      "Animation": "FBX/Hunter_All/Hunter_All_a_RunN.anim.bin",
+      "SampleValue": {
+        "X": 400.0,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    }
+  ]
+}

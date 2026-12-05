@@ -154,7 +154,7 @@ void ASurvivorPlayerController::QueueAction(EAction Action)
 FLanPlayerInputCommand ASurvivorPlayerController::ReadLocalInputCommand(float DeltaTime)
 {
 	FLanPlayerInputCommand Command = Super::ReadLocalInputCommand(DeltaTime);
-	if (const ASurvivorCharacter* Survivor = GetSurvivor(); Survivor && Survivor->HasAugmentOffer())
+	if (const ASurvivorCharacter* Survivor = GetSurvivor(); Survivor && Survivor->IsInputLocked())
 		Command.Forward = Command.Right = Command.Up = Command.YawDelta = Command.PitchDelta = 0.0f;
 	const int32 Count = std::min(PendingActions.Num(), LanMaxSurvivorActions);
 	for (int32 Index = 0; Index < Count; ++Index)
@@ -166,7 +166,7 @@ FLanPlayerInputCommand ASurvivorPlayerController::ReadLocalInputCommand(float De
 bool ASurvivorPlayerController::ApplyInputCommand(const FLanPlayerInputCommand& Command, float DeltaTime)
 {
 	const ASurvivorCharacter* Survivor = GetSurvivor();
-	if (Survivor && Survivor->HasAugmentOffer())
+	if (Survivor && Survivor->IsInputLocked())
 	{
 		FLanPlayerInputCommand LockedInput = Command;
 		LockedInput.Forward = LockedInput.Right = LockedInput.Up = LockedInput.YawDelta = LockedInput.PitchDelta = 0.0f;
@@ -226,7 +226,7 @@ bool ASurvivorPlayerController::IsInputAllowed() const
 {
 	UWorld* World = GetWorld();
 	if (!World || World->IsPaused()) return false;
-	if (const ASurvivorCharacter* Survivor = GetSurvivor(); Survivor && Survivor->HasAugmentOffer()) return false;
+	if (const ASurvivorCharacter* Survivor = GetSurvivor(); Survivor && Survivor->IsInputLocked()) return false;
 	const AGameMode* GameMode = World->GetGameMode();
 	return !GameMode || GameMode->AllowsPlayerControllerInput();
 }

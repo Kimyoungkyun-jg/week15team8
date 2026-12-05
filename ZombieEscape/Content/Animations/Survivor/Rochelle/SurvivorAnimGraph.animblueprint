@@ -1825,7 +1825,7 @@
           "OutputPosePinId": 45,
           "TransitionInputPinId": -1,
           "TransitionOutputPinId": -1,
-          "SequencePath": "FBX/Rochelle_Pistol/Rochelle_Pistol_Idle_Crouching_Pistol.anim.bin",
+          "SequencePath": "FBX/Rochelle_Pistol/Rochelle_Downed.anim.bin",
           "BlendSpacePath": "",
           "AimOffsetPath": "",
           "SlotName": "UpperBody",

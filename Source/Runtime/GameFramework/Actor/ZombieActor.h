@@ -17,6 +17,7 @@ public:
 	AZombieActor();
 	void BeginPlay() override;
 	void InitializeReplicatedPresentation() override;
+	void TickReplicatedPresentation(float DeltaTime) override;
 	void Tick(float DeltaTime) override;
 	void EndPlay() override;
 	void ReactToHit();
@@ -68,6 +69,8 @@ protected:
 	virtual void OnAbilityStateReplicated() {}
 	virtual void ReleaseActiveAbilityEffects() {}
 	virtual void ResetPooledAbilityState() {}
+	// 죽을 때 몸이 터져 연기로 사라지는가 (부머·스피터). false면 래그돌, 래그돌을 못 하면 Death 애니메이션
+	virtual bool UsesDeathBurst() const { return false; }
 
 	float PlayAbilityMontage(const FString& MontagePath, float PlayRate = 1.0f, const FString& StartSection = "");
 	void StopAbilityMontage(float BlendOutTime = 0.1f);
@@ -84,6 +87,8 @@ protected:
 	void HandleStatusDamaged(int32 DamageAmount, int32 NewHealth, AActor* Instigator);
 	void HandleStatusDied(AActor* Killer);
 	void ApplyClientDeathPresentation();
+	// 서버(OnDeath)와 클라이언트(ApplyClientDeathPresentation)가 같은 죽음 연출을 고른다
+	void PlayDeathPresentation(bool bAllowRagdoll);
 
 	UCapsuleComponent* RightHandHitCapsule = nullptr;
 	UPathFollowingComponent* PathFollowingComponent = nullptr;

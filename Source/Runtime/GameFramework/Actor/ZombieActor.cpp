@@ -183,7 +183,11 @@ void AZombieActor::OnRep_PooledActive()
 	if (PathFollowingComponent) PathFollowingComponent->SetComponentTickEnabled(bPooledActive);
 	if (CombatTuningScript) CombatTuningScript->SetComponentTickEnabled(bPooledActive);
 	PrimaryActorTick.SetTickFunctionEnable(bPooledActive);
-	if (bPooledActive) bClientDeathPresentationApplied = false;
+	if (bPooledActive)
+	{
+		bClientDeathPresentationApplied = false;
+		ResetDeathDissolve();
+	}
 }
 
 void AZombieActor::DisableDefaultCombatTuningScript()
@@ -586,7 +590,9 @@ void AZombieActor::Tick(float DeltaTime)
 		if (RightHandHitCapsule) RightHandHitCapsule->bGenerateOverlapEvents = false;
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
 		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
-		if (MeshComponent && MeshComponent->HasArticulatedBodies() && !MeshComponent->IsRagdollActive())
+		if (UsesDeathBurst())
+			UpdateDeathDissolve(DeltaTime);
+		else if (MeshComponent && MeshComponent->HasArticulatedBodies() && !MeshComponent->IsRagdollActive())
 			StartRagdoll();
 		return;
 	}
@@ -702,16 +708,45 @@ void AZombieActor::ApplyClientDeathPresentation()
 		return;
 	}
 	bClientDeathPresentationApplied = true;
+	// 클라이언트는 래그돌을 직접 돌리지 않는다. 서버 래그돌 자세는 RagdollPose 패킷으로 덮어 그린다
+	PlayDeathPresentation(false);
+}
+
+void AZombieActor::PlayDeathPresentation(bool bAllowRagdoll)
+{
+	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
+	UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent ? MeshComponent->GetAnimInstance() : nullptr);
+	if (UsesDeathBurst())
+	{
+		// 터지는 감염자: 몸은 녹아 사라지고 연기·재 파티클만 남는다. 서버·클라이언트가 각자 같은 연출을 한다
+		if (CapsuleComponent)
+		{
+			CapsuleComponent->bGenerateOverlapEvents = false;
+			CapsuleComponent->BodyInstance.SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		if (Anim) Anim->StopMontage("", 0.05f);
+		StartDeathDissolve();
+		return;
+	}
+
+	const bool bStartedRagdoll = bAllowRagdoll && MeshComponent && MeshComponent->HasArticulatedBodies() && StartRagdoll();
+	if (bStartedRagdoll) return;
 	if (CapsuleComponent)
 	{
 		CapsuleComponent->bGenerateOverlapEvents = false;
 		CapsuleComponent->BodyInstance.SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	}
-	if (UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent() ? GetSkeletalMeshComponent()->GetAnimInstance() : nullptr))
+	if (Anim)
 	{
 		Anim->StopMontage("", 0.08f);
 		Anim->RequestDeath();
 	}
+}
+
+void AZombieActor::TickReplicatedPresentation(float DeltaTime)
+{
+	Super::TickReplicatedPresentation(DeltaTime);
+	UpdateDeathDissolve(DeltaTime);
 }
 
 void AZombieActor::OnDeath(AActor* Killer)
@@ -724,21 +759,7 @@ void AZombieActor::OnDeath(AActor* Killer)
 	if (PathFollowingComponent) PathFollowingComponent->CancelMove();
 	if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
 
-	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
-	const bool bStartedRagdoll = MeshComponent && MeshComponent->HasArticulatedBodies() && StartRagdoll();
-	if (!bStartedRagdoll)
-	{
-		if (CapsuleComponent)
-		{
-			CapsuleComponent->bGenerateOverlapEvents = false;
-			CapsuleComponent->BodyInstance.SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		}
-		if (UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent ? MeshComponent->GetAnimInstance() : nullptr))
-		{
-			Anim->StopMontage("", 0.08f);
-			Anim->RequestDeath();
-		}
-	}
+	PlayDeathPresentation(true);
 	// 래그돌을 실행할 수 없는 메시도 사망 포즈를 5초 유지한 뒤 제거한다.
 }
 

@@ -22,6 +22,8 @@ protected:
 	void OnAbilityNotify(const FString& NotifyName) override;
 	void ReleaseActiveAbilityEffects() override;
 	void ResetPooledAbilityState() override;
+	// L4D처럼 죽으면 몸이 터져 연기로 사라진다
+	bool UsesDeathBurst() const override { return true; }
 
 private:
 	static constexpr int32 PhaseIdle = 0;

@@ -5,7 +5,7 @@
 
 Tuning = {
     -- 이동
-    MoveSpeed = 8.0,              -- 호스트가 적용하고 실제 이동속도를 클라이언트에 복제
+    MoveSpeed = 5.0,              -- 호스트가 적용하고 실제 이동속도를 클라이언트에 복제
     CrouchMoveSpeed = 1.5,
     JumpHeight = 1.0,
     CrouchSpreadBonus = 0.1,        -- 앉으면 탄퍼짐 * (1 - 0.1)

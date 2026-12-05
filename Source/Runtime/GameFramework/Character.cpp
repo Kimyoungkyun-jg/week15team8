@@ -315,6 +315,31 @@ void ACharacter::UpdateDeathDissolve(float DeltaTime)
 	}
 }
 
+void ACharacter::ResetDeathDissolve()
+{
+	if (!bDissolveStarted)
+		return;
+	bDissolveStarted = false;
+	bDissolveCompleted = false;
+	DissolveElapsed = 0.0f;
+	// 녹이는 머티리얼은 그대로 두고 값만 '다 보임'으로 되돌린다 (풀에서 다시 꺼낼 때)
+	for (UMaterialInstanceDynamic* DynMat : DissolveMaterials)
+	{
+		if (DynMat)
+			DynMat->SetScalarParameterValue(FName("DissolveAmount"), -0.10f);
+	}
+	if (SkeletalMeshComponent)
+	{
+		SkeletalMeshComponent->SetDissolveHidden(false);
+		SkeletalMeshComponent->bCastShadow = true;
+	}
+	if (DeathParticleComponent)
+	{
+		DeathParticleComponent->Deactivate();
+		DeathParticleComponent->SetVisibility(false);
+	}
+}
+
 bool ACharacter::IsDeathDissolveFinished() const
 {
 	if (!bDissolveStarted || !bDissolveCompleted)

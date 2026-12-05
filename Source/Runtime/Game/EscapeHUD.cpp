@@ -238,7 +238,26 @@ namespace
 		SetText(*Ammo, "WeaponStatus", Status);
 	}
 
-	void UpdateInteraction(const UPanelWidget& Root, const UInteractionComponent* Interaction)
+	// 나를 일으키고 있는 동료. 상호작용 대상은 복제되지 않으므로 "일으키는 중"인 가장 가까운 생존자로 찾는다
+	const ASurvivorCharacter* FindReviver(const UWorld& World, const ASurvivorCharacter& Downed)
+	{
+		constexpr float MaxReviveDistanceSq = 3.0f * 3.0f;
+		const ASurvivorCharacter* Best = nullptr;
+		float BestDistSq = MaxReviveDistanceSq;
+		if (ULevel* Level = World.GetPersistentLevel())
+			for (AActor* Actor : Level->GetActors())
+			{
+				const auto* Other = Cast<ASurvivorCharacter>(Actor);
+				if (!Other || Other == &Downed) continue;
+				const UInteractionComponent* Interaction = Other->GetInteraction();
+				if (!Interaction || !Interaction->IsBusy() || Interaction->GetText() != "일으키는 중") continue;
+				const float DistSq = (Other->GetActorLocation() - Downed.GetActorLocation()).SizeSquared();
+				if (DistSq < BestDistSq) { BestDistSq = DistSq; Best = Other; }
+			}
+		return Best;
+	}
+
+	void UpdateInteraction(const UPanelWidget& Root, const UInteractionComponent* Interaction, const FString& LabelOverride = {})
 	{
 		auto* Panel = FindChild<UPanelWidget>(Root, "Interaction");
 		if (!Panel) return;
@@ -248,7 +267,7 @@ namespace
 		if (!bInProgress) return;
 
 		const float Progress = Interaction->GetProgress();
-		SetText(*Panel, "InteractionLabel", Interaction->GetText());
+		SetText(*Panel, "InteractionLabel", LabelOverride.empty() ? Interaction->GetText() : LabelOverride);
 		SetText(*Panel, "InteractionPercent", std::format("{}%", Round(Progress * 100.0f)));
 		if (UImage* Fill = FindChild<UImage>(*Panel, "InteractionFill"))
 			Fill->SetHorizontalFill(0.0f, Progress);
@@ -426,7 +445,10 @@ namespace
 				const ASurvivorCharacter* Survivor = Survivors[Row];
 				const int32 Index = std::clamp(Survivor->GetSurvivorCharacterIndex(), 0, 3);
 				const int32 Count = (Survivor->*Info.Getter)();
-				Name = std::format("{}.  {}", Row + 1, SurvivorNames[Index]);
+				// "유저(캐릭터)" — 로비를 거치지 않아 유저 이름이 없으면 캐릭터 이름만
+				const FString& User = Survivor->GetPlayerName();
+				Name = User.empty() ? std::format("{}.  {}", Row + 1, SurvivorNames[Index])
+					: std::format("{}.  {}({})", Row + 1, User, SurvivorNames[Index]);
 				Value = std::format("{}", Count);
 				// 1등(동점 포함)은 금색으로
 				const FLinearColor Color = (Count > 0 && Count == Best)
@@ -498,7 +520,19 @@ void AEscapeHUD::Tick(float DeltaTime)
 		UpdateHealth(*Health, Survivor);
 	UpdateTeam(*Root, *Survivor);
 	UpdateInventory(*Root, *Survivor);
-	UpdateInteraction(*Root, Survivor->GetInteraction());
+	// 일으켜지는 쪽도 진행 바를 본다 (L4D처럼)
+	const UInteractionComponent* ShownInteraction = Survivor->GetInteraction();
+	FString InteractionLabel;
+	const USurvivorHealthComponent* LocalHealth = Survivor->GetHealth();
+	if ((!ShownInteraction || !ShownInteraction->IsBusy()) && LocalHealth && LocalHealth->IsBeingRevived() && GetWorld())
+	{
+		if (const ASurvivorCharacter* Reviver = FindReviver(*GetWorld(), *Survivor))
+		{
+			ShownInteraction = Reviver->GetInteraction();
+			InteractionLabel = "일으켜지는 중";
+		}
+	}
+	UpdateInteraction(*Root, ShownInteraction, InteractionLabel);
 	UpdateRespawnCountdown(*Root, RespawnTime);
 	UpdateCrosshair(*Root, *Survivor, bDead);
 	UpdateAimInfo(*Root, *Survivor, bDead);

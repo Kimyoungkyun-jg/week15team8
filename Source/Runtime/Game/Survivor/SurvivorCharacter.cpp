@@ -305,6 +305,16 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 	{
 		TickAugmentOffer(DeltaTime);
 		TickPeriodicAugments(DeltaTime);
+		if (RestoredAugmentSyncDelay >= 0.0f)
+		{
+			RestoredAugmentSyncDelay -= DeltaTime;
+			if (RestoredAugmentSyncDelay < 0.0f && GetWorld()->IsNetServer() && GetController() && !GetController()->IsLocalController())
+			{
+				// 하나씩 "획득"으로 보내면 클라이언트 OwnedAugments가 서버와 같아진다
+				for (EEscapeAugment Augment : OwnedAugments)
+					ClientAugmentState(0, 0, 0, 0, 0, static_cast<int32>(Augment), 0);
+			}
+		}
 	}
 	HitSlowTimeLeft = std::max(0.0f, HitSlowTimeLeft - DeltaTime);
 
@@ -743,7 +753,7 @@ void ASurvivorCharacter::Jump()
 
 bool ASurvivorCharacter::CanJump() const
 {
-	if (HasAugmentOffer()) return false;
+	if (IsInputLocked()) return false;
 	if (GetLifeState() != ELifeState::Alive) return false;
 	if (Interaction && Interaction->IsBusy()) return false;
 	return Super::CanJump() || (IsFalling() && HasAugment(EEscapeAugment::DoubleJump) && !bUsedAugmentAirJump);
@@ -751,7 +761,7 @@ bool ASurvivorCharacter::CanJump() const
 
 bool ASurvivorCharacter::CanAct() const
 {
-	if (HasAugmentOffer()) return false;
+	if (IsInputLocked()) return false;
 	if (GetLifeState() != ELifeState::Alive) return false;
 	if (Interaction && Interaction->IsBusy()) return false;
 	if (Inventory && Inventory->IsSwitching()) return false;
@@ -962,6 +972,8 @@ void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 	State.DownedHealth = Health->GetDownedHealth();
 	State.RespawnTime = RespawnTimeLeft;
 	State.ReloadProgress = Weapon->IsReloading() ? Weapon->GetReloadProgress() : -1.0f;
+	State.ReloadDuration = Weapon->GetReloadDuration();
+	State.ReloadSequence = Weapon->GetReloadSequence();
 	State.ShotgunReloadShellCount = static_cast<uint8>(Weapon->GetShotgunReloadShellCount());
 	State.InteractionProgress = Interaction->IsBusy() ? Interaction->GetProgress() : -1.0f;
 	if (Interaction->IsBusy()) State.InteractionText = Interaction->GetText();
@@ -993,7 +1005,8 @@ void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 	Health->ApplyPresentation(State.Life, State.Health, State.MaxHealth, State.TempHealth, State.DownedHealth,
 		(State.Flags & FEscapeSurvivorState::BeingRevived) != 0);
 	Weapon->ApplyPresentation(State.DownedPistol, (State.Flags & FEscapeSurvivorState::Aiming) != 0,
-		State.ReloadProgress, State.ShotgunReloadShellCount, State.Spread, State.HitAge, State.HitText);
+		State.ReloadProgress, State.ReloadDuration, State.ReloadSequence,
+		State.ShotgunReloadShellCount, State.Spread, State.HitAge, State.HitText);
 	WeaponFeel->SetReplicatedMoveSpeed(State.MoveSpeed);
 	Interaction->ApplyPresentation(State.InteractionProgress, State.InteractionText);
 	bCrouching = (State.Flags & FEscapeSurvivorState::Crouching) != 0;
