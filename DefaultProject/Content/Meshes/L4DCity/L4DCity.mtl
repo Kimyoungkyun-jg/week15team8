@@ -1,0 +1,249 @@
+newmtl M_Asphalt
+Kd 1 1 1
+map_Kd T_Asphalt_Color.png
+map_bump T_Asphalt_Normal.png
+
+newmtl M_AlleyAsphalt
+Kd 1 1 1
+map_Kd T_AlleyAsphalt_Color.png
+map_bump T_AlleyAsphalt_Normal.png
+
+newmtl M_Sidewalk
+Kd 1 1 1
+map_Kd T_Sidewalk_Color.png
+map_bump T_Sidewalk_Normal.png
+
+newmtl M_Concrete
+Kd 1 1 1
+map_Kd T_Concrete_Color.png
+map_bump T_Concrete_Normal.png
+
+newmtl M_Curb
+Kd 1 1 1
+map_Kd T_Curb_Color.png
+map_bump T_Curb_Normal.png
+
+newmtl M_PaintYellow
+Kd 1 1 1
+map_Kd T_PaintYellow_Color.png
+map_bump T_PaintYellow_Normal.png
+
+newmtl M_PaintWhite
+Kd 1 1 1
+map_Kd T_PaintWhite_Color.png
+map_bump T_PaintWhite_Normal.png
+
+newmtl M_Roof
+Kd 1 1 1
+map_Kd T_Roof_Color.png
+map_bump T_Roof_Normal.png
+
+newmtl M_Trim
+Kd 1 1 1
+map_Kd T_Trim_Color.png
+map_bump T_Trim_Normal.png
+
+newmtl M_SafeWall
+Kd 1 1 1
+map_Kd T_SafeWall_Color.png
+map_bump T_SafeWall_Normal.png
+
+newmtl M_SafeFloor
+Kd 1 1 1
+map_Kd T_SafeFloor_Color.png
+map_bump T_SafeFloor_Normal.png
+
+newmtl M_FacadeRedBrick
+Kd 1 1 1
+map_Kd T_FacadeRedBrick_Color.png
+map_bump T_FacadeRedBrick_Normal.png
+
+newmtl M_FacadeBrownBrick
+Kd 1 1 1
+map_Kd T_FacadeBrownBrick_Color.png
+map_bump T_FacadeBrownBrick_Normal.png
+
+newmtl M_FacadeYellowBrick
+Kd 1 1 1
+map_Kd T_FacadeYellowBrick_Color.png
+map_bump T_FacadeYellowBrick_Normal.png
+
+newmtl M_FacadeStucco
+Kd 1 1 1
+map_Kd T_FacadeStucco_Color.png
+map_bump T_FacadeStucco_Normal.png
+
+newmtl M_StorefrontA
+Kd 1 1 1
+map_Kd T_StorefrontA_Color.png
+map_bump T_StorefrontA_Normal.png
+
+newmtl M_StorefrontB
+Kd 1 1 1
+map_Kd T_StorefrontB_Color.png
+map_bump T_StorefrontB_Normal.png
+
+newmtl M_StorefrontC
+Kd 1 1 1
+map_Kd T_StorefrontC_Color.png
+map_bump T_StorefrontC_Normal.png
+
+newmtl M_AlleyWallA
+Kd 1 1 1
+map_Kd T_AlleyWallA_Color.png
+map_bump T_AlleyWallA_Normal.png
+
+newmtl M_AlleyWallB
+Kd 1 1 1
+map_Kd T_AlleyWallB_Color.png
+map_bump T_AlleyWallB_Normal.png
+
+newmtl P_4carz1024
+Kd 1 1 1
+map_Kd P_4carz1024.png
+
+newmtl P_pickup_trucks
+Kd 1 1 1
+map_Kd P_pickup_trucks.png
+
+newmtl P_police_cab_city
+Kd 1 1 1
+map_Kd P_police_cab_city.png
+
+newmtl P_bus01_a_2
+Kd 1 1 1
+map_Kd P_bus01_a_2.png
+
+newmtl P_bus01_b_2
+Kd 1 1 1
+map_Kd P_bus01_b_2.png
+
+newmtl P_van1
+Kd 1 1 1
+map_Kd P_van1.png
+
+newmtl P_composite_debris
+Kd 1 1 1
+map_Kd P_composite_debris.png
+
+newmtl P_wooden_barricade
+Kd 1 1 1
+map_Kd P_wooden_barricade.png
+
+newmtl P_police_barricade
+Kd 1 1 1
+map_Kd P_police_barricade.png
+map_d P_police_barricade.png
+
+newmtl P_barricade001
+Kd 1 1 1
+map_Kd P_barricade001.png
+map_d P_barricade001.png
+
+newmtl P_trafficlightfallen01_lights
+Kd 1 1 1
+map_Kd P_trafficlightfallen01_lights.png
+
+newmtl P_trafficlightfallen01_main
+Kd 1 1 1
+map_Kd P_trafficlightfallen01_main.png
+
+newmtl P_Fence
+Kd 1 1 1
+map_Kd P_fence001.png
+map_d P_fence001.png
+
+newmtl P_FenceCover
+Kd 1 1 1
+map_Kd P_fence_cover001.png
+
+newmtl P_fence003
+Kd 1 1 1
+map_Kd P_fence003.png
+map_d P_fence003.png
+
+newmtl P_streetlightoldfash01
+Kd 1 1 1
+map_Kd P_streetlightoldfash01.png
+
+newmtl P_trafficlight01_lights
+Kd 1 1 1
+map_Kd P_trafficlight01_lights.png
+
+newmtl P_trafficlight01_main
+Kd 1 1 1
+map_Kd P_trafficlight01_main.png
+
+newmtl P_firehydrant
+Kd 1 1 1
+map_Kd P_firehydrant.png
+
+newmtl P_mail_dropbox
+Kd 1 1 1
+map_Kd P_mail_dropbox.png
+
+newmtl P_newspaper_dispenser
+Kd 1 1 1
+map_Kd P_newspaper_dispenser.png
+
+newmtl P_bus_stop
+Kd 1 1 1
+map_Kd P_bus_stop.png
+
+newmtl P_bench001
+Kd 1 1 1
+map_Kd P_bench001.png
+map_d P_bench001.png
+
+newmtl P_garbage_can
+Kd 1 1 1
+map_Kd P_garbage_can.png
+
+newmtl P_stopsign01
+Kd 1 1 1
+map_Kd P_stopsign01.png
+
+newmtl P_phonepole1a
+Kd 1 1 1
+map_Kd P_phonepole1a.png
+
+newmtl P_garbage001a_01
+Kd 1 1 1
+map_Kd P_garbage001a_01.png
+
+newmtl P_manhole_cover
+Kd 1 1 1
+map_Kd P_manhole_cover.png
+
+newmtl P_parking_bumper_01
+Kd 1 1 1
+map_Kd P_parking_bumper_01.png
+
+newmtl P_dumpster_2
+Kd 1 1 1
+map_Kd P_dumpster_2.png
+
+newmtl P_trashclusters01
+Kd 1 1 1
+map_Kd P_trashclusters01.png
+
+newmtl P_wood_palletcrate001a
+Kd 1 1 1
+map_Kd P_wood_palletcrate001a.png
+
+newmtl P_awning_long
+Kd 1 1 1
+map_Kd P_awning_long.png
+
+newmtl P_fire_escape
+Kd 1 1 1
+map_Kd P_fire_escape.png
+
+newmtl P_electrical_boxes
+Kd 1 1 1
+map_Kd P_electrical_boxes.png
+
+newmtl P_CheckpointDoor
+Kd 1 1 1
+map_Kd P_checkpoint_door.png
+
