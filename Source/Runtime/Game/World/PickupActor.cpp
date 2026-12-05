@@ -150,13 +150,27 @@ void APickupActor::SetItem(const FInventorySlot& InItem)
 
 bool APickupActor::IsTakenBy(const ASurvivorCharacter* User) const
 {
-	return User && TakenBy.Contains(User->GetUUID());
+	if (!User) return false;
+	const uint32 PlayerId = User->GetNetOwnerPlayerId();
+	return TakenBy.Contains(User->GetUUID()) ||
+		(PlayerId < 4 && (TakenByMask & (1u << PlayerId)) != 0);
+}
+
+bool APickupActor::ShouldShowOutlineTo(const ASurvivorCharacter* User) const
+{
+	const float Radius = GameTuning::PickupOutlineRadius;
+	return User && Radius > 0.0f &&
+		(GetActorLocation() - User->GetActorLocation()).SizeSquared() <= Radius * Radius &&
+		(Type != EPickupType::Augment ||
+		(!IsTakenBy(User) && User->CanStartAugmentOffer()));
 }
 
 bool APickupActor::ClaimAugment(const ASurvivorCharacter& User)
 {
 	if (Type != EPickupType::Augment || !GetWorld() || !GetWorld()->HasAuthority() || IsTakenBy(&User)) return false;
 	TakenBy.Add(User.GetUUID());
+	const uint32 PlayerId = User.GetNetOwnerPlayerId();
+	if (PlayerId < 4) TakenByMask |= static_cast<int32>(1u << PlayerId);
 	return true;
 }
 

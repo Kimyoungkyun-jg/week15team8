@@ -8,6 +8,7 @@ cbuffer constants : register(b0)
     matrix NormalMatrix;
     matrix ViewProjection;
     float4 ViewportAndThickness;
+    float4 OutlineColor;
 };
 
 // 확장된 Clip 위치와 선택 Outline 색상을 전달한다.
@@ -48,7 +49,7 @@ PS_INPUT mainVS(FVertexFactoryInput input)
 #if VF_LANDSCAPE
     output.color = float4(1.0f, 0.55f, 0.0f, 1.0f);
 #else
-    output.color = float4(1.0f, 1.0f, 0.0f, 1.0f);
+    output.color = OutlineColor;
 #endif
     return output;
 }

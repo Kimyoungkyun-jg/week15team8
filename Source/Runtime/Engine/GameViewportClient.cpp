@@ -18,10 +18,13 @@
 #include "UI/UIRenderer.h"
 #include "Render/Renderer.h"
 #include "Render/SceneRenderer.h"
+#include "Render/GameplayOutlineRenderer.h"
 
 FGameViewportClient::FGameViewportClient()
 {
 }
+
+FGameViewportClient::~FGameViewportClient() = default;
 
 void FGameViewportClient::Init(FWorldContext& InWorldContext, UEngine* InEngine)
 {
@@ -418,6 +421,8 @@ bool FGameViewportClient::Draw(FRenderer* Renderer, FUIRenderer* UIRenderer)
 	// 카메라를 뷰·투영 행렬로 바꾼다.
 	const FRect ViewRect{ 0.0f, 0.0f, static_cast<float>(Width), static_cast<float>(Height) };
 	const FSceneView SceneView = CalcSceneView(ViewRect);
+	if (!GameplayOutlineRenderer)
+		GameplayOutlineRenderer = MakeUnique<FGameplayOutlineRenderer>();
 
 	// 보이는 물체와 라이트를 모은 뒤 패스를 순서대로 실행해 ViewTargets에 그린다.
 	FSceneRenderer SceneRenderer(World, SceneView, RenderData);
@@ -425,6 +430,10 @@ bool FGameViewportClient::Draw(FRenderer* Renderer, FUIRenderer* UIRenderer)
 	const bool bRendered = SceneRenderer.Render(Renderer, ViewTargets, EngineShowFlags,
 		[this, UIRenderer, &SceneView](FScenePassCallbacks& Callbacks)
 		{
+			Callbacks.Overlays.GameplayOutline = [this, &SceneView]
+			{
+				GameplayOutlineRenderer->Render(*World, SceneView, Width, Height);
+			};
 			// 게임 UI는 씬 위에 그려야 하므로 그 시점에 불릴 함수로 등록한다.
 			Callbacks.Overlays.GameUI = [this, UIRenderer]
 				{

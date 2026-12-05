@@ -46,9 +46,9 @@ namespace
 	constexpr float Gravity = 9.81f;
 	constexpr const char* SurvivorMeshPaths[] = {
 		"FBX/Survivor_Nick/Survivor_Nick.fbx.bin",
-		"FBX/Survivor_Coach/Survivor_Coach.fbx.bin",
-		"FBX/Survivor_Rochelle/Survivor_Rochelle.fbx.bin",
-		"FBX/Survivor_Ellis/Survivor_Ellis.fbx.bin",
+		"FBX/Coach_Pistol/Coach_Pistol.fbx.bin",
+		"FBX/Rochelle_Pistol/Rochelle_Pistol.fbx.bin",
+		"FBX/Ellis_Pistol/Ellis_Pistol.fbx.bin",
 	};
 	constexpr int32 SurvivorCharacterCount = static_cast<int32>(std::size(SurvivorMeshPaths));
 	constexpr float SurvivorMeshScale = 1.0f;
@@ -211,14 +211,42 @@ void ASurvivorCharacter::SetSurvivorCharacterIndex(int32 Index)
 	}
 
 	MeshComponent->SetSkeletalMesh(Mesh);
+	// 새 FBX는 cm 단위로 임포트되므로 기존 월드 좌표(m)에 맞춘다.
+	const float MeshScale = Normalized == 0 ? SurvivorMeshScale : SurvivorMeshScale * 0.01f;
+	MeshComponent->SetRelativeScale3D(FVector(MeshScale, MeshScale, MeshScale));
 	InitializeVisuals();
 	MeshComponent->RefreshAnimationPose();
 	KRS_LOG(Info, "[Debug] Survivor character -> {} ({})", Normalized, Path);
 }
 
+void ASurvivorCharacter::OnRep_SurvivorCharacterIndex()
+{
+	SetSurvivorCharacterIndex(SurvivorCharacterIndex);
+}
+
+const char* ASurvivorCharacter::GetAnimationBlueprintPath() const
+{
+	switch (SurvivorCharacterIndex)
+	{
+	case 1: return "Animations/Survivor/Coach/SurvivorAnimGraph.animblueprint";
+	case 2: return "Animations/Survivor/Rochelle/SurvivorAnimGraph.animblueprint";
+	case 3: return "Animations/Survivor/Ellis/SurvivorAnimGraph.animblueprint";
+	default: return "Animations/Survivor/SurvivorAnimGraph.animblueprint";
+	}
+}
+
+void ASurvivorCharacter::SetBaseMoveSpeeds(float Walk, float Crouch)
+{
+	if (!GetWorld() || !GetWorld()->HasAuthority() || !std::isfinite(Walk) || !std::isfinite(Crouch) ||
+		Walk < 0.0f || Crouch < 0.0f) return;
+	BaseMoveSpeed = Walk;
+	BaseCrouchMoveSpeed = Crouch;
+}
+
 void ASurvivorCharacter::OnDebugCycleCharacter()
 {
-	SetSurvivorCharacterIndex(SurvivorCharacterIndex + 1);
+	if (GetWorld() && GetWorld()->HasAuthority())
+		SetSurvivorCharacterIndex(SurvivorCharacterIndex + 1);
 }
 
 void ASurvivorCharacter::InitializeVisuals()
@@ -1060,22 +1088,29 @@ void ASurvivorCharacter::UpdateMovementSpeed()
 {
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	if (!Movement) return;
+	// 점프 높이도 GameTuning.lua에서 바뀔 수 있어 매 프레임 맞춘다
+	Movement->JumpZVelocity = std::sqrt(2.0f * Gravity * GameTuning::JumpHeight) * WorldToCm;
+	if (GetWorld() && !GetWorld()->HasAuthority())
+	{
+		Movement->MaxWalkSpeed = ReplicatedMaxWalkSpeed;
+		return;
+	}
 
 	if (GetLifeState() != ELifeState::Alive || Interaction->IsBusy())
 	{
 		Movement->MaxWalkSpeed = 0.0f;
+		ReplicatedMaxWalkSpeed = 0.0f;
 		return;
 	}
 
-	float Speed = bCrouching ? GameTuning::CrouchMoveSpeed : GameTuning::MoveSpeed;
+	float Speed = bCrouching ? BaseCrouchMoveSpeed : BaseMoveSpeed;
 	Speed *= Stats->Get(EStat::MoveSpeed);
 	if (Health->GetTotalHealth() < GameTuning::LowHealthThreshold)
 		Speed *= GameTuning::LowHealthSpeedScale;
 	if (HitSlowTimeLeft > 0.0f)
 		Speed *= GameTuning::ZombieHitSlowScale;
 	Movement->MaxWalkSpeed = Speed * WorldToCm; // m/s → cm/s (이동 컴포넌트는 cm/s)
-	// 점프 높이도 GameTuning.lua에서 바뀔 수 있어 매 프레임 맞춘다
-	Movement->JumpZVelocity = std::sqrt(2.0f * Gravity * GameTuning::JumpHeight) * WorldToCm;
+	ReplicatedMaxWalkSpeed = Movement->MaxWalkSpeed;
 }
 
 void ASurvivorCharacter::UpdateAnimationVariables(float DeltaTime)

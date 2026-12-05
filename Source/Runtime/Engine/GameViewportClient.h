@@ -22,6 +22,7 @@ class UEngine;
 class UCameraComponent;
 class FRenderer;
 class FUIRenderer;
+class FGameplayOutlineRenderer;
 
 struct FWorldContext;
 struct FSceneOverlayCallbacks;
@@ -36,7 +37,7 @@ class FGameViewportClient : public FViewportClient
 {
 public:
 	FGameViewportClient();
-	virtual ~FGameViewportClient() override = default;
+	virtual ~FGameViewportClient() override;
 
 	// 월드 및 게임 인스턴스 초기화
 	void Init(FWorldContext& InWorldContext, UEngine* InEngine);
@@ -131,6 +132,7 @@ private:
 	UWidget* HitTestUI(float X, float Y) const;
 
 	TArray<UUserWidget*> ViewportWidgets;   // ZOrder 오름차순
+	TUniquePtr<FGameplayOutlineRenderer> GameplayOutlineRenderer;
 	UWidget* HoveredWidget = nullptr;
 	UWidget* PressedWidget = nullptr;
 	UWidget* FocusedWidget = nullptr;

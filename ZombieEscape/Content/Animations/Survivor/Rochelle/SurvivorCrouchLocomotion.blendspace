@@ -1,0 +1,23 @@
+{
+  "Properties": {},
+  "Version": 1,
+  "PreviewMesh": "FBX/Rochelle_Pistol/Rochelle_Pistol.fbx.bin",
+  "Samples": [
+    {
+      "Animation": "FBX/Rochelle_Rifle/Rochelle_Rifle_Idle_Crouching_Rifle.anim.bin",
+      "SampleValue": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    },
+    {
+      "Animation": "FBX/Rochelle_Rifle/Rochelle_Rifle_CrouchWalk_Rifle_N.anim.bin",
+      "SampleValue": {
+        "X": 1.5,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    }
+  ]
+}

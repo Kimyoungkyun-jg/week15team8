@@ -32,7 +32,7 @@ public:
 	APlayerController* Login(FLanNetConnection* Connection);
 	APlayerController* RestorePlayerForTravel(FLanNetConnection* Connection);
 	void PostLogin(APlayerController* NewPlayer);
-	void RestartPlayer(APlayerController* NewPlayer);
+	virtual void RestartPlayer(APlayerController* NewPlayer);
 	APawn* SpawnDefaultPawnAtTransform(APlayerController* NewPlayer, const FTransform& SpawnTransform);
 	virtual void Logout(APlayerController* Exiting);
 

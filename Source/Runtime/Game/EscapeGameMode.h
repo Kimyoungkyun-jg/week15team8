@@ -12,8 +12,16 @@ class AEscapeGameMode : public AGameMode
 	GENERATED_BODY()
 
 public:
+	AEscapeGameMode();
+	void BeginPlay() override;
 	virtual UClass* GetDefaultPawnClass() const override;
 	virtual UClass* GetPlayerControllerClass() const override;
 	virtual UClass* GetHUDClass() const override;
+	void RestartPlayer(APlayerController* NewPlayer) override;
+	void Tick(float DeltaTime) override;
 	virtual void Logout(APlayerController* Exiting) override;
+
+private:
+	void ApplyPlayerSettings(APlayerController* Player);
+	uint32 AppliedTuningVersion = 0;
 };

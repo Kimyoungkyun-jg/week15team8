@@ -1,6 +1,8 @@
 #include "EnginePCH.h"
 #include "Game/Lobby/CoopGameInstance.h"
 #include "Engine/GameplayStatics.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Network/LanNetDriver.h"
 
 void UCoopGameInstance::Shutdown()
@@ -13,6 +15,7 @@ void UCoopGameInstance::CreateLobby(uint16 Port)
 {
 	if (!GetWorld() || Port == 0 || Port == 65535) return;
 	Discovery.Stop();
+	for (int32& Selection : CharacterSelections) Selection = -1;
 	SessionPort = Port;
 	Flow = ESessionFlow::Hosting;
 	SessionStatus = "로비 생성 중...";
@@ -23,6 +26,7 @@ void UCoopGameInstance::CreateLobby(uint16 Port)
 void UCoopGameInstance::FindLobby(uint16 Port)
 {
 	if (!GetWorld() || Port == 0 || Port == 65535) return;
+	for (int32& Selection : CharacterSelections) Selection = -1;
 	SessionPort = Port;
 	SearchElapsed = 0.0f;
 	if (!Discovery.Search(Port))
@@ -113,11 +117,15 @@ void UCoopGameInstance::OnWorldLoaded(const FString& MapPath)
 		else if (GetNetDriver()) GetNetDriver()->RestoreConnectionsAfterWorldTravel();
 		return;
 	}
-	if (MapId == "content/scenes/main.scene" || MapId == "main.scene")
+	if (MapId == "content/scenes/main.scene" || MapId == "main.scene" ||
+		MapId == "content/scenes/l4dcity.scene" || MapId == "l4dcity.scene")
 	{
 		Discovery.Stop();
 		Flow = ESessionFlow::Playing;
 		if (GetNetDriver()) GetNetDriver()->RestoreConnectionsAfterWorldTravel();
+		if (UWorld* World = GetWorld())
+			if (APlayerController* Controller = World->GetPlayerController())
+				Controller->SetCursorMode(ECursorMode::Locked);
 		return;
 	}
 	if (MapId == "content/scenes/mainmenu.scene" || MapId == "mainmenu.scene")
@@ -131,7 +139,24 @@ void UCoopGameInstance::LeaveLobby()
 {
 	Discovery.Stop();
 	ShutdownNetDriver();
+	for (int32& Selection : CharacterSelections) Selection = -1;
 	Flow = ESessionFlow::Menu;
 	SetPendingNetMode(EWorldNetMode::Standalone);
 	if (GetWorld()) UGameplayStatics::OpenLevel(GetWorld(), "MainMenu");
+}
+
+void UCoopGameInstance::SaveCharacterSelection(uint32 PlayerId, int32 CharacterIndex)
+{
+	if (PlayerId < 4 && CharacterIndex >= 0 && CharacterIndex < 4)
+		CharacterSelections[PlayerId] = CharacterIndex;
+}
+
+int32 UCoopGameInstance::GetCharacterSelection(uint32 PlayerId) const
+{
+	return PlayerId < 4 ? CharacterSelections[PlayerId] : -1;
+}
+
+void UCoopGameInstance::ClearCharacterSelection(uint32 PlayerId)
+{
+	if (PlayerId < 4) CharacterSelections[PlayerId] = -1;
 }

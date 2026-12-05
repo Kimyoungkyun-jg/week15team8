@@ -33,7 +33,7 @@ namespace
 		TUNING_FIELD(DownedMaxHealth) TUNING_FIELD(DownedDecayPerSec) TUNING_FIELD(ReviveTime) TUNING_FIELD(ReviveHealth)
 		TUNING_FIELD(ReviveTempHealth) TUNING_FIELD(RespawnDelay) TUNING_FIELD(SlotSwitchTime)
 		TUNING_FIELD(ShoveRange) TUNING_FIELD(ShoveAngleDeg) TUNING_FIELD(ShoveStunTime) TUNING_FIELD(ShovePushDistance) TUNING_FIELD(ShoveCooldown)
-		TUNING_FIELD(InteractTraceDistance) TUNING_FIELD(InteractCancelDistance)
+		TUNING_FIELD(InteractTraceDistance) TUNING_FIELD(InteractCancelDistance) TUNING_FIELD(PickupOutlineRadius)
 		TUNING_FIELD(AdrenalineDuration) TUNING_FIELD(AdrenalineMoveBonus) TUNING_FIELD(AdrenalineInteractBonus)
 #undef TUNING_FIELD
 	};

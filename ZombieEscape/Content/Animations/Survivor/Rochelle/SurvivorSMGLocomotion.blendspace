@@ -1,0 +1,31 @@
+{
+  "Properties": {},
+  "Version": 1,
+  "PreviewMesh": "FBX/Rochelle_Pistol/Rochelle_Pistol.fbx.bin",
+  "Samples": [
+    {
+      "Animation": "FBX/Rochelle_SMG/Rochelle_SMG_Idle_Standing_SMG.anim.bin",
+      "SampleValue": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    },
+    {
+      "Animation": "FBX/Rochelle_SMG/Rochelle_SMG_Walk_SMG_N.anim.bin",
+      "SampleValue": {
+        "X": 1.5,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    },
+    {
+      "Animation": "FBX/Rochelle_SMG/Rochelle_SMG_Run_SMG_N.anim.bin",
+      "SampleValue": {
+        "X": 3.0,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    }
+  ]
+}

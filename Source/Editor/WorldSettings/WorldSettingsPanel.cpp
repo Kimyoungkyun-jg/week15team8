@@ -6,6 +6,8 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/GameHUD.h"
+#include "Game/EscapeGameMode.h"
+#include "Game/GameTuningLua.h"
 #include "UObject/UObjectHash.h"
 #include "Editor/EditorUI/EditorStyle.h"
 #include "Editor/NavigationEditor/NavigationEditorWidgets.h"
@@ -633,6 +635,19 @@ void FWorldSettingsPanel::OnRender()
 			}
 
 			DrawGameModeScriptRow(bIsGameWorld);
+			if (UClass* ModeClass = World->GetGameModeClass();
+				ModeClass && ModeClass->IsChildOf(AEscapeGameMode::StaticClass()))
+			{
+				ImGui::TableNextRow();
+				ImGui::TableSetColumnIndex(0);
+				ImGui::AlignTextToFramePadding();
+				ImGui::TextUnformatted("Game Tuning");
+				ImGui::TableSetColumnIndex(1);
+				if (bIsGameWorld) ImGui::EndDisabled();
+				if (ImGui::Button("Edit GameTuning.lua"))
+					FLuaScriptManager::Get().OpenScriptInEditor(GameTuningLua::ScriptPath);
+				if (bIsGameWorld) ImGui::BeginDisabled(true);
+			}
 
 			ImGui::EndTable();
 		}

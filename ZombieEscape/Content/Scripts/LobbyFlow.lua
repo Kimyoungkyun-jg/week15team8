@@ -1,5 +1,5 @@
-function Tick(deltaTime)
+function StartGame()
     if IsLobbyEveryoneReady() then
-        StartLobbyGame("Main")
+        StartLobbyGame("L4DCity")
     end
 end

@@ -5,7 +5,7 @@
 
 Tuning = {
     -- 이동
-    MoveSpeed = 3.0,
+    MoveSpeed = 8.0,              -- 호스트가 적용하고 실제 이동속도를 클라이언트에 복제
     CrouchMoveSpeed = 1.5,
     JumpHeight = 1.0,
     CrouchSpreadBonus = 0.1,        -- 앉으면 탄퍼짐 * (1 - 0.1)
@@ -52,6 +52,7 @@ Tuning = {
     -- 상호작용
     InteractTraceDistance = 2.0,    -- 조준점 레이 길이
     InteractCancelDistance = 0.1,   -- 시작 위치에서 이만큼 밀려나면 취소
+    PickupOutlineRadius = 8.0,     -- 내 캐릭터에서 이 거리(m) 안의 아이템만 아웃라인 표시
 
     -- 아이템 효과
     AdrenalineDuration = 30,

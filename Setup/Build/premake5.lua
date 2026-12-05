@@ -582,8 +582,9 @@ project "KurisuGame"
 	targetname "KurisuGame"
 	targetdir (ProjectRoot .. "/Build/Bin/" .. outputdir)
 	objdir (ProjectRoot .. "/Build/Intermediate/" .. outputdir .. "/KurisuGame")
-	debugdir (ProjectRoot .. "/DefaultProject")
-	debugargs { "DefaultProject.kproject" }
+	local DebugGameProject = os.isfile(ProjectRoot .. "/ZombieEscape/ZombieEscape.kproject") and "ZombieEscape" or "DefaultProject"
+	debugdir (ProjectRoot .. "/" .. DebugGameProject)
+	debugargs { DebugGameProject .. ".kproject" }
 
 -- 셰이더를 VS에서 편집하기 위한 보기 전용 프로젝트 (언리얼의 Shaders와 같은 역할).
 -- 에셋(Assets)은 에디터 Content Drawer에서 다루므로 솔루션에 넣지 않는다.

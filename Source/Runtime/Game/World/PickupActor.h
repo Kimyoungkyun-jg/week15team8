@@ -38,6 +38,8 @@ public:
 	void SetItem(const FInventorySlot& InItem);   // 메시도 함께 바꾼다
 	bool IsTakenBy(const ASurvivorCharacter* User) const;
 	bool ClaimAugment(const ASurvivorCharacter& User);
+	bool ShouldShowOutlineTo(const ASurvivorCharacter* User) const;
+	UStaticMeshComponent* GetPickupMesh() const { return MeshComponent; }
 
 	EPickupType Type = EPickupType::Item;
 	FInventorySlot Item;
@@ -56,4 +58,6 @@ private:
 	UStaticMeshComponent* MeshComponent = nullptr;
 	UBoxComponent* InteractBox = nullptr;   // 작은 바닥 픽업(구급상자·진통제·아드레날린)도 안정적으로 조준되도록 하는 전용 충돌 박스
 	TArray<uint32> TakenBy;
+	UPROPERTY(Replicated)
+	int32 TakenByMask = 0;
 };

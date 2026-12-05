@@ -3,6 +3,8 @@
 #include "GameFramework/GameMode.h"
 #include "LobbyGameMode.generated.h"
 
+class ALobbyPawn;
+
 UCLASS()
 class AMainMenuGameMode : public AGameMode
 {
@@ -26,7 +28,10 @@ public:
 	bool AllowsPlayerControllerInput() const override { return false; }
 	bool AllowsMouseCapture() const override { return false; }
 	bool AreAllPlayersReady() const;
+	bool TrySelectCharacter(ALobbyPawn* Player, int32 Index);
+	void RequestStartGame();
 	void StartGameFromLobby(const FString& MapPath);
+	void Logout(APlayerController* Exiting) override;
 private:
 	bool bTravelStarted = false;
 };

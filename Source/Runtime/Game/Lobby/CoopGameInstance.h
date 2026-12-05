@@ -17,6 +17,9 @@ public:
 	void LeaveLobby();
 	const FString& GetSessionStatus() const { return SessionStatus; }
 	uint16 GetSessionPort() const { return SessionPort; }
+	void SaveCharacterSelection(uint32 PlayerId, int32 CharacterIndex);
+	int32 GetCharacterSelection(uint32 PlayerId) const;
+	void ClearCharacterSelection(uint32 PlayerId);
 
 private:
 	enum class ESessionFlow { Menu, Searching, Hosting, Connecting, Lobby, Playing };
@@ -25,6 +28,7 @@ private:
 	FString SessionStatus;
 	FString HostAddress;
 	uint16 SessionPort = 7777;
+	int32 CharacterSelections[4] = { -1, -1, -1, -1 };
 	float SearchElapsed = 0.0f;
 	float ConnectElapsed = 0.0f;
 };

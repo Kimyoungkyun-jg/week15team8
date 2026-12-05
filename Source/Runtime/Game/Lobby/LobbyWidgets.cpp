@@ -1,10 +1,12 @@
 #include "EnginePCH.h"
 #include "Game/Lobby/LobbyWidgets.h"
 #include "Game/Lobby/CoopGameInstance.h"
+#include "Game/Lobby/LobbyGameMode.h"
 #include "Game/Lobby/LobbyPawn.h"
 #include "Engine/GameplayStatics.h"
 #include "Engine/World.h"
 #include "Engine/Level.h"
+#include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
 #include "UI/Button.h"
 #include "UI/EditableTextBox.h"
@@ -12,6 +14,8 @@
 
 namespace
 {
+	constexpr const char* CharacterNames[] = { "Nick", "Coach", "Rochelle", "Ellis" };
+
 	UCoopGameInstance* Session(UWorld* World)
 	{
 		return Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(World));
@@ -72,6 +76,12 @@ ALobbyPawn* ULobbyWidget::FindLocalPawn() const
 
 void ULobbyWidget::NativeConstruct()
 {
+	for (int32 Index = 0; Index < 4; ++Index)
+		if (auto* Button = GetWidget<UButton>("CharacterButton" + std::to_string(Index)))
+			Button->OnClicked = [this, Index]
+			{
+				if (auto* Pawn = FindLocalPawn()) Pawn->ServerSelectCharacter(Index);
+			};
 	auto SetName = [this]
 	{
 		auto* Pawn = FindLocalPawn();
@@ -86,6 +96,12 @@ void ULobbyWidget::NativeConstruct()
 		{
 			if (auto* Pawn = FindLocalPawn()) Pawn->ServerSetReady(!Pawn->IsReady());
 		};
+	if (auto* Button = GetWidget<UButton>("StartButton"))
+		Button->OnClicked = [this]
+		{
+			if (UWorld* World = GetOwningWorld())
+				if (auto* Mode = Cast<ALobbyGameMode>(World->GetGameMode())) Mode->RequestStartGame();
+		};
 	if (auto* Button = GetWidget<UButton>("LeaveButton"))
 		Button->OnClicked = [this] { if (auto* Instance = Session(GetOwningWorld())) Instance->LeaveLobby(); };
 }
@@ -99,6 +115,21 @@ void ULobbyWidget::NativeTick(float)
 		if (auto* Text = GetWidget<UTextBlock>("StatusText")) Text->SetText(Instance->GetSessionStatus());
 	}
 	ALobbyPawn* LocalPawn = FindLocalPawn();
+	if (auto* Button = GetWidget<UButton>("StartButton"))
+	{
+		UWorld* World = GetOwningWorld();
+		auto* Mode = World ? Cast<ALobbyGameMode>(World->GetGameMode()) : nullptr;
+		const bool bHost = Mode && LocalPawn && LocalPawn->GetNetOwnerPlayerId() == AGameSession::HostSlotIndex;
+		const bool bCanStart = bHost && Mode->AreAllPlayersReady();
+		Button->Visibility = static_cast<int32>(bHost ? (bCanStart ? EUIVisibility::Visible : EUIVisibility::HitTestInvisible) : EUIVisibility::Collapsed);
+		Button->RenderOpacity = bCanStart ? 1.0f : 0.45f;
+	}
+	if (LocalPawn)
+		if (auto* Instance = Session(GetOwningWorld()))
+			Instance->SaveCharacterSelection(LocalPawn->GetNetOwnerPlayerId(), LocalPawn->GetCharacterIndex());
+	for (int32 Index = 0; Index < 4; ++Index)
+		if (auto* Label = GetWidget<UTextBlock>("CharacterButtonLabel" + std::to_string(Index)))
+			Label->SetText(FString(LocalPawn && LocalPawn->GetCharacterIndex() == Index ? "✓ " : "") + CharacterNames[Index]);
 	if (!bNameInitialized && LocalPawn && !LocalPawn->GetPlayerName().empty())
 	{
 		if (auto* Box = GetWidget<UEditableTextBox>("NameBox")) Box->SetText(LocalPawn->GetPlayerName());
@@ -118,6 +149,7 @@ void ULobbyWidget::NativeTick(float)
 	for (int32 Index = 0; Index < 4; ++Index)
 		if (auto* Text = GetWidget<UTextBlock>("Roster" + std::to_string(Index)))
 			Text->SetText(Players[Index]
-				? Players[Index]->GetPlayerName() + (Players[Index]->IsReady() ? "  [준비]" : "  [대기]")
+				? Players[Index]->GetPlayerName() + "  [" + CharacterNames[Players[Index]->GetCharacterIndex()] + "]" +
+					(Players[Index]->IsReady() ? "  [준비]" : "  [대기]")
 				: "빈 자리");
 }

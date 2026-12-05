@@ -21,6 +21,7 @@ class UDecalComponent;
 // 에디터는 실행할 작업만 제공한다. 패스 생성과 순서는 FSceneRenderer가 결정한다.
 struct FSceneOverlayCallbacks
 {
+	std::function<void()> GameplayOutline;
 	std::function<void()> EditorLines;
 	std::function<void()> EditorGrid;
 	std::function<void()> EditorOutline;

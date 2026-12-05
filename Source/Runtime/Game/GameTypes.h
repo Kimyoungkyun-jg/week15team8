@@ -167,6 +167,7 @@ namespace GameTuning
 	// 상호작용
 	inline float InteractTraceDistance = 2.0f;   // TODO 조정: 크로스헤어 레이 길이 (m)
 	inline float InteractCancelDistance = 0.1f;  // 시작 위치에서 10cm 밀려나면 취소
+	inline float PickupOutlineRadius = 8.0f;     // 로컬 플레이어에게 아이템 아웃라인을 보여 줄 반경 (m)
 
 	// 아이템 효과
 	inline float AdrenalineDuration = 30.0f;

@@ -16,6 +16,7 @@
 #include "Text/Font.h"
 #include "Editor/KurisuEd/EditorDragDrop.h"
 #include "Editor/KurisuEd/EditorFileUtils.h"
+#include "Script/LuaScriptManager.h"
 #include "Animation/AnimSequenceFile.h"
 #include "Animation/BlendSpace1D.h"
 #include "Animation/BlendSpace2D.h"
@@ -1989,6 +1990,10 @@ void FContentDrawerPanel::RenderContents()
 						else if (Path.extension() == ".scene" && OnOpenScene)
 						{
 							OnOpenScene(PathString);
+						}
+						else if (Path.extension() == ".lua")
+						{
+							FLuaScriptManager::Get().OpenScriptInEditor(PathString);
 						}
 						else if (NavQueryFilterFile::IsFilterPath(PathString) && OnOpenNavigationFilter)
 						{

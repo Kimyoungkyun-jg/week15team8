@@ -30,7 +30,7 @@ void FOutlineRenderer::Init(FRenderer* InRenderer)
 	OutlinePipelineState.BlendState = EBlendState::Opaque;
 	OutlinePipelineState.DepthStencilState = EDepthStencilState::StencilOutline;
 
-	static_assert(sizeof(FOutlineData) == 208, "Outline constant buffer layout mismatch");
+	static_assert(sizeof(FOutlineData) == 224, "Outline constant buffer layout mismatch");
 	ConstantBuffer = RenderCommand::CreateConstantBuffer(sizeof(FOutlineData));
 }
 

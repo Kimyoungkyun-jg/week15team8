@@ -265,6 +265,318 @@
         }
       },
       {
+        "Class": "UButton",
+        "Properties": {
+          "WidgetName": "CharacterButton0",
+          "Anchors": {
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5,
+            "W": 0.5
+          },
+          "Offsets": {
+            "X": -285,
+            "Y": 58,
+            "Z": 170,
+            "W": 56
+          },
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
+          "bAutoSize": false,
+          "ZOrder": 0,
+          "Visibility": 0,
+          "RenderOpacity": 1,
+          "NormalColor": {
+            "R": 0.09,
+            "G": 0.16,
+            "B": 0.18,
+            "A": 0.92
+          },
+          "HoveredColor": {
+            "R": 0.18,
+            "G": 0.32,
+            "B": 0.31,
+            "A": 0.98
+          },
+          "PressedColor": {
+            "R": 0.45,
+            "G": 0.19,
+            "B": 0.13,
+            "A": 1
+          }
+        },
+        "Children": [
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "CharacterButtonLabel0",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "AlignmentX": 0,
+              "AlignmentY": 0,
+              "bAutoSize": false,
+              "ZOrder": 0,
+              "Visibility": 3,
+              "RenderOpacity": 1,
+              "Text": "Nick",
+              "FontPath": "Engine/Fonts/Pretendard.json",
+              "FontSize": 24,
+              "ColorAndOpacity": {
+                "R": 0.94,
+                "G": 0.96,
+                "B": 0.96,
+                "A": 1
+              },
+              "Justification": 1
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UButton",
+        "Properties": {
+          "WidgetName": "CharacterButton1",
+          "Anchors": {
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5,
+            "W": 0.5
+          },
+          "Offsets": {
+            "X": -95,
+            "Y": 58,
+            "Z": 170,
+            "W": 56
+          },
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
+          "bAutoSize": false,
+          "ZOrder": 0,
+          "Visibility": 0,
+          "RenderOpacity": 1,
+          "NormalColor": {
+            "R": 0.09,
+            "G": 0.16,
+            "B": 0.18,
+            "A": 0.92
+          },
+          "HoveredColor": {
+            "R": 0.18,
+            "G": 0.32,
+            "B": 0.31,
+            "A": 0.98
+          },
+          "PressedColor": {
+            "R": 0.45,
+            "G": 0.19,
+            "B": 0.13,
+            "A": 1
+          }
+        },
+        "Children": [
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "CharacterButtonLabel1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "AlignmentX": 0,
+              "AlignmentY": 0,
+              "bAutoSize": false,
+              "ZOrder": 0,
+              "Visibility": 3,
+              "RenderOpacity": 1,
+              "Text": "Coach",
+              "FontPath": "Engine/Fonts/Pretendard.json",
+              "FontSize": 24,
+              "ColorAndOpacity": {
+                "R": 0.94,
+                "G": 0.96,
+                "B": 0.96,
+                "A": 1
+              },
+              "Justification": 1
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UButton",
+        "Properties": {
+          "WidgetName": "CharacterButton2",
+          "Anchors": {
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5,
+            "W": 0.5
+          },
+          "Offsets": {
+            "X": 95,
+            "Y": 58,
+            "Z": 170,
+            "W": 56
+          },
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
+          "bAutoSize": false,
+          "ZOrder": 0,
+          "Visibility": 0,
+          "RenderOpacity": 1,
+          "NormalColor": {
+            "R": 0.09,
+            "G": 0.16,
+            "B": 0.18,
+            "A": 0.92
+          },
+          "HoveredColor": {
+            "R": 0.18,
+            "G": 0.32,
+            "B": 0.31,
+            "A": 0.98
+          },
+          "PressedColor": {
+            "R": 0.45,
+            "G": 0.19,
+            "B": 0.13,
+            "A": 1
+          }
+        },
+        "Children": [
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "CharacterButtonLabel2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "AlignmentX": 0,
+              "AlignmentY": 0,
+              "bAutoSize": false,
+              "ZOrder": 0,
+              "Visibility": 3,
+              "RenderOpacity": 1,
+              "Text": "Rochelle",
+              "FontPath": "Engine/Fonts/Pretendard.json",
+              "FontSize": 24,
+              "ColorAndOpacity": {
+                "R": 0.94,
+                "G": 0.96,
+                "B": 0.96,
+                "A": 1
+              },
+              "Justification": 1
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UButton",
+        "Properties": {
+          "WidgetName": "CharacterButton3",
+          "Anchors": {
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5,
+            "W": 0.5
+          },
+          "Offsets": {
+            "X": 285,
+            "Y": 58,
+            "Z": 170,
+            "W": 56
+          },
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
+          "bAutoSize": false,
+          "ZOrder": 0,
+          "Visibility": 0,
+          "RenderOpacity": 1,
+          "NormalColor": {
+            "R": 0.09,
+            "G": 0.16,
+            "B": 0.18,
+            "A": 0.92
+          },
+          "HoveredColor": {
+            "R": 0.18,
+            "G": 0.32,
+            "B": 0.31,
+            "A": 0.98
+          },
+          "PressedColor": {
+            "R": 0.45,
+            "G": 0.19,
+            "B": 0.13,
+            "A": 1
+          }
+        },
+        "Children": [
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "CharacterButtonLabel3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "AlignmentX": 0,
+              "AlignmentY": 0,
+              "bAutoSize": false,
+              "ZOrder": 0,
+              "Visibility": 3,
+              "RenderOpacity": 1,
+              "Text": "Ellis",
+              "FontPath": "Engine/Fonts/Pretendard.json",
+              "FontSize": 24,
+              "ColorAndOpacity": {
+                "R": 0.94,
+                "G": 0.96,
+                "B": 0.96,
+                "A": 1
+              },
+              "Justification": 1
+            }
+          }
+        ]
+      },
+      {
         "Class": "UEditableTextBox",
         "Properties": {
           "WidgetName": "NameBox",
@@ -452,7 +764,7 @@
       {
         "Class": "UButton",
         "Properties": {
-          "WidgetName": "LeaveButton",
+          "WidgetName": "StartButton",
           "Anchors": {
             "X": 0,
             "Y": 0,
@@ -462,6 +774,84 @@
           "Offsets": {
             "X": 760,
             "Y": 835,
+            "Z": 400,
+            "W": 76
+          },
+          "AlignmentX": 0.0,
+          "AlignmentY": 0.0,
+          "bAutoSize": false,
+          "ZOrder": 0,
+          "Visibility": 0,
+          "RenderOpacity": 1.0,
+          "NormalColor": {
+            "R": 0.09,
+            "G": 0.16,
+            "B": 0.18,
+            "A": 0.92
+          },
+          "HoveredColor": {
+            "R": 0.18,
+            "G": 0.32,
+            "B": 0.31,
+            "A": 0.98
+          },
+          "PressedColor": {
+            "R": 0.45,
+            "G": 0.19,
+            "B": 0.13,
+            "A": 1
+          }
+        },
+        "Children": [
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "StartButtonLabel",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "AlignmentX": 0.0,
+              "AlignmentY": 0.0,
+              "bAutoSize": false,
+              "ZOrder": 0,
+              "Visibility": 3,
+              "RenderOpacity": 1.0,
+              "Text": "게임 시작",
+              "FontPath": "Engine/Fonts/Pretendard.json",
+              "FontSize": 30,
+              "ColorAndOpacity": {
+                "R": 0.94,
+                "G": 0.96,
+                "B": 0.96,
+                "A": 1
+              },
+              "Justification": 1
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UButton",
+        "Properties": {
+          "WidgetName": "LeaveButton",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 760,
+            "Y": 930,
             "Z": 400,
             "W": 76
           },
@@ -539,7 +929,7 @@
           },
           "Offsets": {
             "X": 470,
-            "Y": 930,
+            "Y": 1010,
             "Z": 980,
             "W": 60
           },

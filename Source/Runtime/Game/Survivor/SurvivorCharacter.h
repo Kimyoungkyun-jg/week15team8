@@ -62,6 +62,9 @@ public:
 	// 생존자 캐릭터 외형 교체 (0=Nick, 1=Coach, 2=Rochelle, 3=Ellis)
 	void SetSurvivorCharacterIndex(int32 Index);
 	int32 GetSurvivorCharacterIndex() const { return SurvivorCharacterIndex; }
+	UFUNCTION()
+	void OnRep_SurvivorCharacterIndex();
+	void SetBaseMoveSpeeds(float Walk, float Crouch);
 
 	// ---------------- 조회 ----------------
 	FVector GetAimOrigin() const;      // 눈(1인칭 카메라) 위치. 레이캐스트 시작점
@@ -130,7 +133,7 @@ public:
 	virtual void Landed(const FHitResult& Hit) override;   // 낙하 피해 (Tick에서 기록한 직전 낙하 속도 사용)
 
 protected:
-	virtual const char* GetAnimationBlueprintPath() const { return "Animations/Survivor/SurvivorAnimGraph.animblueprint"; }
+	virtual const char* GetAnimationBlueprintPath() const;
 
 private:
 	UFUNCTION(Client, Reliable)
@@ -188,7 +191,14 @@ private:
 	void InitializeVisuals();
 	void ApplySurvivorMaterialTuning();
 
+	UPROPERTY(ReplicatedUsing=OnRep_SurvivorCharacterIndex)
 	int32 SurvivorCharacterIndex = 0;   // 0=Nick, 1=Coach, 2=Rochelle, 3=Ellis
+	UPROPERTY(Replicated)
+	float BaseMoveSpeed = 3.0f;
+	UPROPERTY(Replicated)
+	float BaseCrouchMoveSpeed = 1.5f;
+	UPROPERTY(Replicated)
+	float ReplicatedMaxWalkSpeed = 300.0f;
 
 	uint32 NetworkAimPickupId = 0;
 	EItemId PresentedItem = EItemId::None;
