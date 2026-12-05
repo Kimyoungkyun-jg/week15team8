@@ -342,15 +342,22 @@ void UWeaponComponent::SwingMelee(const FItemDef& Def)
 	UWorld* World = GetWorld();
 	if (!Survivor || !World || !World->GetPersistentLevel()) return;
 
+	// 무기마다 L4D2 휘두르기 동작이 다르다: 도끼 = 위에서 내려찍기, 카타나 = 왼→오 가로 베기, 마체테 = 오→왼 짧은 베기
 	FString SwingMontage = SurvivorMontage::Swing;
 	const int32 CharacterIndex = Survivor->GetSurvivorCharacterIndex();
-	if (CharacterIndex > 0 && CharacterIndex < 4)
+	if (CharacterIndex >= 0 && CharacterIndex < 4)
 	{
 		constexpr const char* CharacterNames[] = { "Nick", "Coach", "Rochelle", "Ellis" };
-		SwingMontage = FString("Animations/Survivor/") + CharacterNames[CharacterIndex] +
-			(Def.Id == EItemId::Axe ? "/Swing_Axe.animmontage" : "/Swing_Katana.animmontage");
+		const char* SwingFile = Def.Id == EItemId::Axe ? "/Swing_Axe.animmontage"
+			: Def.Id == EItemId::Machete ? "/Swing_Machete.animmontage"
+			: "/Swing_Katana.animmontage";
+		SwingMontage = FString("Animations/Survivor/") + CharacterNames[CharacterIndex] + SwingFile;
 	}
-	Survivor->PlayAnimMontage(SwingMontage);
+	// 클립(1.0~1.33초)이 휘두르기 간격(0.6~1.0초, 공격 속도 증강이면 더 짧음)보다 길면
+	// 다음 휘두르기가 동작 중간을 끊고 다시 시작한다. 클립 길이를 간격에 맞춰 재생 속도를 올린다
+	const float ClipLength = Survivor->PlayAnimMontage(SwingMontage);
+	if (ClipLength > FireCooldown && FireCooldown > 0.0f)
+		Survivor->PlayAnimMontage(SwingMontage, ClipLength / FireCooldown);
 	UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel();
 	if (Feel) Feel->OnMeleeSwing(Def.Id);
 

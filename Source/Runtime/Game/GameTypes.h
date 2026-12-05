@@ -150,7 +150,7 @@ namespace GameTuning
 	inline float DefaultMaxHealth = 100.0f;
 	inline float TempHealthDecayPerSec = 1.0f;
 	inline float TempHealthKeepHealth = 1.0f;   // 임시 체력이 남아 있으면 체력은 이 값까지만 깎인다
-	inline float FriendlyFireScale = 0.2f;     // 아군 사격 80% 감소
+	inline float FriendlyFireScale = 0.05f;    // 아군 사격 95% 감소
 	// 낙하 피해 = (착지 속도 - Min) * PerSpeed. 착지 속도 = sqrt(2 * 9.81 * 높이)
 	//   점프(1m) 4.4m/s 0 / 3m 7.7m/s 0 / 5m 9.9m/s 19 / 8m 12.5m/s 45 / 12m 15.3m/s 73 / 16m 17.7m/s 97
 	inline float FallDamageMinSpeed = 8.0f;    // m/s. 약 3.3m 높이까지는 피해 없음

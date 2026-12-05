@@ -31,7 +31,8 @@ namespace SurvivorMontage
 	constexpr const char* Shove = "Animations/Survivor/Shove.animmontage";
 	constexpr const char* Swing = "Animations/Survivor/Swing.animmontage";
 	constexpr const char* UseItem = "Animations/Survivor/UseItem.animmontage";
-	constexpr const char* HealSelf = "Animations/Survivor/HealSelf.animmontage";   // 키트 치료 (자신·동료 모두)
+	constexpr const char* HealSelf = "Animations/Survivor/HealSelf.animmontage";     // 키트로 자신 치료
+	constexpr const char* HealFriend = "Animations/Survivor/HealFriend.animmontage"; // 키트로 동료 치료 (치료하는 쪽)
 	// TODO Fire, Reload: UAL2에 총 클립이 없다. 총 애니메이션 애셋이 오면 추가한다
 }
 
@@ -196,7 +197,7 @@ private:
 	void UseHealItemOnSelf();
 	bool UseHealItemOnTarget(ASurvivorCharacter* Target);   // 키트: 치료, 진통제·아드레날린: 건네주기
 	// 키트 치료 동작을 상호작용 시간에 맞춰 재생한다. 서버에서 재생한 몽타주는 다른 사람에게 복제된다
-	void PlayHealMontage();
+	void PlayHealMontage(const char* MontagePath);
 	void StopHealMontage();
 	void UpdateMovementSpeed();
 	float GetEyeHeight() const;    // 캡슐 중심 기준 눈 높이 (서기·앉기·빈사)

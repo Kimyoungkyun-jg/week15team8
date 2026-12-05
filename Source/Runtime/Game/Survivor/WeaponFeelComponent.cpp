@@ -101,7 +101,6 @@ namespace
 	constexpr float ViewModelMeshRight = 0.18f;
 	constexpr float ViewModelMeshDown = -0.18f;
 	constexpr float KickRecoverSpeed = 14.0f;   // 뷰모델 반동이 돌아오는 속도 (1/s)
-	constexpr float SwingDuration = 0.32f;      // 근접 휘두르기 연출 길이 (초)
 	constexpr float ShoveDuration = 0.36f;      // 밀치기 연출 길이 (초)
 	const FVector ViewModelShovePivot(0.43f, 0.11f, -0.14f);  // 카메라 원점 대신 무기 그립을 기준으로 돌린다
 	constexpr float UseItemDuration = 0.48f;    // 진통제·아드레날린 즉시 사용 연출 길이 (초)
@@ -166,26 +165,63 @@ namespace
 		}
 	}
 
-	// 근접무기 휘두르기: 예비 동작(들어 올림) → 앞으로 뻗으며 대각선 베기 → 회수
-	void ComputeSwingOffset(float T, bool bLeftToRight, FVector& OutPos, FRotator& OutRot)
+	// 근접무기 휘두르기: 예비 동작(들어 올림) → 앞으로 뻗으며 베기 → 회수
+	// 3인칭 몽타주(L4D2 클립)와 같은 궤적을 따르게 무기마다 모양을 나눈다
+	struct FSwingStyle
 	{
-		const float Dir = bLeftToRight ? -1.0f : 1.0f;
+		FVector WindPos;
+		FRotator WindRot;
+		FVector StrikePos;
+		FRotator StrikeRot;
+		float WindEnd;      // 예비 동작이 끝나는 진행도
+		float StrikeEnd;    // 베기가 끝나는 진행도
+		float Duration;     // 연출 길이 (초)
+		bool bAlternate;    // 좌↔우를 번갈아 휘두르는지
+	};
 
-		const FVector WindPos(-0.05f, 0.06f * Dir, 0.08f);
-		const FRotator WindRot(-28.0f, 25.0f * Dir, 15.0f * Dir);
-
-		const FVector StrikePos(0.18f, -0.34f * Dir, -0.08f);
-		const FRotator StrikeRot(68.0f, -75.0f * Dir, -45.0f * Dir);
-
-		if (T < 0.22f)
+	const FSwingStyle& GetSwingStyle(EItemId Id)
+	{
+		// 도끼: 머리 위로 크게 들었다가 내려찍는다. 무거워서 느리고 방향이 바뀌지 않는다
+		static const FSwingStyle Axe{
+			FVector(-0.08f, 0.03f, 0.17f), FRotator(-60.0f, 10.0f, 6.0f),
+			FVector(0.16f, -0.08f, -0.20f), FRotator(88.0f, -14.0f, -10.0f),
+			0.32f, 0.62f, 0.42f, false };
+		// 카타나: 어깨 높이에서 가로로 길게 벤다 (L4D2 w2e / e2w 교차)
+		static const FSwingStyle Katana{
+			FVector(-0.05f, 0.08f, 0.05f), FRotator(-15.0f, 38.0f, 20.0f),
+			FVector(0.20f, -0.38f, -0.02f), FRotator(30.0f, -95.0f, -60.0f),
+			0.22f, 0.58f, 0.34f, true };
+		// 마체테: 짧게 들어 사선으로 빠르게 내려 벤다
+		static const FSwingStyle Machete{
+			FVector(-0.03f, 0.05f, 0.10f), FRotator(-35.0f, 22.0f, 18.0f),
+			FVector(0.15f, -0.26f, -0.12f), FRotator(72.0f, -55.0f, -40.0f),
+			0.18f, 0.52f, 0.26f, true };
+		switch (Id)
 		{
-			const float A = SmoothStep(T / 0.22f);
+		case EItemId::Axe:     return Axe;
+		case EItemId::Machete: return Machete;
+		default:               return Katana;
+		}
+	}
+
+	void ComputeSwingOffset(float T, const FSwingStyle& Style, bool bLeftToRight, FVector& OutPos, FRotator& OutRot)
+	{
+		const float Dir = (Style.bAlternate && bLeftToRight) ? -1.0f : 1.0f;
+
+		const FVector WindPos(Style.WindPos.X, Style.WindPos.Y * Dir, Style.WindPos.Z);
+		const FRotator WindRot(Style.WindRot.Pitch, Style.WindRot.Yaw * Dir, Style.WindRot.Roll * Dir);
+		const FVector StrikePos(Style.StrikePos.X, Style.StrikePos.Y * Dir, Style.StrikePos.Z);
+		const FRotator StrikeRot(Style.StrikeRot.Pitch, Style.StrikeRot.Yaw * Dir, Style.StrikeRot.Roll * Dir);
+
+		if (T < Style.WindEnd)
+		{
+			const float A = SmoothStep(T / Style.WindEnd);
 			OutPos = WindPos * A;
 			OutRot = FRotator(WindRot.Pitch * A, WindRot.Yaw * A, WindRot.Roll * A);
 		}
-		else if (T < 0.58f)
+		else if (T < Style.StrikeEnd)
 		{
-			const float A = SmoothStep((T - 0.22f) / 0.36f);
+			const float A = SmoothStep((T - Style.WindEnd) / (Style.StrikeEnd - Style.WindEnd));
 			OutPos = FMath::Lerp(WindPos, StrikePos, A);
 			OutRot = FRotator(
 				FMath::Lerp(WindRot.Pitch, StrikeRot.Pitch, A),
@@ -194,7 +230,7 @@ namespace
 		}
 		else
 		{
-			const float A = 1.0f - SmoothStep((T - 0.58f) / 0.42f);
+			const float A = 1.0f - SmoothStep((T - Style.StrikeEnd) / (1.0f - Style.StrikeEnd));
 			OutPos = StrikePos * A;
 			OutRot = FRotator(StrikeRot.Pitch * A, StrikeRot.Yaw * A, StrikeRot.Roll * A);
 		}
@@ -773,10 +809,11 @@ void UWeaponFeelComponent::UpdateViewModelTransform()
 		// 2) 근접 휘두르기
 		if (SwingTime > 0.0f)
 		{
-			const float T = 1.0f - SwingTime / SwingDuration;
+			const FSwingStyle& Style = GetSwingStyle(SwingWeapon);
+			const float T = FMath::Clamp(1.0f - SwingTime / Style.Duration, 0.0f, 1.0f);
 			FVector SwingPos;
 			FRotator SwingRot;
-			ComputeSwingOffset(T, bSwingLeftToRight, SwingPos, SwingRot);
+			ComputeSwingOffset(T, Style, bSwingLeftToRight, SwingPos, SwingRot);
 			OffsetPos += SwingPos;
 			OffsetRot.Pitch += SwingRot.Pitch;
 			OffsetRot.Yaw += SwingRot.Yaw;
@@ -1021,7 +1058,8 @@ void UWeaponFeelComponent::OnMeleeSwing(EItemId Id)
 	if (ASurvivorCharacter* Survivor = GetSurvivor())
 		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::Melee, Id);
 	bSwingLeftToRight = !bSwingLeftToRight;
-	SwingTime = SwingDuration;
+	SwingWeapon = Id;
+	SwingTime = GetSwingStyle(Id).Duration;
 	PlayCue(GetWeaponSounds(Id).Swing, ESoundRange::Foley, 0.05f);
 }
 

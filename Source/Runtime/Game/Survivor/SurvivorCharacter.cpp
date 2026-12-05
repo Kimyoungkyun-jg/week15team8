@@ -1129,7 +1129,7 @@ void ASurvivorCharacter::UseHealItemOnSelf()
 		Inventory->ConsumeCurrent();
 	};
 	Interaction->Begin(Info, KeyLButton);
-	if (bTimedHeal && Interaction->IsBusy()) PlayHealMontage();
+	if (bTimedHeal && Interaction->IsBusy()) PlayHealMontage(SurvivorMontage::HealSelf);
 }
 
 bool ASurvivorCharacter::UseHealItemOnTarget(ASurvivorCharacter* Target)
@@ -1160,7 +1160,7 @@ bool ASurvivorCharacter::UseHealItemOnTarget(ASurvivorCharacter* Target)
 			Inventory->ConsumeCurrent();
 		};
 		Interaction->Begin(Info, KeyRButton);
-		if (Interaction->IsBusy()) PlayHealMontage();
+		if (Interaction->IsBusy()) PlayHealMontage(SurvivorMontage::HealFriend);
 		return true;
 	}
 
@@ -1172,13 +1172,13 @@ bool ASurvivorCharacter::UseHealItemOnTarget(ASurvivorCharacter* Target)
 	return true;
 }
 
-void ASurvivorCharacter::PlayHealMontage()
+void ASurvivorCharacter::PlayHealMontage(const char* MontagePath)
 {
-	// 클립 길이(5.6초)를 실제 치료 시간(아드레날린이면 절반)에 맞춘다
-	const float ClipLength = PlayAnimMontage(SurvivorMontage::HealSelf);
+	// 클립 길이(자신 5.6초, 동료 7초)를 실제 치료 시간(아드레날린이면 절반)에 맞춘다
+	const float ClipLength = PlayAnimMontage(MontagePath);
 	const float Required = Interaction->GetRequiredTime();
 	if (ClipLength > 0.0f && Required > 0.0f)
-		PlayAnimMontage(SurvivorMontage::HealSelf, ClipLength / Required);
+		PlayAnimMontage(MontagePath, ClipLength / Required);
 }
 
 void ASurvivorCharacter::StopHealMontage()

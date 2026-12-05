@@ -113,6 +113,7 @@ private:
 	float KickPitch = 0.0f;                  // 뷰모델이 들린 각도 (도)
 	float SwingTime = 0.0f;                  // 근접 휘두르기 남은 시간
 	bool bSwingLeftToRight = false;          // 근접 휘두르기 좌↔우 교차 방향
+	EItemId SwingWeapon = EItemId::None;     // 휘두르는 무기 (무기마다 궤적이 다르다)
 
 	float ShoveTime = 0.0f;                  // 밀치기 모션 남은 시간
 	float ReloadBlend = 0.0f;                // 재장전 자세 부드러운 진입·복귀 가중치 (0~1)

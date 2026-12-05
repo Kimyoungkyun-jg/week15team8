@@ -22,6 +22,8 @@ public:
 	void BeginPin(ACharacter* Victim);
 	void UpdatePinDamage(float DeltaTime);
 	void EndPin();
+	// 공중에서 도약 몽타주 끝 자세를 착지할 때까지 유지한다
+	void HoldPounceAirPose();
 
 protected:
 	void UpdateMovement(float DeltaTime) override;
