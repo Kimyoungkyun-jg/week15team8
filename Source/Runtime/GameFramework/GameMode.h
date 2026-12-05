@@ -20,6 +20,8 @@ public:
 	virtual UClass* GetHUDClass() const;
 	virtual bool AllowsPlayerControllerInput() const { return true; }
 	virtual bool AllowsMouseCapture() const { return true; }
+	FString GetDefaultScriptPath() const;
+	void ApplyScriptPath(const FString& InScriptPath);
 	void SpawnPlayer(APawn*& OutPawn, APlayerController*& OutController);
 
 	AGameSession* InitGameSession();

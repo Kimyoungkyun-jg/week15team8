@@ -136,10 +136,13 @@ public:
 	const FString& GetPlayerPawnClassName() const { return PlayerPawnClassName; }
 	const FString& GetPlayerControllerClassName() const { return PlayerControllerClassName; }
 	const FString& GetHUDClassName() const { return HUDClassName; }
+	const FString& GetGameModeScriptPath() const { return GameModeScriptPath; }
+	FString GetEffectiveGameModeScriptPath() const;
 	bool SetGameModeClass(UClass* Class);
 	bool SetPlayerPawnClass(UClass* Class);
 	bool SetPlayerControllerClass(UClass* Class);
 	bool SetHUDClass(UClass* Class);
+	bool SetGameModeScriptPath(const FString& InScriptPath);
 	bool IsPaused() const { return bIsPaused; }
 	void SetPaused(bool bPaused) { bIsPaused = bPaused; }
 
@@ -241,6 +244,8 @@ private:
 	FString PlayerControllerClassName;
 	UPROPERTY()
 	FString HUDClassName;
+	UPROPERTY()
+	FString GameModeScriptPath;
 	bool bIsPaused = false;
 	bool bBegunPlay = false;
 

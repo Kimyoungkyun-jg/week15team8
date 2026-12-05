@@ -65,19 +65,19 @@
         "Properties": {
           "WidgetName": "Title",
           "Anchors": {
-            "X": 0,
-            "Y": 0,
-            "Z": 0,
-            "W": 0
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5,
+            "W": 0.5
           },
           "Offsets": {
-            "X": 660,
-            "Y": 265,
+            "X": 0,
+            "Y": -220,
             "Z": 600,
             "W": 110
           },
-          "AlignmentX": 0.0,
-          "AlignmentY": 0.0,
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
           "bAutoSize": false,
           "ZOrder": 0,
           "Visibility": 3,
@@ -99,19 +99,19 @@
         "Properties": {
           "WidgetName": "FindButton",
           "Anchors": {
-            "X": 0,
-            "Y": 0,
-            "Z": 0,
-            "W": 0
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5,
+            "W": 0.5
           },
           "Offsets": {
-            "X": 760,
-            "Y": 515,
+            "X": 0,
+            "Y": 13,
             "Z": 400,
             "W": 76
           },
-          "AlignmentX": 0.0,
-          "AlignmentY": 0.0,
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
           "bAutoSize": false,
           "ZOrder": 0,
           "Visibility": 0,
@@ -177,19 +177,19 @@
         "Properties": {
           "WidgetName": "CreateButton",
           "Anchors": {
-            "X": 0,
-            "Y": 0,
-            "Z": 0,
-            "W": 0
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5,
+            "W": 0.5
           },
           "Offsets": {
-            "X": 760,
-            "Y": 610,
+            "X": 0,
+            "Y": 108,
             "Z": 400,
             "W": 76
           },
-          "AlignmentX": 0.0,
-          "AlignmentY": 0.0,
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
           "bAutoSize": false,
           "ZOrder": 0,
           "Visibility": 0,
@@ -255,19 +255,19 @@
         "Properties": {
           "WidgetName": "PortBox",
           "Anchors": {
-            "X": 0,
-            "Y": 0,
-            "Z": 0,
-            "W": 0
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5,
+            "W": 0.5
           },
           "Offsets": {
-            "X": 760,
-            "Y": 710,
+            "X": 0,
+            "Y": 204,
             "Z": 400,
             "W": 68
           },
-          "AlignmentX": 0.0,
-          "AlignmentY": 0.0,
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
           "bAutoSize": false,
           "ZOrder": 0,
           "Visibility": 0,
@@ -284,19 +284,19 @@
         "Properties": {
           "WidgetName": "ConnectButton",
           "Anchors": {
-            "X": 0,
-            "Y": 0,
-            "Z": 0,
-            "W": 0
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5,
+            "W": 0.5
           },
           "Offsets": {
-            "X": 760,
-            "Y": 790,
+            "X": 0,
+            "Y": 288,
             "Z": 400,
             "W": 76
           },
-          "AlignmentX": 0.0,
-          "AlignmentY": 0.0,
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.5,
           "bAutoSize": false,
           "ZOrder": 0,
           "Visibility": 0,
@@ -362,19 +362,19 @@
         "Properties": {
           "WidgetName": "StatusText",
           "Anchors": {
-            "X": 0,
-            "Y": 0,
-            "Z": 0,
-            "W": 0
+            "X": 0.1,
+            "Y": 0.5,
+            "Z": 0.9,
+            "W": 0.5
           },
           "Offsets": {
-            "X": 510,
-            "Y": 885,
-            "Z": 900,
+            "X": 0,
+            "Y": 390,
+            "Z": 0,
             "W": 90
           },
           "AlignmentX": 0.0,
-          "AlignmentY": 0.0,
+          "AlignmentY": 0.5,
           "bAutoSize": false,
           "ZOrder": 0,
           "Visibility": 3,

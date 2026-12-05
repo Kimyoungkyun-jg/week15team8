@@ -21,6 +21,7 @@ public:
 	FGuid GetSelectedNavPreset() const { return SelectedPreset; }
 
 private:
+	void DrawGameModeScriptRow(bool bIsGameWorld);
 	void DrawNavigationSettings();
 	void DrawNavigationAreas();
 
@@ -36,4 +37,6 @@ private:
 	uint64 AreaDraftRevision = 0;
 	bool bAreaDraftDirty = false;
 	FString AreaError;
+	char GameModeScriptBuffer[512]{};
+	FString GameModeScriptSource;
 };

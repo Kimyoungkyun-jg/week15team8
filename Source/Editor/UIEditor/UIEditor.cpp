@@ -133,7 +133,7 @@ void FUIEditor::OnRenderPreview()
 	}
 
 	DrawList.Reset();
-	Root->Arrange({ FUIRect{ 0.0f, 0.0f, PreviewSize.X, PreviewSize.Y }, 1.0f });
+	Root->Arrange({ FUIRect{ 0.0f, 0.0f, PreviewSize.X, PreviewSize.Y }, PreviewSize.Y / 1080.0f });
 	Root->Paint(DrawList, 1.0f);
 
 	FTexture2D* Color = PreviewTargets.SceneColor.get();
@@ -201,15 +201,16 @@ void FUIEditor::SetAnchorsKeepRect(UWidget* Widget, const FVector4& NewAnchors)
 	const FUIRect R = Widget->GetCachedRect();
 	const FUIRect P = Widget->GetParent() ? Widget->GetParent()->GetCachedRect()
 		: FUIRect{ 0.0f, 0.0f, PreviewSize.X, PreviewSize.Y };
+	const float Scale = Widget->GetCachedScale();
 
 	Widget->Anchors = NewAnchors;
 	const float A0X = P.X + P.W * NewAnchors.X, A1X = P.X + P.W * NewAnchors.Z;
 	const float A0Y = P.Y + P.H * NewAnchors.Y, A1Y = P.Y + P.H * NewAnchors.W;
 
-	if (NewAnchors.X == NewAnchors.Z) { Widget->Offsets.X = R.X - A0X + R.W * Widget->AlignmentX; Widget->Offsets.Z = R.W; }
-	else { Widget->Offsets.X = R.X - A0X; Widget->Offsets.Z = A1X - (R.X + R.W); }
-	if (NewAnchors.Y == NewAnchors.W) { Widget->Offsets.Y = R.Y - A0Y + R.H * Widget->AlignmentY; Widget->Offsets.W = R.H; }
-	else { Widget->Offsets.Y = R.Y - A0Y; Widget->Offsets.W = A1Y - (R.Y + R.H); }
+	if (NewAnchors.X == NewAnchors.Z) { Widget->Offsets.X = (R.X - A0X + R.W * Widget->AlignmentX) / Scale; Widget->Offsets.Z = R.W / Scale; }
+	else { Widget->Offsets.X = (R.X - A0X) / Scale; Widget->Offsets.Z = (A1X - (R.X + R.W)) / Scale; }
+	if (NewAnchors.Y == NewAnchors.W) { Widget->Offsets.Y = (R.Y - A0Y + R.H * Widget->AlignmentY) / Scale; Widget->Offsets.W = R.H / Scale; }
+	else { Widget->Offsets.Y = (R.Y - A0Y) / Scale; Widget->Offsets.W = (A1Y - (R.Y + R.H)) / Scale; }
 }
 
 void FUIEditor::DeleteSelected()

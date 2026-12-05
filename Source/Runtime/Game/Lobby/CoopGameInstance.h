@@ -16,6 +16,7 @@ public:
 	void FindLobby(uint16 Port);
 	void LeaveLobby();
 	const FString& GetSessionStatus() const { return SessionStatus; }
+	uint16 GetSessionPort() const { return SessionPort; }
 
 private:
 	enum class ESessionFlow { Menu, Searching, Hosting, Connecting, Lobby, Playing };

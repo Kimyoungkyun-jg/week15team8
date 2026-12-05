@@ -93,7 +93,11 @@ void ULobbyWidget::NativeConstruct()
 void ULobbyWidget::NativeTick(float)
 {
 	if (auto* Instance = Session(GetOwningWorld()))
+	{
+		if (auto* Text = GetWidget<UTextBlock>("PortText"))
+			Text->SetText("방 포트: " + std::to_string(Instance->GetSessionPort()));
 		if (auto* Text = GetWidget<UTextBlock>("StatusText")) Text->SetText(Instance->GetSessionStatus());
+	}
 	ALobbyPawn* LocalPawn = FindLocalPawn();
 	if (!bNameInitialized && LocalPawn && !LocalPawn->GetPlayerName().empty())
 	{

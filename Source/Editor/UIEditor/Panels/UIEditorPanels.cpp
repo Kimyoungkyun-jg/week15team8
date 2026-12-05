@@ -226,8 +226,8 @@ void FUICanvasPanel::HandleInput(bool bCanvasHovered)
 			{
 				// 자동 크기였다면 지금 보이는 크기에서 시작한다.
 				const FUIRect& R = Selected->GetCachedRect();
-				DragStartOffsets.Z = R.W;
-				DragStartOffsets.W = R.H;
+				DragStartOffsets.Z = R.W / Selected->GetCachedScale();
+				DragStartOffsets.W = R.H / Selected->GetCachedScale();
 				Selected->bAutoSize = false;
 			}
 		}
@@ -254,6 +254,8 @@ void FUICanvasPanel::HandleInput(bool bCanvasHovered)
 void FUICanvasPanel::ApplyDrag(float DX, float DY)
 {
 	UWidget* Selected = Editor.GetSelected();
+	DX /= Selected->GetCachedScale();
+	DY /= Selected->GetCachedScale();
 	FVector4 O = DragStartOffsets;
 	const FVector4& A = Selected->Anchors;
 	const bool bStretchX = A.X != A.Z;

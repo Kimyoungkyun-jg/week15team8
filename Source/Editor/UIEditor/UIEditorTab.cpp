@@ -55,7 +55,7 @@ void FUIEditorTab::DrawMenuBar()
 	}
 
 	// 앵커가 맞는지 다른 비율에서 확인한다.
-	static const FVector2 Sizes[] = { {1920, 1080}, {1280, 720}, {2560, 1080}, {1080, 1920} };
+	static const FVector2 Sizes[] = { {1920, 1080}, {1280, 720}, {1024, 1024}, {2560, 1080}, {1080, 1920} };
 	const FVector2& PreviewSize = UIEditor.GetPreviewSize();
 	const FString SizeLabel = std::format("{}x{}###PreviewSize", (int)PreviewSize.X, (int)PreviewSize.Y);
 	if (ImGui::BeginMenu(SizeLabel.c_str()))

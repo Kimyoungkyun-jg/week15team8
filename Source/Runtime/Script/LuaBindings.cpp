@@ -16,6 +16,8 @@
 #include "Asset/AssetManager.h"
 #include "Audio/SoundWave.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/GameMode.h"
+#include "GameFramework/GameSession.h"
 #include "Game/Lobby/LobbyGameMode.h"
 #include "Input/MouseCapture.h"
 
@@ -87,6 +89,32 @@ namespace LuaBindingsDetail
 		Lua.set_function("StartLobbyGame", [](sol::this_environment Env, const FString& MapPath) {
 			if (ALobbyGameMode* Mode = Cast<ALobbyGameMode>(OwnerFromEnv(Env)))
 				Mode->StartGameFromLobby(MapPath);
+		});
+		// 범용 게임모드 상태 조회 함수
+		Lua.set_function("GetPlayerCount", [](sol::this_environment ThisEnv) -> int32 {
+			UWorld* World = WorldFromEnv(ThisEnv, "GetPlayerCount");
+			AGameMode* Mode = World ? World->GetGameMode() : nullptr;
+			AGameSession* Session = Mode ? Mode->GetGameSession() : nullptr;
+			if (Session) return Session->GetOccupiedCount();
+			return (World && World->GetPlayerController()) ? 1 : 0;
+		});
+		Lua.set_function("IsNetServer", [](sol::this_environment ThisEnv) -> bool {
+			UWorld* World = WorldFromEnv(ThisEnv, "IsNetServer");
+			return World && World->IsNetServer();
+		});
+		Lua.set_function("HasAuthority", [](sol::this_environment ThisEnv) -> bool {
+			UWorld* World = WorldFromEnv(ThisEnv, "HasAuthority");
+			return World && World->HasAuthority();
+		});
+		Lua.set_function("GetCurrentMapName", [](sol::this_environment ThisEnv) -> FString {
+			UGameInstance* GameInstance = UGameplayStatics::GetGameInstance(WorldFromEnv(ThisEnv, "GetCurrentMapName"));
+			return GameInstance ? GameInstance->GetMapIdentifier() : FString();
+		});
+		Lua.set_function("GetGameModeClassName", [](sol::this_environment ThisEnv) -> FString {
+			UWorld* World = WorldFromEnv(ThisEnv, "GetGameModeClassName");
+			AGameMode* Mode = World ? World->GetGameMode() : nullptr;
+			if (Mode && Mode->GetClass()) return Mode->GetClass()->Name;
+			return World ? World->GetGameModeClassName() : FString();
 		});
 		// 실제 전환은 다음 Tick 시작. 호출한 뒤의 코드도 이번 프레임에는 그대로 실행된다.
 		Lua.set_function("OpenLevel", [](sol::this_environment ThisEnv, const FString& LevelName) {

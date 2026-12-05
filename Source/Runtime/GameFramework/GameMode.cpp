@@ -5,7 +5,9 @@
 #include "GameFramework/MyPlayerController.h"
 #include "GameFramework/GameHUD.h"
 #include "GameFramework/Actor/PlayerStart.h"
+#include "Components/ScriptComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Script/LuaScriptManager.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -49,6 +51,47 @@ namespace
 UClass* AGameMode::GetDefaultPawnClass() const { return ADefaultPawn::StaticClass(); }
 UClass* AGameMode::GetPlayerControllerClass() const { return AMyPlayerController::StaticClass(); }
 UClass* AGameMode::GetHUDClass() const { return AGameHUD::StaticClass(); }
+
+FString AGameMode::GetDefaultScriptPath() const
+{
+	// 등록된 스크립트 컴포넌트에서 기본 경로를 찾는다
+	for (UActorComponent* Component : GetComponents())
+	{
+		if (UScriptComponent* Script = Cast<UScriptComponent>(Component))
+		{
+			if (!Script->GetScriptPath().empty())
+			{
+				return Script->GetScriptPath();
+			}
+		}
+	}
+	return FString();
+}
+
+void AGameMode::ApplyScriptPath(const FString& InScriptPath)
+{
+	const FString NormalizedPath = FLuaScriptManager::NormalizeScriptPath(InScriptPath);
+	if (NormalizedPath.empty())
+	{
+		return;
+	}
+
+	// 기존 스크립트 컴포넌트가 있으면 교체하고 없으면 새로 붙인다
+	for (UActorComponent* Component : GetComponents())
+	{
+		if (UScriptComponent* Script = Cast<UScriptComponent>(Component))
+		{
+			Script->SetScriptPath(NormalizedPath);
+			return;
+		}
+	}
+
+	UScriptComponent* Script = Cast<UScriptComponent>(AddComponent(UScriptComponent::StaticClass(), FName("GameModeScript")));
+	if (Script)
+	{
+		Script->SetScriptPath(NormalizedPath);
+	}
+}
 
 AGameSession* AGameMode::InitGameSession()
 {
@@ -174,6 +217,7 @@ void AGameMode::RestartPlayer(APlayerController* NewPlayer)
 
 	const FTransform SpawnTransform = ChoosePlayerStartTransform(NewPlayer);
 	SpawnDefaultPawnAtTransform(NewPlayer, SpawnTransform);
+	CallScripts("OnRestartPlayer", NewPlayer);
 }
 
 void AGameMode::SpawnPlayer(APawn*& OutPawn, APlayerController*& OutController)
@@ -337,6 +381,8 @@ void AGameMode::PostLogin(APlayerController* NewPlayer)
 	{
 		ReplicationManager->BuildInitialState(NewConnection);
 	}
+
+	CallScripts("OnPostLogin", NewPlayer);
 }
 
 void AGameMode::Logout(APlayerController* Exiting)
@@ -345,6 +391,8 @@ void AGameMode::Logout(APlayerController* Exiting)
 	{
 		return;
 	}
+
+	CallScripts("OnLogout", Exiting);
 
 	UWorld* World = GetWorld();
 	uint32 ExitingPlayerId = Exiting->GetNetPlayerId();

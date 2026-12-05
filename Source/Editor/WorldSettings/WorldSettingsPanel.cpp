@@ -9,12 +9,16 @@
 #include "UObject/UObjectHash.h"
 #include "Editor/EditorUI/EditorStyle.h"
 #include "Editor/NavigationEditor/NavigationEditorWidgets.h"
+#include "Editor/KurisuEd/EditorFileUtils.h"
+#include "Script/LuaScriptManager.h"
 #include "Asset/AssetManager.h"
 
+#include <commdlg.h>
 #include <algorithm>
 #include <cfloat>
 #include <cctype>
 #include <cstdio>
+#include <fstream>
 
 namespace
 {
@@ -108,6 +112,105 @@ namespace
 		ImGui::EndCombo();
 		return bChanged;
 	}
+
+	bool PickGameModeScriptFile(bool bCreate, const FString& DefaultName, fs::path& OutFile)
+	{
+		wchar_t Buffer[MAX_PATH] = {};
+		wcsncpy_s(Buffer, FPaths::FromUtf8(DefaultName).c_str(), _TRUNCATE);
+
+		std::error_code Ec;
+		const fs::path ScriptsDir = fs::absolute(FPaths::ProjectScriptsDir(), Ec);
+		fs::create_directories(ScriptsDir, Ec);
+		const std::wstring InitialDir = ScriptsDir.wstring();
+
+		OPENFILENAMEW Dialog = {};
+		Dialog.lStructSize = sizeof(Dialog);
+		Dialog.hwndOwner = GetActiveWindow();
+		Dialog.lpstrFile = Buffer;
+		Dialog.nMaxFile = static_cast<DWORD>(std::size(Buffer));
+		Dialog.lpstrFilter = L"Lua Script (*.lua)\0*.lua\0";
+		Dialog.lpstrDefExt = L"lua";
+		Dialog.lpstrInitialDir = InitialDir.c_str();
+		Dialog.lpstrTitle = bCreate ? L"New GameMode Lua Script" : L"Select GameMode Lua Script";
+		Dialog.Flags = OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | (bCreate ? 0 : OFN_FILEMUSTEXIST);
+
+		if (!(bCreate ? GetSaveFileNameW(&Dialog) : GetOpenFileNameW(&Dialog)))
+		{
+			return false;
+		}
+
+		OutFile = Buffer;
+		return true;
+	}
+
+	bool CreateGameModeScriptFile(const FString& ScriptKey)
+	{
+		std::error_code Ec;
+		const fs::path Dest = FLuaScriptManager::ToPath(ScriptKey);
+		// 기존 스크립트가 있으면 덮어쓰지 않고 그대로 연결한다
+		if (fs::exists(Dest, Ec))
+		{
+			return true;
+		}
+
+		fs::create_directories(Dest.parent_path(), Ec);
+		std::ofstream Out(Dest, std::ios::binary | std::ios::trunc);
+		if (!Out.is_open())
+		{
+			KRS_LOG(Error, "[Lua] Failed to create GameMode script: {}", ScriptKey);
+			return false;
+		}
+
+		Out
+			<< "-- GameMode Lua script\n"
+			<< "-- Callbacks: BeginPlay, Tick, OnPostLogin, OnLogout, OnRestartPlayer, EndPlay\n\n"
+			<< "function BeginPlay()\n"
+			<< "end\n\n"
+			<< "function Tick(deltaTime)\n"
+			<< "end\n\n"
+			<< "function OnPostLogin(playerController)\n"
+			<< "end\n\n"
+			<< "function OnLogout(playerController)\n"
+			<< "end\n\n"
+			<< "function OnRestartPlayer(playerController)\n"
+			<< "end\n\n"
+			<< "function EndPlay()\n"
+			<< "end\n";
+		return Out.good();
+	}
+
+	FString PickGameModeScriptPath(bool bCreate, UWorld* World)
+	{
+		FString DefaultName;
+		if (bCreate)
+		{
+			const FString& ScenePath = FEditorFileUtils::CurrentScenePath;
+			if (!ScenePath.empty())
+			{
+				DefaultName = FLuaScriptManager::FromPath(FLuaScriptManager::ToPath(ScenePath).stem()) + "_";
+			}
+			const UClass* ModeClass = World ? World->GetGameModeClass() : nullptr;
+			DefaultName += FormatClassDisplayName(ModeClass) + ".lua";
+		}
+
+		fs::path File;
+		if (!PickGameModeScriptFile(bCreate, DefaultName, File))
+		{
+			return FString();
+		}
+
+		const FString Key = FLuaScriptManager::MakeScriptKey(File);
+		if (bCreate && !CreateGameModeScriptFile(Key))
+		{
+			return FString();
+		}
+
+		if (FPaths::FromUtf8(Key).is_absolute())
+		{
+			KRS_LOG(Warning, "[Lua] {} is outside the project. It is saved as an absolute path and will not be packaged.", Key);
+		}
+		return Key;
+	}
 }
 
 bool FWorldSettingsPanel::Init()
@@ -122,6 +225,8 @@ void FWorldSettingsPanel::SetWorld(UWorld* InWorld)
 		World = InWorld;
 		SelectedPreset = {};
 		DraftRevision = 0;
+		GameModeScriptSource.clear();
+		GameModeScriptBuffer[0] = '\0';
 	}
 }
 
@@ -347,6 +452,99 @@ void FWorldSettingsPanel::DrawNavigationAreas()
 	ImGui::TreePop();
 }
 
+void FWorldSettingsPanel::DrawGameModeScriptRow(bool bIsGameWorld)
+{
+	if (!World)
+	{
+		return;
+	}
+
+	const FString& OverridePath = World->GetGameModeScriptPath();
+	const FString EffectivePath = World->GetEffectiveGameModeScriptPath();
+	if (GameModeScriptSource != EffectivePath)
+	{
+		strncpy_s(GameModeScriptBuffer, EffectivePath.c_str(), _TRUNCATE);
+		GameModeScriptSource = EffectivePath;
+	}
+
+	ImGui::TableNextRow();
+	ImGui::TableSetColumnIndex(0);
+	ImGui::AlignTextToFramePadding();
+	ImGui::TextUnformatted("Lua Script");
+	ImGui::TableSetColumnIndex(1);
+	ImGui::SetNextItemWidth(-FLT_MIN);
+	ImGui::InputTextWithHint("##GameModeLuaScript", "Content/Scripts/GameMode.lua",
+		GameModeScriptBuffer, sizeof(GameModeScriptBuffer));
+	if (ImGui::IsItemDeactivatedAfterEdit())
+	{
+		World->SetGameModeScriptPath(GameModeScriptBuffer);
+		GameModeScriptSource.clear();
+	}
+
+	if (OverridePath.empty() && !EffectivePath.empty())
+	{
+		const FString DefaultHint = "Default (" + FormatClassDisplayName(World->GetGameModeClass()) + ")";
+		ImGui::TextDisabled("%s", DefaultHint.c_str());
+	}
+
+	std::error_code Ec;
+	if (!EffectivePath.empty() && !fs::exists(FLuaScriptManager::ToPath(EffectivePath), Ec))
+	{
+		ImGui::TextColored(EditorColor::ToVec4(EditorColor::Error), "File not found");
+	}
+
+	ImGui::TableNextRow();
+	ImGui::TableSetColumnIndex(0);
+	ImGui::AlignTextToFramePadding();
+	ImGui::TextUnformatted("Script Actions");
+	ImGui::TableSetColumnIndex(1);
+
+	if (ImGui::Button("Browse##GameModeScript"))
+	{
+		const FString Picked = PickGameModeScriptPath(false, World);
+		if (!Picked.empty())
+		{
+			World->SetGameModeScriptPath(Picked);
+			GameModeScriptSource.clear();
+		}
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("New##GameModeScript"))
+	{
+		const FString Picked = PickGameModeScriptPath(true, World);
+		if (!Picked.empty())
+		{
+			World->SetGameModeScriptPath(Picked);
+			GameModeScriptSource.clear();
+			FLuaScriptManager::Get().OpenScriptInEditor(Picked);
+		}
+	}
+	ImGui::SameLine();
+	// 실행 중에도 외부 편집기로 열어 핫 리로드 편집을 허용한다
+	if (bIsGameWorld)
+	{
+		ImGui::EndDisabled();
+	}
+	ImGui::BeginDisabled(EffectivePath.empty());
+	if (ImGui::Button("Edit##GameModeScript"))
+	{
+		FLuaScriptManager::Get().OpenScriptInEditor(EffectivePath);
+	}
+	ImGui::EndDisabled();
+	if (bIsGameWorld)
+	{
+		ImGui::BeginDisabled(true);
+	}
+	ImGui::SameLine();
+	ImGui::BeginDisabled(OverridePath.empty());
+	if (ImGui::Button("Clear##GameModeScript"))
+	{
+		World->SetGameModeScriptPath(FString());
+		GameModeScriptSource.clear();
+	}
+	ImGui::EndDisabled();
+}
+
 void FWorldSettingsPanel::Tick(float /*DeltaTime*/)
 {
 }
@@ -433,6 +631,8 @@ void FWorldSettingsPanel::OnRender()
 			{
 				World->SetHUDClass(bClearHUD ? nullptr : SelectedHUD);
 			}
+
+			DrawGameModeScriptRow(bIsGameWorld);
 
 			ImGui::EndTable();
 		}

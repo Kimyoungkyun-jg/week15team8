@@ -97,6 +97,40 @@
       {
         "Class": "UTextBlock",
         "Properties": {
+          "WidgetName": "PortText",
+          "Anchors": {
+            "X": 0.5,
+            "Y": 0,
+            "Z": 0.5,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 0,
+            "Y": 215,
+            "Z": 400,
+            "W": 48
+          },
+          "AlignmentX": 0.5,
+          "AlignmentY": 0.0,
+          "bAutoSize": false,
+          "ZOrder": 0,
+          "Visibility": 3,
+          "RenderOpacity": 1.0,
+          "Text": "방 포트: 7777",
+          "FontPath": "Engine/Fonts/Pretendard.json",
+          "FontSize": 28,
+          "ColorAndOpacity": {
+            "R": 0.94,
+            "G": 0.96,
+            "B": 0.96,
+            "A": 1
+          },
+          "Justification": 1
+        }
+      },
+      {
+        "Class": "UTextBlock",
+        "Properties": {
           "WidgetName": "Roster0",
           "Anchors": {
             "X": 0,

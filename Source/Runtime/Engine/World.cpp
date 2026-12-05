@@ -17,6 +17,7 @@
 #include "GameFramework/GameMode.h"
 #include "GameFramework/GameHUD.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Script/LuaScriptManager.h"
 #include "Input/InputSystem.h"
 
 #include "UObject/UObjectIterator.h"
@@ -1105,6 +1106,8 @@ void UWorld::BeginPlay()
 		ModeClass = AGameMode::StaticClass();
 	GameMode = Cast<AGameMode>(SpawnActor(ModeClass));
 	if (!GameMode) return;
+	if (!GameModeScriptPath.empty())
+		GameMode->ApplyScriptPath(GameModeScriptPath);
 	GameMode->InitGameSession();
 	if (!PlayerPawn && PlayerPawnClassName.empty())
 	{
@@ -1239,6 +1242,15 @@ UClass* UWorld::GetHUDClass() const
 		ActiveMode ? ActiveMode->GetHUDClass() : AGameHUD::StaticClass());
 }
 
+FString UWorld::GetEffectiveGameModeScriptPath() const
+{
+	if (!GameModeScriptPath.empty())
+		return GameModeScriptPath;
+	UClass* ModeClass = GetGameModeClass();
+	const AGameMode* ActiveMode = GameMode ? GameMode : (ModeClass ? ModeClass->GetDefaultObject<AGameMode>() : nullptr);
+	return ActiveMode ? ActiveMode->GetDefaultScriptPath() : FString();
+}
+
 bool UWorld::SetGameModeClass(UClass* Class)
 {
 	if (Class && (!Class->IsChildOf(AGameMode::StaticClass()) || !Class->Constructor)) return false;
@@ -1248,6 +1260,7 @@ bool UWorld::SetGameModeClass(UClass* Class)
 	PlayerPawnClassName.clear();
 	PlayerControllerClassName.clear();
 	HUDClassName.clear();
+	GameModeScriptPath.clear();
 	return true;
 }
 
@@ -1269,6 +1282,12 @@ bool UWorld::SetHUDClass(UClass* Class)
 {
 	if (Class && (!Class->IsChildOf(AGameHUD::StaticClass()) || !Class->Constructor)) return false;
 	HUDClassName = Class ? Class->Name : "";
+	return true;
+}
+
+bool UWorld::SetGameModeScriptPath(const FString& InScriptPath)
+{
+	GameModeScriptPath = FLuaScriptManager::NormalizeScriptPath(InScriptPath);
 	return true;
 }
 
