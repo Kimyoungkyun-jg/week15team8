@@ -3,11 +3,23 @@
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Engine/World.h"
 #include "GameFramework/GameMode.h"
+#include <chrono>
 
 namespace
 {
 	using EAction = ELanSurvivorAction;
 	constexpr int32 KeyOf(EKeyCode Key) { return static_cast<int32>(Key); }
+
+	// [InputDiag] 맵 이동 뒤 입력이 안 먹는 문제 추적용 임시 로그. 원인을 찾으면 지운다
+	bool InputDiagAllowed(double& LastTime)
+	{
+		const double Now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+		if (Now - LastTime < 1.0) return false;
+		LastTime = Now;
+		return true;
+	}
+	double LastLocalInputDiag = 0.0;
+	double LastServerInputDiag = 0.0;
 
 	struct FHeldAction
 	{
@@ -28,6 +40,16 @@ namespace
 void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 {
 	if (!IsLocalController() || Key < 0 || Key >= 256) return;
+	if (bDown && (Key == KeyOf(EKeyCode::W) || Key == KeyOf(EKeyCode::LButton) || Key == KeyOf(EKeyCode::Space)) &&
+		InputDiagAllowed(LastLocalInputDiag))
+	{
+		const ASurvivorCharacter* Survivor = GetSurvivor();
+		const UWorld* World = GetWorld();
+		KRS_LOG(Info, "[InputDiag] local key={} pawn={} netId={} client={} menu={} freeCursor={} allowed={} offer={} locked={} paused={}",
+			Key, Survivor ? Survivor->GetName() : FString("none"), GetNetPlayerId(), World && World->IsNetClient(),
+			bAugmentMenuOpen, UsesFreeCursorInput(), IsInputAllowed(), Survivor && Survivor->HasAugmentOffer(),
+			Survivor && Survivor->IsInputLocked(), World && World->IsPaused());
+	}
 	if (bAugmentMenuOpen) return;
 
 	if (Key == KeyOf(EKeyCode::F6))
@@ -172,7 +194,17 @@ bool ASurvivorPlayerController::ApplyInputCommand(const FLanPlayerInputCommand& 
 		LockedInput.Forward = LockedInput.Right = LockedInput.Up = LockedInput.YawDelta = LockedInput.PitchDelta = 0.0f;
 		if (!Super::ApplyInputCommand(LockedInput, DeltaTime)) return false;
 	}
-	else if (!Super::ApplyInputCommand(Command, DeltaTime)) return false;
+	else if (!Super::ApplyInputCommand(Command, DeltaTime))
+	{
+		if ((Command.Forward != 0.0f || Command.Right != 0.0f || !Command.SurvivorActions.IsEmpty()) &&
+			InputDiagAllowed(LastServerInputDiag))
+		{
+			KRS_LOG(Warning, "[InputDiag] server rejected input: controller={} pawn={} netId={} cmdId={} seq={} lastSeq={}",
+				GetName(), GetPawn() ? GetPawn()->GetName() : FString("none"), GetNetPlayerId(), Command.PlayerId,
+				Command.InputSequence, GetLastProcessedInputSequence());
+		}
+		return false;
+	}
 	for (EAction Action : Command.SurvivorActions)
 		HandleAction(Action);
 	return true;

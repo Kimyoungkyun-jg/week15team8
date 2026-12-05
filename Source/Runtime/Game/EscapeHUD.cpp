@@ -238,20 +238,21 @@ namespace
 		SetText(*Ammo, "WeaponStatus", Status);
 	}
 
-	// 나를 일으키고 있는 동료. 상호작용 대상은 복제되지 않으므로 "일으키는 중"인 가장 가까운 생존자로 찾는다
-	const ASurvivorCharacter* FindReviver(const UWorld& World, const ASurvivorCharacter& Downed)
+	// 나를 일으키거나 치료하고 있는 동료. 상호작용 대상은 복제되지 않으므로
+	// 진행 문구(ActionText)로 상호작용 중인 가장 가까운 생존자를 찾는다
+	const ASurvivorCharacter* FindHelper(const UWorld& World, const ASurvivorCharacter& Self, const char* ActionText)
 	{
-		constexpr float MaxReviveDistanceSq = 3.0f * 3.0f;
+		constexpr float MaxHelpDistanceSq = 3.0f * 3.0f;
 		const ASurvivorCharacter* Best = nullptr;
-		float BestDistSq = MaxReviveDistanceSq;
+		float BestDistSq = MaxHelpDistanceSq;
 		if (ULevel* Level = World.GetPersistentLevel())
 			for (AActor* Actor : Level->GetActors())
 			{
 				const auto* Other = Cast<ASurvivorCharacter>(Actor);
-				if (!Other || Other == &Downed) continue;
+				if (!Other || Other == &Self) continue;
 				const UInteractionComponent* Interaction = Other->GetInteraction();
-				if (!Interaction || !Interaction->IsBusy() || Interaction->GetText() != "일으키는 중") continue;
-				const float DistSq = (Other->GetActorLocation() - Downed.GetActorLocation()).SizeSquared();
+				if (!Interaction || !Interaction->IsBusy() || Interaction->GetText() != ActionText) continue;
+				const float DistSq = (Other->GetActorLocation() - Self.GetActorLocation()).SizeSquared();
 				if (DistSq < BestDistSq) { BestDistSq = DistSq; Best = Other; }
 			}
 		return Best;
@@ -520,17 +521,21 @@ void AEscapeHUD::Tick(float DeltaTime)
 		UpdateHealth(*Health, Survivor);
 	UpdateTeam(*Root, *Survivor);
 	UpdateInventory(*Root, *Survivor);
-	// 일으켜지는 쪽도 진행 바를 본다 (L4D처럼)
+	// 일으켜지는 쪽·치료받는 쪽도 진행 바를 본다 (L4D처럼)
 	const UInteractionComponent* ShownInteraction = Survivor->GetInteraction();
 	FString InteractionLabel;
 	const USurvivorHealthComponent* LocalHealth = Survivor->GetHealth();
-	if ((!ShownInteraction || !ShownInteraction->IsBusy()) && LocalHealth && LocalHealth->IsBeingRevived() && GetWorld())
+	if ((!ShownInteraction || !ShownInteraction->IsBusy()) && LocalHealth && GetWorld())
 	{
-		if (const ASurvivorCharacter* Reviver = FindReviver(*GetWorld(), *Survivor))
-		{
-			ShownInteraction = Reviver->GetInteraction();
-			InteractionLabel = "일으켜지는 중";
-		}
+		const bool bDowned = LocalHealth->IsDowned();
+		const char* HelperText = bDowned ? "일으키는 중" : "동료 치료 중";
+		const bool bMayBeHelped = bDowned ? LocalHealth->IsBeingRevived() : LocalHealth->GetState() == ELifeState::Alive;
+		if (bMayBeHelped)
+			if (const ASurvivorCharacter* Helper = FindHelper(*GetWorld(), *Survivor, HelperText))
+			{
+				ShownInteraction = Helper->GetInteraction();
+				InteractionLabel = bDowned ? "일으켜지는 중" : "치료받는 중";
+			}
 	}
 	UpdateInteraction(*Root, ShownInteraction, InteractionLabel);
 	UpdateRespawnCountdown(*Root, RespawnTime);

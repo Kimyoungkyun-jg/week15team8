@@ -47,6 +47,7 @@ public:
 		Current.Text = Text;
 	}
 	float GetProgress() const;           // 0~1, 진행 바용
+	float GetRequiredTime() const { return RequiredTime; }   // 상호작용 속도를 반영한 실제 걸리는 시간
 	const FString& GetText() const { return Current.Text; }
 
 	virtual void TickComponent(float DeltaTime) override;

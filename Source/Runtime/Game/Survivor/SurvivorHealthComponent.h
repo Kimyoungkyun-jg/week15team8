@@ -36,6 +36,7 @@ public:
 	void SetBeingRevived(bool bValue);   // 일으키는 동안 빈사 체력이 줄지 않는다
 	void Kill();                         // 사망 트리거
 	void ResetForRespawn();              // 부활: 체력 최대, 임시 0, Alive
+	void RestoreForTravel(float InHealth, float InTempHealth);   // 이전 맵의 체력으로 Alive 시작 (최대치로 자른다)
 
 	ELifeState GetState() const { return State; }
 	bool IsDowned() const { return State == ELifeState::Downed; }

@@ -88,6 +88,8 @@ void AEscapeGameMode::ApplyPlayerSettings(APlayerController* NewPlayer)
 		Survivor->SetPlayerName(Instance->GetPlayerName(PlayerId));
 		// 이전 지역에서 가진 증강을 이어 준다
 		Survivor->RestoreAugments(Instance->GetSavedAugments(PlayerId));
+		// 체력·인벤토리도 이어 준다 (증강의 최대 체력 보너스가 먼저 들어가야 체력이 잘리지 않는다)
+		Survivor->RestoreTravelState(Instance->GetTravelState(PlayerId));
 	}
 	GameTuningLua::Update();
 	Survivor->SetBaseMoveSpeeds(GameTuning::MoveSpeed, GameTuning::CrouchMoveSpeed);
@@ -131,7 +133,10 @@ void AEscapeGameMode::UpdateSaferoom(float DeltaTime)
 			if (EndingSaferoom->NextMapPath.empty())
 				KRS_LOG(Warning, "[Saferoom] {} has no NextMapPath", EndingSaferoom->GetName());
 			else
+			{
+				SaveSurvivorsForTravel();
 				EndingSaferoom->MulticastTravel(EndingSaferoom->NextMapPath);
+			}
 		}
 		return;
 	}
@@ -161,25 +166,36 @@ void AEscapeGameMode::UpdateSaferoom(float DeltaTime)
 		if (!bDoorsClosed) continue;
 
 		KRS_LOG(Info, "[Saferoom] Round ended in {} -> {}", Room->GetName(), Room->NextMapPath);
-		auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(World));
 		for (AActor* Actor : Level->GetActors())
 		{
 			auto* Survivor = Cast<ASurvivorCharacter>(Actor);
 			if (!Survivor) continue;
 			// 통계를 보는 동안 움직이거나 쏘지 못하게 한다
 			Survivor->SetRoundEndLocked(true);
-			// 다음 맵에서 이어 줄 증강을 저장한다 (죽은 생존자도 증강은 유지)
-			if (Instance && Survivor->GetController())
-			{
-				TArray<int32> Augments;
-				for (EEscapeAugment Augment : Survivor->GetOwnedAugments()) Augments.Add(static_cast<int32>(Augment));
-				Instance->SaveAugments(Survivor->GetController()->GetNetPlayerId(), Augments);
-			}
 		}
 		Room->SetRoundEnded();
 		EndingSaferoom = Room;
 		RoundEndElapsed = 0.0f;
 		return;
+	}
+}
+
+void AEscapeGameMode::SaveSurvivorsForTravel()
+{
+	UWorld* World = GetWorld();
+	ULevel* Level = World ? World->GetPersistentLevel() : nullptr;
+	auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(World));
+	if (!Level || !Instance) return;
+	for (AActor* Actor : Level->GetActors())
+	{
+		auto* Survivor = Cast<ASurvivorCharacter>(Actor);
+		if (!Survivor || !Survivor->GetController()) continue;
+		const uint32 PlayerId = Survivor->GetController()->GetNetPlayerId();
+		// 증강은 죽은 생존자도 유지한다
+		TArray<int32> Augments;
+		for (EEscapeAugment Augment : Survivor->GetOwnedAugments()) Augments.Add(static_cast<int32>(Augment));
+		Instance->SaveAugments(PlayerId, Augments);
+		Instance->SaveTravelState(PlayerId, Survivor->MakeTravelState());
 	}
 }
 

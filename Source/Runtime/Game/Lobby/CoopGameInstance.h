@@ -2,6 +2,7 @@
 
 #include "Engine/GameInstance.h"
 #include "Network/LanSessionDiscovery.h"
+#include "Game/GameTypes.h"
 #include "CoopGameInstance.generated.h"
 
 UCLASS()
@@ -28,6 +29,8 @@ public:
 	FString GetPlayerName(uint32 PlayerId) const;
 	void SaveAugments(uint32 PlayerId, const TArray<int32>& Augments);
 	TArray<int32> GetSavedAugments(uint32 PlayerId) const;
+	void SaveTravelState(uint32 PlayerId, const FSurvivorTravelState& State);
+	FSurvivorTravelState GetTravelState(uint32 PlayerId) const;
 	// 새 캠페인(로비 진입·메뉴 복귀)에서 이전 이름·증강을 지운다
 	void ClearCampaignState();
 
@@ -41,6 +44,7 @@ private:
 	int32 CharacterSelections[4] = { -1, -1, -1, -1 };
 	FString PlayerNames[4];
 	TArray<int32> SavedAugments[4];
+	FSurvivorTravelState SavedTravelStates[4];
 	float SearchElapsed = 0.0f;
 	float ConnectElapsed = 0.0f;
 };

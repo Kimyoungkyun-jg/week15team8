@@ -14,7 +14,9 @@ void DispatchGameKeyboardInput(TReceiver&& Receive)
 		EKeyCode::C, EKeyCode::R, EKeyCode::K, EKeyCode::L,
 		EKeyCode::Control,
 		EKeyCode::Num1, EKeyCode::Num2, EKeyCode::Num3, EKeyCode::Num4, EKeyCode::Num5,
-		EKeyCode::F5, EKeyCode::F6, EKeyCode::F7   // ZombieEscape 디버그: 3인칭 전환, 좀비 정지, 좀비 소환
+		EKeyCode::F5, EKeyCode::F6, EKeyCode::F7,  // ZombieEscape 디버그: 3인칭 전환, 좀비 정지, 좀비 소환
+		// UI 텍스트 박스 편집 키. 글자는 WM_CHAR로 들어오지만 지우기·확정은 키 이벤트로만 온다
+		EKeyCode::Backspace, EKeyCode::Enter
 	};
 	for (EKeyCode Key : Keys)
 	{

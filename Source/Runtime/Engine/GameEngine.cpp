@@ -328,7 +328,14 @@ bool UGameEngine::OpenStartupMap(const FString& MapPath)
 void UGameEngine::DispatchInput(FGameViewportClient& Viewport, float DeltaTime)
 {
 	// 다른 창이 앞에 있으면 눌린 키를 모두 놓은 것으로 처리한다.
-	if (::GetForegroundWindow() != GetEngineLoop().GetMainWindow()->GetHandle())
+	const bool bForeground = ::GetForegroundWindow() == GetEngineLoop().GetMainWindow()->GetHandle();
+	static int32 LastForegroundState = -1;   // [InputDiag] 임시: 포커스가 바뀔 때만 남긴다
+	if (LastForegroundState != static_cast<int32>(bForeground))
+	{
+		LastForegroundState = static_cast<int32>(bForeground);
+		KRS_LOG(Info, "[InputDiag] game window foreground={}", bForeground);
+	}
+	if (!bForeground)
 	{
 		FInputSystem::ConsumeTextInput();
 		Viewport.LostFocus();

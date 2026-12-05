@@ -24,6 +24,16 @@ FLanNetDriver::~FLanNetDriver()
 	Shutdown();
 }
 
+namespace
+{
+	// 맵 이동은 로딩 동안 패킷을 못 받는다. ENet 기본값(최대 30초)이면 느린 PC나 Debug 빌드가
+	// 다음 맵을 읽는 사이 연결이 끊겨 메인 메뉴로 돌아간다. UE의 ConnectionTimeout처럼 넉넉히 준다
+	void ExtendPeerTimeout(ENetPeer* Peer)
+	{
+		if (Peer) enet_peer_timeout(Peer, 32, 60000, 120000);
+	}
+}
+
 bool FLanNetDriver::AcquireENetRuntime()
 {
 	if (GENetRuntimeRefCount == 0)
@@ -163,6 +173,7 @@ void FLanNetDriver::TickDispatch()
 			switch (Event.type)
 			{
 			case ENET_EVENT_TYPE_CONNECT:
+				ExtendPeerTimeout(Event.peer);
 				HandleServerConnect(Event.peer);
 				break;
 			case ENET_EVENT_TYPE_RECEIVE:
@@ -184,6 +195,7 @@ void FLanNetDriver::TickDispatch()
 			switch (Event.type)
 			{
 			case ENET_EVENT_TYPE_CONNECT:
+				ExtendPeerTimeout(Event.peer);
 				HandleClientConnect(Event.peer);
 				break;
 			case ENET_EVENT_TYPE_RECEIVE:

@@ -210,8 +210,19 @@ TArray<int32> UCoopGameInstance::GetSavedAugments(uint32 PlayerId) const
 	return PlayerId < 4 ? SavedAugments[PlayerId] : TArray<int32>();
 }
 
+void UCoopGameInstance::SaveTravelState(uint32 PlayerId, const FSurvivorTravelState& State)
+{
+	if (PlayerId < 4) SavedTravelStates[PlayerId] = State;
+}
+
+FSurvivorTravelState UCoopGameInstance::GetTravelState(uint32 PlayerId) const
+{
+	return PlayerId < 4 ? SavedTravelStates[PlayerId] : FSurvivorTravelState();
+}
+
 void UCoopGameInstance::ClearCampaignState()
 {
 	for (FString& Name : PlayerNames) Name.clear();
 	for (TArray<int32>& Augments : SavedAugments) Augments.Reset();
+	for (FSurvivorTravelState& State : SavedTravelStates) State = FSurvivorTravelState();
 }

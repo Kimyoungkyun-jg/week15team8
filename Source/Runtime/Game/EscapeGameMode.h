@@ -27,6 +27,8 @@ public:
 
 private:
 	void ApplyPlayerSettings(APlayerController* Player);
+	// 맵을 옮기기 직전에 생존자별 증강·체력·인벤토리를 GameInstance에 저장한다
+	void SaveSurvivorsForTravel();
 	void UpdateZombieSpawnPoints();
 	// 끝 세이프룸 도착 판정과 다음 맵 이동 (UE: AGameMode::EndMatch → ServerTravel)
 	void UpdateSaferoom(float DeltaTime);
