@@ -267,11 +267,17 @@ return {
             ["category"] = "soul_sync",
             ["name"] = "둠가이",
             ["icon"] = "Doomguy",
-            ["description"] = "샷건을 들었을때\n이동속도 60%, 데미지 100%, 재장전 속도 50% 증가",
+            ["description"] = "샷건을 들고 있을 때\n이동 및 사격 속도 50% 증가\n피해량 100% 증가\n재장전 속도 50% 증가",
             ["stats"] = {
                 {
                     ["stat"] = "shotgun_move_speed",
                     ["operation"] = "multiply",
+                    ["value"] = 1.5,
+                },
+                {
+                    ["stat"] = "shotgun_fire_rate",
+                    ["operation"] = "multiply",
+                    ["value"] = 1.5,
                 },
                 {
                     ["stat"] = "shotgun_damage",
@@ -283,8 +289,9 @@ return {
                 },
             },
             ["lines"] = {
-                "샷건을 들었을때",
-                "이동속도 60%, 데미지 100%,",
+                "샷건을 들고 있을 때",
+                "이동 및 사격 속도 50% 증가",
+                "피해량 100% 증가",
                 "재장전 속도 50% 증가",
             },
         },
@@ -293,8 +300,18 @@ return {
             ["category"] = "soul_sync",
             ["name"] = "존윅",
             ["icon"] = "JohnWick",
-            ["description"] = "권총을 들었을때\n데미지 100%, 재장전 속도 50% 증가, 탄창 용량 + 10",
+            ["description"] = "권총을 들고 있을 때\n이동 및 사격 속도 50% 증가\n피해량 100% 증가\n재장전 속도 50% 증가\n탄창 용량 +10발",
             ["stats"] = {
+                {
+                    ["stat"] = "pistol_move_speed",
+                    ["operation"] = "multiply",
+                    ["value"] = 1.5,
+                },
+                {
+                    ["stat"] = "pistol_fire_rate",
+                    ["operation"] = "multiply",
+                    ["value"] = 1.5,
+                },
                 {
                     ["stat"] = "pistol_damage",
                     ["operation"] = "multiply",
@@ -309,9 +326,11 @@ return {
                 },
             },
             ["lines"] = {
-                "권총을 들었을때",
-                "데미지 100%, 재장전 속도 50%",
-                "증가, 탄창 용량 + 10",
+                "권총을 들고 있을 때",
+                "이동 및 사격 속도 50% 증가",
+                "피해량 100% 증가",
+                "재장전 속도 50% 증가",
+                "탄창 용량 +10발",
             },
         },
         {
@@ -352,11 +371,16 @@ return {
             ["category"] = "soul_sync",
             ["name"] = "겐지",
             ["icon"] = "04_Genji",
-            ["description"] = "근접무기로 킬을 할때마다 스탯이 증가하는 스택이 쌓이게 됩니다. (1스택당 공격속도 & 이동속도 & 데미지 1% 씩 증가)",
+            ["description"] = "근접 무기 처치당 1스택\n공격 속도, 이동 속도, 피해량\n스택당 각각 1% 증가\n최대 100스택",
             ["stats"] = {
                 {
                     ["stat"] = "melee_kill_stacks",
                     ["operation"] = "add",
+                },
+                {
+                    ["stat"] = "max_melee_kill_stacks",
+                    ["operation"] = "set",
+                    ["value"] = 100,
                 },
                 {
                     ["stat"] = "attack_speed_per_stack",
@@ -372,10 +396,10 @@ return {
                 },
             },
             ["lines"] = {
-                "근접무기로 킬을 할때마다 스탯이",
-                "증가하는 스택이 쌓이게 됩니다.",
-                "(1스택당 공격속도 & 이동속도 &",
-                "데미지 1% 씩 증가)",
+                "근접 무기 처치당 1스택",
+                "공격 속도, 이동 속도, 피해량",
+                "스택당 각각 1% 증가",
+                "최대 100스택",
             },
         },
     },
