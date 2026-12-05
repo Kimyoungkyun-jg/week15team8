@@ -1,6 +1,7 @@
 #include "EnginePCH.h"
 #include "Game/Survivor/InventoryComponent.h"
 #include "Game/ItemTable.h"
+#include "Game/Survivor/SurvivorCharacter.h"
 
 namespace
 {
@@ -51,6 +52,12 @@ FInventorySlot UInventoryComponent::Give(const FInventorySlot& Item, bool bFromI
 
 	const FInventorySlot Previous = Slot;
 	Slot = Item;
+	if (Slot.Id == EItemId::Pistol)
+	{
+		const ASurvivorCharacter* Survivor = Cast<ASurvivorCharacter>(GetOwner());
+		const int32 Capacity = Survivor ? Survivor->GetMagazineCapacity(Slot.Id) : Def.MagSize;
+		Slot.Clip = std::min(Slot.Clip, Capacity);
+	}
 
 	if (Def.Slot == CurrentSlot)
 	{

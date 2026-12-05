@@ -40,12 +40,14 @@ public:
 	ELifeState GetState() const { return State; }
 	bool IsDowned() const { return State == ELifeState::Downed; }
 	bool IsBeingRevived() const { return bBeingRevived; }   // 한 번에 한 사람만 일으킨다
-	void ApplyPresentation(ELifeState Life, float InHealth, float InTempHealth, float InDownedHealth)
+	void ApplyPresentation(ELifeState Life, float InHealth, float InMaxHealth, float InTempHealth, float InDownedHealth, bool bInBeingRevived)
 	{
 		State = Life;
 		Health = InHealth;
+		MaxHealth = InMaxHealth;
 		TempHealth = InTempHealth;
 		DownedHealth = InDownedHealth;
+		bBeingRevived = bInBeingRevived;
 	}
 	float GetTempHealth() const { return TempHealth; }
 	float GetDownedHealth() const { return DownedHealth; }

@@ -83,7 +83,7 @@ public:
 	bool IsMovingOnGround() const { return MovementMode == ECharacterMovementMode::Walking; }
 
 	// 바닥에 있을 때만 JumpZVelocity로 위로 띄우고 Falling으로 바꾼다. 뛰었으면 true
-	bool DoJump();
+	bool DoJump(bool bAllowAirJump = false);
 	void StopJumping();
 	void Launch(const FVector& LaunchVelocity);
 	bool IsLaunchActive() const { return bLaunchActive; }

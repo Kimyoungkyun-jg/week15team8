@@ -12,6 +12,7 @@
 #include "Engine/Level.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/Pawn.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "GameFramework/TestCharacter.h"
@@ -307,6 +308,18 @@ namespace LuaBindingsDetail
 					}
 				}
 				return sol::nullopt;
+			});
+		// UE의 UGameplayStatics::GetPlayerPawn에 대응한다. 플레이어가 조종하는 폰을 돌려주고, 없으면 nil이다.
+		Lua.set_function("GetPlayerPawn", [](sol::this_environment Env) -> sol::optional<FLuaActorRef>
+			{
+				AActor* Owner = OwnerFromEnv(Env);
+				UWorld* World = Owner ? Owner->GetWorld() : nullptr;
+				if (!World) return sol::nullopt;
+				APlayerController* PC = World->GetPlayerController();
+				APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+				if (!Pawn) Pawn = World->GetPlayerPawn();
+				if (!Pawn) return sol::nullopt;
+				return FLuaActorRef::Make(Pawn);
 			});
 		Lua.set_function("GetComponentByName", [](sol::this_environment Env, const std::string& Name) -> sol::optional<FLuaComponentRef>
 			{

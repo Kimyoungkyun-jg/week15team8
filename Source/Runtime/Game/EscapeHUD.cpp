@@ -1,5 +1,7 @@
 #include "EnginePCH.h"
 #include "Game/EscapeHUD.h"
+#include "Components/ScriptComponent.h"
+#include "Game/Survivor/SurvivorPlayerController.h"
 
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -34,6 +36,7 @@ namespace
 	constexpr float CrosshairBarLength = 14.0f;
 	constexpr float HitMarkerTime = 0.15f;
 	constexpr float RespawnVignetteIntensity = 0.65f;
+	constexpr float AimVignetteIntensity = 1.2f;   // 정조준: 스코프처럼 가장자리를 강하게 어둡게 한다
 
 	constexpr auto HealthFill = "Content/UI/HUD/Gauges/Fill_Green.png";
 	constexpr auto DangerFill = "Content/UI/HUD/Gauges/Fill_Red.png";
@@ -268,8 +271,7 @@ namespace
 	{
 		UWeaponComponent* Weapon = Survivor.GetWeapon();
 		const float Spread = Weapon ? Weapon->GetCurrentSpreadDeg() : -1.0f;
-		const bool bAiming = Weapon && Weapon->IsAiming();
-		const bool bGun = !bDead && Spread >= 0.0f && !bAiming;
+		const bool bGun = !bDead && Spread >= 0.0f;   // 정조준 중에도 보인다 (간격은 줌된 FOV 기준)
 
 		float Gap = CrosshairMinGap;
 		if (bGun)
@@ -299,7 +301,7 @@ namespace
 		}
 		if (UImage* Dot = FindChild<UImage>(Root, "CrossDot"))
 		{
-			SetShown(*Dot, !bDead && !bAiming);
+			SetShown(*Dot, !bDead);
 			Dot->ColorAndOpacity = Color;
 		}
 	}
@@ -311,6 +313,13 @@ namespace
 		if (bDead)
 		{
 			SetShown(*Panel, false);
+			return;
+		}
+		if (Survivor.GetLifeState() == ELifeState::Downed)
+		{
+			const bool bCanSelfRevive = Survivor.CanSelfRevive();
+			SetText(*Panel, "PickupLabel", bCanSelfRevive ? "[E] 자가 소생" : "");
+			SetShown(*Panel, bCanSelfRevive);
 			return;
 		}
 
@@ -348,7 +357,7 @@ namespace
 				Text = "탄약 더미";
 				break;
 			case EPickupType::Augment:
-				Text = "증강";
+				if (Survivor.CanStartAugmentOffer()) Text = "[E] 증강 선택";
 				break;
 			}
 		}
@@ -368,17 +377,21 @@ AEscapeHUD::AEscapeHUD()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	WidgetAssetPath = "UI/EscapeHUD.widget";
+	AugmentUI = CreateDefaultSubobject<UScriptComponent>("AugmentUI");
+	AugmentUI->SetScriptPath("Content/PowerUpSystem/PowerUpSystem.lua");
 }
 
 void AEscapeHUD::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	// LAN 클라이언트는 HUD만 직접 틱하고 컴포넌트의 자동 틱은 해제한다.
+	if (GetWorld() && GetWorld()->IsNetClient()) AugmentUI->TickComponent(DeltaTime);
 
 	UUserWidget* Widget = GetWidget();
 	UPanelWidget* Root = Widget ? Widget->GetRootWidget() : nullptr;
 	if (!Root)
 	{
-		SetRespawnVignette(false);
+		SetHudVignette(0.0f);
 		return;
 	}
 
@@ -386,7 +399,9 @@ void AEscapeHUD::Tick(float DeltaTime)
 	const auto* Survivor = PC ? Cast<ASurvivorCharacter>(PC->GetPawn()) : nullptr;
 	const bool bDead = Survivor && Survivor->GetLifeState() == ELifeState::Dead;
 	const float RespawnTime = bDead ? Survivor->GetRespawnTimeLeft() : 0.0f;
-	SetRespawnVignette(RespawnTime > 0.0f);
+	const UWeaponComponent* AimWeapon = Survivor ? Survivor->GetWeapon() : nullptr;
+	const bool bAimingScope = !bDead && AimWeapon && AimWeapon->IsAiming();
+	SetHudVignette(bAimingScope ? AimVignetteIntensity : (RespawnTime > 0.0f ? RespawnVignetteIntensity : 0.0f));
 
 	SetShown(*Root, Survivor != nullptr);
 	if (!Survivor) return;
@@ -404,27 +419,31 @@ void AEscapeHUD::Tick(float DeltaTime)
 
 void AEscapeHUD::EndPlay()
 {
-	SetRespawnVignette(false);
+	if (auto* Controller = Cast<ASurvivorPlayerController>(GetOwningPlayerController()))
+		Controller->SetAugmentMenuOpen(false);
+	SetHudVignette(0.0f);
 	Super::EndPlay();
 }
 
-void AEscapeHUD::SetRespawnVignette(bool bEnabled)
+void AEscapeHUD::SetHudVignette(float Intensity)
 {
-	if (bEnabled == VignetteBeforeRespawn.has_value()) return;
+	if (Intensity <= 0.0f && !VignetteBeforeHud.has_value()) return;
 
 	// 월드를 닫을 때 LAN 로컬 컨트롤러가 HUD보다 먼저 정리될 수 있다.
 	const UWorld* World = GetWorld();
 	const APlayerController* PC = GetOwningPlayerController();
 	APlayerCameraManager* Camera = PC && World && World->GetPlayerController() == PC
 		? PC->GetCameraManager() : nullptr;
-	if (bEnabled && Camera)
+	if (Intensity > 0.0f)
 	{
-		VignetteBeforeRespawn = Camera->VignetteIntensity;
-		Camera->VignetteIntensity = std::max(*VignetteBeforeRespawn, RespawnVignetteIntensity);
+		if (!Camera) return;
+		// 처음 켤 때만 원래 값을 기억한다 (부활 대기 → 정조준처럼 세기만 바뀔 때는 그대로 둔다)
+		if (!VignetteBeforeHud.has_value()) VignetteBeforeHud = Camera->VignetteIntensity;
+		Camera->VignetteIntensity = std::max(*VignetteBeforeHud, Intensity);
 	}
-	else if (!bEnabled)
+	else
 	{
-		if (Camera) Camera->VignetteIntensity = *VignetteBeforeRespawn;
-		VignetteBeforeRespawn.reset();
+		if (Camera) Camera->VignetteIntensity = *VignetteBeforeHud;
+		VignetteBeforeHud.reset();
 	}
 }

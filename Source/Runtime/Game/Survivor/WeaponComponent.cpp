@@ -4,6 +4,7 @@
 #include "Game/Survivor/HealthComponent.h"
 #include "Game/Survivor/InventoryComponent.h"
 #include "Game/Survivor/StatComponent.h"
+#include "Game/Survivor/SurvivorHealthComponent.h"
 #include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/ItemTable.h"
 #include "GameFramework/Actor/ZombieActor.h"
@@ -92,7 +93,7 @@ void UWeaponComponent::Reload()
 
 	const FItemDef& Def = GetItemDef(Slot->Id);
 	if (!Def.IsGun()) return;
-	if (Slot->Clip >= Def.MagSize) return;
+	if (Slot->Clip >= Survivor->GetMagazineCapacity(Slot->Id)) return;
 	if (!Def.HasInfiniteReserve() && Slot->Reserve <= 0) return;
 
 	float Duration = Def.ReloadTime;
@@ -124,11 +125,14 @@ void UWeaponComponent::TryShove()
 	ShoveCooldown = GameTuning::ShoveCooldown;
 	// 재장전은 건드리지 않는다
 	Survivor->PlayAnimMontage(SurvivorMontage::Shove);
-	if (UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel()) Feel->OnShove();
+	UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel();
+	if (Feel) Feel->OnShove();
+	bool bShoveHitSounded = false;   // 여러 마리를 밀쳐도 맞는 소리는 한 번
 
 	const FVector Origin = Survivor->GetActorLocation();
 	const FVector Forward = Flatten(Survivor->GetAimDirection());
 	if (Forward.SizeSquared() <= SMALL_NUMBER) return;
+	const float PushDistance = GameTuning::ShovePushDistance * (Survivor->HasAugment(EEscapeAugment::StrongStrong) ? 2.0f : 1.0f);
 
 	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
 	{
@@ -145,7 +149,12 @@ void UWeaponComponent::TryShove()
 			PushDir.Z = 0.0f;
 			PushDir = PushDir.GetSafeNormal();
 			if (PushDir.SizeSquared() <= SMALL_NUMBER) PushDir = Forward;
-			Zombie->Stun(GameTuning::ShoveStunTime, PushDir * GameTuning::ShovePushDistance);
+			Zombie->Stun(GameTuning::ShoveStunTime, PushDir * PushDistance);
+			if (Feel && !bShoveHitSounded)
+			{
+				bShoveHitSounded = true;
+				Feel->OnShoveHit(Zombie->GetActorLocation());
+			}
 		}
 	}
 }
@@ -184,7 +193,12 @@ void UWeaponComponent::SetDownedPistol(bool bEnable)
 	// 쓰는 무기가 바뀌므로 진행 중인 재장전·정조준은 끊는다
 	ReloadTimeLeft = 0.0f;
 	SetAiming(false);
-	if (bEnable) DownedPistol = MakeFullSlot(EItemId::Pistol);
+	if (bEnable)
+	{
+		DownedPistol = MakeFullSlot(EItemId::Pistol);
+		if (const ASurvivorCharacter* Survivor = GetSurvivor())
+			DownedPistol.Clip = Survivor->GetMagazineCapacity(EItemId::Pistol);
+	}
 	else DownedPistol.Reset();
 	bUseDownedPistol = bEnable;
 }
@@ -261,6 +275,12 @@ void UWeaponComponent::TryFireOnce()
 		if (Slot->Clip <= 0)
 		{
 			Reload();
+			// 예비 탄약도 없어서 재장전이 안 되면 빈 방아쇠 소리. 자동 무기를 누르고 있어도 매 프레임 나지 않게 간격을 둔다
+			if (!IsReloading())
+			{
+				FireCooldown = 0.3f;
+				if (UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel()) Feel->OnDryFire(Def.Id);
+			}
 			return;
 		}
 		const float Interval = Def.FireRate > 0.0f ? 1.0f / Def.FireRate : 0.0f;
@@ -271,6 +291,8 @@ void UWeaponComponent::TryFireOnce()
 	{
 		FireCooldown = Stats ? Stats->ApplyTime(EStat::AttackSpeed, Def.SwingTime) : Def.SwingTime;
 		SwingMelee(Def);
+		if (Survivor->HasAugment(EEscapeAugment::GlassKnife) && GetWorld() && GetWorld()->HasAuthority())
+			Survivor->GetHealth()->ApplyDamage({ 1.0f, EDamageSource::Augment, Survivor });
 	}
 }
 
@@ -281,12 +303,14 @@ void UWeaponComponent::FireGun(const FItemDef& Def, FInventorySlot& Slot)
 	if (!Survivor || !World) return;
 
 	Slot.Clip -= 1;
+	// 조준 방향은 반동을 넣기 전에 읽는다. OnGunFired가 시점(ControlRotation)을 바로 꺾으므로
+	// 순서가 바뀌면 총알이 반동만큼 위로 나가 먼 거리에서 전부 빗나간다 (저격소총 5° = 35m에서 약 3m)
+	const FVector Origin = Survivor->GetAimOrigin();
+	const FVector AimDir = Survivor->GetAimDirection();
+
 	// TODO 몽타주 Fire: UAL2에 총 클립이 없다 (SurvivorMontage 참고)
 	UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel();
 	if (Feel) Feel->OnGunFired(Def);
-
-	const FVector Origin = Survivor->GetAimOrigin();
-	const FVector AimDir = Survivor->GetAimDirection();
 	const float Spread = GetSpreadDeg(Def);
 	const int32 Pellets = FMath::Max(1, Def.Pellets);
 	float Damage = Def.Damage;
@@ -315,7 +339,8 @@ void UWeaponComponent::SwingMelee(const FItemDef& Def)
 	if (!Survivor || !World || !World->GetPersistentLevel()) return;
 
 	Survivor->PlayAnimMontage(SurvivorMontage::Swing);
-	if (UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel()) Feel->OnMeleeSwing();
+	UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel();
+	if (Feel) Feel->OnMeleeSwing(Def.Id);
 
 	const FVector Origin = Survivor->GetActorLocation();
 	const FVector Forward = Flatten(Survivor->GetAimDirection());
@@ -325,6 +350,7 @@ void UWeaponComponent::SwingMelee(const FItemDef& Def)
 	if (UStatComponent* Stats = Survivor->GetStats()) Damage *= Stats->Get(EStat::Damage);
 
 	// 다중 오버랩 쿼리가 없어서 레벨 액터를 돌며 거리(구) + 각도 검사를 한다.
+	if (Survivor->HasAugment(EEscapeAugment::GlassKnife)) Damage += Def.Damage;
 	// 피해 중 액터 목록이 바뀔 수 있으므로 대상을 먼저 모은다.
 	TArray<AActor*> Targets;
 	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
@@ -334,24 +360,32 @@ void UWeaponComponent::SwingMelee(const FItemDef& Def)
 		if (!IsInFrontArc(Origin, Forward, Actor, Def.Range, Def.ArcDeg)) continue;
 		Targets.Add(Actor);
 	}
+	// 여러 마리를 베도 소리는 한 번 (가장 먼저 찾은 대상 위치)
+	if (Feel && !Targets.IsEmpty()) Feel->OnMeleeHit(Def.Id, Targets[0]->GetActorLocation());
+	int32 ZombieKills = 0;
 	for (AActor* Target : Targets)
-		DealDamage(Target, Damage);
+	{
+		if (DealDamage(Target, Damage)) ++ZombieKills;
+	}
+	Survivor->OnMeleeKills(ZombieKills);
 }
 
 void UWeaponComponent::FinishReload()
 {
 	ReloadTimeLeft = 0.0f;
+	const ASurvivorCharacter* Survivor = GetSurvivor();
 	FInventorySlot* Slot = GetActiveWeaponSlot();
-	if (!Slot) return;
+	if (!Survivor || !Slot) return;
 	const FItemDef& Def = GetItemDef(Slot->Id);
 	if (!Def.IsGun()) return;
 
-	const int32 Needed = Def.MagSize - Slot->Clip;
+	const int32 Capacity = Survivor->GetMagazineCapacity(Slot->Id);
+	const int32 Needed = Capacity - Slot->Clip;
 	if (Needed <= 0) return;
 	// 기존 장탄은 버리지 않고 모자란 만큼만 채운다. 샷건 포함 한 번에 장전
 	if (Def.HasInfiniteReserve())
 	{
-		Slot->Clip = Def.MagSize;
+		Slot->Clip = Capacity;
 		return;
 	}
 	const int32 Taken = FMath::Min(Needed, Slot->Reserve);
@@ -388,17 +422,20 @@ float UWeaponComponent::GetSpreadDeg(const FItemDef& Def) const
 	return Stats ? Stats->ApplyReduce(EStat::Spread, Def.SpreadDeg) : Def.SpreadDeg;
 }
 
-void UWeaponComponent::DealDamage(AActor* Target, float Amount)
+bool UWeaponComponent::DealDamage(AActor* Target, float Amount)
 {
-	if (!GetWorld() || !GetWorld()->HasAuthority()) return;
-	if (!IsValid(Target) || !std::isfinite(Amount) || Amount <= 0.0f) return;
+	if (!GetWorld() || !GetWorld()->HasAuthority()) return false;
+	if (!IsValid(Target) || !std::isfinite(Amount) || Amount <= 0.0f) return false;
 
 	int32 RemainingHealth;
+	bool bZombieKilled = false;
 	if (AZombieActor* Zombie = Cast<AZombieActor>(Target))
 	{
+		const bool bWasAlive = !Zombie->IsDead();
 		const double ClampedDamage = FMath::Clamp<double>(Amount, 1.0, std::numeric_limits<int32>::max());
 		Zombie->ApplyDamage(static_cast<int32>(std::lround(ClampedDamage)), GetOwner());
 		RemainingHealth = Zombie->GetHealth();
+		bZombieKilled = bWasAlive && Zombie->IsDead();
 	}
 	else if (UHealthComponent* Health = FindHealth(Target))
 	{
@@ -410,8 +447,9 @@ void UWeaponComponent::DealDamage(AActor* Target, float Amount)
 		Health->ApplyDamage(Info);
 		RemainingHealth = static_cast<int32>(Health->GetHealth());
 	}
-	else return;
+	else return false;
 
 	LastHitText = std::format("{} {}", Target->GetName(), RemainingHealth);
 	LastHitAge = 0.0f;
+	return bZombieKilled;
 }

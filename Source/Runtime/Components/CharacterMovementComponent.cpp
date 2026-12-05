@@ -279,9 +279,9 @@ void UCharacterMovementComponent::SetMovementMode(ECharacterMovementMode NewMode
 	MovementMode = NewMode;
 }
 
-bool UCharacterMovementComponent::DoJump()
+bool UCharacterMovementComponent::DoJump(bool bAllowAirJump)
 {
-	if (!IsMovingOnGround() || !CanUseFloor() || JumpZVelocity <= 0.0f)
+	if ((!IsMovingOnGround() && !(bAllowAirJump && IsFalling())) || !CanUseFloor() || JumpZVelocity <= 0.0f)
 		return false;
 
 	Velocity.Z = JumpZVelocity * CmToWorld;

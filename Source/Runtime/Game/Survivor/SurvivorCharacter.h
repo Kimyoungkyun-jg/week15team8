@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameFramework/Character.h"
+#include "Game/EscapeAugment.h"
 #include "Game/GameTypes.h"
 #include "SurvivorCharacter.generated.h"
 
@@ -12,6 +13,7 @@ class UInventoryComponent;
 class UWeaponComponent;
 class UInteractionComponent;
 class UWeaponFeelComponent;
+class APickupActor;
 struct FInteraction;
 struct FEscapeSurvivorState;
 
@@ -46,7 +48,7 @@ public:
 	void OnInteract(bool bDown);       // E: 크로스헤어 레이 → 픽업·물체·빈사 동료
 	void OnReload();                   // R
 	void OnCrouch(bool bDown);         // Ctrl (누르는 동안)
-	void OnAim(bool bDown);            // 휠 클릭: 저격소총 정조준
+	void OnAim(bool bDown);            // 휠 클릭: 저격소총 정조준 토글 (누를 때마다 켜고 끈다)
 	void OnSelectSlot(int32 Index);    // 1~5 (0부터)
 	void OnWheel(int32 Direction);     // 휠: 다음·이전 슬롯
 	void OnLastSlot();                 // Q
@@ -104,6 +106,25 @@ public:
 	void ApplyNetworkState(const FEscapeSurvivorState& State);
 	void PlayZombieHitShake();
 	uint32 GetNetworkAimPickupId() const { return NetworkAimPickupId; }
+
+	bool HasAugment(EEscapeAugment Augment) const { return OwnedAugments.Contains(Augment); }
+	bool CanSelfRevive() const;
+	int32 GetMagazineCapacity(EItemId Item) const;
+	void OnMeleeKills(int32 Count);
+	bool CanStartAugmentOffer() const;
+	void BeginAugmentOffer(APickupActor& Pickup);
+	bool HasAugmentOffer() const { return AugmentOfferId != 0; }
+	int32 GetAugmentOfferId() const { return AugmentOfferId; }
+	uint32 GetAugmentRevision() const { return AugmentRevision; }
+	int32 GetAugmentRerollFlags() const { return AugmentRerollFlags; }
+	const FEscapeAugmentCards& GetAugmentCards() const { return AugmentCards; }
+	const TArray<EEscapeAugment>& GetOwnedAugments() const { return OwnedAugments; }
+	EEscapeAugment GetLastAcquiredAugment() const { return LastAcquiredAugment; }
+
+	UFUNCTION(Server, Reliable)
+	void ServerAugmentAction(int32 OfferId, int32 Action, int32 Slot, int32 ExpectedCard);
+
+	virtual void Jump() override;
 	virtual void Tick(float DeltaTime) override;
 	// MaxWalkSpeed = (앉음 ? 1.5 : 3.0) × Stat(MoveSpeed) × (체력 + 임시 < 40 ? 0.7 : 1) × (좀비 피격 1.5초 ? 0.2 : 1)
 	virtual void Landed(const FHitResult& Hit) override;   // 낙하 피해 (Tick에서 기록한 직전 낙하 속도 사용)
@@ -112,6 +133,34 @@ protected:
 	virtual const char* GetAnimationBlueprintPath() const { return "Animations/Survivor/SurvivorAnimGraph.animblueprint"; }
 
 private:
+	UFUNCTION(Client, Reliable)
+	void ClientAugmentState(int32 OfferId, int32 First, int32 Second, int32 Third, int32 RerollFlags, int32 Selected, int32 Removed);
+
+	bool CanAcquireAugment(EEscapeAugment Augment) const;
+	TArray<EEscapeAugment> GetAvailableAugments() const;
+	void PublishAugmentOffer(EEscapeAugment Selected, EEscapeAugment Removed = EEscapeAugment::None);
+	void CloseAugmentOffer(EEscapeAugment Selected = EEscapeAugment::None);
+	void TickAugmentOffer(float DeltaTime);
+	void TickPeriodicAugments(float DeltaTime);
+	void AcquireAugment(EEscapeAugment Augment);
+	void ApplyAugment(EEscapeAugment Augment);
+	void UpdateWeaponAugments(EItemId Equipped);
+	void UseSelfRevive();
+
+	FEscapeAugmentCards AugmentCards{};
+	TArray<EEscapeAugment> OwnedAugments;
+	EEscapeAugment LastAcquiredAugment = EEscapeAugment::None;
+	uint32 AugmentRevision = 0;
+	uint32 AugmentPickupUUID = 0;
+	int32 AugmentOfferId = 0;
+	int32 LastAugmentOfferId = 0;
+	int32 AugmentRerollFlags = 0;
+	float AugmentOfferTimeLeft = 0.0f;
+	float HealingFactorElapsed = 0.0f;
+	float AmmoSupplyElapsed = 0.0f;
+	int32 GenjiStacks = 0;
+	bool bUsedAugmentAirJump = false;
+
 	// 상태 전환 (Health 컴포넌트 콜백에서 호출)
 	void HandleDowned();     // 눕기, 이동 정지, 보조 무기(근접이면 임시 권총) 강제
 	void HandleRevived();

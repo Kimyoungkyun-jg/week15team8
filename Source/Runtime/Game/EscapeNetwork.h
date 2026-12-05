@@ -20,6 +20,7 @@ struct FEscapeSurvivorState
 		ZombieFrozen = 1 << 3,
 		Ragdoll = 1 << 4,
 		Falling = 1 << 5,
+		BeingRevived = 1 << 6,
 	};
 
 	FInventorySlot Slots[static_cast<int32>(ESlot::Count)];
@@ -27,6 +28,7 @@ struct FEscapeSurvivorState
 	FInventorySlot DownedPistol;
 	ELifeState Life = ELifeState::Alive;
 	float Health = 0.0f;
+	float MaxHealth = 0.0f;
 	float TempHealth = 0.0f;
 	float DownedHealth = 0.0f;
 	float RespawnTime = 0.0f;
@@ -44,7 +46,7 @@ struct FEscapeSurvivorState
 
 enum class EEscapeEffect : uint8
 {
-	Gunshot, Impact, FleshImpact, Melee, Shove, UseItem, ZombieHit, Count
+	Gunshot, Impact, FleshImpact, Melee, Shove, UseItem, ZombieHit, MeleeHit, DryFire, ShoveHit, Count
 };
 
 namespace EscapeNetwork

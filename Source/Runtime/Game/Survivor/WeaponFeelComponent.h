@@ -5,9 +5,11 @@
 #include "WeaponFeelComponent.generated.h"
 
 class ASurvivorCharacter;
+class UAudioComponent;
 class UParticleSystemComponent;
 class UStaticMeshComponent;
 struct FItemDef;
+struct FWeaponSoundCue;
 
 // 임시 무기 모양 (메시 애셋이 오기 전). Cube를 이 크기(m)로 늘려 쓴다.
 struct FWeaponPlaceholderShape
@@ -37,8 +39,11 @@ public:
 	void SetFirstPersonVisible(bool bVisible);   // 1인칭일 때만 뷰모델이 보인다
 	void OnGunFired(const FItemDef& Def);  // 총구 화염, 총소리, 반동
 	void OnBulletImpact(const FVector& Location, bool bFlesh);   // 맞은 자리 효과 (좀비·생존자 = 피)
-	void OnMeleeSwing();                   // 뷰모델 휘두르기 흔들림
-	void OnShove();                        // 우클릭 밀치기 뷰모델 모션 (재장전 위에 겹쳐 재생)
+	void OnMeleeSwing(EItemId Id);         // 뷰모델 휘두르기 흔들림, 휘두르는 소리
+	void OnMeleeHit(EItemId Id, const FVector& Location);   // 근접무기가 몸을 맞힌 소리
+	void OnDryFire(EItemId Id);            // 탄약이 하나도 없을 때 방아쇠 소리
+	void OnShove();                        // 우클릭 밀치기 뷰모델 모션 (재장전 위에 겹쳐 재생), 휘두르는 소리
+	void OnShoveHit(const FVector& Location);   // 밀치기에 좀비가 맞은 소리
 	void OnItemUsed(EItemId Id);           // 진통제·아드레날린 즉시 사용 뷰모델 모션
 
 private:
@@ -47,8 +52,16 @@ private:
 	void UpdateViewModelTransform();
 	void PlayPooled(TArray<UParticleSystemComponent*>& Pool, int32& NextIndex, const FVector& Location);
 
+	// 소리 재생. 내가 조종하는 생존자면 2D, 다른 생존자면 그 위치에서 거리 감쇠
+	enum class ESoundRange : uint8 { Gunshot, Foley };
+	void PlayCue(const FWeaponSoundCue& Cue, ESoundRange Range, float PitchJitter = 0.0f);
+	void PlayCueAt(const FWeaponSoundCue& Cue, ESoundRange Range, const FVector& Location);
+	bool IsLocallyViewed() const;
+	void TickSounds();                     // 재장전 진행도·정조준·회복 키트 사용 변화에 맞춰 소리를 낸다
+
 	UStaticMeshComponent* ViewModel = nullptr;     // 카메라에 붙는 1인칭 무기
 	UParticleSystemComponent* Muzzle = nullptr;    // 카메라에 붙는 총구 화염
+	UAudioComponent* ItemAudio = nullptr;          // 회복 키트 붕대 소리처럼 중간에 끊어야 하는 긴 소리
 	TArray<UParticleSystemComponent*> SparkPool;
 	TArray<UParticleSystemComponent*> BloodPool;
 	int32 NextSpark = 0;
@@ -74,4 +87,10 @@ private:
 
 	float RecoilDebt = 0.0f;                 // 반동으로 올라간 시점 중 아직 되돌리지 않은 각도 (도)
 	float TimeSinceShot = 0.0f;
+
+	// 소리 상태 (TickSounds)
+	float LastReloadProgress = -1.0f;        // 지난 프레임 재장전 진행도. 재장전 중이 아니면 -1
+	EItemId ReloadSoundItem = EItemId::None; // 재장전 소리를 내는 무기
+	bool bWasAiming = false;
+	bool bWasUsingMedkit = false;
 };

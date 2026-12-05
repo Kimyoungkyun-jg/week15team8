@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "Components/PathFollowingComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/Character.h"
 
 #include "Editor/KurisuEd/EditorEngine.h"
@@ -2080,7 +2081,7 @@ void UEditorEngine::Tick(const float DeltaTime)
 		if (PC)
 		{
 			FVector Location, Front, Right;
-			//PC->GetAudioListenerPosition(Location, Front, Right);
+			PC->GetAudioListenerPosition(Location, Front, Right);
 			AudioDevice->SetListener(PlayWorld, Location, Front, Right);
 		}
 		else

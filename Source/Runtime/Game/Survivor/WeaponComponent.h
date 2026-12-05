@@ -51,8 +51,8 @@ private:
 	void FinishReload();
 	float GetSpreadDeg(const FItemDef& Def) const;            // Def.SpreadDeg에 Spread 스탯(앉기 포함) 적용
 
-	// 서버에서 판정한 명중을 대상 체력에 반영한다.
-	void DealDamage(AActor* Target, float Amount);
+	// 피해를 적용하고 이번 타격으로 좀비를 처치했으면 true.
+	bool DealDamage(AActor* Target, float Amount);
 
 	bool bTriggerDown = false;
 	bool bAiming = false;

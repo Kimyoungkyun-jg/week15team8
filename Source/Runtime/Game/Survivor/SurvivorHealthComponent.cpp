@@ -1,9 +1,41 @@
 #include "EnginePCH.h"
 #include "Game/Survivor/SurvivorHealthComponent.h"
 #include "Game/Survivor/StatComponent.h"
-#include "GameFramework/Actor.h"
+#include "Game/Survivor/SurvivorCharacter.h"
+#include "Engine/Level.h"
+#include "Engine/World.h"
 
 #include <algorithm>
+#include <limits>
+
+namespace
+{
+	ASurvivorCharacter* FindHumanShield(const ASurvivorCharacter& Victim)
+	{
+		const UWorld* World = Victim.GetWorld();
+		if (!World || !World->HasAuthority() || !Victim.GetController()) return nullptr;
+
+		ASurvivorCharacter* Shield = nullptr;
+		float ClosestDistance = std::numeric_limits<float>::max();
+		for (const ULevel* Level : World->GetLevels())
+		{
+			if (!Level) continue;
+			for (AActor* Actor : Level->GetActors())
+			{
+				auto* Teammate = Cast<ASurvivorCharacter>(Actor);
+				if (!Teammate || Teammate == &Victim || !Teammate->GetController() ||
+					Teammate->GetLifeState() != ELifeState::Alive || !Teammate->HasAugment(EEscapeAugment::HumanShield)) continue;
+				const float Distance = (Teammate->GetActorLocation() - Victim.GetActorLocation()).SizeSquared();
+				if (Distance < ClosestDistance)
+				{
+					Shield = Teammate;
+					ClosestDistance = Distance;
+				}
+			}
+		}
+		return Shield;
+	}
+}
 
 USurvivorHealthComponent::USurvivorHealthComponent()
 {
@@ -26,9 +58,21 @@ void USurvivorHealthComponent::ApplyDamage(const FDamageInfo& Info)
 	if (Scaled.Source == EDamageSource::Survivor)
 		Scaled.Amount *= GameTuning::FriendlyFireScale;
 
-	// 3. 받는 피해 스탯
-	if (UStatComponent* Stats = GetStats())
-		Scaled.Amount = Stats->ApplyReduce(EStat::DamageTaken, Scaled.Amount);
+	// 3. 받는 피해 스탯과 인간 방패의 팀원 피해 분담
+	if (Scaled.Source != EDamageSource::Augment)
+	{
+		if (UStatComponent* Stats = GetStats())
+			Scaled.Amount = Stats->ApplyReduce(EStat::DamageTaken, Scaled.Amount);
+		if (const auto* Victim = Cast<ASurvivorCharacter>(GetOwner()); Victim && Scaled.Amount > 0.0f)
+		{
+			if (ASurvivorCharacter* Shield = FindHumanShield(*Victim))
+			{
+				const float AbsorbedDamage = Scaled.Amount * 0.4f;
+				Scaled.Amount -= AbsorbedDamage;
+				Shield->GetHealth()->ApplyDamage({ AbsorbedDamage, EDamageSource::Augment, Info.Instigator });
+			}
+		}
+	}
 
 	if (Scaled.Amount <= 0.0f) return;
 
@@ -69,6 +113,7 @@ void USurvivorHealthComponent::ApplyDamage(const FDamageInfo& Info)
 
 float USurvivorHealthComponent::GetMaxHealth() const
 {
+	if (GetWorld() && GetWorld()->IsNetClient()) return Super::GetMaxHealth();
 	if (UStatComponent* Stats = GetStats())
 		return Stats->Get(EStat::MaxHealth);
 	return GameTuning::DefaultMaxHealth;
