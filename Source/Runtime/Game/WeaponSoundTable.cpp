@@ -79,11 +79,9 @@ namespace
 		.Zoom = { .Paths = { W "Sniper/sniper_military_zoom.wav" }, .Volume = 0.75f },
 		.Reload =
 		{
-			{ 0.10f, { .Paths = { W "Sniper/sniper_military_clip_out_1.wav" } } },
-			{ 0.48f, { .Paths = { W "Sniper/sniper_military_clip_in_1.wav" } } },
-			{ 0.58f, { .Paths = { W "Sniper/sniper_military_clip_locked_1.wav" } } },
-			{ 0.78f, { .Paths = { W "Sniper/sniper_military_slideback_1.wav" } } },
-			{ 0.88f, { .Paths = { W "Sniper/sniper_military_slideforward_1.wav" } } },
+			{ 24.0f / 144.0f, { .Paths = { W "Sniper/sniper_military_clip_out_1.wav" } } },
+			{ 84.0f / 144.0f, { .Paths = { W "Sniper/sniper_military_clip_in_1.wav" } } },
+			{ 101.0f / 144.0f, { .Paths = { W "Sniper/sniper_military_clip_locked_1.wav" } } },
 		},
 	};
 

@@ -63,6 +63,11 @@ namespace
 		"FBX/FirstPerson_Shotgun/Shotgun_Fire.anim.bin", "FBX/FirstPerson_Shotgun/Shotgun_Reload.anim.bin",
 		"FBX/FirstPerson_Shotgun/Shotgun_Shove.anim.bin", FVector(0.738f, 0.0f, 0.087f)
 	};
+	const FAnimatedViewModelAssets SniperAssets{
+		"SniperViewModel", "FBX/FirstPerson_Sniper/FirstPerson_Sniper.fbx.bin",
+		"FBX/FirstPerson_Sniper/Sniper_Fire.anim.bin", "FBX/FirstPerson_Sniper/Sniper_Reload.anim.bin",
+		"FBX/FirstPerson_Sniper/Sniper_Shove.anim.bin", FVector(0.776f, 0.0f, 0.095f)
+	};
 	const char* const SparkParticle = "Particles/HitParticles.particle";
 	const char* const BloodParticle = "Particles/BloodSplatter.particle";
 	const char* const GunSound = "Sounds/GunFire.wav";   // 무기 소리 표(WeaponSoundTable)에 총소리가 없을 때만 쓴다
@@ -533,6 +538,7 @@ void UWeaponFeelComponent::UpdateViewModelVisibility()
 		{ EItemId::SMG, SMGViewModel, SMGAssets },
 		{ EItemId::AssaultRifle, AssaultRifleViewModel, AssaultRifleAssets },
 		{ EItemId::Shotgun, ShotgunViewModel, ShotgunAssets },
+		{ EItemId::Sniper, SniperViewModel, SniperAssets },
 	};
 	ActiveViewModel = nullptr;
 	for (const auto& [Id, Model, Assets] : Models)

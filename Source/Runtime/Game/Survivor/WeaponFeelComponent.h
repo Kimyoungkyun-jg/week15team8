@@ -86,6 +86,7 @@ private:
 	FAnimatedViewModel SMGViewModel;
 	FAnimatedViewModel AssaultRifleViewModel;
 	FAnimatedViewModel ShotgunViewModel;
+	FAnimatedViewModel SniperViewModel;
 	FAnimatedViewModel* ActiveViewModel = nullptr;
 	const UAnimSequence* ViewModelPoseSequence = nullptr;
 	float ViewModelPoseTime = 0.0f;
