@@ -26,10 +26,11 @@ public:
 
 	bool IsReloading() const { return ReloadTimeLeft > 0.0f; }
 	float GetReloadProgress() const;     // 0~1, HUD용
+	int32 GetShotgunReloadShellCount() const { return ShotgunReloadShellCount; }
 	bool IsAiming() const { return bAiming; }
 	const FInventorySlot* GetDownedPistol() const { return bUseDownedPistol ? &DownedPistol : nullptr; }
 	void ApplyPresentation(const FInventorySlot& InDownedPistol, bool bInAiming, float ReloadProgress,
-		float Spread, float HitAge, const FString& HitText);
+		int32 InShotgunReloadShellCount, float Spread, float HitAge, const FString& HitText);
 	// 들고 있는 총의 현재 탄퍼짐(반각, 도). 총이 아니면 -1. 크로스헤어용
 	float GetCurrentSpreadDeg();
 
@@ -62,6 +63,7 @@ private:
 	float FireCooldown = 0.0f;
 	float ReloadTimeLeft = 0.0f;
 	float ReloadDuration = 0.0f;
+	int32 ShotgunReloadShellCount = 0;
 	float ReplicatedSpread = -1.0f;
 	float ShoveCooldown = 0.0f;
 

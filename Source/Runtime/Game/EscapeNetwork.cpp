@@ -61,6 +61,7 @@ namespace
 		Payload.WriteUInt8(static_cast<uint8>(State.CurrentSlot));
 		Payload.WriteUInt8(static_cast<uint8>(State.Life));
 		Payload.WriteUInt8(State.Flags);
+		Payload.WriteUInt8(State.ShotgunReloadShellCount);
 		Payload.WriteFloat(State.Health);
 		Payload.WriteFloat(State.MaxHealth);
 		Payload.WriteFloat(State.TempHealth);
@@ -89,7 +90,8 @@ namespace
 		uint8 Life = 0;
 		if (!ReadSlot(Reader, State.DownedPistol) ||
 			!Reader.ReadUInt8(Slot) || (Slot >= static_cast<uint8>(ESlot::Count) && Slot != static_cast<uint8>(ESlot::None)) ||
-			!Reader.ReadUInt8(Life) || Life > static_cast<uint8>(ELifeState::Dead) || !Reader.ReadUInt8(State.Flags))
+			!Reader.ReadUInt8(Life) || Life > static_cast<uint8>(ELifeState::Dead) ||
+			!Reader.ReadUInt8(State.Flags) || !Reader.ReadUInt8(State.ShotgunReloadShellCount))
 			return false;
 
 		State.CurrentSlot = static_cast<ESlot>(Slot);

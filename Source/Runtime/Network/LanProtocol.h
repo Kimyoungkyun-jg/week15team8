@@ -8,7 +8,7 @@
 #include "UObject/Function.h"
 
 // LAN 프로토콜 상수
-inline constexpr uint16 LanProtocolVersion = 9;
+inline constexpr uint16 LanProtocolVersion = 10;
 inline constexpr uint32 LanPacketHeaderSize = 16;
 inline constexpr uint32 LanMaxPacketPayloadSize = 4096;
 inline constexpr uint16 LanMaxStringLength = 512;

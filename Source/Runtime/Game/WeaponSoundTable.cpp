@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "Game/WeaponSoundTable.h"
+#include "Game/ShotgunReloadTiming.h"
 
 // 소리 원본: Left 4 Dead 2 sound/weapons (사운드 이벤트 Pistol.Fire, Rifle.ClipIn 등).
 // 무기 메시(ItemTable의 MeshPath)와 같은 총의 소리를 고른다.
@@ -48,15 +49,13 @@ namespace
 		.Deploy = { .Paths = { W "Rifle/rifle_deploy_1.wav" }, .Volume = 0.8f },
 		.Reload =
 		{
-			{ 0.10f, { .Paths = { W "Rifle/rifle_clip_out_1.wav" } } },
-			{ 0.48f, { .Paths = { W "Rifle/rifle_clip_in_1.wav" } } },
-			{ 0.58f, { .Paths = { W "Rifle/rifle_clip_locked_1.wav" } } },
-			{ 0.78f, { .Paths = { W "Rifle/rifle_slideback_1.wav" } } },
-			{ 0.88f, { .Paths = { W "Rifle/rifle_slideforward_1.wav" }, .Volume = 0.6f } },
+			{ 0.26f, { .Paths = { W "Rifle/rifle_clip_out_1.wav" } } },
+			{ 0.64f, { .Paths = { W "Rifle/rifle_clip_in_1.wav" } } },
+			{ 0.70f, { .Paths = { W "Rifle/rifle_clip_locked_1.wav" } } },
 		},
 	};
 
-	// 원작 샷건은 한 발씩 넣지만 여기서는 한 번에 장전하므로, 장전 시간 동안 탄 넣는 소리를 여러 번 낸다
+	// Shotgun_Reload의 Seat Shell 마커. 쉘을 넣을 때마다 이 큐를 재생한다.
 #define SHELL { .Paths = { W "Shotgun/auto_shotgun_load_shell_2.wav", W "Shotgun/auto_shotgun_load_shell_4.wav" }, .Volume = 0.7f }
 	const FWeaponSounds GShotgun
 	{
@@ -65,14 +64,10 @@ namespace
 		.Deploy = { .Paths = { W "Shotgun/autoshotgun_deploy_1.wav" }, .Volume = 0.8f },
 		.Reload =
 		{
-			{ 0.12f, SHELL },
-			{ 0.26f, SHELL },
-			{ 0.40f, SHELL },
-			{ 0.54f, SHELL },
-			{ 0.68f, SHELL },
-			{ 0.80f, { .Paths = { W "Shotgun/autoshotgun_boltback.wav" } } },
-			{ 0.90f, { .Paths = { W "Shotgun/autoshotgun_boltforward.wav" } } },
+			{ ShotgunReloadTiming::ShellSeatTime / ShotgunReloadTiming::ClipDuration, SHELL },
 		},
+		.PumpBack = { .Paths = { W "Shotgun/autoshotgun_boltback.wav" } },
+		.PumpForward = { .Paths = { W "Shotgun/autoshotgun_boltforward.wav" } },
 	};
 #undef SHELL
 

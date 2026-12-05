@@ -198,7 +198,7 @@ private:
 	UPROPERTY(Replicated)
 	float BaseCrouchMoveSpeed = 1.5f;
 	UPROPERTY(Replicated)
-	float ReplicatedMaxWalkSpeed = 300.0f;
+	float ReplicatedMaxWalkSpeed = 200.0f;
 
 	uint32 NetworkAimPickupId = 0;
 	EItemId PresentedItem = EItemId::None;

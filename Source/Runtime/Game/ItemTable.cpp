@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "Game/ItemTable.h"
+#include "Game/ShotgunReloadTiming.h"
 
 // 수치는 기본값이다. 게임이 시작되면 Content/Scripts/GameTuning.lua의 Items 표로 덮어쓴다 (GameTuningLua.cpp).
 // 밸런스 조정은 Lua 파일에서 한다. 종류·슬롯·이름·메시처럼 수치가 아닌 칸만 여기서 정한다.
@@ -26,7 +27,7 @@ namespace
 		{ .Id = EItemId::Shotgun, .Kind = EItemKind::Gun, .Slot = ESlot::Primary, .Name = "샷건",
 		  .MeshPath = "FBX/Weapon_SPAS/Weapon_SPAS_Static.fbx.bin",
 		  .Damage = 20.0f, .FireRate = 1.2f, .bAuto = false, .MagSize = 8, .MaxReserve = 64,
-		  .ReloadTime = 2.4f, .SpreadDeg = 7.0f, .Pellets = 8 },
+		  .ReloadTime = ShotgunReloadTiming::ClipDuration, .SpreadDeg = 7.0f, .Pellets = 8 },
 		{ .Id = EItemId::Sniper, .Kind = EItemKind::Gun, .Slot = ESlot::Primary, .Name = "저격소총",
 		  .MeshPath = "FBX/Weapon_MilitarySniper/Weapon_MilitarySniper_Static.fbx.bin",
 		  .Damage = 100.0f, .FireRate = 1.0f, .bAuto = false, .MagSize = 10, .MaxReserve = 60,

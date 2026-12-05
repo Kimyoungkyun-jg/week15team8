@@ -21,7 +21,7 @@ struct FItemDef
 	bool bAuto = false;             // 누르고 있으면 연사
 	int32 MagSize = 0;              // 장탄수
 	int32 MaxReserve = 0;           // 최대 소지 탄약. -1 = 무제한 (권총)
-	float ReloadTime = 0.0f;        // 초
+	float ReloadTime = 0.0f;        // 초. 샷건은 준비·복귀를 포함한 한 발 장전 기준.
 	float SpreadDeg = 0.0f;         // 탄퍼짐 원뿔 반각
 	int32 Pellets = 1;              // 한 번 쏠 때 나가는 탄 수 (샷건)
 	bool bCanAim = false;           // 휠 클릭 정조준 (저격소총)

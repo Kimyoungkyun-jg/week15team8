@@ -42,6 +42,7 @@ struct FEscapeSurvivorState
 	FString InteractionText;
 	uint32 AimPickupId = 0;
 	uint8 Flags = 0;
+	uint8 ShotgunReloadShellCount = 0;
 };
 
 enum class EEscapeEffect : uint8

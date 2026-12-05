@@ -929,6 +929,7 @@ void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 	State.DownedHealth = Health->GetDownedHealth();
 	State.RespawnTime = RespawnTimeLeft;
 	State.ReloadProgress = Weapon->IsReloading() ? Weapon->GetReloadProgress() : -1.0f;
+	State.ShotgunReloadShellCount = static_cast<uint8>(Weapon->GetShotgunReloadShellCount());
 	State.InteractionProgress = Interaction->IsBusy() ? Interaction->GetProgress() : -1.0f;
 	if (Interaction->IsBusy()) State.InteractionText = Interaction->GetText();
 	State.Spread = Weapon->GetCurrentSpreadDeg();
@@ -959,7 +960,7 @@ void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 	Health->ApplyPresentation(State.Life, State.Health, State.MaxHealth, State.TempHealth, State.DownedHealth,
 		(State.Flags & FEscapeSurvivorState::BeingRevived) != 0);
 	Weapon->ApplyPresentation(State.DownedPistol, (State.Flags & FEscapeSurvivorState::Aiming) != 0,
-		State.ReloadProgress, State.Spread, State.HitAge, State.HitText);
+		State.ReloadProgress, State.ShotgunReloadShellCount, State.Spread, State.HitAge, State.HitText);
 	WeaponFeel->SetReplicatedMoveSpeed(State.MoveSpeed);
 	Interaction->ApplyPresentation(State.InteractionProgress, State.InteractionText);
 	bCrouching = (State.Flags & FEscapeSurvivorState::Crouching) != 0;

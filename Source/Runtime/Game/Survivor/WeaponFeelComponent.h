@@ -10,6 +10,7 @@ class UAudioComponent;
 class UParticleSystemComponent;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
+struct FAnimatedViewModelAssets;
 struct FItemDef;
 struct FWeaponSoundCue;
 
@@ -50,11 +51,24 @@ public:
 	void OnItemUsed(EItemId Id);           // 진통제·아드레날린 즉시 사용 뷰모델 모션
 
 private:
+	struct FAnimatedViewModel
+	{
+		USkeletalMeshComponent* Mesh = nullptr;
+		UAnimSequence* Fire = nullptr;
+		UAnimSequence* Reload = nullptr;
+		UAnimSequence* Shove = nullptr;
+		TArray<int32> ShoveBones;
+		FVector MuzzleOffset = FVector::ZeroVector;
+		bool bLoadAttempted = false;
+	};
+
 	ASurvivorCharacter* GetSurvivor() const;
 	void ApplyViewModelMesh(EItemId Id);   // 실제 뷰모델에 표시할 메시 교체
-	void InitializePistolViewModel();
+	void ShowHeldItem();
+	void TickWeaponSwap(float DeltaTime);
+	void InitializeAnimatedViewModel(FAnimatedViewModel& Model, const FAnimatedViewModelAssets& Assets);
 	void UpdateViewModelVisibility();
-	void UpdatePistolPose(float DeltaTime, bool bReloading, float ReloadProgress);
+	void UpdateAnimatedPose(FAnimatedViewModel& Model, float DeltaTime, bool bReloading, float ReloadProgress);
 	void UpdateViewModelTransform();
 	void ResetHeldItemSway();
 	FVector GetHeldItemSwayOffset() const;
@@ -68,16 +82,15 @@ private:
 	void TickSounds();                     // 재장전 진행도·정조준·회복 키트 사용 변화에 맞춰 소리를 낸다
 
 	UStaticMeshComponent* ViewModel = nullptr;     // 카메라에 붙는 1인칭 무기
-	USkeletalMeshComponent* PistolViewModel = nullptr;
-	UAnimSequence* PistolFire = nullptr;
-	UAnimSequence* PistolReload = nullptr;
-	UAnimSequence* PistolShove = nullptr;
-	TArray<int32> PistolShoveBones;
-	const UAnimSequence* PistolPoseSequence = nullptr;
-	float PistolPoseTime = 0.0f;
-	float PistolPoseShoveTime = 0.0f;
-	float PistolFireTimeLeft = 0.0f;
-	bool bTriedPistolViewModel = false;
+	FAnimatedViewModel PistolViewModel;
+	FAnimatedViewModel SMGViewModel;
+	FAnimatedViewModel AssaultRifleViewModel;
+	FAnimatedViewModel ShotgunViewModel;
+	FAnimatedViewModel* ActiveViewModel = nullptr;
+	const UAnimSequence* ViewModelPoseSequence = nullptr;
+	float ViewModelPoseTime = 0.0f;
+	float ViewModelPoseShoveTime = 0.0f;
+	float ViewModelFireTimeLeft = 0.0f;
 	UParticleSystemComponent* Muzzle = nullptr;    // 카메라에 붙는 총구 화염
 	UAudioComponent* ItemAudio = nullptr;          // 회복 키트 붕대 소리처럼 중간에 끊어야 하는 긴 소리
 	TArray<UParticleSystemComponent*> SparkPool;
@@ -86,7 +99,8 @@ private:
 	int32 NextBlood = 0;
 
 	EItemId HeldItem = EItemId::None;
-	EItemId DisplayedItem = EItemId::None;   // 현재 뷰모델에 띄운 아이템 (즉시 사용 연출 중 잠시 유지)
+	EItemId DisplayedItem = EItemId::None;   // 교체·즉시 사용 연출 중에는 HeldItem과 다를 수 있다
+	float WeaponSwapDepth = 0.0f;          // 0이면 기본 자세, 1이면 화면 아래
 	bool bFirstPerson = false;
 	bool bViewModelHasMesh = false;          // 실제 무기 StaticMesh 사용 여부 (false면 임시 큐브)
 	float HeldItemSwayTime = 0.0f;
@@ -109,6 +123,7 @@ private:
 
 	float RecoilDebt = 0.0f;                 // 반동으로 올라간 시점 중 아직 되돌리지 않은 각도 (도)
 	float TimeSinceShot = 0.0f;
+	bool bShotgunPumpSoundPending = false;
 
 	// 소리 상태 (TickSounds)
 	float LastReloadProgress = -1.0f;        // 지난 프레임 재장전 진행도. 재장전 중이 아니면 -1

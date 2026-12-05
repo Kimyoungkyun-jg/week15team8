@@ -24,7 +24,7 @@ AHunterZombie::AHunterZombie()
 	ConfigureZombieAssets(
 		"FBX/Hunter_All/Hunter_All.fbx.bin",
 		"Animations/Hunter.animblueprint",
-		FVector(0.01f, 0.01f, 0.01f),
+		FVector(0.01f, 0.01f, 0.01f), 
 		FVector(0.0f, 0.0f, -1.0f));
 }
 

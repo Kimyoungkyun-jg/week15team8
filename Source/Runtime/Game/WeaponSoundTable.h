@@ -42,6 +42,8 @@ struct FWeaponSounds
 	FWeaponSoundCue HitFlesh;    // 근접무기가 좀비·생존자를 맞혔을 때
 	FWeaponSoundCue Use;         // 회복 아이템을 다 썼을 때 / 체력 회복 키트 사용 시작
 	FReloadSoundCue Reload[MaxReloadCues];   // Progress 오름차순, 비어 있는 칸(Cue 없음)에서 끝난다
+	FWeaponSoundCue PumpBack;    // 발사 후 펌프가 뒤끝에 닿을 때
+	FWeaponSoundCue PumpForward; // 발사 후 펌프가 원위치에 닿을 때
 };
 
 // 없는 Id면 빈 표를 돌려준다.

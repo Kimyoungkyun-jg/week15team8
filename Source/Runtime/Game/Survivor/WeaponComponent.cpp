@@ -7,6 +7,7 @@
 #include "Game/Survivor/SurvivorHealthComponent.h"
 #include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/ItemTable.h"
+#include "Game/ShotgunReloadTiming.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/PrimitiveComponent.h"
@@ -93,11 +94,13 @@ void UWeaponComponent::Reload()
 
 	const FItemDef& Def = GetItemDef(Slot->Id);
 	if (!Def.IsGun()) return;
-	if (Slot->Clip >= Survivor->GetMagazineCapacity(Slot->Id)) return;
+	const int32 Needed = Survivor->GetMagazineCapacity(Slot->Id) - Slot->Clip;
+	if (Needed <= 0) return;
 	if (!Def.HasInfiniteReserve() && Slot->Reserve <= 0) return;
+	ShotgunReloadShellCount = Slot->Id == EItemId::Shotgun ? FMath::Min(Needed, Slot->Reserve) : 0;
 
-	float Duration = Def.ReloadTime;
-	if (UStatComponent* Stats = Survivor->GetStats()) Duration = Stats->ApplyTime(EStat::ReloadSpeed, Def.ReloadTime);
+	float Duration = ShotgunReloadShellCount > 0 ? ShotgunReloadTiming::GetDuration(ShotgunReloadShellCount) : Def.ReloadTime;
+	if (UStatComponent* Stats = Survivor->GetStats()) Duration = Stats->ApplyTime(EStat::ReloadSpeed, Duration);
 	if (Duration <= 0.0f)
 	{
 		FinishReload();
@@ -111,6 +114,7 @@ void UWeaponComponent::Reload()
 void UWeaponComponent::CancelReload()
 {
 	ReloadTimeLeft = 0.0f;
+	ShotgunReloadShellCount = 0;
 	// 슬롯이 바뀌면 정조준도 푼다
 	SetAiming(false);
 }
@@ -191,8 +195,7 @@ void UWeaponComponent::SetDownedPistol(bool bEnable)
 {
 	if (bEnable == bUseDownedPistol) return;
 	// 쓰는 무기가 바뀌므로 진행 중인 재장전·정조준은 끊는다
-	ReloadTimeLeft = 0.0f;
-	SetAiming(false);
+	CancelReload();
 	if (bEnable)
 	{
 		DownedPistol = MakeFullSlot(EItemId::Pistol);
@@ -388,19 +391,26 @@ void UWeaponComponent::FinishReload()
 		Slot->Clip = Capacity;
 		return;
 	}
-	const int32 Taken = FMath::Min(Needed, Slot->Reserve);
+	int32 Taken = FMath::Min(Needed, Slot->Reserve);
+	if (Slot->Id == EItemId::Shotgun)
+	{
+		// 장전 중에 주운 예비탄은 다음 장전에서 사용한다.
+		Taken = FMath::Min(Taken, ShotgunReloadShellCount);
+		ShotgunReloadShellCount = Taken;
+	}
 	Slot->Clip += Taken;
 	Slot->Reserve -= Taken;
 }
 
 void UWeaponComponent::ApplyPresentation(const FInventorySlot& InDownedPistol, bool bInAiming,
-	float ReloadProgress, float Spread, float HitAge, const FString& HitText)
+	float ReloadProgress, int32 InShotgunReloadShellCount, float Spread, float HitAge, const FString& HitText)
 {
 	bUseDownedPistol = !InDownedPistol.IsEmpty();
 	DownedPistol = InDownedPistol;
 	SetAiming(bInAiming);
 	ReloadDuration = 1.0f;
 	ReloadTimeLeft = ReloadProgress < 0.0f ? 0.0f : std::max(0.001f, 1.0f - ReloadProgress);
+	ShotgunReloadShellCount = FMath::Clamp(InShotgunReloadShellCount, 0, GetItemDef(EItemId::Shotgun).MagSize);
 	ReplicatedSpread = Spread;
 	LastHitAge = HitAge;
 	LastHitText = HitText;
