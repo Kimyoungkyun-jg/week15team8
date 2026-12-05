@@ -8,6 +8,7 @@
 #include "Game/GameTypes.h"
 #include "Game/Lobby/CoopGameInstance.h"
 #include "Game/World/ZombieSpawnPoint.h"
+#include "Game/World/ZombieWaveTrigger.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/Actor/SmokerZombie.h"
 #include "GameFramework/Actor/HunterZombie.h"
@@ -104,6 +105,7 @@ void AEscapeGameMode::Tick(float DeltaTime)
 		}
 	}
 	UpdateZombieSpawnPoints();
+	WaveManager.Tick(DeltaTime, [this](AZombieSpawnPoint& Point) { return SpawnWaveZombie(Point); });
 }
 
 AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& SpawnTransform)
@@ -134,6 +136,7 @@ void AEscapeGameMode::UpdateZombieSpawnPoints()
 	if (!World || !World->HasAuthority()) return;
 	TArray<ASurvivorCharacter*> Players;
 	TArray<AZombieSpawnPoint*> Points;
+	TArray<AZombieWaveTrigger*> Triggers;
 	for (ULevel* Level : World->GetLevels())
 	{
 		if (!Level) continue;
@@ -141,6 +144,7 @@ void AEscapeGameMode::UpdateZombieSpawnPoints()
 		{
 			if (auto* Player = Cast<ASurvivorCharacter>(Actor); Player && !Player->IsSurvivorDead()) Players.Add(Player);
 			if (auto* Point = Cast<AZombieSpawnPoint>(Actor)) Points.Add(Point);
+			if (auto* Trigger = Cast<AZombieWaveTrigger>(Actor)) Triggers.Add(Trigger);
 		}
 	}
 	if (Players.IsEmpty() || Points.IsEmpty()) return;
@@ -153,9 +157,35 @@ void AEscapeGameMode::UpdateZombieSpawnPoints()
 			const float Distance = (Point->GetActorLocation() - Player->GetActorLocation()).SizeSquared();
 			if (Distance < BestDistance) { BestDistance = Distance; NearestPlayer = Player; }
 		}
-		if (NearestPlayer && Point->TryActivate(NearestPlayer->GetActorLocation()))
+		if (Point->WaveId.empty() && NearestPlayer && Point->TryActivate(NearestPlayer->GetActorLocation()))
 			SpawnZombiesAtPoint(*Point);
 	}
+	for (AZombieWaveTrigger* Trigger : Triggers)
+	{
+		if (!Trigger || Trigger->IsActivated() || Trigger->WaveId.empty()) continue;
+		TArray<AZombieSpawnPoint*> WavePoints;
+		for (AZombieSpawnPoint* Point : Points)
+			if (Point && Point->WaveId == Trigger->WaveId) WavePoints.Add(Point);
+		if (WavePoints.IsEmpty()) continue;
+		for (ASurvivorCharacter* Player : Players)
+		{
+			if (Trigger->TryActivate(Player->GetActorLocation()))
+			{
+				WaveManager.StartWave(*Trigger, WavePoints);
+				break;
+			}
+		}
+	}
+}
+
+AZombieActor* AEscapeGameMode::SpawnWaveZombie(AZombieSpawnPoint& Point)
+{
+	const FVector Extent = Point.GetSpawnExtent();
+	std::uniform_real_distribution<float> X(-Extent.X, Extent.X);
+	std::uniform_real_distribution<float> Y(-Extent.Y, Extent.Y);
+	std::uniform_real_distribution<float> Yaw(-180.0f, 180.0f);
+	const FTransform SpawnTransform = Point.MakeSpawnTransform(X(SpawnRandom), Y(SpawnRandom), Yaw(SpawnRandom));
+	return AcquireZombie(0, SpawnTransform);
 }
 
 void AEscapeGameMode::SpawnZombiesAtPoint(AZombieSpawnPoint& Point)

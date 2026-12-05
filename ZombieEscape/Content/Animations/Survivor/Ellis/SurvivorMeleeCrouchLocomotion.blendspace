@@ -4,7 +4,7 @@
   "PreviewMesh": "FBX/Ellis_Pistol/Ellis_Pistol.fbx.bin",
   "Samples": [
     {
-      "Animation": "FBX/Ellis_Pistol/Ellis_Pistol_Idle_Crouching_pistol.anim.bin",
+      "Animation": "FBX/Ellis_Pistol/Ellis_MeleeCrouchIdle.anim.bin",
       "SampleValue": {
         "X": 0.0,
         "Y": 0.0,
@@ -12,7 +12,7 @@
       }
     },
     {
-      "Animation": "FBX/Ellis_Pistol/Ellis_Pistol_CrouchWalk_Pistol_N.anim.bin",
+      "Animation": "FBX/Ellis_Pistol/Ellis_MeleeCrouchWalk.anim.bin",
       "SampleValue": {
         "X": 1.5,
         "Y": 0.0,

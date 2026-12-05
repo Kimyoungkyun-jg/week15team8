@@ -33,6 +33,8 @@ struct FEscapeSurvivorState
 	float DownedHealth = 0.0f;
 	float RespawnTime = 0.0f;
 	float ReloadProgress = -1.0f;
+	float ReloadDuration = 0.0f;
+	uint16 ReloadSequence = 0;
 	float InteractionProgress = -1.0f;
 	float Spread = -1.0f;
 	float HitAge = 1000.0f;

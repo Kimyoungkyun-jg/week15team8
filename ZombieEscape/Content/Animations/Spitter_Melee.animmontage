@@ -1,0 +1,16 @@
+{
+  "Version": 1,
+  "Sequence": "FBX/Spitter_All/Spitter_All_spitter_melee_01.anim.bin",
+  "Slot": "UpperBody",
+  "PlayRate": 1.0,
+  "BlendInTime": 0.05,
+  "BlendOutTime": 0.1,
+  "Loop": false,
+  "PreviewMesh": "FBX/Spitter_All/Spitter_All.fbx.bin",
+  "Notifies": [
+    {
+      "Name": "MeleeHit",
+      "Time": 0.45
+    }
+  ]
+}

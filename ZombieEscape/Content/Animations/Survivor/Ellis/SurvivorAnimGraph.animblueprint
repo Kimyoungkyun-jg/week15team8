@@ -1825,7 +1825,7 @@
           "OutputPosePinId": 45,
           "TransitionInputPinId": -1,
           "TransitionOutputPinId": -1,
-          "SequencePath": "FBX/Ellis_Pistol/Ellis_Pistol_Idle_Crouching_pistol.anim.bin",
+          "SequencePath": "FBX/Ellis_Pistol/Ellis_Downed.anim.bin",
           "BlendSpacePath": "",
           "AimOffsetPath": "",
           "SlotName": "UpperBody",

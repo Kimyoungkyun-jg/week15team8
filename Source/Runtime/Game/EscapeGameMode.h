@@ -3,6 +3,7 @@
 #include "GameFramework/GameMode.h"
 #include "Containers/Array.h"
 #include "Math/Transform.h"
+#include "Game/ZombieWaveManager.h"
 #include "EscapeGameMode.generated.h"
 
 // 탈출 게임 모드. 씬의 GameModeClassName을 "AEscapeGameMode"로 두면
@@ -27,7 +28,9 @@ private:
 	void ApplyPlayerSettings(APlayerController* Player);
 	void UpdateZombieSpawnPoints();
 	void SpawnZombiesAtPoint(class AZombieSpawnPoint& Point);
+	class AZombieActor* SpawnWaveZombie(class AZombieSpawnPoint& Point);
 	class AZombieActor* AcquireZombie(int32 Type, const FTransform& SpawnTransform);
 	TArray<class AZombieActor*> ZombiePools[6];
+	FZombieWaveManager WaveManager;
 	uint32 AppliedTuningVersion = 0;
 };

@@ -26,6 +26,9 @@ public:
 	int32 MaxSpawnCount = 14;
 	UPROPERTY(EditAnywhere)
 	int32 SpecialSpawnCount = 4;
+	// 비어 있으면 기존 접근형 스폰 지점으로 동작한다.
+	UPROPERTY(EditAnywhere)
+	FString WaveId;
 private:
 	UBoxComponent* Box = nullptr;
 	int32 SpawnedCount = 0;

@@ -1,0 +1,16 @@
+{
+  "Version": 1,
+  "Sequence": "FBX/Hunter_All/Hunter_All_hunter_pummel.anim.bin",
+  "Slot": "UpperBody",
+  "PlayRate": 1.0,
+  "BlendInTime": 0.05,
+  "BlendOutTime": 0.1,
+  "Loop": true,
+  "PreviewMesh": "FBX/Hunter_All/Hunter_All.fbx.bin",
+  "Notifies": [
+    {
+      "Name": "PummelHit",
+      "Time": 0.85
+    }
+  ]
+}

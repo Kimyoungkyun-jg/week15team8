@@ -62,12 +62,14 @@ namespace
 		Payload.WriteUInt8(static_cast<uint8>(State.Life));
 		Payload.WriteUInt8(State.Flags);
 		Payload.WriteUInt8(State.ShotgunReloadShellCount);
+		Payload.WriteUInt16(State.ReloadSequence);
 		Payload.WriteFloat(State.Health);
 		Payload.WriteFloat(State.MaxHealth);
 		Payload.WriteFloat(State.TempHealth);
 		Payload.WriteFloat(State.DownedHealth);
 		Payload.WriteFloat(State.RespawnTime);
 		Payload.WriteFloat(State.ReloadProgress);
+		Payload.WriteFloat(State.ReloadDuration);
 		Payload.WriteFloat(State.InteractionProgress);
 		Payload.WriteFloat(State.Spread);
 		Payload.WriteFloat(State.HitAge);
@@ -91,13 +93,14 @@ namespace
 		if (!ReadSlot(Reader, State.DownedPistol) ||
 			!Reader.ReadUInt8(Slot) || (Slot >= static_cast<uint8>(ESlot::Count) && Slot != static_cast<uint8>(ESlot::None)) ||
 			!Reader.ReadUInt8(Life) || Life > static_cast<uint8>(ELifeState::Dead) ||
-			!Reader.ReadUInt8(State.Flags) || !Reader.ReadUInt8(State.ShotgunReloadShellCount))
+			!Reader.ReadUInt8(State.Flags) || !Reader.ReadUInt8(State.ShotgunReloadShellCount) ||
+			!Reader.ReadUInt16(State.ReloadSequence))
 			return false;
 
 		State.CurrentSlot = static_cast<ESlot>(Slot);
 		State.Life = static_cast<ELifeState>(Life);
 		for (float* Value : { &State.Health, &State.MaxHealth, &State.TempHealth, &State.DownedHealth, &State.RespawnTime,
-			&State.ReloadProgress, &State.InteractionProgress, &State.Spread, &State.HitAge, &State.MoveSpeed, &State.AimPitch })
+			&State.ReloadProgress, &State.ReloadDuration, &State.InteractionProgress, &State.Spread, &State.HitAge, &State.MoveSpeed, &State.AimPitch })
 		{
 			if (!Reader.ReadFloat(*Value) || !std::isfinite(*Value)) return false;
 		}

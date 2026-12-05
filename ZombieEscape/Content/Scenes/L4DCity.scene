@@ -158236,7 +158236,7 @@
                     "RootComponentName": "DefaultSceneRoot"
                 },
                 {
-                    "Class": "AStaticMeshActor",
+                    "Class": "ASaferoomDoorActor",
                     "Components": [
                         {
                             "Class": "USceneComponent",
@@ -158335,7 +158335,7 @@
                             "Name": "UScriptComponent_0",
                             "Parent": "",
                             "Properties": {
-                                "ScriptPath": "Content/Scripts/SaferoomDoor.lua",
+                                "ScriptPath": "",
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
                                 "bReplicates": false,
@@ -158349,12 +158349,12 @@
                     "Properties": {
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bReplicates": false
+                        "bReplicates": true
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
                 {
-                    "Class": "AStaticMeshActor",
+                    "Class": "ASaferoomDoorActor",
                     "Components": [
                         {
                             "Class": "USceneComponent",
@@ -158453,7 +158453,7 @@
                             "Name": "UScriptComponent_0",
                             "Parent": "",
                             "Properties": {
-                                "ScriptPath": "Content/Scripts/SaferoomDoor.lua",
+                                "ScriptPath": "",
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
                                 "bReplicates": false,
@@ -158467,12 +158467,12 @@
                     "Properties": {
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bReplicates": false
+                        "bReplicates": true
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
                 {
-                    "Class": "AStaticMeshActor",
+                    "Class": "ASaferoomDoorActor",
                     "Components": [
                         {
                             "Class": "USceneComponent",
@@ -158571,7 +158571,7 @@
                             "Name": "UScriptComponent_0",
                             "Parent": "",
                             "Properties": {
-                                "ScriptPath": "Content/Scripts/SaferoomDoor.lua",
+                                "ScriptPath": "",
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
                                 "bReplicates": false,
@@ -158585,12 +158585,12 @@
                     "Properties": {
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bReplicates": false
+                        "bReplicates": true
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
                 {
-                    "Class": "AStaticMeshActor",
+                    "Class": "ASaferoomDoorActor",
                     "Components": [
                         {
                             "Class": "USceneComponent",
@@ -158689,7 +158689,7 @@
                             "Name": "UScriptComponent_0",
                             "Parent": "",
                             "Properties": {
-                                "ScriptPath": "Content/Scripts/SaferoomDoor.lua",
+                                "ScriptPath": "",
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
                                 "bReplicates": false,
@@ -158703,7 +158703,7 @@
                     "Properties": {
                         "ScriptPath": "",
                         "bActorEnableCollision": true,
-                        "bReplicates": false
+                        "bReplicates": true
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -163048,6 +163048,7 @@
                     "ParentActor": "",
                     "ParentComponent": "",
                     "Properties": {
+                        "ActivationRadius": 45.0,
                         "ScriptPath": "",
                         "bActorEnableCollision": false,
                         "bReplicates": false

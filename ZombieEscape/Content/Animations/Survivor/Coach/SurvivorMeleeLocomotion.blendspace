@@ -4,7 +4,7 @@
   "PreviewMesh": "FBX/Coach_Pistol/Coach_Pistol.fbx.bin",
   "Samples": [
     {
-      "Animation": "FBX/Coach_Pistol/Coach_Pistol_Idle_Standing_pistol.anim.bin",
+      "Animation": "FBX/Coach_Pistol/Coach_MeleeIdle.anim.bin",
       "SampleValue": {
         "X": 0.0,
         "Y": 0.0,
@@ -12,7 +12,7 @@
       }
     },
     {
-      "Animation": "FBX/Coach_Pistol/Coach_Pistol_Walk_Pistol_N.anim.bin",
+      "Animation": "FBX/Coach_Pistol/Coach_MeleeWalk.anim.bin",
       "SampleValue": {
         "X": 1.5,
         "Y": 0.0,
@@ -20,7 +20,7 @@
       }
     },
     {
-      "Animation": "FBX/Coach_Pistol/Coach_Pistol_coach_Run_Pistol_N.anim.bin",
+      "Animation": "FBX/Coach_Pistol/Coach_MeleeRun.anim.bin",
       "SampleValue": {
         "X": 3.0,
         "Y": 0.0,

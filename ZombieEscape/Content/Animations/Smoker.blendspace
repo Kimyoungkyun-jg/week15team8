@@ -1,0 +1,31 @@
+{
+  "Properties": {},
+  "Version": 1,
+  "PreviewMesh": "FBX/Smoker_All/Smoker_All.fbx.bin",
+  "Samples": [
+    {
+      "Animation": "FBX/Smoker_All/Smoker_All_Idle_Upper_KNIFE.anim.bin",
+      "SampleValue": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    },
+    {
+      "Animation": "FBX/Smoker_All/Smoker_All_a_Walk_Upper_KNIFEN.anim.bin",
+      "SampleValue": {
+        "X": 150.0,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    },
+    {
+      "Animation": "FBX/Smoker_All/Smoker_All_a_RunN.anim.bin",
+      "SampleValue": {
+        "X": 400.0,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    }
+  ]
+}
