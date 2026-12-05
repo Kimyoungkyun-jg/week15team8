@@ -62,6 +62,7 @@ namespace
 		Payload.WriteUInt8(static_cast<uint8>(State.Life));
 		Payload.WriteUInt8(State.Flags);
 		Payload.WriteFloat(State.Health);
+		Payload.WriteFloat(State.MaxHealth);
 		Payload.WriteFloat(State.TempHealth);
 		Payload.WriteFloat(State.DownedHealth);
 		Payload.WriteFloat(State.RespawnTime);
@@ -93,7 +94,7 @@ namespace
 
 		State.CurrentSlot = static_cast<ESlot>(Slot);
 		State.Life = static_cast<ELifeState>(Life);
-		for (float* Value : { &State.Health, &State.TempHealth, &State.DownedHealth, &State.RespawnTime,
+		for (float* Value : { &State.Health, &State.MaxHealth, &State.TempHealth, &State.DownedHealth, &State.RespawnTime,
 			&State.ReloadProgress, &State.InteractionProgress, &State.Spread, &State.HitAge, &State.MoveSpeed, &State.AimPitch })
 		{
 			if (!Reader.ReadFloat(*Value) || !std::isfinite(*Value)) return false;

@@ -8,6 +8,23 @@ enum class EEscapeAugment : int32
 	None = 0,
 	SpecialForces = 1,
 	GlassCannon = 2,
+	HumanShield,
+	HealingFactor,
+	StrongStrong,
+	AmmoSupply,
+	DoubleJump,
+	SelfRevive,
+	ShotgunSupply,
+	AssaultRifleSupply,
+	SniperRifleSupply,
+	SMGSupply,
+	AndThenThereWereNone,
+	GlassKnife,
+	BetterLuckNextTime,
+	Doomguy,
+	JohnWick,
+	Mercy,
+	Genji,
 };
 
 enum class EEscapeAugmentAction : int32

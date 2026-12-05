@@ -315,6 +315,13 @@ namespace
 			SetShown(*Panel, false);
 			return;
 		}
+		if (Survivor.GetLifeState() == ELifeState::Downed)
+		{
+			const bool bCanSelfRevive = Survivor.CanSelfRevive();
+			SetText(*Panel, "PickupLabel", bCanSelfRevive ? "[E] 자가 소생" : "");
+			SetShown(*Panel, bCanSelfRevive);
+			return;
+		}
 
 		const UWorld* World = Survivor.GetWorld();
 		const APickupActor* Pickup = nullptr;

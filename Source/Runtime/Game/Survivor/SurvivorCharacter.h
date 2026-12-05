@@ -107,6 +107,10 @@ public:
 	void PlayZombieHitShake();
 	uint32 GetNetworkAimPickupId() const { return NetworkAimPickupId; }
 
+	bool HasAugment(EEscapeAugment Augment) const { return OwnedAugments.Contains(Augment); }
+	bool CanSelfRevive() const;
+	int32 GetMagazineCapacity(EItemId Item) const;
+	void OnMeleeKills(int32 Count);
 	bool CanStartAugmentOffer() const;
 	void BeginAugmentOffer(APickupActor& Pickup);
 	bool HasAugmentOffer() const { return AugmentOfferId != 0; }
@@ -120,6 +124,7 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerAugmentAction(int32 OfferId, int32 Action, int32 Slot, int32 ExpectedCard);
 
+	virtual void Jump() override;
 	virtual void Tick(float DeltaTime) override;
 	// MaxWalkSpeed = (앉음 ? 1.5 : 3.0) × Stat(MoveSpeed) × (체력 + 임시 < 40 ? 0.7 : 1) × (좀비 피격 1.5초 ? 0.2 : 1)
 	virtual void Landed(const FHitResult& Hit) override;   // 낙하 피해 (Tick에서 기록한 직전 낙하 속도 사용)
@@ -129,13 +134,18 @@ protected:
 
 private:
 	UFUNCTION(Client, Reliable)
-	void ClientAugmentState(int32 OfferId, int32 First, int32 Second, int32 Third, int32 RerollFlags, int32 Selected);
+	void ClientAugmentState(int32 OfferId, int32 First, int32 Second, int32 Third, int32 RerollFlags, int32 Selected, int32 Removed);
 
+	bool CanAcquireAugment(EEscapeAugment Augment) const;
 	TArray<EEscapeAugment> GetAvailableAugments() const;
-	void PublishAugmentOffer(EEscapeAugment Selected);
+	void PublishAugmentOffer(EEscapeAugment Selected, EEscapeAugment Removed = EEscapeAugment::None);
 	void CloseAugmentOffer(EEscapeAugment Selected = EEscapeAugment::None);
 	void TickAugmentOffer(float DeltaTime);
+	void TickPeriodicAugments(float DeltaTime);
+	void AcquireAugment(EEscapeAugment Augment);
 	void ApplyAugment(EEscapeAugment Augment);
+	void UpdateWeaponAugments(EItemId Equipped);
+	void UseSelfRevive();
 
 	FEscapeAugmentCards AugmentCards{};
 	TArray<EEscapeAugment> OwnedAugments;
@@ -146,6 +156,10 @@ private:
 	int32 LastAugmentOfferId = 0;
 	int32 AugmentRerollFlags = 0;
 	float AugmentOfferTimeLeft = 0.0f;
+	float HealingFactorElapsed = 0.0f;
+	float AmmoSupplyElapsed = 0.0f;
+	int32 GenjiStacks = 0;
+	bool bUsedAugmentAirJump = false;
 
 	// 상태 전환 (Health 컴포넌트 콜백에서 호출)
 	void HandleDowned();     // 눕기, 이동 정지, 보조 무기(근접이면 임시 권총) 강제

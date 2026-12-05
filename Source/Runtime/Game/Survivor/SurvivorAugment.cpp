@@ -3,18 +3,69 @@
 
 #include "Engine/Level.h"
 #include "Engine/World.h"
+#include "Game/ItemTable.h"
+#include "Game/Survivor/InventoryComponent.h"
 #include "Game/Survivor/StatComponent.h"
+#include "Game/Survivor/SurvivorHealthComponent.h"
 #include "Game/Survivor/WeaponComponent.h"
 #include "Game/World/PickupActor.h"
 #include "GameFramework/PlayerController.h"
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <random>
 
 namespace
 {
-	constexpr EEscapeAugment AvailableCards[] = { EEscapeAugment::SpecialForces, EEscapeAugment::GlassCannon };
+	using EAugment = EEscapeAugment;
+
+	struct FAugmentCard
+	{
+		EAugment Id;
+		const char* Key;
+		bool bSoulSync = false;
+		EItemId GrantedWeapon = EItemId::None;
+	};
+
+	constexpr FAugmentCard AvailableCards[] = {
+		{ EAugment::HumanShield, "human_shield" },
+		{ EAugment::HealingFactor, "healing_factor" },
+		{ EAugment::SpecialForces, "special_forces" },
+		{ EAugment::StrongStrong, "strong_strong" },
+		{ EAugment::AmmoSupply, "ammo_supply" },
+		{ EAugment::DoubleJump, "double_jump" },
+		{ EAugment::SelfRevive, "self_revive" },
+		{ EAugment::ShotgunSupply, "shotgun_supply", false, EItemId::Shotgun },
+		{ EAugment::AssaultRifleSupply, "assault_rifle_supply", false, EItemId::AssaultRifle },
+		{ EAugment::SniperRifleSupply, "sniper_rifle_supply", false, EItemId::Sniper },
+		{ EAugment::SMGSupply, "smg_supply", false, EItemId::SMG },
+		{ EAugment::AndThenThereWereNone, "and_then_there_were_none" },
+		{ EAugment::GlassCannon, "glass_cannon" },
+		{ EAugment::GlassKnife, "glass_knife" },
+		{ EAugment::BetterLuckNextTime, "better_luck_next_time" },
+		{ EAugment::Doomguy, "doomguy", true },
+		{ EAugment::JohnWick, "john_wick", true },
+		{ EAugment::Mercy, "mercy", true },
+		{ EAugment::Genji, "genji", true },
+	};
 	constexpr float OfferTimeout = 45.0f;
+	constexpr float HealingInterval = 1.0f;
+	constexpr float HealingPerTick = 10.0f;
+	constexpr float AmmoSupplyInterval = 2.0f;
+	constexpr int32 AmmoSupplyPerTick = 30;
+	constexpr int32 JohnWickMagazineBonus = 10;
+
+	const FAugmentCard* FindAugment(EAugment Augment)
+	{
+		for (const FAugmentCard& Card : AvailableCards)
+			if (Card.Id == Augment) return &Card;
+		return nullptr;
+	}
+
+	uint32 AugmentSource(EAugment Augment)
+	{
+		return EStatSource::AugmentBase + static_cast<uint32>(Augment);
+	}
 
 	EEscapeAugment DrawCard(TArray<EEscapeAugment>& Pool)
 	{
@@ -37,26 +88,35 @@ namespace
 
 const char* GetEscapeAugmentKey(EEscapeAugment Augment)
 {
-	switch (Augment)
-	{
-	case EEscapeAugment::SpecialForces: return "special_forces";
-	case EEscapeAugment::GlassCannon: return "glass_cannon";
-	default: return "";
-	}
+	const FAugmentCard* Card = FindAugment(Augment);
+	return Card ? Card->Key : "";
 }
 
 bool ASurvivorCharacter::CanStartAugmentOffer() const
 {
-	return !HasAugmentOffer() && OwnedAugments.Num() < static_cast<int32>(std::size(AvailableCards));
+	return !HasAugmentOffer() && std::any_of(std::begin(AvailableCards), std::end(AvailableCards),
+		[this](const FAugmentCard& Card) { return CanAcquireAugment(Card.Id); });
+}
+
+bool ASurvivorCharacter::CanAcquireAugment(EEscapeAugment Augment) const
+{
+	const FAugmentCard* Card = FindAugment(Augment);
+	if (!Card || HasAugment(Augment)) return false;
+	if (!Card->bSoulSync) return true;
+	return std::none_of(OwnedAugments.begin(), OwnedAugments.end(), [](EEscapeAugment Owned)
+	{
+		const FAugmentCard* OwnedCard = FindAugment(Owned);
+		return OwnedCard && OwnedCard->bSoulSync;
+	});
 }
 
 TArray<EEscapeAugment> ASurvivorCharacter::GetAvailableAugments() const
 {
 	TArray<EEscapeAugment> Pool;
-	for (EEscapeAugment Augment : AvailableCards)
+	for (const FAugmentCard& Card : AvailableCards)
 	{
-		if (!OwnedAugments.Contains(Augment) && std::find(AugmentCards.begin(), AugmentCards.end(), Augment) == AugmentCards.end())
-			Pool.Add(Augment);
+		if (CanAcquireAugment(Card.Id) && std::find(AugmentCards.begin(), AugmentCards.end(), Card.Id) == AugmentCards.end())
+			Pool.Add(Card.Id);
 	}
 	return Pool;
 }
@@ -119,32 +179,33 @@ void ASurvivorCharacter::ServerAugmentAction_Implementation(int32 OfferId, int32
 		return;
 	}
 
-	if (Request != EEscapeAugmentAction::Select || OwnedAugments.Contains(Card) || !Pickup->ClaimAugment(*this)) return;
-	OwnedAugments.Add(Card);
-	ApplyAugment(Card);
+	if (Request != EEscapeAugmentAction::Select || !CanAcquireAugment(Card) || !Pickup->ClaimAugment(*this)) return;
+	AcquireAugment(Card);
 	CloseAugmentOffer(Card);
 }
 
-void ASurvivorCharacter::PublishAugmentOffer(EEscapeAugment Selected)
+void ASurvivorCharacter::PublishAugmentOffer(EEscapeAugment Selected, EEscapeAugment Removed)
 {
 	LastAcquiredAugment = Selected;
 	++AugmentRevision;
 	if (GetWorld()->IsNetServer() && GetController() && !GetController()->IsLocalController())
 	{
 		ClientAugmentState(AugmentOfferId, static_cast<int32>(AugmentCards[0]), static_cast<int32>(AugmentCards[1]),
-			static_cast<int32>(AugmentCards[2]), AugmentRerollFlags, static_cast<int32>(Selected));
+			static_cast<int32>(AugmentCards[2]), AugmentRerollFlags, static_cast<int32>(Selected), static_cast<int32>(Removed));
 	}
 }
 
 void ASurvivorCharacter::ClientAugmentState_Implementation(int32 OfferId, int32 First, int32 Second, int32 Third,
-	int32 RerollFlags, int32 Selected)
+	int32 RerollFlags, int32 Selected, int32 Removed)
 {
 	if (!GetWorld() || !GetWorld()->IsNetClient()) return;
 	AugmentOfferId = OfferId;
 	AugmentCards = { static_cast<EEscapeAugment>(First), static_cast<EEscapeAugment>(Second), static_cast<EEscapeAugment>(Third) };
 	AugmentRerollFlags = RerollFlags;
 	LastAcquiredAugment = static_cast<EEscapeAugment>(Selected);
-	if (LastAcquiredAugment != EEscapeAugment::None && !OwnedAugments.Contains(LastAcquiredAugment))
+	const int32 RemovedIndex = OwnedAugments.Find(static_cast<EEscapeAugment>(Removed));
+	if (RemovedIndex != INDEX_NONE) OwnedAugments.RemoveAt(RemovedIndex);
+	if (FindAugment(LastAcquiredAugment) && !HasAugment(LastAcquiredAugment))
 		OwnedAugments.Add(LastAcquiredAugment);
 	++AugmentRevision;
 }
@@ -167,9 +228,52 @@ void ASurvivorCharacter::TickAugmentOffer(float DeltaTime)
 	if (AugmentOfferTimeLeft <= 0.0f) CloseAugmentOffer();
 }
 
+void ASurvivorCharacter::TickPeriodicAugments(float DeltaTime)
+{
+	if (GetLifeState() != ELifeState::Alive) return;
+	if (HasAugment(EAugment::HealingFactor))
+	{
+		HealingFactorElapsed += DeltaTime;
+		const float Intervals = std::floor(HealingFactorElapsed / HealingInterval);
+		if (Intervals > 0.0f)
+		{
+			HealingFactorElapsed -= Intervals * HealingInterval;
+			Health->Heal(Intervals * HealingPerTick);
+		}
+	}
+	if (HasAugment(EAugment::AmmoSupply))
+	{
+		AmmoSupplyElapsed += DeltaTime;
+		const int32 Intervals = static_cast<int32>(AmmoSupplyElapsed / AmmoSupplyInterval);
+		if (Intervals > 0)
+		{
+			AmmoSupplyElapsed -= Intervals * AmmoSupplyInterval;
+			Inventory->AddAmmo(Intervals * AmmoSupplyPerTick);
+		}
+	}
+}
+
+void ASurvivorCharacter::AcquireAugment(EEscapeAugment Augment)
+{
+	const FAugmentCard* Card = FindAugment(Augment);
+	if (!Card) return;
+	const float PreviousMaximum = Health->GetMaxHealth();
+	OwnedAugments.Add(Augment);
+	ApplyAugment(Augment);
+	if (Augment == EAugment::HumanShield) Health->Heal(Health->GetMaxHealth() - PreviousMaximum);
+	if (Augment == EAugment::Doomguy || Augment == EAugment::JohnWick)
+		UpdateWeaponAugments(Inventory->GetCurrent().Id);
+	if (Card->GrantedWeapon != EItemId::None)
+	{
+		const FInventorySlot Dropped = Inventory->Give(MakeFullSlot(Card->GrantedWeapon), false);
+		if (!Dropped.IsEmpty())
+			APickupActor::SpawnDropped(GetWorld(), GetActorLocation() + FVector(0.0f, 0.6f, 0.0f), Dropped);
+	}
+}
+
 void ASurvivorCharacter::ApplyAugment(EEscapeAugment Augment)
 {
-	const uint32 Source = EStatSource::AugmentBase + static_cast<uint32>(Augment);
+	const uint32 Source = AugmentSource(Augment);
 	switch (Augment)
 	{
 	case EEscapeAugment::SpecialForces:
@@ -180,7 +284,70 @@ void ASurvivorCharacter::ApplyAugment(EEscapeAugment Augment)
 		Stats->AddModifier(Source, EStat::Damage, 1.0f);
 		Stats->AddModifier(Source, EStat::DamageTaken, -0.5f);
 		break;
+	case EAugment::HumanShield:
+		Stats->AddModifier(Source, EStat::MaxHealth, 10.0f);
+		break;
+	case EAugment::Genji:
+		if (GenjiStacks > 0)
+		{
+			const float Bonus = GenjiStacks * 0.01f;
+			Stats->AddModifier(Source, EStat::AttackSpeed, Bonus);
+			Stats->AddModifier(Source, EStat::MoveSpeed, Bonus);
+			Stats->AddModifier(Source, EStat::Damage, Bonus);
+		}
+		break;
 	default:
 		break;
 	}
+}
+
+void ASurvivorCharacter::UpdateWeaponAugments(EItemId Equipped)
+{
+	if (HasAugment(EAugment::Doomguy))
+	{
+		const uint32 Source = AugmentSource(EAugment::Doomguy);
+		if (Equipped == EItemId::Shotgun)
+		{
+			Stats->AddModifier(Source, EStat::MoveSpeed, 0.6f);
+			Stats->AddModifier(Source, EStat::Damage, 1.0f);
+			Stats->AddModifier(Source, EStat::ReloadSpeed, 0.5f);
+		}
+		else Stats->RemoveSource(Source);
+	}
+	if (HasAugment(EAugment::JohnWick))
+	{
+		const uint32 Source = AugmentSource(EAugment::JohnWick);
+		if (Equipped == EItemId::Pistol)
+		{
+			Stats->AddModifier(Source, EStat::Damage, 1.0f);
+			Stats->AddModifier(Source, EStat::ReloadSpeed, 0.5f);
+		}
+		else Stats->RemoveSource(Source);
+	}
+}
+
+int32 ASurvivorCharacter::GetMagazineCapacity(EItemId Item) const
+{
+	const int32 Bonus = Item == EItemId::Pistol && HasAugment(EAugment::JohnWick) ? JohnWickMagazineBonus : 0;
+	return GetItemDef(Item).MagSize + Bonus;
+}
+
+void ASurvivorCharacter::OnMeleeKills(int32 Count)
+{
+	if (!GetWorld() || !GetWorld()->HasAuthority() || Count <= 0 || !HasAugment(EAugment::Genji)) return;
+	GenjiStacks += std::min(Count, std::numeric_limits<int32>::max() - GenjiStacks);
+	ApplyAugment(EAugment::Genji);
+}
+
+bool ASurvivorCharacter::CanSelfRevive() const
+{
+	return Health && Health->IsDowned() && !Health->IsBeingRevived() && HasAugment(EAugment::SelfRevive);
+}
+
+void ASurvivorCharacter::UseSelfRevive()
+{
+	if (!GetWorld() || !GetWorld()->HasAuthority() || !CanSelfRevive()) return;
+	OwnedAugments.RemoveAt(OwnedAugments.Find(EAugment::SelfRevive));
+	Health->Revive();
+	PublishAugmentOffer(EAugment::None, EAugment::SelfRevive);
 }

@@ -271,7 +271,11 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	GameTuningLua::Update();   // 에디터 플레이 중 GameTuning.lua를 저장하면 0.5초 안에 다시 읽는다
-	if (GetWorld() && GetWorld()->HasAuthority()) TickAugmentOffer(DeltaTime);
+	if (GetWorld() && GetWorld()->HasAuthority())
+	{
+		TickAugmentOffer(DeltaTime);
+		TickPeriodicAugments(DeltaTime);
+	}
 	HitSlowTimeLeft = std::max(0.0f, HitSlowTimeLeft - DeltaTime);
 
 	// 사망: RespawnDelay 뒤 부활 지점에서 다시 시작한다
@@ -317,6 +321,7 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 void ASurvivorCharacter::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);
+	bUsedAugmentAirJump = false;
 
 	const float FallSpeed = LastFallSpeed;
 	LastFallSpeed = 0.0f;
@@ -386,6 +391,11 @@ void ASurvivorCharacter::OnInteract(bool bDown)
 	if (!bDown)
 	{
 		Interaction->Release(KeyE);
+		return;
+	}
+	if (GetLifeState() == ELifeState::Downed)
+	{
+		UseSelfRevive();
 		return;
 	}
 	if (!CanAct()) return;
@@ -655,12 +665,27 @@ AActor* ASurvivorCharacter::TraceInteractTarget(float MaxDistance) const
 	return nullptr;
 }
 
+void ASurvivorCharacter::Jump()
+{
+	if (!CanJump()) return;
+	if (!IsFalling())
+	{
+		Super::Jump();
+		return;
+	}
+	if (GetCharacterMovement()->DoJump(true))
+	{
+		bUsedAugmentAirJump = true;
+		LastFallSpeed = 0.0f;
+	}
+}
+
 bool ASurvivorCharacter::CanJump() const
 {
 	if (HasAugmentOffer()) return false;
 	if (GetLifeState() != ELifeState::Alive) return false;
 	if (Interaction && Interaction->IsBusy()) return false;
-	return Super::CanJump();
+	return Super::CanJump() || (IsFalling() && HasAugment(EEscapeAugment::DoubleJump) && !bUsedAugmentAirJump);
 }
 
 bool ASurvivorCharacter::CanAct() const
@@ -699,7 +724,7 @@ bool ASurvivorCharacter::MakeReviveInteraction(ASurvivorCharacter* Reviver, FInt
 	OutInteraction = FInteraction();
 	OutInteraction.Target = this;
 	OutInteraction.Text = "일으키는 중";
-	OutInteraction.Duration = GameTuning::ReviveTime;
+	OutInteraction.Duration = Reviver && Reviver->HasAugment(EEscapeAugment::Mercy) ? 1.0f : GameTuning::ReviveTime;
 	OutInteraction.bCancelOnZombieHit = false;
 	OutInteraction.OnComplete = [DownedHealth]()
 	{
@@ -727,6 +752,9 @@ void ASurvivorCharacter::Respawn(const FVector& Location, const FRotator& Rotati
 		PC->ControlRotation = Rotation;
 
 	LastFallSpeed = 0.0f;
+	bUsedAugmentAirJump = false;
+	HealingFactorElapsed = 0.0f;
+	AmmoSupplyElapsed = 0.0f;
 	RespawnTimeLeft = 0.0f;
 	HitSlowTimeLeft = 0.0f;
 	bCrouching = false;
@@ -764,6 +792,7 @@ void ASurvivorCharacter::HandleDowned()
 	if (Secondary.IsEmpty() || GetItemDef(Secondary.Id).IsMelee())
 	{
 		Weapon->SetDownedPistol(true);
+		UpdateWeaponAugments(EItemId::Pistol);
 		ApplyHeldItem(EItemId::Pistol);
 	}
 	else if (Inventory->GetCurrentSlot() != ESlot::Secondary)
@@ -841,11 +870,14 @@ void ASurvivorCharacter::HandleCurrentSlotChanged(ESlot Slot)
 		const FInventorySlot& Secondary = Inventory->GetSlot(ESlot::Secondary);
 		if (Secondary.IsEmpty() || GetItemDef(Secondary.Id).IsMelee())
 		{
+			UpdateWeaponAugments(EItemId::Pistol);
 			ApplyHeldItem(EItemId::Pistol);
 			return;
 		}
 	}
-	ApplyHeldItem(Inventory->GetSlot(Slot).Id);
+	const EItemId Equipped = Inventory->GetSlot(Slot).Id;
+	UpdateWeaponAugments(Equipped);
+	ApplyHeldItem(Equipped);
 }
 
 void ASurvivorCharacter::ApplyHeldItem(EItemId Id)
@@ -864,6 +896,7 @@ void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 	if (const FInventorySlot* Pistol = Weapon->GetDownedPistol()) State.DownedPistol = *Pistol;
 	State.Life = Health->GetState();
 	State.Health = Health->GetHealth();
+	State.MaxHealth = Health->GetMaxHealth();
 	State.TempHealth = Health->GetTempHealth();
 	State.DownedHealth = Health->GetDownedHealth();
 	State.RespawnTime = RespawnTimeLeft;
@@ -883,6 +916,7 @@ void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 	if (AZombieActor::bDebugFreezeAI) State.Flags |= FEscapeSurvivorState::ZombieFrozen;
 	if (GetSkeletalMeshComponent()->IsRagdollActive()) State.Flags |= FEscapeSurvivorState::Ragdoll;
 	if (IsFalling()) State.Flags |= FEscapeSurvivorState::Falling;
+	if (Health->IsBeingRevived()) State.Flags |= FEscapeSurvivorState::BeingRevived;
 	if (GetController() && !GetController()->IsLocalController())
 	{
 		const auto* Pickup = Cast<APickupActor>(TraceInteractTarget(GameTuning::InteractTraceDistance));
@@ -894,7 +928,8 @@ void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 {
 	Inventory->ApplyPresentation(State.Slots, State.CurrentSlot, (State.Flags & FEscapeSurvivorState::Switching) != 0);
-	Health->ApplyPresentation(State.Life, State.Health, State.TempHealth, State.DownedHealth);
+	Health->ApplyPresentation(State.Life, State.Health, State.MaxHealth, State.TempHealth, State.DownedHealth,
+		(State.Flags & FEscapeSurvivorState::BeingRevived) != 0);
 	Weapon->ApplyPresentation(State.DownedPistol, (State.Flags & FEscapeSurvivorState::Aiming) != 0,
 		State.ReloadProgress, State.Spread, State.HitAge, State.HitText);
 	Interaction->ApplyPresentation(State.InteractionProgress, State.InteractionText);

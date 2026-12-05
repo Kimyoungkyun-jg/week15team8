@@ -100,6 +100,7 @@ enum class EDamageSource : uint8
 	Survivor,    // 아군 사격. 자기 자신의 폭발 피해도 여기에 포함한다
 	Fall,        // 낙하. 0이 되면 빈사
 	KillVolume,  // 낙사·맵 사망 트리거. 즉시 사망
+	Augment,     // 증강의 고정 피해. 피해 배율과 팀원 피해 분담을 다시 적용하지 않는다.
 };
 
 struct FDamageInfo
