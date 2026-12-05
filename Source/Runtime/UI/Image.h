@@ -26,6 +26,8 @@ public:
 	FString TexturePath;
 	UPROPERTY(EditAnywhere)
 	FLinearColor ColorAndOpacity = FLinearColor(1.0f, 1.0f, 1.0f, 1.0f);
+	UPROPERTY(EditAnywhere)
+	bool bPreserveAspectRatio = false;
 
 private:
 	void ResolveTexture();

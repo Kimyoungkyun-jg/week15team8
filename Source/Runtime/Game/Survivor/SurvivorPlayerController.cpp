@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "Game/Survivor/SurvivorPlayerController.h"
+#include "Game/EscapeHUD.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Engine/World.h"
 #include "GameFramework/GameMode.h"
@@ -52,6 +53,18 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 	}
 	if (bAugmentMenuOpen) return;
 
+	if (Key == KeyOf(EKeyCode::Tab))
+	{
+		if (bDown)
+		{
+			AEscapeHUD* EscapeHUD = Cast<AEscapeHUD>(GetHUD());
+			bControlsGuideOpen = EscapeHUD && EscapeHUD->ToggleControlsGuide();
+			if (bControlsGuideOpen) ClearInputState();
+		}
+		return;
+	}
+	if (bControlsGuideOpen) return;
+
 	if (Key == KeyOf(EKeyCode::F6))
 	{
 		const bool bPressed = bDown && !bFreezeKeyDown;
@@ -103,6 +116,8 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 void ASurvivorPlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 {
 	if (bAugmentMenuOpen) return;
+	if (bControlsGuideOpen) return;
+
 	if (Axis == EGameInputAxis::MouseWheel)
 	{
 		if (Delta != 0.0f && IsInputAllowed())

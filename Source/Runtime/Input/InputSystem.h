@@ -14,6 +14,8 @@ public:
     static bool IsKeyPressed(EKeyCode KeyCode);
     static bool IsKeyReleased(EKeyCode KeyCode);
     static bool IsKeyDown(EKeyCode KeyCode);
+    // 한 프레임 안에서 눌렀다 놓은 키도 감지한다.
+    static bool WasKeyPressedThisFrame(EKeyCode KeyCode);
 
     static bool IsMouseDown(EMouseButton MouseButton);
     static bool IsMousePressed(EMouseButton MouseButton);
@@ -58,6 +60,7 @@ private:
 
     static inline bool bKeyStates[256] = {};
     static inline bool bPrevKeyStates[256] = {};
+    static inline bool bKeyPressEvents[256] = {};
 
     static inline int32 MouseX = 0, MouseY = 0;
     static inline int32 PrevMouseX = 0, PrevMouseY = 0;

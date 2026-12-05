@@ -4,6 +4,9 @@
 
 #include "Asset/AssetManager.h"
 #include "Math/MathUtility.h"
+#include "Render/Texture2D.h"
+
+#include <algorithm>
 
 void UImage::SetTexturePath(std::string_view InPath)
 {
@@ -35,6 +38,19 @@ void UImage::Paint(FUIDrawList& DrawList, float ParentOpacity) const
 	if (!IsVisible() || FillStart == FillEnd) return;
 
 	FUIRect Rect = CachedRect;
+	if (Texture && bPreserveAspectRatio)
+	{
+		const float TextureWidth = static_cast<float>(Texture->GetWidth());
+		const float TextureHeight = static_cast<float>(Texture->GetHeight());
+		if (TextureWidth > 0.0f && TextureHeight > 0.0f)
+		{
+			const float Scale = std::min(Rect.W / TextureWidth, Rect.H / TextureHeight);
+			const float Width = TextureWidth * Scale;
+			const float Height = TextureHeight * Scale;
+			Rect = { Rect.X + (Rect.W - Width) * 0.5f, Rect.Y + (Rect.H - Height) * 0.5f, Width, Height };
+		}
+	}
+
 	Rect.X += Rect.W * FillStart;
 	Rect.W *= FillEnd - FillStart;
 

@@ -470,6 +470,17 @@ AEscapeHUD::AEscapeHUD()
 	AugmentUI->SetScriptPath("Content/PowerUpSystem/PowerUpSystem.lua");
 }
 
+bool AEscapeHUD::ToggleControlsGuide()
+{
+	UUserWidget* Widget = GetWidget();
+	UWidget* Guide = Widget ? Widget->FindWidget("ControlsGuide") : nullptr;
+	if (!Guide) return false;
+
+	const bool bShowGuide = !Guide->IsVisible();
+	SetShown(*Guide, bShowGuide);
+	return bShowGuide;
+}
+
 void AEscapeHUD::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);

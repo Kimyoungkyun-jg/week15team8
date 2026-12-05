@@ -52,6 +52,11 @@ bool FInputSystem::IsKeyReleased(EKeyCode KeyCode)
     return !bKeyStates[Index] && bPrevKeyStates[Index];
 }
 
+bool FInputSystem::WasKeyPressedThisFrame(EKeyCode KeyCode)
+{
+    return bKeyPressEvents[static_cast<int32>(KeyCode)];
+}
+
 void FInputSystem::OnKeyUp(int VirtualKey)
 {
     if (VirtualKey < 256)
@@ -74,6 +79,7 @@ void FInputSystem::OnKeyDown(int VirtualKey)
 {
     if (VirtualKey < 256)
     {
+        if (!bKeyStates[VirtualKey]) bKeyPressEvents[VirtualKey] = true;
         bKeyStates[VirtualKey] = true;
     }
 }
@@ -133,6 +139,7 @@ void FInputSystem::ClearAllStates()
     // 포커스를 잃으면 WM_KEYUP / WM_*BUTTONUP 이 이 창으로 오지 않는다.
     // 현재 상태만 비워서 다음 UpdateInputStates 에서 Released 가 한 번 발생하도록 한다.
     std::memset(bKeyStates, 0, sizeof(bKeyStates));
+    std::memset(bKeyPressEvents, 0, sizeof(bKeyPressEvents));
     std::memset(bMouseStates, 0, sizeof(bMouseStates));
 
     WheelDelta = 0;
@@ -144,6 +151,7 @@ void FInputSystem::ClearAllStates()
 void FInputSystem::UpdateInputStates()
 {
     std::memcpy(bPrevKeyStates, bKeyStates, sizeof(bKeyStates));
+    std::memset(bKeyPressEvents, 0, sizeof(bKeyPressEvents));
     std::memcpy(bPrevMouseStates, bMouseStates, sizeof(bMouseStates));
 
     // ProcessMessage가 이 호출 뒤에 실행되므로 여기서는 이전 프레임 델타만 비운다.
