@@ -271,6 +271,7 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	GameTuningLua::Update();   // 에디터 플레이 중 GameTuning.lua를 저장하면 0.5초 안에 다시 읽는다
+	if (GetWorld() && GetWorld()->HasAuthority()) TickAugmentOffer(DeltaTime);
 	HitSlowTimeLeft = std::max(0.0f, HitSlowTimeLeft - DeltaTime);
 
 	// 사망: RespawnDelay 뒤 부활 지점에서 다시 시작한다
@@ -656,6 +657,7 @@ AActor* ASurvivorCharacter::TraceInteractTarget(float MaxDistance) const
 
 bool ASurvivorCharacter::CanJump() const
 {
+	if (HasAugmentOffer()) return false;
 	if (GetLifeState() != ELifeState::Alive) return false;
 	if (Interaction && Interaction->IsBusy()) return false;
 	return Super::CanJump();
@@ -663,6 +665,7 @@ bool ASurvivorCharacter::CanJump() const
 
 bool ASurvivorCharacter::CanAct() const
 {
+	if (HasAugmentOffer()) return false;
 	if (GetLifeState() != ELifeState::Alive) return false;
 	if (Interaction && Interaction->IsBusy()) return false;
 	if (Inventory && Inventory->IsSwitching()) return false;
@@ -733,6 +736,7 @@ void ASurvivorCharacter::Respawn(const FVector& Location, const FRotator& Rotati
 	Weapon->SetAiming(false);
 	Weapon->SetDownedPistol(false);
 	Stats->ClearAll();
+	for (EEscapeAugment Augment : OwnedAugments) ApplyAugment(Augment);
 	Inventory->Clear();
 	Health->ResetForRespawn();
 
@@ -746,6 +750,7 @@ void ASurvivorCharacter::Respawn(const FVector& Location, const FRotator& Rotati
 
 void ASurvivorCharacter::HandleDowned()
 {
+	CloseAugmentOffer();
 	Interaction->Cancel();
 	Weapon->SetTrigger(false);
 	Weapon->SetAiming(false);
@@ -775,6 +780,7 @@ void ASurvivorCharacter::HandleRevived()
 
 void ASurvivorCharacter::HandleDied()
 {
+	CloseAugmentOffer();
 	Interaction->Cancel();
 	Weapon->SetTrigger(false);
 	Weapon->SetAiming(false);
@@ -880,7 +886,8 @@ void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 	if (GetController() && !GetController()->IsLocalController())
 	{
 		const auto* Pickup = Cast<APickupActor>(TraceInteractTarget(GameTuning::InteractTraceDistance));
-		if (Pickup && !Pickup->IsTakenBy(this)) State.AimPickupId = Pickup->GetNetActorId();
+		if (Pickup && !Pickup->IsTakenBy(this) && (Pickup->Type != EPickupType::Augment || CanStartAugmentOffer()))
+			State.AimPickupId = Pickup->GetNetActorId();
 	}
 }
 

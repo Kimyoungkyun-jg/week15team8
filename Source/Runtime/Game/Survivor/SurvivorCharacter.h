@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameFramework/Character.h"
+#include "Game/EscapeAugment.h"
 #include "Game/GameTypes.h"
 #include "SurvivorCharacter.generated.h"
 
@@ -12,6 +13,7 @@ class UInventoryComponent;
 class UWeaponComponent;
 class UInteractionComponent;
 class UWeaponFeelComponent;
+class APickupActor;
 struct FInteraction;
 struct FEscapeSurvivorState;
 
@@ -104,6 +106,20 @@ public:
 	void ApplyNetworkState(const FEscapeSurvivorState& State);
 	void PlayZombieHitShake();
 	uint32 GetNetworkAimPickupId() const { return NetworkAimPickupId; }
+
+	bool CanStartAugmentOffer() const;
+	void BeginAugmentOffer(APickupActor& Pickup);
+	bool HasAugmentOffer() const { return AugmentOfferId != 0; }
+	int32 GetAugmentOfferId() const { return AugmentOfferId; }
+	uint32 GetAugmentRevision() const { return AugmentRevision; }
+	int32 GetAugmentRerollFlags() const { return AugmentRerollFlags; }
+	const FEscapeAugmentCards& GetAugmentCards() const { return AugmentCards; }
+	const TArray<EEscapeAugment>& GetOwnedAugments() const { return OwnedAugments; }
+	EEscapeAugment GetLastAcquiredAugment() const { return LastAcquiredAugment; }
+
+	UFUNCTION(Server, Reliable)
+	void ServerAugmentAction(int32 OfferId, int32 Action, int32 Slot, int32 ExpectedCard);
+
 	virtual void Tick(float DeltaTime) override;
 	// MaxWalkSpeed = (앉음 ? 1.5 : 3.0) × Stat(MoveSpeed) × (체력 + 임시 < 40 ? 0.7 : 1) × (좀비 피격 1.5초 ? 0.2 : 1)
 	virtual void Landed(const FHitResult& Hit) override;   // 낙하 피해 (Tick에서 기록한 직전 낙하 속도 사용)
@@ -112,6 +128,25 @@ protected:
 	virtual const char* GetAnimationBlueprintPath() const { return "Animations/Survivor/SurvivorAnimGraph.animblueprint"; }
 
 private:
+	UFUNCTION(Client, Reliable)
+	void ClientAugmentState(int32 OfferId, int32 First, int32 Second, int32 Third, int32 RerollFlags, int32 Selected);
+
+	TArray<EEscapeAugment> GetAvailableAugments() const;
+	void PublishAugmentOffer(EEscapeAugment Selected);
+	void CloseAugmentOffer(EEscapeAugment Selected = EEscapeAugment::None);
+	void TickAugmentOffer(float DeltaTime);
+	void ApplyAugment(EEscapeAugment Augment);
+
+	FEscapeAugmentCards AugmentCards{};
+	TArray<EEscapeAugment> OwnedAugments;
+	EEscapeAugment LastAcquiredAugment = EEscapeAugment::None;
+	uint32 AugmentRevision = 0;
+	uint32 AugmentPickupUUID = 0;
+	int32 AugmentOfferId = 0;
+	int32 LastAugmentOfferId = 0;
+	int32 AugmentRerollFlags = 0;
+	float AugmentOfferTimeLeft = 0.0f;
+
 	// 상태 전환 (Health 컴포넌트 콜백에서 호출)
 	void HandleDowned();     // 눕기, 이동 정지, 보조 무기(근접이면 임시 권총) 강제
 	void HandleRevived();

@@ -1,5 +1,7 @@
 #include "EnginePCH.h"
 #include "Game/EscapeHUD.h"
+#include "Components/ScriptComponent.h"
+#include "Game/Survivor/SurvivorPlayerController.h"
 
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -348,7 +350,7 @@ namespace
 				Text = "탄약 더미";
 				break;
 			case EPickupType::Augment:
-				Text = "증강";
+				if (Survivor.CanStartAugmentOffer()) Text = "[E] 증강 선택";
 				break;
 			}
 		}
@@ -368,11 +370,15 @@ AEscapeHUD::AEscapeHUD()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	WidgetAssetPath = "UI/EscapeHUD.widget";
+	AugmentUI = CreateDefaultSubobject<UScriptComponent>("AugmentUI");
+	AugmentUI->SetScriptPath("Content/PowerUpSystem/PowerUpSystem.lua");
 }
 
 void AEscapeHUD::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	// LAN 클라이언트는 HUD만 직접 틱하고 컴포넌트의 자동 틱은 해제한다.
+	if (GetWorld() && GetWorld()->IsNetClient()) AugmentUI->TickComponent(DeltaTime);
 
 	UUserWidget* Widget = GetWidget();
 	UPanelWidget* Root = Widget ? Widget->GetRootWidget() : nullptr;
@@ -406,6 +412,8 @@ void AEscapeHUD::Tick(float DeltaTime)
 
 void AEscapeHUD::EndPlay()
 {
+	if (auto* Controller = Cast<ASurvivorPlayerController>(GetOwningPlayerController()))
+		Controller->SetAugmentMenuOpen(false);
 	SetHudVignette(0.0f);
 	Super::EndPlay();
 }

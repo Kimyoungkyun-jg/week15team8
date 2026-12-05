@@ -65,6 +65,11 @@ void APickupActor::BeginPlay()
 	}
 
 	if (PickupKey.empty()) return;
+	if (PickupKey == "Augment")
+	{
+		Type = EPickupType::Augment;
+		return;
+	}
 	if (PickupKey == "Ammo")
 	{
 		Type = EPickupType::Ammo;
@@ -95,7 +100,7 @@ bool APickupActor::GetInteraction(ASurvivorCharacter* User, FInteraction& OutInt
 		OutInteraction.Text = "탄약 보충";
 		break;
 	case EPickupType::Augment:
-		if (IsTakenBy(User)) return false;
+		if (IsTakenBy(User) || !User->CanStartAugmentOffer()) return false;
 		OutInteraction.Text = "증강 선택";
 		break;
 	}
@@ -145,11 +150,14 @@ void APickupActor::SetItem(const FInventorySlot& InItem)
 
 bool APickupActor::IsTakenBy(const ASurvivorCharacter* User) const
 {
-	for (const ASurvivorCharacter* Taken : TakenBy)
-	{
-		if (Taken == User) return true;
-	}
-	return false;
+	return User && TakenBy.Contains(User->GetUUID());
+}
+
+bool APickupActor::ClaimAugment(const ASurvivorCharacter& User)
+{
+	if (Type != EPickupType::Augment || !GetWorld() || !GetWorld()->HasAuthority() || IsTakenBy(&User)) return false;
+	TakenBy.Add(User.GetUUID());
+	return true;
 }
 
 void APickupActor::Take(ASurvivorCharacter* User)
@@ -183,9 +191,7 @@ void APickupActor::Take(ASurvivorCharacter* User)
 		if (Inventory) Inventory->FillAmmo();
 		break;
 	case EPickupType::Augment:
-		if (IsTakenBy(User)) return;
-		TakenBy.Add(User);
-		// TODO 증강 선택 UI: 여기서 User의 증강 선택 화면을 연다 (아직 미구현)
+		User->BeginAugmentOffer(*this);
 		break;
 	}
 }

@@ -36,7 +36,8 @@ public:
 	static APickupActor* SpawnDropped(UWorld* World, const FVector& Location, const FInventorySlot& Item);
 
 	void SetItem(const FInventorySlot& InItem);   // 메시도 함께 바꾼다
-	bool IsTakenBy(const ASurvivorCharacter* User) const;   // 증강: 이미 집은 플레이어에게는 안 보인다
+	bool IsTakenBy(const ASurvivorCharacter* User) const;
+	bool ClaimAugment(const ASurvivorCharacter& User);
 
 	EPickupType Type = EPickupType::Item;
 	FInventorySlot Item;
@@ -44,7 +45,7 @@ public:
 	UPROPERTY(EditAnywhere)
 	bool bInfinite = false;
 
-	// 씬에 배치할 때 무엇인지 정한다: EItemId 이름("Pistol", "SMG", "Medkit" ...) 또는 "Ammo"(탄약 더미).
+	// 씬에서 아이템 이름("Pistol", "SMG", "Medkit" ...), "Ammo", "Augment"를 지정한다.
 	// 비어 있으면 코드에서 정한 Type·Item을 그대로 쓴다 (SpawnDropped 등)
 	UPROPERTY(EditAnywhere)
 	FString PickupKey;
@@ -54,5 +55,5 @@ private:
 
 	UStaticMeshComponent* MeshComponent = nullptr;
 	UBoxComponent* InteractBox = nullptr;   // 작은 바닥 픽업(구급상자·진통제·아드레날린)도 안정적으로 조준되도록 하는 전용 충돌 박스
-	TArray<const ASurvivorCharacter*> TakenBy;
+	TArray<uint32> TakenBy;
 };

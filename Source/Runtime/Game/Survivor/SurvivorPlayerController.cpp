@@ -28,6 +28,7 @@ namespace
 void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 {
 	if (!IsLocalController() || Key < 0 || Key >= 256) return;
+	if (bAugmentMenuOpen) return;
 
 	if (Key == KeyOf(EKeyCode::F6))
 	{
@@ -79,6 +80,7 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 
 void ASurvivorPlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 {
+	if (bAugmentMenuOpen) return;
 	if (Axis == EGameInputAxis::MouseWheel)
 	{
 		if (Delta != 0.0f && IsInputAllowed())
@@ -120,6 +122,25 @@ void ASurvivorPlayerController::ClearInputState()
 	Super::ClearInputState();
 }
 
+void ASurvivorPlayerController::SetAugmentMenuOpen(bool bOpen)
+{
+	if (!IsLocalController() || bAugmentMenuOpen == bOpen) return;
+	ClearInputState();
+	bAugmentMenuOpen = bOpen;
+	if (bOpen)
+	{
+		bPreviousFreeCursorInput = UsesFreeCursorInput();
+		PreviousAugmentCursorMode = GetCursorMode();
+		SetPlayerMouseMode(EPlayerMouseMode::RightDragLook);
+		SetCursorMode(ECursorMode::Free);
+	}
+	else
+	{
+		SetPlayerMouseMode(bPreviousFreeCursorInput ? EPlayerMouseMode::RightDragLook : EPlayerMouseMode::Default);
+		SetCursorMode(PreviousAugmentCursorMode);
+	}
+}
+
 void ASurvivorPlayerController::QueueAction(EAction Action)
 {
 	if (GetWorld() && GetWorld()->IsNetClient())
@@ -133,6 +154,8 @@ void ASurvivorPlayerController::QueueAction(EAction Action)
 FLanPlayerInputCommand ASurvivorPlayerController::ReadLocalInputCommand(float DeltaTime)
 {
 	FLanPlayerInputCommand Command = Super::ReadLocalInputCommand(DeltaTime);
+	if (const ASurvivorCharacter* Survivor = GetSurvivor(); Survivor && Survivor->HasAugmentOffer())
+		Command.Forward = Command.Right = Command.Up = Command.YawDelta = Command.PitchDelta = 0.0f;
 	const int32 Count = std::min(PendingActions.Num(), LanMaxSurvivorActions);
 	for (int32 Index = 0; Index < Count; ++Index)
 		Command.SurvivorActions.Add(PendingActions[Index]);
@@ -142,7 +165,14 @@ FLanPlayerInputCommand ASurvivorPlayerController::ReadLocalInputCommand(float De
 
 bool ASurvivorPlayerController::ApplyInputCommand(const FLanPlayerInputCommand& Command, float DeltaTime)
 {
-	if (!Super::ApplyInputCommand(Command, DeltaTime)) return false;
+	const ASurvivorCharacter* Survivor = GetSurvivor();
+	if (Survivor && Survivor->HasAugmentOffer())
+	{
+		FLanPlayerInputCommand LockedInput = Command;
+		LockedInput.Forward = LockedInput.Right = LockedInput.Up = LockedInput.YawDelta = LockedInput.PitchDelta = 0.0f;
+		if (!Super::ApplyInputCommand(LockedInput, DeltaTime)) return false;
+	}
+	else if (!Super::ApplyInputCommand(Command, DeltaTime)) return false;
 	for (EAction Action : Command.SurvivorActions)
 		HandleAction(Action);
 	return true;
@@ -196,6 +226,7 @@ bool ASurvivorPlayerController::IsInputAllowed() const
 {
 	UWorld* World = GetWorld();
 	if (!World || World->IsPaused()) return false;
+	if (const ASurvivorCharacter* Survivor = GetSurvivor(); Survivor && Survivor->HasAugmentOffer()) return false;
 	const AGameMode* GameMode = World->GetGameMode();
 	return !GameMode || GameMode->AllowsPlayerControllerInput();
 }

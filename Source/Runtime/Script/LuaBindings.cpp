@@ -10,6 +10,9 @@
 #include "Engine/World.h"
 #include "Engine/GameplayStatics.h"
 #include "Engine/GameInstance.h"
+#include "Game/Survivor/SurvivorCharacter.h"
+#include "Game/Survivor/SurvivorPlayerController.h"
+#include "GameFramework/GameHUD.h"
 #include "UI/UserWidget.h"
 #include "UI/Button.h"
 #include "UI/TextBlock.h"
@@ -178,6 +181,74 @@ namespace LuaBindingsDetail
 			});
 	}
 
+	ASurvivorPlayerController* GetEscapeHudController(sol::this_environment& Env)
+	{
+		const AGameHUD* HUD = Cast<AGameHUD>(OwnerFromEnv(Env));
+		auto* Controller = HUD ? Cast<ASurvivorPlayerController>(HUD->GetOwningPlayerController()) : nullptr;
+		return Controller && Controller->IsLocalController() ? Controller : nullptr;
+	}
+
+	void RegisterEscapeAugments(sol::state& Lua)
+	{
+		Lua.set_function("GetEscapeAugmentState", [](sol::this_environment Env, sol::this_state State,
+			uint32 PreviousPawn, uint32 PreviousRevision) -> sol::object
+		{
+			sol::state_view LuaState(State);
+			auto* Controller = GetEscapeHudController(Env);
+			const auto* Survivor = Controller ? Cast<ASurvivorCharacter>(Controller->GetPawn()) : nullptr;
+			const uint32 Pawn = Survivor ? Survivor->GetUUID() : 0;
+			const uint32 Revision = Survivor ? Survivor->GetAugmentRevision() : 0;
+			if (Pawn == PreviousPawn && Revision == PreviousRevision) return sol::make_object(LuaState, sol::lua_nil);
+
+			sol::table Snapshot = LuaState.create_table();
+			Snapshot["pawn"] = Pawn;
+			Snapshot["revision"] = Revision;
+			Snapshot["offerId"] = Survivor ? Survivor->GetAugmentOfferId() : 0;
+			Snapshot["selected"] = Survivor ? GetEscapeAugmentKey(Survivor->GetLastAcquiredAugment()) : "";
+			const int32 Flags = Survivor ? Survivor->GetAugmentRerollFlags() : 0;
+			Snapshot["canReroll"] = (Flags & EscapeAugmentRerollAvailable) != 0;
+			sol::table Cards = LuaState.create_table();
+			sol::table Owned = LuaState.create_table();
+			if (Survivor)
+			{
+				const auto& Offers = Survivor->GetAugmentCards();
+				int32 Index = 1;
+				for (int32 Slot = 0; Slot < EscapeAugmentOfferSize; ++Slot)
+				{
+					if (Offers[Slot] == EEscapeAugment::None) continue;
+					sol::table Card = LuaState.create_table_with("id", GetEscapeAugmentKey(Offers[Slot]), "slot", Slot,
+						"value", static_cast<int32>(Offers[Slot]), "rerolled", (Flags & (1 << Slot)) != 0);
+					Cards[Index++] = Card;
+				}
+				Index = 1;
+				for (EEscapeAugment Augment : Survivor->GetOwnedAugments())
+					Owned[Index++] = GetEscapeAugmentKey(Augment);
+			}
+			Snapshot["cards"] = Cards;
+			Snapshot["owned"] = Owned;
+			return sol::make_object(LuaState, Snapshot);
+		});
+
+		Lua.set_function("SubmitEscapeAugmentAction", [](sol::this_environment Env, int32 OfferId, const FString& Action,
+			int32 Slot, int32 ExpectedCard)
+		{
+			auto* Controller = GetEscapeHudController(Env);
+			auto* Survivor = Controller ? Cast<ASurvivorCharacter>(Controller->GetPawn()) : nullptr;
+			if (!Survivor || !Survivor->HasAugmentOffer() || OfferId != Survivor->GetAugmentOfferId()) return;
+			EEscapeAugmentAction Request;
+			if (Action == "select") Request = EEscapeAugmentAction::Select;
+			else if (Action == "refresh") Request = EEscapeAugmentAction::Reroll;
+			else if (Action == "cancel") Request = EEscapeAugmentAction::Cancel;
+			else return;
+			Survivor->ServerAugmentAction(OfferId, static_cast<int32>(Request), Slot, ExpectedCard);
+		});
+
+		Lua.set_function("SetEscapeAugmentMenuOpen", [](sol::this_environment Env, bool bOpen)
+		{
+			if (auto* Controller = GetEscapeHudController(Env)) Controller->SetAugmentMenuOpen(bOpen);
+		});
+	}
+
 	void RegisterCoroutine(sol::state& Lua)
 	{
 		Lua.set_function("StartCoroutine",
@@ -231,6 +302,7 @@ namespace FLuaBindings
 		RegisterCoroutine(Lua);
 		RegisterWidget(Lua);
 		RegisterGameplay(Lua);
+		RegisterEscapeAugments(Lua);
 		RegisterAudio(Lua);
 		RegisterCameraAction(Lua);
 		RegisterAnimation(Lua);
