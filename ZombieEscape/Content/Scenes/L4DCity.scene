@@ -158236,7 +158236,7 @@
                     "RootComponentName": "DefaultSceneRoot"
                 },
                 {
-                    "Class": "AStaticMeshActor",
+                    "Class": "ASaferoomDoorActor",
                     "Components": [
                         {
                             "Class": "USceneComponent",
@@ -158328,33 +158328,24 @@
                                 "bUseComplexAsSimpleCollision": true,
                                 "bVisible": true
                             }
-                        },
-                        {
-                            "Class": "UScriptComponent",
-                            "DefaultSubobjectName": "",
-                            "Name": "UScriptComponent_0",
-                            "Parent": "",
-                            "Properties": {
-                                "ScriptPath": "Content/Scripts/SaferoomDoor.lua",
-                                "bAutoActivate": true,
-                                "bHiddenInGame": false,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
                         }
                     ],
                     "Name": "SafeDoor0_c0.0_o90.0_s0",
                     "ParentActor": "",
                     "ParentComponent": "",
                     "Properties": {
+                        "ClosedYaw": 0.0,
+                        "OpenYaw": 90.0,
                         "ScriptPath": "",
+                        "SwingSpeed": 220.0,
                         "bActorEnableCollision": true,
-                        "bReplicates": false
+                        "bReplicates": true,
+                        "bStartOpen": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
                 {
-                    "Class": "AStaticMeshActor",
+                    "Class": "ASaferoomDoorActor",
                     "Components": [
                         {
                             "Class": "USceneComponent",
@@ -158446,33 +158437,24 @@
                                 "bUseComplexAsSimpleCollision": true,
                                 "bVisible": true
                             }
-                        },
-                        {
-                            "Class": "UScriptComponent",
-                            "DefaultSubobjectName": "",
-                            "Name": "UScriptComponent_0",
-                            "Parent": "",
-                            "Properties": {
-                                "ScriptPath": "Content/Scripts/SaferoomDoor.lua",
-                                "bAutoActivate": true,
-                                "bHiddenInGame": false,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
                         }
                     ],
                     "Name": "SafeDoor1_c-90.0_o-180.0_s1",
                     "ParentActor": "",
                     "ParentComponent": "",
                     "Properties": {
+                        "ClosedYaw": -90.0,
+                        "OpenYaw": -180.0,
                         "ScriptPath": "",
+                        "SwingSpeed": 220.0,
                         "bActorEnableCollision": true,
-                        "bReplicates": false
+                        "bReplicates": true,
+                        "bStartOpen": true
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
                 {
-                    "Class": "AStaticMeshActor",
+                    "Class": "ASaferoomDoorActor",
                     "Components": [
                         {
                             "Class": "USceneComponent",
@@ -158564,33 +158546,24 @@
                                 "bUseComplexAsSimpleCollision": true,
                                 "bVisible": true
                             }
-                        },
-                        {
-                            "Class": "UScriptComponent",
-                            "DefaultSubobjectName": "",
-                            "Name": "UScriptComponent_0",
-                            "Parent": "",
-                            "Properties": {
-                                "ScriptPath": "Content/Scripts/SaferoomDoor.lua",
-                                "bAutoActivate": true,
-                                "bHiddenInGame": false,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
                         }
                     ],
                     "Name": "SafeDoor2_c-180.0_o-270.0_s1",
                     "ParentActor": "",
                     "ParentComponent": "",
                     "Properties": {
+                        "ClosedYaw": -180.0,
+                        "OpenYaw": -270.0,
                         "ScriptPath": "",
+                        "SwingSpeed": 220.0,
                         "bActorEnableCollision": true,
-                        "bReplicates": false
+                        "bReplicates": true,
+                        "bStartOpen": true
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
                 {
-                    "Class": "AStaticMeshActor",
+                    "Class": "ASaferoomDoorActor",
                     "Components": [
                         {
                             "Class": "USceneComponent",
@@ -158602,7 +158575,7 @@
                                 "Transform": {
                                     "Location": {
                                         "X": 113.31500244140625,
-                                        "Y": 142.85000610351563,
+                                        "Y": 142.85000610351562,
                                         "Z": 1.350000023841858
                                     },
                                     "Rotation": {
@@ -158682,28 +158655,19 @@
                                 "bUseComplexAsSimpleCollision": true,
                                 "bVisible": true
                             }
-                        },
-                        {
-                            "Class": "UScriptComponent",
-                            "DefaultSubobjectName": "",
-                            "Name": "UScriptComponent_0",
-                            "Parent": "",
-                            "Properties": {
-                                "ScriptPath": "Content/Scripts/SaferoomDoor.lua",
-                                "bAutoActivate": true,
-                                "bHiddenInGame": false,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
                         }
                     ],
                     "Name": "SafeDoor3_c0.0_o90.0_s0",
                     "ParentActor": "",
                     "ParentComponent": "",
                     "Properties": {
+                        "ClosedYaw": 0.0,
+                        "OpenYaw": 90.0,
                         "ScriptPath": "",
+                        "SwingSpeed": 220.0,
                         "bActorEnableCollision": true,
-                        "bReplicates": false
+                        "bReplicates": true,
+                        "bStartOpen": false
                     },
                     "RootComponentName": "DefaultSceneRoot"
                 },
@@ -163532,6 +163496,59 @@
                         "bReplicates": true
                     },
                     "RootComponentName": "Mesh"
+                },
+                {
+                    "Class": "ASaferoomVolume",
+                    "Components": [
+                        {
+                            "Class": "USceneComponent",
+                            "DefaultSubobjectName": "DefaultSceneRoot",
+                            "Name": "DefaultSceneRoot",
+                            "Parent": "",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 22.0,
+                                        "Y": 152.0,
+                                        "Z": 1.5
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bHiddenInGame": false,
+                                "bReplicates": false,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "SaferoomEnd",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "BoxExtent": {
+                            "X": 5.7,
+                            "Y": 4.7,
+                            "Z": 2.0
+                        },
+                        "NextMapPath": "L4DCity2",
+                        "ScriptPath": "",
+                        "bActorEnableCollision": false,
+                        "bCampaignFinale": false,
+                        "bEndSaferoom": true,
+                        "bReplicates": true
+                    },
+                    "RootComponentName": "DefaultSceneRoot"
                 }
             ],
             "Properties": {}

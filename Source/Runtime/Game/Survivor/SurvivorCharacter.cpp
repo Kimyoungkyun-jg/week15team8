@@ -23,6 +23,7 @@
 #include "Components/CharacterMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/Level.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Actor/ZombieActor.h"
@@ -40,6 +41,7 @@ namespace
 	constexpr float CrouchEyeHeight = 0.15f;   // TODO 조정: 앉았을 때 카메라 높이 (캡슐은 그대로)
 	constexpr float DownedEyeHeight = -0.6f;   // TODO 조정: 누운 자세 카메라 높이
 	const FVector DebugThirdPersonOffset(-4.0f, 0.0f, 0.0f);   // F5 3인칭: 눈 높이에서 뒤로 4m
+	const FVector PinnedThirdPersonOffset(-3.0f, 0.0f, 0.8f);  // 붙잡혔을 때: 뒤로 3m, 위로 0.8m (L4D처럼 자기 몸이 보이게)
 	constexpr float DebugOrbitDistance = 3.0f;                 // F5 3인칭 Orbit: 캐릭터 중심으로부터 거리(m)
 	constexpr float DebugOrbitFocusZOffset = -0.35f;           // 눈 높이보다 살짝 아래(가슴 높이)를 중심으로 회전
 	constexpr float DebugOrbitSensitivity = 0.2f;
@@ -278,7 +280,7 @@ void ASurvivorCharacter::InitializeReplicatedPresentation()
 
 void ASurvivorCharacter::UpdateLocalPresentation(bool bLocalPlayer)
 {
-	const bool bFirstPerson = bLocalPlayer && (DebugViewMode == 0);
+	const bool bFirstPerson = bLocalPlayer && (DebugViewMode == 0) && !bPinnedView;
 	if (USkeletalMeshComponent* Mesh = GetSkeletalMeshComponent())
 	{
 		if (Mesh->IsHiddenInGame() != bFirstPerson) Mesh->SetHiddenInGame(bFirstPerson);
@@ -574,6 +576,26 @@ float ASurvivorCharacter::GetEyeHeight() const
 	return bCrouching ? CrouchEyeHeight : StandEyeHeight;
 }
 
+void ASurvivorCharacter::RecordZombieKill(bool bSpecial, bool bMelee)
+{
+	if (!GetWorld() || !GetWorld()->HasAuthority()) return;
+	if (bSpecial) ++StatSpecialKills;
+	else ++StatCommonKills;
+	if (bMelee) ++StatMeleeKills;
+}
+
+bool ASurvivorCharacter::IsPinnedBySpecialZombie() const
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->GetPersistentLevel()) return false;
+	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
+	{
+		const AZombieActor* Zombie = Cast<AZombieActor>(Actor);
+		if (Zombie && Zombie->IsPinning(this)) return true;
+	}
+	return false;
+}
+
 void ASurvivorCharacter::UpdateCameraLocation()
 {
 	if (!Camera) return;
@@ -589,8 +611,19 @@ void ASurvivorCharacter::UpdateCameraLocation()
 		return;
 	}
 
+	// 붙잡힌 동안은 3인칭으로 바꾼다. 끌려가거나 눌린 자기 몸이 보여야 상황을 안다
+	APlayerController* LocalPC = GetController();
+	const bool bLocalPlayer = LocalPC && LocalPC->IsLocalController();
+	const bool bPinnedNow = bLocalPlayer && IsPinnedBySpecialZombie();
+	if (bPinnedNow != bPinnedView)
+	{
+		bPinnedView = bPinnedNow;
+		UpdateLocalPresentation(bLocalPlayer);
+	}
+
 	FVector Location(0.0f, 0.0f, GetEyeHeight());
 	if (DebugViewMode == 1) Location += DebugThirdPersonOffset;
+	else if (bPinnedView) Location += PinnedThirdPersonOffset;
 	Camera->SetRelativeLocation(Location);
 
 	// CameraComponent의 bUsePawnControlRotation은 렌더링 POV만 바꾸므로,
@@ -638,7 +671,7 @@ void ASurvivorCharacter::OnLastSlot()
 FVector ASurvivorCharacter::GetAimOrigin() const
 {
 	// F5 확인용 3인칭·Orbit에서도 사격·상호작용은 눈 위치에서 나간다
-	if (DebugViewMode != 0 || !Camera)
+	if (DebugViewMode != 0 || bPinnedView || !Camera)
 		return GetActorLocation() + FVector(0.0f, 0.0f, GetEyeHeight());
 	return Camera->GetWorldLocation();
 }

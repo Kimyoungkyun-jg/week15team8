@@ -7,7 +7,8 @@
 
 // 탈출 게임 모드. 씬의 GameModeClassName을 "AEscapeGameMode"로 두면
 // 생존자(ASurvivorCharacter)와 생존자 컨트롤러(ASurvivorPlayerController)로 시작한다.
-// TODO 세이프하우스, 탈출 판정 (사망 후 부활은 ASurvivorCharacter가 직접 한다)
+// 끝 세이프룸(ASaferoomVolume)에 생존자가 모두 들어오고 문이 닫히면 통계 화면 → 다음 맵으로 이동한다.
+// (사망 후 부활은 ASurvivorCharacter가 직접 한다)
 UCLASS()
 class AEscapeGameMode : public AGameMode
 {
@@ -26,8 +27,13 @@ public:
 private:
 	void ApplyPlayerSettings(APlayerController* Player);
 	void UpdateZombieSpawnPoints();
+	// 끝 세이프룸 도착 판정과 다음 맵 이동 (UE: AGameMode::EndMatch → ServerTravel)
+	void UpdateSaferoom(float DeltaTime);
 	void SpawnZombiesAtPoint(class AZombieSpawnPoint& Point);
 	class AZombieActor* AcquireZombie(int32 Type, const FTransform& SpawnTransform);
 	TArray<class AZombieActor*> ZombiePools[6];
 	uint32 AppliedTuningVersion = 0;
+	class ASaferoomVolume* EndingSaferoom = nullptr;   // 레벨이 소유한다. 지역이 끝난 세이프룸
+	float RoundEndElapsed = 0.0f;
+	bool bTravelSent = false;
 };

@@ -14,6 +14,7 @@
 #include "Game/Survivor/SurvivorHealthComponent.h"
 #include "Game/Survivor/WeaponComponent.h"
 #include "Game/World/PickupActor.h"
+#include "Game/World/SaferoomVolume.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/PlayerController.h"
 #include "Math/MathUtility.h"
@@ -23,6 +24,7 @@
 #include "UI/TextBlock.h"
 #include "UI/UserWidget.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <format>
@@ -365,6 +367,83 @@ namespace
 		SetShown(*Panel, !Text.empty());
 	}
 
+	// ---------------- 세이프룸 도착 통계 ----------------
+	constexpr int32 StatsRowCount = 4;
+	constexpr const char* SurvivorNames[] = { "Nick", "Coach", "Rochelle", "Ellis" };
+
+	struct FStatsPage
+	{
+		const char* Title;
+		const char* Subtitle;
+		int32 (ASurvivorCharacter::*Getter)() const;
+	};
+
+	// L4D 지역 종료 화면 순서: 특수 감염자 → 근접 무기 → 최고의 방어자
+	const FStatsPage StatsPages[EscapeRoundEnd::PageCount] = {
+		{ "특수 감염자 사냥꾼", "특수 감염자를 가장 많이 처치한 플레이어", &ASurvivorCharacter::GetSpecialKills },
+		{ "근접 무기의 달인", "근접 무기로 가장 많은 좀비를 처치한 플레이어", &ASurvivorCharacter::GetMeleeKills },
+		{ "최고의 방어자", "가장 많은 좀비를 죽인 플레이어", &ASurvivorCharacter::GetCommonKills },
+	};
+
+	ASaferoomVolume* FindEndedSaferoom(const UWorld& World)
+	{
+		if (ULevel* Level = World.GetPersistentLevel())
+			for (AActor* Actor : Level->GetActors())
+				if (auto* Room = Cast<ASaferoomVolume>(Actor))
+					if (Room->IsRoundEnded()) return Room;
+		return nullptr;
+	}
+
+	void UpdateStatsScreen(const UPanelWidget& Root, const UWorld& World, const ASaferoomVolume* Room, float Elapsed)
+	{
+		auto* Panel = FindChild<UPanelWidget>(Root, "StatsPanel");
+		if (!Panel) return;
+		SetShown(*Panel, Room != nullptr);
+		if (!Room) return;
+
+		const int32 Page = std::clamp(static_cast<int32>(Elapsed / EscapeRoundEnd::PageDuration), 0, EscapeRoundEnd::PageCount - 1);
+		const FStatsPage& Info = StatsPages[Page];
+		SetText(*Panel, "StatsTitle", Info.Title);
+		SetText(*Panel, "StatsSubtitle", Info.Subtitle);
+
+		// 접속한 생존자를 이 페이지 값으로 줄 세운다
+		TArray<const ASurvivorCharacter*> Survivors;
+		if (ULevel* Level = World.GetPersistentLevel())
+			for (AActor* Actor : Level->GetActors())
+				if (const auto* Survivor = Cast<ASurvivorCharacter>(Actor)) Survivors.Add(Survivor);
+		std::stable_sort(Survivors.begin(), Survivors.end(), [&Info](const ASurvivorCharacter* A, const ASurvivorCharacter* B)
+		{
+			return (A->*Info.Getter)() > (B->*Info.Getter)();
+		});
+
+		const int32 Best = Survivors.IsEmpty() ? 0 : (Survivors[0]->*Info.Getter)();
+		for (int32 Row = 0; Row < StatsRowCount; ++Row)
+		{
+			const bool bUsed = Row < Survivors.Num();
+			FString Name, Value;
+			if (bUsed)
+			{
+				const ASurvivorCharacter* Survivor = Survivors[Row];
+				const int32 Index = std::clamp(Survivor->GetSurvivorCharacterIndex(), 0, 3);
+				const int32 Count = (Survivor->*Info.Getter)();
+				Name = std::format("{}.  {}", Row + 1, SurvivorNames[Index]);
+				Value = std::format("{}", Count);
+				// 1등(동점 포함)은 금색으로
+				const FLinearColor Color = (Count > 0 && Count == Best)
+					? FLinearColor(1.0f, 0.82f, 0.35f, 1.0f) : FLinearColor(0.92f, 0.92f, 0.88f, 1.0f);
+				if (auto* Label = FindChild<UTextBlock>(*Panel, std::format("StatsName{}", Row))) Label->ColorAndOpacity = Color;
+				if (auto* Label = FindChild<UTextBlock>(*Panel, std::format("StatsValue{}", Row))) Label->ColorAndOpacity = Color;
+			}
+			SetText(*Panel, std::format("StatsName{}", Row), Name);
+			SetText(*Panel, std::format("StatsValue{}", Row), Value);
+		}
+
+		const int32 Remaining = std::max(0, static_cast<int32>(std::ceil(EscapeRoundEnd::TravelDelay - Elapsed)));
+		SetText(*Panel, "StatsFooter", Room->bCampaignFinale
+			? std::format("캠페인 완료!  {}초 뒤 로비로 돌아갑니다", Remaining)
+			: std::format("다음 지역으로 이동합니다  {}", Remaining));
+	}
+
 	void UpdateHUDState(const UPanelWidget& Root, const ASurvivorCharacter& Survivor)
 	{
 		FString State = Survivor.IsCrouching() ? "앉음" : "";
@@ -406,6 +485,15 @@ void AEscapeHUD::Tick(float DeltaTime)
 	SetShown(*Root, Survivor != nullptr);
 	if (!Survivor) return;
 
+	// 끝 세이프룸에 도착했으면 배경을 흐리고 통계를 차례로 보여 준다
+	if (!EndedSaferoom && GetWorld()) EndedSaferoom = FindEndedSaferoom(*GetWorld());
+	if (EndedSaferoom)
+	{
+		StatsElapsed += DeltaTime;
+		SetStatsBlur(Survivor->GetCamera(), true);
+	}
+	UpdateStatsScreen(*Root, *GetWorld(), EndedSaferoom, StatsElapsed);
+
 	if (UPanelWidget* Health = FindChild<UPanelWidget>(*Root, "LocalHealth"))
 		UpdateHealth(*Health, Survivor);
 	UpdateTeam(*Root, *Survivor);
@@ -423,6 +511,25 @@ void AEscapeHUD::EndPlay()
 		Controller->SetAugmentMenuOpen(false);
 	SetHudVignette(0.0f);
 	Super::EndPlay();
+}
+
+void AEscapeHUD::SetStatsBlur(UCameraComponent* Camera, bool bBlur)
+{
+	if (!Camera || bStatsBlurApplied == bBlur) return;
+	bStatsBlurApplied = bBlur;
+	if (bBlur)
+	{
+		// 초점을 눈앞 1cm에 두고 원경 블러를 키우면 화면 전체가 흐려진다
+		Camera->bEnableDepthOfField = true;
+		Camera->FocalDistance = 1.0f;
+		Camera->ApertureFStop = 1.2f;
+		Camera->FarBlurScale = 4.0f;
+		Camera->FarMaxBlurRadius = 24.0f;
+	}
+	else
+	{
+		Camera->bEnableDepthOfField = false;
+	}
 }
 
 void AEscapeHUD::SetHudVignette(float Intensity)

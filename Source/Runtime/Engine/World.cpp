@@ -1177,6 +1177,8 @@ void UWorld::EndPlay()
 		PlayerController->ClearInputState();
 		if (bOwnsClientLocalController)
 		{
+			// HUD는 레벨 액터라 이 컨트롤러보다 늦게 EndPlay된다. 지운 컨트롤러를 HUD가 건드리지 않게 참조를 끊는다
+			if (HUD && HUD->GetOwningPlayerController() == PlayerController) HUD->SetOwningPlayerController(nullptr);
 			PlayerController->BindClientReplicatedPawn(nullptr);
 			delete PlayerController;
 		}

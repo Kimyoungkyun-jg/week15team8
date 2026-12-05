@@ -365,9 +365,24 @@ void AZombieActor::FaceTargetHorizontal(const FVector& TargetLocation)
 void AZombieActor::SetAbilityState(int32 NewPhase, AActor* PinnedTarget)
 {
 	AbilityPhase = NewPhase;
+	PinnedTargetActor = PinnedTarget;
 	PinnedTargetNetActorId = (PinnedTarget && PinnedTarget->GetNetActorId() != 0)
 		? static_cast<int32>(PinnedTarget->GetNetActorId())
 		: 0;
+}
+
+bool AZombieActor::IsPinning(const AActor* Actor) const
+{
+	if (!Actor || IsDead() || !IsPooledActive())
+	{
+		return false;
+	}
+	if (PinnedTargetActor == Actor)
+	{
+		return true;
+	}
+	const uint32 ActorNetId = Actor->GetNetActorId();
+	return ActorNetId != 0 && PinnedTargetNetActorId == static_cast<int32>(ActorNetId);
 }
 
 AActor* AZombieActor::ResolveReplicatedActorByNetId(int32 NetId) const

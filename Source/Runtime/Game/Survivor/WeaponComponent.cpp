@@ -446,6 +446,14 @@ bool UWeaponComponent::DealDamage(AActor* Target, float Amount)
 		Zombie->ApplyDamage(static_cast<int32>(std::lround(ClampedDamage)), GetOwner());
 		RemainingHealth = Zombie->GetHealth();
 		bZombieKilled = bWasAlive && Zombie->IsDead();
+		if (bZombieKilled)
+		{
+			// 통계: 특수 좀비는 AZombieActor의 하위 클래스(Tank·Smoker·Hunter·Charger·Spitter)다
+			const bool bSpecial = Zombie->GetClass() != AZombieActor::StaticClass();
+			const FInventorySlot* Slot = GetActiveWeaponSlot();
+			const bool bMelee = Slot && GetItemDef(Slot->Id).IsMelee();
+			if (ASurvivorCharacter* Killer = GetSurvivor()) Killer->RecordZombieKill(bSpecial, bMelee);
+		}
 	}
 	else if (UHealthComponent* Health = FindHealth(Target))
 	{

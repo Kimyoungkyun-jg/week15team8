@@ -1,0 +1,99 @@
+#include "EnginePCH.h"
+#include "Game/World/SaferoomDoorActor.h"
+#include "Game/Survivor/InteractionComponent.h"
+#include "Game/Survivor/SurvivorCharacter.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
+#include <cmath>
+#include <cstdio>
+
+ASaferoomDoorActor::ASaferoomDoorActor()
+{
+	// 서버 권한: 문 상태·회전은 서버만 바꾸고, 회전은 액터 Transform 복제로 클라이언트에 간다
+	SetReplicates(true);
+	PrimaryActorTick.bCanEverTick = true;
+
+	DoorMesh = CreateDefaultSubobject<UStaticMeshComponent>("UStaticMeshComponent");
+	DoorMesh->SetCollisionProfile(ECollisionProfile::BlockAll);
+	DoorMesh->SetupAttachment(GetRootComponent());
+}
+
+bool ASaferoomDoorActor::ParseLegacyName()
+{
+	// SafeDoor0_c-90.0_o0.0_s0
+	const FString& Name = GetName();
+	const size_t Pos = Name.find("_c");
+	if (Pos == FString::npos) return false;
+
+	float C = 0.0f, O = 0.0f;
+	int S = 0;
+	if (std::sscanf(Name.c_str() + Pos, "_c%f_o%f_s%d", &C, &O, &S) != 3) return false;
+
+	ClosedYaw = C;
+	OpenYaw = O;
+	bStartOpen = (S != 0);
+	return true;
+}
+
+void ASaferoomDoorActor::BeginPlay()
+{
+	Super::BeginPlay();
+
+	UWorld* World = GetWorld();
+	// 클라이언트는 서버가 보내는 Transform을 그대로 그린다
+	if (World && World->IsNetClient()) return;
+
+	// 씬에 값이 기본값 그대로면 맵 생성기가 만든 이름 규칙에서 읽는다
+	if (ClosedYaw == 0.0f && OpenYaw == 90.0f && !bStartOpen)
+	{
+		ParseLegacyName();
+	}
+
+	bOpen = bStartOpen;
+	CurrentYaw = bOpen ? OpenYaw : ClosedYaw;
+	ApplyYaw(CurrentYaw);
+}
+
+void ASaferoomDoorActor::ApplyYaw(float Yaw)
+{
+	FRotator Rot = GetActorRotation();
+	Rot.Yaw = Yaw;
+	if (USceneComponent* Root = GetRootComponent())
+	{
+		Root->SetWorldRotation(Rot, false, ETeleportType::TeleportPhysics);
+	}
+}
+
+void ASaferoomDoorActor::SetOpen(bool bInOpen)
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority()) return;
+	bOpen = bInOpen;
+}
+
+void ASaferoomDoorActor::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	UWorld* World = GetWorld();
+	if (!World || !World->IsGameWorld() || !World->HasAuthority()) return;
+
+	const float TargetYaw = bOpen ? OpenYaw : ClosedYaw;
+	if (CurrentYaw == TargetYaw) return;
+
+	const float Step = SwingSpeed * DeltaTime;
+	const float Diff = TargetYaw - CurrentYaw;
+	if (std::fabs(Diff) <= Step) CurrentYaw = TargetYaw;
+	else CurrentYaw += (Diff > 0.0f ? Step : -Step);
+	ApplyYaw(CurrentYaw);
+}
+
+bool ASaferoomDoorActor::GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction)
+{
+	if (!User) return false;
+
+	OutInteraction.Text = bOpen ? "문 닫기" : "문 열기";
+	OutInteraction.Duration = 0.0f;
+	OutInteraction.OnComplete = [this]() { SetOpen(!bOpen); };
+	return true;
+}

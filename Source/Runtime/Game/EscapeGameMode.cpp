@@ -8,6 +8,8 @@
 #include "Game/GameTypes.h"
 #include "Game/Lobby/CoopGameInstance.h"
 #include "Game/World/ZombieSpawnPoint.h"
+#include "Game/World/SaferoomDoorActor.h"
+#include "Game/World/SaferoomVolume.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/Actor/SmokerZombie.h"
 #include "GameFramework/Actor/HunterZombie.h"
@@ -104,6 +106,60 @@ void AEscapeGameMode::Tick(float DeltaTime)
 		}
 	}
 	UpdateZombieSpawnPoints();
+	UpdateSaferoom(DeltaTime);
+}
+
+void AEscapeGameMode::UpdateSaferoom(float DeltaTime)
+{
+	UWorld* World = GetWorld();
+	ULevel* Level = World ? World->GetPersistentLevel() : nullptr;
+	if (!Level) return;
+
+	// 지역이 끝났으면 통계 화면을 보여 주는 동안 기다렸다가 다음 맵으로 보낸다
+	if (EndingSaferoom)
+	{
+		RoundEndElapsed += DeltaTime;
+		if (!bTravelSent && RoundEndElapsed >= EscapeRoundEnd::TravelDelay)
+		{
+			bTravelSent = true;
+			if (EndingSaferoom->NextMapPath.empty())
+				KRS_LOG(Warning, "[Saferoom] {} has no NextMapPath", EndingSaferoom->GetName());
+			else
+				EndingSaferoom->MulticastTravel(EndingSaferoom->NextMapPath);
+		}
+		return;
+	}
+
+	TArray<ASaferoomVolume*> EndRooms;
+	TArray<ASurvivorCharacter*> Survivors;
+	TArray<ASaferoomDoorActor*> Doors;
+	for (AActor* Actor : Level->GetActors())
+	{
+		if (auto* Room = Cast<ASaferoomVolume>(Actor)) { if (Room->bEndSaferoom) EndRooms.Add(Room); }
+		else if (auto* Survivor = Cast<ASurvivorCharacter>(Actor)) { if (Survivor->GetLifeState() != ELifeState::Dead) Survivors.Add(Survivor); }
+		else if (auto* Door = Cast<ASaferoomDoorActor>(Actor)) Doors.Add(Door);
+	}
+	if (Survivors.IsEmpty()) return;
+
+	for (ASaferoomVolume* Room : EndRooms)
+	{
+		// L4D처럼 살아 있는 생존자 전원이 안에 있고, 세이프룸 문이 닫혀 있어야 끝난다
+		bool bAllInside = true;
+		for (ASurvivorCharacter* Survivor : Survivors)
+			if (!Room->IsInside(Survivor->GetActorLocation())) { bAllInside = false; break; }
+		if (!bAllInside) continue;
+
+		bool bDoorsClosed = true;
+		for (ASaferoomDoorActor* Door : Doors)
+			if (Room->IsNear(Door->GetActorLocation(), 1.5f) && Door->IsOpen()) { bDoorsClosed = false; break; }
+		if (!bDoorsClosed) continue;
+
+		KRS_LOG(Info, "[Saferoom] Round ended in {} -> {}", Room->GetName(), Room->NextMapPath);
+		Room->SetRoundEnded();
+		EndingSaferoom = Room;
+		RoundEndElapsed = 0.0f;
+		return;
+	}
 }
 
 AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& SpawnTransform)

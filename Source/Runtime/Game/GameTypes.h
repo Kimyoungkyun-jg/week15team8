@@ -115,6 +115,14 @@ struct FDamageInfo
 // 여기 값은 기본값이다. 게임이 시작되면 Content/Scripts/GameTuning.lua의 Tuning 표로 덮어쓰고,
 // 에디터 플레이 중 그 파일을 저장하면 다시 읽는다 (GameTuningLua.h). 밸런스 조정은 Lua 파일에서 한다.
 
+// 세이프룸 도착 통계 화면 (AEscapeGameMode·AEscapeHUD 공용)
+namespace EscapeRoundEnd
+{
+	constexpr int32 PageCount = 3;          // 특수 좀비 처치 → 근접 처치 → 좀비 처치
+	constexpr float PageDuration = 4.0f;    // 한 장을 보여 주는 시간 (초)
+	constexpr float TravelDelay = PageCount * PageDuration + 1.0f;   // 서버가 다음 맵으로 보내기까지 (초)
+}
+
 namespace GameTuning
 {
 	// 이동

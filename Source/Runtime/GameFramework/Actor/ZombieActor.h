@@ -39,6 +39,8 @@ public:
 	float GetRagdollBulletImpulseStrength() const { return RagdollBulletImpulseStrength; }
 	int32 GetAbilityPhase() const { return AbilityPhase; }
 	int32 GetPinnedTargetNetActorId() const { return PinnedTargetNetActorId; }
+	// Actor를 붙잡고(끌기·덮치기·들이받아 누르기) 있는가. 서버는 포인터로, 클라이언트는 복제된 NetActorId로 판정한다
+	bool IsPinning(const AActor* Actor) const;
 
 	// 디버그(F6): 추적·이동·공격을 멈춘다. 맞기·밀치기·죽기는 그대로 처리한다.
 	static bool bDebugFreezeAI;
@@ -104,6 +106,7 @@ protected:
 	int32 AbilityPhase = 0;
 	UPROPERTY(ReplicatedUsing=OnRep_AbilityState)
 	int32 PinnedTargetNetActorId = 0;
+	const AActor* PinnedTargetActor = nullptr;   // 비교 전용 (역참조하지 않는다). 네트워크 없는 단독 실행용
 
 	UPROPERTY(EditAnywhere)
 	float DetectionRadius = 12.0f;

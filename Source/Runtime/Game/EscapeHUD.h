@@ -5,6 +5,8 @@
 #include "EscapeHUD.generated.h"
 
 class UScriptComponent;
+class UCameraComponent;
+class ASaferoomVolume;
 
 // Content/UI/EscapeHUD.widget에 로컬 생존자와 팀원의 플레이 상태를 표시한다.
 UCLASS()
@@ -21,6 +23,12 @@ private:
 	// 부활 대기·정조준 중에 화면 가장자리를 어둡게 한다. 0이면 원래 값으로 되돌린다
 	void SetHudVignette(float Intensity);
 
+	// 세이프룸 통계 화면 동안 로컬 카메라에 피사계 심도를 걸어 배경을 흐린다
+	void SetStatsBlur(UCameraComponent* Camera, bool bBlur);
+
 	UScriptComponent* AugmentUI = nullptr;
+	ASaferoomVolume* EndedSaferoom = nullptr;   // 레벨이 소유한다. 지역이 끝난 세이프룸
+	float StatsElapsed = 0.0f;
+	bool bStatsBlurApplied = false;
 	std::optional<float> VignetteBeforeHud;
 };

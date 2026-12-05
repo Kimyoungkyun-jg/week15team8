@@ -54,6 +54,8 @@ public:
 	void OnLastSlot();                 // Q
 	void OnToggleDebugView();          // F5: 1인칭 → 3인칭 → 3인칭 Orbit 순환 전환
 	bool IsDebugOrbitCamera() const { return DebugViewMode == 2; }
+	// 특수 좀비(Smoker·Hunter·Charger)에게 붙잡혀 있는가. 복제된 좀비 상태로 판정하므로 클라이언트에서도 맞다
+	bool IsPinnedBySpecialZombie() const;
 	void AddDebugOrbitInput(float DeltaYaw, float DeltaPitch);
 	void OnDebugToggleZombieFreeze();  // F6: 모든 좀비 이동·공격 정지 토글
 	void OnDebugSpawnZombie();         // F7: 조준한 곳에 좀비 한 마리 소환
@@ -62,6 +64,13 @@ public:
 	// 생존자 캐릭터 외형 교체 (0=Nick, 1=Coach, 2=Rochelle, 3=Ellis)
 	void SetSurvivorCharacterIndex(int32 Index);
 	int32 GetSurvivorCharacterIndex() const { return SurvivorCharacterIndex; }
+
+	// 지역 통계 (세이프룸 도착 화면). 서버에서만 센다.
+	// UE라면 APlayerState에 둘 값이지만 이 엔진엔 PlayerState가 없고, 생존자 폰은 사망 후에도 같은 액터로 부활한다
+	void RecordZombieKill(bool bSpecial, bool bMelee);
+	int32 GetCommonKills() const { return StatCommonKills; }
+	int32 GetSpecialKills() const { return StatSpecialKills; }
+	int32 GetMeleeKills() const { return StatMeleeKills; }
 	UFUNCTION()
 	void OnRep_SurvivorCharacterIndex();
 	void SetBaseMoveSpeeds(float Walk, float Crouch);
@@ -194,6 +203,12 @@ private:
 	UPROPERTY(ReplicatedUsing=OnRep_SurvivorCharacterIndex)
 	int32 SurvivorCharacterIndex = 0;   // 0=Nick, 1=Coach, 2=Rochelle, 3=Ellis
 	UPROPERTY(Replicated)
+	int32 StatCommonKills = 0;    // 일반 좀비 처치
+	UPROPERTY(Replicated)
+	int32 StatSpecialKills = 0;   // 특수 좀비 처치
+	UPROPERTY(Replicated)
+	int32 StatMeleeKills = 0;     // 근접 무기로 처치 (일반·특수 모두)
+	UPROPERTY(Replicated)
 	float BaseMoveSpeed = 3.0f;
 	UPROPERTY(Replicated)
 	float BaseCrouchMoveSpeed = 1.5f;
@@ -204,6 +219,7 @@ private:
 	EItemId PresentedItem = EItemId::None;
 	bool bCrouching = false;
 	int32 DebugViewMode = 0;   // F5: 0=1인칭, 1=3인칭, 2=3인칭 Orbit
+	bool bPinnedView = false;  // 특수 좀비에게 붙잡혀 3인칭으로 본다 (로컬 표시 전용)
 	float DebugOrbitYaw = 180.0f;
 	float DebugOrbitPitch = -10.0f;
 	float LastFallSpeed = 0.0f;   // 공중에 있는 동안의 아래 방향 속도 (낙하 피해용)
