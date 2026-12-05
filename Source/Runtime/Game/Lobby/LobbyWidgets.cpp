@@ -40,15 +40,24 @@ void UMainMenuWidget::NativeConstruct()
 	{
 		if (!PortBox) return;
 		const FString& Text = PortBox->GetText();
-		if (Text.empty() || Text.size() > 5) return;
+		if (Text.empty()) return;
+		const size_t Colon = Text.find(':');
+		const bool bAddressOnly = Colon == FString::npos && Text.find('.') != FString::npos;
+		const FString PortText = bAddressOnly ? "7777" : Colon == FString::npos ? Text : Text.substr(Colon + 1);
+		const FString Address = bAddressOnly ? Text : Colon == FString::npos ? FString() : Text.substr(0, Colon);
+		if (PortText.empty() || PortText.size() > 5 || (Colon != FString::npos && Address.empty())) return;
 		int32 Port = 0;
-		for (char Digit : Text)
+		for (char Digit : PortText)
 		{
 			if (Digit < '0' || Digit > '9') return;
 			Port = Port * 10 + Digit - '0';
 		}
 		if (Port > 0 && Port < 65535)
-			if (auto* Instance = Session(GetOwningWorld())) Instance->FindLobby(static_cast<uint16>(Port));
+			if (auto* Instance = Session(GetOwningWorld()))
+			{
+				if (Address.empty()) Instance->FindLobby(static_cast<uint16>(Port));
+				else Instance->JoinByAddress(Address, static_cast<uint16>(Port));
+			}
 	};
 	if (ConnectButton) ConnectButton->OnClicked = Connect;
 	if (PortBox) PortBox->OnCommitted = [Connect](const FString&) { Connect(); };

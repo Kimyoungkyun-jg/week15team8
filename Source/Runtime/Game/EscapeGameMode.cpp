@@ -18,7 +18,7 @@
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "Engine/GameplayStatics.h"
-#include <limits>
+#include <cfloat>
 #include <random>
 
 namespace
@@ -103,12 +103,7 @@ void AEscapeGameMode::Tick(float DeltaTime)
 					Survivor->SetBaseMoveSpeeds(GameTuning::MoveSpeed, GameTuning::CrouchMoveSpeed);
 		}
 	}
-	ZombieSpawnTimer -= DeltaTime;
-	if (ZombieSpawnTimer <= 0.0f)
-	{
-		SpawnZombieWave();
-		ZombieSpawnTimer = FMath::Max(1.0f, ZombieSpawnInterval);
-	}
+	UpdateZombieSpawnPoints();
 }
 
 AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& SpawnTransform)
@@ -133,12 +128,11 @@ AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& Spawn
 	return Zombie;
 }
 
-void AEscapeGameMode::SpawnZombieWave()
+void AEscapeGameMode::UpdateZombieSpawnPoints()
 {
 	UWorld* World = GetWorld();
 	if (!World || !World->HasAuthority()) return;
 	TArray<ASurvivorCharacter*> Players;
-	AZombieSpawnPoint* Nearest = nullptr;
 	TArray<AZombieSpawnPoint*> Points;
 	for (ULevel* Level : World->GetLevels())
 	{
@@ -150,25 +144,48 @@ void AEscapeGameMode::SpawnZombieWave()
 		}
 	}
 	if (Players.IsEmpty() || Points.IsEmpty()) return;
-	ASurvivorCharacter* Player = Players[NextSpawnPlayerIndex++ % Players.Num()];
-	float BestDistance = std::numeric_limits<float>::max();
 	for (AZombieSpawnPoint* Point : Points)
 	{
-		const float Distance = (Point->GetActorLocation() - Player->GetActorLocation()).SizeSquared();
-		if (Distance < BestDistance) { BestDistance = Distance; Nearest = Point; }
+		ASurvivorCharacter* NearestPlayer = nullptr;
+		float BestDistance = FLT_MAX;
+		for (ASurvivorCharacter* Player : Players)
+		{
+			const float Distance = (Point->GetActorLocation() - Player->GetActorLocation()).SizeSquared();
+			if (Distance < BestDistance) { BestDistance = Distance; NearestPlayer = Player; }
+		}
+		if (NearestPlayer && Point->TryActivate(NearestPlayer->GetActorLocation()))
+			SpawnZombiesAtPoint(*Point);
 	}
-	const FVector Extent = Nearest->GetSpawnExtent();
+}
+
+void AEscapeGameMode::SpawnZombiesAtPoint(AZombieSpawnPoint& Point)
+{
+	if (!Point.CanSpawn()) return;
+	const FVector Extent = Point.GetSpawnExtent();
 	std::uniform_real_distribution<float> X(-Extent.X, Extent.X);
 	std::uniform_real_distribution<float> Y(-Extent.Y, Extent.Y);
 	std::uniform_real_distribution<float> Yaw(-180.0f, 180.0f);
-	auto Transform = [&]() { return Nearest->MakeSpawnTransform(X(SpawnRandom), Y(SpawnRandom), Yaw(SpawnRandom)); };
-	for (int32 Index = 0; Index < FMath::Max(0, CommonZombiesPerWave); ++Index)
-		AcquireZombie(0, Transform());
-	for (int32 Index = 0; Index < 4; ++Index)
+	auto Transform = [&]() { return Point.MakeSpawnTransform(X(SpawnRandom), Y(SpawnRandom), Yaw(SpawnRandom)); };
+	while (Point.CanSpawn() && Point.GetRemainingSpecialCount() > 0)
 	{
 		const int32 FirstType = std::uniform_int_distribution<int32>(1, 5)(SpawnRandom);
+		bool bSpawned = false;
 		for (int32 Offset = 0; Offset < 5; ++Offset)
-			if (AcquireZombie(1 + (FirstType - 1 + Offset) % 5, Transform())) break;
+		{
+			if (AcquireZombie(1 + (FirstType - 1 + Offset) % 5, Transform()))
+			{
+				KRS_LOG(Info, "[ZombieSpawn] {} special type {}", Point.GetName(), 1 + (FirstType - 1 + Offset) % 5);
+				Point.RecordSpawn(true);
+				bSpawned = true;
+				break;
+			}
+		}
+		if (!bSpawned) return;
+	}
+	while (Point.CanSpawn())
+	{
+		if (!AcquireZombie(0, Transform())) return;
+		Point.RecordSpawn(false);
 	}
 }
 

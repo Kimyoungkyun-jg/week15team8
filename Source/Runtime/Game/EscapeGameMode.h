@@ -25,14 +25,9 @@ public:
 
 private:
 	void ApplyPlayerSettings(APlayerController* Player);
-	void SpawnZombieWave();
+	void UpdateZombieSpawnPoints();
+	void SpawnZombiesAtPoint(class AZombieSpawnPoint& Point);
 	class AZombieActor* AcquireZombie(int32 Type, const FTransform& SpawnTransform);
 	TArray<class AZombieActor*> ZombiePools[6];
-	uint32 NextSpawnPlayerIndex = 0;
-	float ZombieSpawnTimer = 5.0f;
-	UPROPERTY(EditAnywhere)
-	float ZombieSpawnInterval = 20.0f;
-	UPROPERTY(EditAnywhere)
-	int32 CommonZombiesPerWave = 10;
 	uint32 AppliedTuningVersion = 0;
 };

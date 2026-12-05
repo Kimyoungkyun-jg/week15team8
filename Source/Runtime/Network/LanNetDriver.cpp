@@ -155,7 +155,8 @@ void FLanNetDriver::TickDispatch()
 	}
 
 	ENetEvent Event{};
-	while (enet_host_service(Host, &Event, 0) > 0)
+	int ServiceResult = 0;
+	while ((ServiceResult = enet_host_service(Host, &Event, 0)) > 0)
 	{
 		if (bIsListenServer)
 		{
@@ -200,6 +201,7 @@ void FLanNetDriver::TickDispatch()
 			}
 		}
 	}
+	if (ServiceResult < 0) KRS_LOG(Error, "[LanNet] ENet host service failed. WSA={}", WSAGetLastError());
 }
 
 void FLanNetDriver::CaptureWorldState(float DeltaTime)
@@ -638,6 +640,7 @@ void FLanNetDriver::HandleClientConnect(ENetPeer* Peer)
 	Request.PlayerName = "Client";
 
 	TArray<uint8> LoginPacket;
+	bool bLoginSent = false;
 	if (LanProtocol::BuildLoginRequestPacket(Request, LoginPacket) && ServerPeer)
 	{
 		ENetPacket* Packet = enet_packet_create(
@@ -648,8 +651,10 @@ void FLanNetDriver::HandleClientConnect(ENetPeer* Peer)
 		{
 			enet_packet_destroy(Packet);
 		}
+		else bLoginSent = Packet != nullptr;
 	}
-	KRS_LOG(Info, "[LanNet] Connected to listen server, login request sent (map: {})", MapIdentifier);
+	if (bLoginSent) KRS_LOG(Info, "[LanNet] Connected to listen server, login request sent (map: {})", MapIdentifier);
+	else KRS_LOG(Error, "[LanNet] Connected to listen server but login request send failed (map: {})", MapIdentifier);
 }
 
 void FLanNetDriver::HandleClientReceive(const uint8* Data, size_t Size)

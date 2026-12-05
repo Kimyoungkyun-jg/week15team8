@@ -14,6 +14,7 @@ public:
 	void OnWorldLoaded(const FString& MapPath) override;
 	void CreateLobby(uint16 Port = 7777);
 	void FindLobby(uint16 Port);
+	void JoinByAddress(const FString& Address, uint16 Port);
 	void LeaveLobby();
 	const FString& GetSessionStatus() const { return SessionStatus; }
 	uint16 GetSessionPort() const { return SessionPort; }

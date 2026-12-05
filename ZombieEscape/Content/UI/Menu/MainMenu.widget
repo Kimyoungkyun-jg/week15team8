@@ -273,10 +273,10 @@
           "Visibility": 0,
           "RenderOpacity": 1.0,
           "Text": "",
-          "Placeholder": "포트 번호 (기본 7777)",
+          "Placeholder": "포트 또는 IP[:포트]",
           "FontPath": "Engine/Fonts/Pretendard.json",
-          "MaxCharacters": 5,
-          "bDigitsOnly": true
+          "MaxCharacters": 21,
+          "bDigitsOnly": false
         }
       },
       {

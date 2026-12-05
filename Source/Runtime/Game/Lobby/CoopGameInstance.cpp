@@ -25,7 +25,10 @@ void UCoopGameInstance::CreateLobby(uint16 Port)
 
 void UCoopGameInstance::FindLobby(uint16 Port)
 {
-	if (!GetWorld() || Port == 0 || Port == 65535) return;
+	KRS_LOG(Info, "[Discovery] FindLobby called. Port={}", Port);
+	if (!GetWorld() || Port == 0 || Port == 65535) { KRS_LOG(Error, "[Discovery] FindLobby invalid world or port"); return; }
+	if (Flow == ESessionFlow::Searching || Flow == ESessionFlow::Connecting)
+	{ KRS_LOG(Warning, "[Discovery] Duplicate search ignored. Port={}", Port); return; }
 	for (int32& Selection : CharacterSelections) Selection = -1;
 	SessionPort = Port;
 	SearchElapsed = 0.0f;
@@ -38,15 +41,36 @@ void UCoopGameInstance::FindLobby(uint16 Port)
 	SessionStatus = "LAN에서 로비 검색 중...";
 }
 
+void UCoopGameInstance::JoinByAddress(const FString& Address, uint16 Port)
+{
+	if (!GetWorld() || Port == 0 || Port == 65535) return;
+	if (Flow == ESessionFlow::Searching || Flow == ESessionFlow::Connecting)
+	{ KRS_LOG(Warning, "[Discovery] Direct join ignored during active search/connect"); return; }
+	ENetAddress Parsed{};
+	if (enet_address_set_host_ip(&Parsed, Address.c_str()) != 0)
+	{ SessionStatus = "유효한 IPv4 주소를 입력하세요."; KRS_LOG(Error, "[Discovery] Invalid direct join IP {}", Address); return; }
+	Discovery.Stop();
+	for (int32& Selection : CharacterSelections) Selection = -1;
+	HostAddress = Address;
+	SessionPort = Port;
+	Flow = ESessionFlow::Connecting;
+	ConnectElapsed = 0.0f;
+	SessionStatus = "IP로 로비 접속 중...";
+	KRS_LOG(Info, "[Discovery] Direct join. Host={}:{}", HostAddress, SessionPort);
+	SetPendingNetMode(EWorldNetMode::Client);
+	UGameplayStatics::OpenLevel(GetWorld(), "Lobby");
+}
+
 void UCoopGameInstance::TickSession(float DeltaTime)
 {
-	Discovery.Tick();
+	Discovery.Tick(DeltaTime);
 	if (Flow == ESessionFlow::Searching)
 	{
 		SearchElapsed += DeltaTime;
 		if (Discovery.HasResult())
 		{
 			HostAddress = Discovery.GetFoundAddress();
+			KRS_LOG(Info, "[Discovery] Traveling to Lobby. Host={}:{}", HostAddress, SessionPort);
 			Discovery.Stop();
 			Flow = ESessionFlow::Connecting;
 			ConnectElapsed = 0.0f;
@@ -56,6 +80,7 @@ void UCoopGameInstance::TickSession(float DeltaTime)
 		}
 		else if (SearchElapsed >= 5.0f)
 		{
+			KRS_LOG(Warning, "[Discovery] Search timeout. Port={} elapsed={}s", SessionPort, SearchElapsed);
 			Discovery.Stop();
 			Flow = ESessionFlow::Menu;
 			SessionStatus = "해당 포트의 로비를 찾지 못했습니다.";
@@ -71,6 +96,7 @@ void UCoopGameInstance::TickSession(float DeltaTime)
 		}
 		else if (ConnectElapsed >= 8.0f)
 		{
+			KRS_LOG(Error, "[LanNet] Login/connect timeout. Host={}:{}", HostAddress, SessionPort);
 			SessionStatus = "로비 접속 시간이 초과되었습니다.";
 			LeaveLobby();
 		}
@@ -91,6 +117,7 @@ void UCoopGameInstance::OnWorldLoaded(const FString& MapPath)
 	{
 		if (Flow == ESessionFlow::Hosting)
 		{
+			KRS_LOG(Info, "[Discovery] Hosting Lobby. GamePort={} discoveryPort={}", SessionPort, SessionPort + 1);
 			if (!StartListenServer(SessionPort))
 			{
 				SessionStatus = "서버 포트를 열지 못했습니다.";
@@ -108,6 +135,7 @@ void UCoopGameInstance::OnWorldLoaded(const FString& MapPath)
 		}
 		else if (Flow == ESessionFlow::Connecting)
 		{
+			KRS_LOG(Info, "[LanNet] Lobby loaded. Connecting to {}:{}", HostAddress, SessionPort);
 			if (!ConnectToListenServer(HostAddress, SessionPort))
 			{
 				SessionStatus = "로비에 접속하지 못했습니다.";

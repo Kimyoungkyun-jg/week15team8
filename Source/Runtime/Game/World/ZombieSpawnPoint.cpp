@@ -20,6 +20,29 @@ AZombieSpawnPoint::AZombieSpawnPoint()
 	Box->bGenerateOverlapEvents = false;
 }
 
+bool AZombieSpawnPoint::TryActivate(const FVector& PlayerLocation)
+{
+	if (bCleared || MaxSpawnCount <= 0 || ActivationRadius <= 0.0f) return false;
+	if (!bActivated && (PlayerLocation - GetActorLocation()).SizeSquared() <= ActivationRadius * ActivationRadius)
+	{
+		bActivated = true;
+		KRS_LOG(Info, "[ZombieSpawn] {} activated (max {}, special {})", GetName(), MaxSpawnCount, SpecialSpawnCount);
+	}
+	return bActivated;
+}
+
+void AZombieSpawnPoint::RecordSpawn(bool bSpecial)
+{
+	if (!CanSpawn()) return;
+	++SpawnedCount;
+	if (bSpecial) ++SpecialSpawnedCount;
+	if (SpawnedCount >= MaxSpawnCount)
+	{
+		bCleared = true;
+		KRS_LOG(Info, "[ZombieSpawn] {} cleared after {} spawns", GetName(), SpawnedCount);
+	}
+}
+
 FVector AZombieSpawnPoint::GetSpawnExtent() const
 {
 	return Box ? Box->GetScaledBoxExtent() : FVector::ZeroVector;

@@ -224,7 +224,31 @@ void AZombieActor::ConfigureZombieAssets(
 		else
 		{
 			if (MeshComponent->GetSkeletalMesh())
-				KRS_LOG(Warning, "Using common zombie mesh until {} is imported", MeshPath);
+			{
+				// 전용 FBX가 아직 임포트되지 않은 특수 좀비도 공통 좀비와 구별되게 표시한다.
+				FVector4 Color(1.0f, 0.25f, 0.20f, 1.0f);
+				float Scale = 1.0f;
+				if (MeshPath.find("Smoker") != FString::npos) { Color = FVector4(0.85f, 0.45f, 0.20f, 1.0f); Scale = 0.95f; }
+				else if (MeshPath.find("Hunter") != FString::npos) { Color = FVector4(0.30f, 0.90f, 0.35f, 1.0f); Scale = 0.80f; }
+				else if (MeshPath.find("Spitter") != FString::npos) { Color = FVector4(0.75f, 0.30f, 0.90f, 1.0f); Scale = 0.90f; }
+				else if (MeshPath.find("Charger") != FString::npos) { Color = FVector4(0.95f, 0.80f, 0.20f, 1.0f); Scale = 1.20f; }
+				else if (MeshPath.find("Tank") != FString::npos) Scale = 1.40f;
+				MeshComponent->SetRelativeScale3D(FVector(Scale, Scale, Scale));
+				const int32 SlotCount = MeshComponent->GetSkeletalMesh()->GetMaterialSlots().Num();
+				UMaterial* Base = UAssetManager::GetAssetByPath<UMaterial>("DefaultMaterial");
+				for (int32 Index = 0; Index < SlotCount; ++Index)
+				{
+					if (!Base) continue;
+					UMaterial* Tint = NewObject<UMaterial>();
+					if (!Tint) continue;
+					Tint->CopySettingsFrom(*Base);
+					Tint->BaseColor = Color;
+					Tint->EmissiveColor = FVector(Color.X, Color.Y, Color.Z);
+					Tint->EmissiveFactor = 0.35f;
+					MeshComponent->SetMaterial(Index, Tint);
+				}
+				KRS_LOG(Warning, "Using tinted common zombie mesh until {} is imported", MeshPath);
+			}
 			else
 				KRS_LOG(Error, "Failed to load zombie mesh {} for AZombieActor", MeshPath);
 		}
