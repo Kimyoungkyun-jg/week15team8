@@ -95,6 +95,19 @@ bool UGameInstance::StartGameInstance()
 	return true;
 }
 
+void UGameInstance::PrepareWorldTravel()
+{
+	if (NetDriver) NetDriver->PrepareWorldTravel();
+}
+
+void UGameInstance::AttachTraveledWorld(UWorld* NewWorld, const FString& MapPath)
+{
+	if (!NewWorld) return;
+	NewWorld->SetNetMode(PendingNetMode);
+	SetMapIdentifier(MapPath);
+	if (NetDriver) NetDriver->SetWorld(NewWorld);
+}
+
 bool UGameInstance::StartListenServer(uint16 Port)
 {
 	ShutdownNetDriver();

@@ -283,6 +283,22 @@ APlayerController* AGameMode::Login(FLanNetConnection* Connection)
 	return RemoteController;
 }
 
+APlayerController* AGameMode::RestorePlayerForTravel(FLanNetConnection* Connection)
+{
+	UWorld* World = GetWorld();
+	AGameSession* Session = InitGameSession();
+	if (!World || !Session || !Connection) return nullptr;
+	APlayerController* Controller = Cast<APlayerController>(World->SpawnActor(World->GetPlayerControllerClass()));
+	if (!Controller) return nullptr;
+	if (!Session->RestorePlayer(Connection, Controller))
+	{
+		World->DestroyActor(Controller);
+		return nullptr;
+	}
+	RestartPlayer(Controller);
+	return Controller;
+}
+
 void AGameMode::PostLogin(APlayerController* NewPlayer)
 {
 	if (!NewPlayer || !GameSession)

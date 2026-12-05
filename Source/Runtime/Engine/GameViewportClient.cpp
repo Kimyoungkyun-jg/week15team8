@@ -503,6 +503,7 @@ void FGameViewportClient::RemoveViewportWidget(UUserWidget* Widget)
 	// 빠진 트리 안을 가리키고 있을 수 있으니 비운다.
 	HoveredWidget = nullptr;
 	PressedWidget = nullptr;
+	FocusedWidget = nullptr;
 }
 
 void FGameViewportClient::ClearViewportWidgets()
@@ -513,6 +514,7 @@ void FGameViewportClient::ClearViewportWidgets()
 	ViewportWidgets.Empty();
 	HoveredWidget = nullptr;
 	PressedWidget = nullptr;
+	FocusedWidget = nullptr;
 }
 
 void FGameViewportClient::TickUI(float DeltaTime)
@@ -562,13 +564,21 @@ bool FGameViewportClient::HandleUIMouseMove(int32 X, int32 Y)
 
 bool FGameViewportClient::HandleUIKey(int32 Key, bool bDown)
 {
-	if (Key != static_cast<int32>(EKeyCode::LButton)) return false;
+	if (Key != static_cast<int32>(EKeyCode::LButton))
+		return bDown && FocusedWidget && FocusedWidget->OnKeyDown(Key);
 
 	const float X = static_cast<float>(UIMouseX);
 	const float Y = static_cast<float>(UIMouseY);
 	if (bDown)
 	{
 		UWidget* Hit = HitTestUI(X, Y);
+		UWidget* NextFocus = Hit && Hit->WantsKeyboardFocus() ? Hit : nullptr;
+		if (FocusedWidget != NextFocus)
+		{
+			if (FocusedWidget) FocusedWidget->OnFocusChanged(false);
+			FocusedWidget = NextFocus;
+			if (FocusedWidget) FocusedWidget->OnFocusChanged(true);
+		}
 		if (Hit && Hit->OnMouseButtonDown())
 		{
 			PressedWidget = Hit;
@@ -580,6 +590,13 @@ bool FGameViewportClient::HandleUIKey(int32 Key, bool bDown)
 	if (!PressedWidget) return false;
 	PressedWidget->OnMouseButtonUp(PressedWidget->GetCachedRect().Contains(X, Y));
 	PressedWidget = nullptr;
+	return true;
+}
+
+bool FGameViewportClient::InputText(const FString& Text)
+{
+	if (!FocusedWidget || Text.empty()) return false;
+	FocusedWidget->OnTextInput(Text);
 	return true;
 }
 

@@ -154,6 +154,7 @@ void UEditorEngine::TickFreeCursorPIEInput(
 	FGameViewportClient& GameViewport, APlayerController& PC, float DeltaTime)
 {
 	bPendingPIEMouseCapture = false;
+	const FString PendingText = FInputSystem::ConsumeTextInput();
 
 	const bool bSeparateWindow = IsPIEInWindow();
 	const HWND InputWindow = bSeparateWindow
@@ -241,6 +242,7 @@ void UEditorEngine::TickFreeCursorPIEInput(
 	}
 
 	GameViewport.DispatchFreeCursorInput(X, Y, DeltaTime);
+	GameViewport.InputText(PendingText);
 }
 
 void UEditorEngine::TickPIEInput(float DeltaTime)
@@ -248,6 +250,15 @@ void UEditorEngine::TickPIEInput(float DeltaTime)
 	FWorldContext* Context = GetPIEWorldContext();
 	if (!Context || !Context->GameViewport) return;
 	FGameViewportClient& GameViewport = *Context->GameViewport;
+	if (PlayWorld && !PlayWorld->AllowsMouseCapture())
+	{
+		EndPIEMouseCapture();
+		APlayerController* PC = PlayWorld->GetPlayerController();
+		if (!PC) return;
+		PC->SetPlayerMouseMode(EPlayerMouseMode::RightDragLook);
+		TickFreeCursorPIEInput(GameViewport, *PC, DeltaTime);
+		return;
+	}
 
 	if (APlayerController* PC = PlayWorld ? PlayWorld->GetPlayerController() : nullptr;
 		PC && PC->UsesFreeCursorInput())
@@ -448,7 +459,7 @@ bool UEditorEngine::SetGameMouseCapture(const UWorld* InWorld, bool bEnabled)
 {
 	if (!InWorld || InWorld != PlayWorld || PIEViewIndex == InvalidViewIndex)
 		return false;
-	if (!bEnabled || bIsPaused || bIsSimulatingInEditor)
+	if (!bEnabled || !InWorld->AllowsMouseCapture() || bIsPaused || bIsSimulatingInEditor)
 	{
 		EndPIEMouseCapture();
 		return false;
@@ -628,6 +639,7 @@ void UEditorEngine::StartPlayInEditorSession(bool bSimulate)
 
 	// 에디터와 게임이 동시에 커서를 고정하거나 NoMouse를 서로 해제하지 않게 한다.
 	EndViewportNavCapture();
+	FInputSystem::ConsumeTextInput();
 	LeftPressViewIndex = -1;
 	// 별도 창 모드면 패널 View는 모두 에디터 월드로 두고 창 하나에만 PIE 월드를 그린다.
 	// 창을 만들지 못하면 선택한 View에서 실행한다.

@@ -19,6 +19,7 @@ public:
 	virtual UClass* GetPlayerControllerClass() const;
 	virtual UClass* GetHUDClass() const;
 	virtual bool AllowsPlayerControllerInput() const { return true; }
+	virtual bool AllowsMouseCapture() const { return true; }
 	void SpawnPlayer(APawn*& OutPawn, APlayerController*& OutController);
 
 	AGameSession* InitGameSession();
@@ -27,6 +28,7 @@ public:
 
 	FLanLoginResult PreLogin(const FLanLoginRequest& Request);
 	APlayerController* Login(FLanNetConnection* Connection);
+	APlayerController* RestorePlayerForTravel(FLanNetConnection* Connection);
 	void PostLogin(APlayerController* NewPlayer);
 	void RestartPlayer(APlayerController* NewPlayer);
 	APawn* SpawnDefaultPawnAtTransform(APlayerController* NewPlayer, const FTransform& SpawnTransform);

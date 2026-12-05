@@ -58,6 +58,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		FMouseCapture::ProcessRawInput(hWnd, reinterpret_cast<HRAWINPUT>(lParam));
 		return DefWindowProc(hWnd, msg, wParam, lParam);
 	}
+	if (msg == WM_CHAR)
+		FInputSystem::OnCharacter(static_cast<wchar_t>(wParam));
 	if (msg == WM_SETCURSOR && LOWORD(lParam) == HTCLIENT && FMouseCapture::IsActive(hWnd))
 	{
 		SetCursor(nullptr);

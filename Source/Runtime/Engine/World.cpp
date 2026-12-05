@@ -1208,6 +1208,13 @@ UClass* UWorld::GetGameModeClass() const
 	return ResolveGameClass(GameModeClassName, AGameMode::StaticClass(), AGameMode::StaticClass());
 }
 
+bool UWorld::AllowsMouseCapture() const
+{
+	UClass* ModeClass = GetGameModeClass();
+	const AGameMode* ActiveMode = GameMode ? GameMode : (ModeClass ? ModeClass->GetDefaultObject<AGameMode>() : nullptr);
+	return !ActiveMode || ActiveMode->AllowsMouseCapture();
+}
+
 UClass* UWorld::GetDefaultPawnClass() const
 {
 	UClass* ModeClass = GetGameModeClass();

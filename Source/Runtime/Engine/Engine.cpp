@@ -188,13 +188,16 @@ bool UEngine::LoadMap(FWorldContext& Context, const FString& MapPath)
 		Context.GameViewport->ClearViewportWidgets();
 		Context.GameViewport->SetWorld(nullptr);
 	}
+	if (Context.OwningGameInstance) Context.OwningGameInstance->PrepareWorldTravel();
 	
 	DestroyWorld(Context.World());
 
 	Context.SetCurrentWorld(NewWorld);
+	if (Context.OwningGameInstance) Context.OwningGameInstance->AttachTraveledWorld(NewWorld, MapPath);
 	if (Context.GameViewport)
 		Context.GameViewport->SetWorld(NewWorld);
 	NewWorld->BeginPlay();
+	if (Context.OwningGameInstance) Context.OwningGameInstance->OnWorldLoaded(MapPath);
 	PostLoadMap(Context);
 
 	KRS_LOG(Info, "Map loaded: {}", MapPath);

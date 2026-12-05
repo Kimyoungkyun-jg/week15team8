@@ -166,6 +166,7 @@ function CommonSettings()
 		defines { "ENGINE_DEBUG", "_DEBUG" }
 		runtime  "Debug"
 		symbols  "on"
+		debugformat "c7"
 
 	filter "configurations:Release"
 		defines  { "ENGINE_RELEASE", "NDEBUG" }

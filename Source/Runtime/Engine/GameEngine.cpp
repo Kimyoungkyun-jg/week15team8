@@ -253,13 +253,16 @@ void UGameEngine::Tick(float DeltaTime)
 		RequestEngineExit("game viewport exit request");
 		return;
 	}
-	if (APlayerController* PC = World->GetPlayerController(); PC && PC->GetCursorMode() == ECursorMode::Locked)
+	if (!World->AllowsMouseCapture())
+		SetGameMouseCapture(World, false);
+	else if (APlayerController* PC = World->GetPlayerController(); PC && PC->GetCursorMode() == ECursorMode::Locked)
 		SetGameMouseCapture(World, true);
 
 	// 네트워크 수신, 월드 틱, 상태 수집, 송신 순서로 실행한다
 	if (UGameInstance* GameInstance = Context->OwningGameInstance)
 	{
 		GameInstance->TickNetDispatch();
+		GameInstance->TickSession(DeltaTime);
 	}
 
 	World->Tick(DeltaTime);
@@ -327,6 +330,7 @@ void UGameEngine::DispatchInput(FGameViewportClient& Viewport, float DeltaTime)
 	// 다른 창이 앞에 있으면 눌린 키를 모두 놓은 것으로 처리한다.
 	if (::GetForegroundWindow() != GetEngineLoop().GetMainWindow()->GetHandle())
 	{
+		FInputSystem::ConsumeTextInput();
 		Viewport.LostFocus();
 		return;
 	}
@@ -360,6 +364,7 @@ void UGameEngine::DispatchInput(FGameViewportClient& Viewport, float DeltaTime)
 	}
 
 	DispatchGameKeyboardInput([&](int32 Key, bool bDown) { Viewport.InputKey(nullptr, Key, bDown); });
+	Viewport.InputText(FInputSystem::ConsumeTextInput());
 	if (FInputSystem::IsKeyPressed(EKeyCode::Escape)) Viewport.InputKey(nullptr, static_cast<int32>(EKeyCode::Escape), true);
 	if (FInputSystem::IsKeyReleased(EKeyCode::Escape)) Viewport.InputKey(nullptr, static_cast<int32>(EKeyCode::Escape), false);
 
@@ -426,6 +431,8 @@ bool UGameEngine::SetGameMouseCapture(const UWorld* InWorld, bool bEnabled)
 	FWorldContext* Context = GetWorldContextFromType(EWorldType::Game);
 	if (!Window || !InWorld || !Context || InWorld != Context->World())
 		return false;
+	if (bEnabled && !InWorld->AllowsMouseCapture())
+		bEnabled = false;
 	RECT Bounds{};
 	::GetClientRect(Window->GetHandle(), &Bounds);
 	::MapWindowPoints(Window->GetHandle(), nullptr, reinterpret_cast<POINT*>(&Bounds), 2);

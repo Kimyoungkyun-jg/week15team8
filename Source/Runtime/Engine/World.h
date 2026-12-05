@@ -128,6 +128,7 @@ public:
 	AGameMode* GetGameMode() const { return GameMode; }
 	AGameHUD* GetHUD() const { return HUD; }
 	UClass* GetGameModeClass() const;
+	bool AllowsMouseCapture() const;
 	UClass* GetDefaultPawnClass() const;
 	UClass* GetPlayerControllerClass() const;
 	UClass* GetHUDClass() const;

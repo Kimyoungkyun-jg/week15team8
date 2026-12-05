@@ -54,6 +54,10 @@ public:
 	// true를 돌려주면 이 위젯이 버튼을 잡는다 (뗄 때 OnMouseButtonUp이 온다).
 	virtual bool OnMouseButtonDown() { return false; }
 	virtual void OnMouseButtonUp(bool bInside) {}
+	virtual bool WantsKeyboardFocus() const { return false; }
+	virtual void OnFocusChanged(bool bFocused) {}
+	virtual bool OnKeyDown(int32 Key) { return false; }
+	virtual void OnTextInput(const FString& Text) {}
 
 	// 속성을 불러온 직후 (2단계). 경로 문자열로 폰트·텍스처를 다시 찾는 데 쓴다.
 	virtual void OnLoaded() {}

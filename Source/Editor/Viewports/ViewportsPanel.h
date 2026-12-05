@@ -112,6 +112,7 @@ private:
 	int32 GameViewportIndex = -1;
 	ImVec2 ContentOrigin{};
 	ImVec2 ContentSize{1.0f, 1.0f};
+	ImGuiID WindowMoveId = 0;
 	int LastRenderedFrame = -1;
 	bool bHovered = false;
 	bool bFocused = false;

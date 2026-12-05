@@ -32,6 +32,10 @@ public:
 	virtual bool InitializeStandalone(const FString& MapPath);
 	// 게임 뷰포트를 만들고 월드 BeginPlay를 호출한다. PIE와 패키징 게임이 같이 쓴다.
 	virtual bool StartGameInstance();
+	virtual void TickSession(float DeltaTime) {}
+	virtual void OnWorldLoaded(const FString& MapPath) {}
+	void PrepareWorldTravel();
+	void AttachTraveledWorld(UWorld* NewWorld, const FString& MapPath);
 
 	void SetPendingNetMode(EWorldNetMode InNetMode) { PendingNetMode = InNetMode; }
 	EWorldNetMode GetPendingNetMode() const { return PendingNetMode; }

@@ -3,6 +3,7 @@
 #include "Network/LanNetDriver.h"
 #include "Network/ReplicationManager.h"
 #include "Engine/World.h"
+#include "Engine/Engine.h"
 #include "GameFramework/GameMode.h"
 #include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
@@ -398,6 +399,8 @@ void FLanNetDriver::Shutdown()
 
 	Connections.Empty();
 	PendingActorRpcs.Reset();
+	DeferredTravelPackets.Reset();
+	bDeferringTravelSnapshot = false;
 	ServerPeer = nullptr;
 	ActivePort = 0;
 	LocalClientPlayerId = LanInvalidPlayerId;
@@ -409,6 +412,40 @@ void FLanNetDriver::Shutdown()
 	{
 		bENetAcquired = false;
 		ReleaseENetRuntime();
+	}
+}
+
+void FLanNetDriver::PrepareWorldTravel()
+{
+	PendingActorRpcs.Reset();
+	if (bIsListenServer)
+		for (auto& Connection : Connections)
+			if (Connection) Connection->SetOwningController(nullptr);
+	World = nullptr;
+}
+
+void FLanNetDriver::RestoreConnectionsAfterWorldTravel()
+{
+	if (bIsClient)
+	{
+		if (World && World->GetPlayerController())
+			World->GetPlayerController()->SetNetPlayerId(LocalClientPlayerId);
+		if (World && World->GetReplicationManager())
+			World->GetReplicationManager()->SetLocalClientPlayerId(LocalClientPlayerId);
+		bDeferringTravelSnapshot = false;
+		TArray<TArray<uint8>> Packets = std::move(DeferredTravelPackets);
+		for (const TArray<uint8>& Packet : Packets)
+			HandleClientReceive(Packet.GetData(), Packet.Num());
+		return;
+	}
+	if (!bIsListenServer || !World || !World->GetGameMode()) return;
+	for (auto& Connection : Connections)
+	{
+		if (!Connection || !Connection->IsLoggedIn() || !Connection->IsConnected()) continue;
+		APlayerController* Controller = World->GetGameMode()->RestorePlayerForTravel(Connection.get());
+		if (!Controller) continue;
+		if (FReplicationManager* Manager = World->GetReplicationManager())
+			Manager->BuildInitialState(Connection.get());
 	}
 }
 
@@ -643,6 +680,20 @@ void FLanNetDriver::HandleClientReceive(const uint8* Data, size_t Size)
 	{
 		KRS_LOG(Warning, "[LanNet] Client dropped packet with mismatched protocol version {}",
 			Header.ProtocolVersion);
+		return;
+	}
+	FWorldContext* Context = World && GEngine ? GEngine->GetWorldContextFromWorld(World) : nullptr;
+	if (Context && !Context->TravelURL.empty() && Header.MessageType != ELanMessageType::ActorRpc)
+	{
+		if (Header.MessageType == ELanMessageType::InitialStateBegin)
+			bDeferringTravelSnapshot = true;
+		if (bDeferringTravelSnapshot)
+		{
+			TArray<uint8> Packet;
+			Packet.SetNum(static_cast<int32>(Size));
+			std::memcpy(Packet.GetData(), Data, Size);
+			DeferredTravelPackets.Add(std::move(Packet));
+		}
 		return;
 	}
 

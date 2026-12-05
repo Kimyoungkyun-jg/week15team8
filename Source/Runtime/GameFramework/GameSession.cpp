@@ -118,6 +118,22 @@ bool AGameSession::UnregisterPlayer(FLanNetConnection* Connection)
 	return true;
 }
 
+bool AGameSession::RestorePlayer(FLanNetConnection* Connection, APlayerController* Controller)
+{
+	if (!Connection || !Controller || !Connection->IsLoggedIn()) return false;
+	const int32 SlotIndex = Connection->GetPlayerSlot();
+	if (SlotIndex <= HostSlotIndex || SlotIndex >= MaxPlayers || Slots[SlotIndex].bOccupied) return false;
+	FGameSessionPlayerSlot& Slot = Slots[SlotIndex];
+	Slot.bOccupied = true;
+	Slot.PlayerId = Connection->GetPlayerId();
+	Slot.Connection = Connection;
+	Slot.Controller = Controller;
+	Connection->SetOwningController(Controller);
+	Controller->SetNetPlayerId(Slot.PlayerId);
+	Controller->SetIsLocalController(false);
+	return true;
+}
+
 bool AGameSession::UnregisterController(APlayerController* Controller)
 {
 	if (!Controller)

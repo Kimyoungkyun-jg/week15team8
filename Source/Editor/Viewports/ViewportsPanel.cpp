@@ -25,6 +25,7 @@
 #include "Particles/ParticleEmitterInstance.h"
 #include "Editor/Gizmo/Gizmo.h"
 #include "Input/InputSystem.h"
+#include <imgui_internal.h>
 
 
 namespace {
@@ -131,8 +132,14 @@ FVector2 FViewportsPanel::GetLocalMousePosition() const {
 bool FViewportsPanel::IsHovered() const {
 	// 패널 경계(도킹 분할선, 창 크기 조절 테두리)와 뷰포트 분할선은 ImGui 항목이라 hover 상태가 된다.
 	// 누르는 프레임에는 아직 Active가 아니므로 hover도 함께 막아야 클릭이 뷰포트 카메라 조작으로 새지 않는다.
+	// 뷰포트 배경 클릭으로 잡힌 MoveId는 실제 창 이동이 아니면 UI 클릭을 유지한다
+	const ImGuiID ActiveId = ImGui::GetActiveID();
+	const bool bViewportCanvasActive =
+		WindowMoveId != 0 &&
+		ActiveId == WindowMoveId &&
+		(!GImGui || GImGui->MovingWindow == nullptr);
 	if (ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel) ||
-		ImGui::IsAnyItemActive() || ImGui::IsAnyItemHovered()) return false;
+		(ActiveId != 0 && !bViewportCanvasActive) || ImGui::IsAnyItemHovered()) return false;
 	POINT ToolbarCursor{};
 	if (::GetCursorPos(&ToolbarCursor))
 		for (const auto& Rect : ToolbarRects)
@@ -180,6 +187,9 @@ void FViewportsPanel::OnRender() {
 			ImGuiWindowFlags_NoScrollbar |
 			ImGuiWindowFlags_NoScrollWithMouse |
 			ImGuiWindowFlags_NoTitleBar);
+
+	if (ImGuiWindow* Window = ImGui::GetCurrentWindow())
+		WindowMoveId = Window->MoveId;
 
 	ContentOrigin = ImGui::GetCursorScreenPos();
 	ContentSize = ImGui::GetContentRegionAvail();

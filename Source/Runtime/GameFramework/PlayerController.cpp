@@ -450,6 +450,7 @@ bool APlayerController::BeginRightDragLook()
 	{
 		return false;
 	}
+	if (!World->AllowsMouseCapture()) return false;
 
 	const AGameMode* GameMode = World->GetGameMode();
 	if (GameMode && !GameMode->AllowsPlayerControllerInput())

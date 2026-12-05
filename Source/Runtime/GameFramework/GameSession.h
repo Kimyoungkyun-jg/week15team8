@@ -29,6 +29,7 @@ public:
 
 	bool RegisterHost(APlayerController* HostController);
 	int32 RegisterPlayer(FLanNetConnection* Connection, APlayerController* Controller);
+	bool RestorePlayer(FLanNetConnection* Connection, APlayerController* Controller);
 	bool UnregisterPlayer(FLanNetConnection* Connection);
 	bool UnregisterController(APlayerController* Controller);
 

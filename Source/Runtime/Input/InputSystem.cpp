@@ -1,6 +1,23 @@
 #include "EnginePCH.h"
 #include "InputSystem.h"
 
+void FInputSystem::OnCharacter(wchar_t Character)
+{
+	if (Character >= 32 && Character != 127) PendingCharacters += Character;
+}
+
+FString FInputSystem::ConsumeTextInput()
+{
+	if (PendingCharacters.empty()) return {};
+	const int Size = WideCharToMultiByte(CP_UTF8, 0, PendingCharacters.data(),
+		static_cast<int>(PendingCharacters.size()), nullptr, 0, nullptr, nullptr);
+	FString Result(static_cast<size_t>(Size), '\0');
+	if (Size > 0) WideCharToMultiByte(CP_UTF8, 0, PendingCharacters.data(),
+		static_cast<int>(PendingCharacters.size()), Result.data(), Size, nullptr, nullptr);
+	PendingCharacters.clear();
+	return Result;
+}
+
 bool FInputSystem::IsMouseDown(EMouseButton MouseCode)
 {
     return bMouseStates[static_cast<int>(MouseCode)];
@@ -112,6 +129,7 @@ void FInputSystem::SyncMousePosition(int32 x, int32 y)
 
 void FInputSystem::ClearAllStates()
 {
+	PendingCharacters.clear();
     // 포커스를 잃으면 WM_KEYUP / WM_*BUTTONUP 이 이 창으로 오지 않는다.
     // 현재 상태만 비워서 다음 UpdateInputStates 에서 Released 가 한 번 발생하도록 한다.
     std::memset(bKeyStates, 0, sizeof(bKeyStates));

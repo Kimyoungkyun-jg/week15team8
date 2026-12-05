@@ -45,6 +45,7 @@ public:
 
 	virtual void MouseMove(FViewport* Viewport, int32 X, int32 Y) override;
 	virtual bool InputKey(FViewport* Viewport, int32 Key, bool bDown) override;
+	bool InputText(const FString& Text);
 	virtual bool InputAxis(FViewport* Viewport, int32 ControllerId, EGameInputAxis AxisKey, float Delta, float DeltaTime) override;
 	bool ConsumeExitRequest()
 	{
@@ -132,6 +133,7 @@ private:
 	TArray<UUserWidget*> ViewportWidgets;   // ZOrder 오름차순
 	UWidget* HoveredWidget = nullptr;
 	UWidget* PressedWidget = nullptr;
+	UWidget* FocusedWidget = nullptr;
 	int32 UIMouseX = 0;
 	int32 UIMouseY = 0;
 

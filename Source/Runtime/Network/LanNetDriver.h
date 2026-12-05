@@ -21,6 +21,8 @@ class FLanNetDriver
 public:
 	FLanNetDriver();
 	~FLanNetDriver();
+	static bool AcquireENetRuntime();
+	static void ReleaseENetRuntime();
 
 	bool InitListen(uint16 Port);
 	bool InitClient(const FString& HostAddress, uint16 Port);
@@ -28,6 +30,8 @@ public:
 	void CaptureWorldState(float DeltaTime);
 	void TickFlush();
 	void Shutdown();
+	void PrepareWorldTravel();
+	void RestoreConnectionsAfterWorldTravel();
 	bool SendClientInputCommand(const FLanPlayerInputCommand& Command, bool bReliable);
 	bool SendActorRpc(AActor* Actor, const FFunction& Function, const TArray<FScriptValue>& Args);
 	void HandleServerActorRpc(FLanNetConnection* Connection, const FLanActorRpc& Rpc);
@@ -54,8 +58,6 @@ public:
 	FLanNetConnection* FindConnectionByController(const APlayerController* Controller) const;
 
 private:
-	static bool AcquireENetRuntime();
-	static void ReleaseENetRuntime();
 
 	void HandleServerConnect(ENetPeer* Peer);
 	void HandleServerReceive(ENetPeer* Peer, const uint8* Data, size_t Size);
@@ -84,4 +86,6 @@ private:
 	TArray<TUniquePtr<FLanNetConnection>> Connections;
 	struct FPendingActorRpc { bool bReliable; TArray<uint8> Packet; uint32 OwnerPlayerId; bool bMulticast; };
 	TArray<FPendingActorRpc> PendingActorRpcs;
+	TArray<TArray<uint8>> DeferredTravelPackets;
+	bool bDeferringTravelSnapshot = false;
 };

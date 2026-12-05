@@ -16,6 +16,7 @@
 #include "Asset/AssetManager.h"
 #include "Audio/SoundWave.h"
 #include "GameFramework/PlayerController.h"
+#include "Game/Lobby/LobbyGameMode.h"
 #include "Input/MouseCapture.h"
 
 namespace
@@ -79,6 +80,14 @@ namespace LuaBindingsDetail
 
 	void RegisterGameplay(sol::state& Lua)
 	{
+		Lua.set_function("IsLobbyEveryoneReady", [](sol::this_environment Env) {
+			ALobbyGameMode* Mode = Cast<ALobbyGameMode>(OwnerFromEnv(Env));
+			return Mode && Mode->AreAllPlayersReady();
+		});
+		Lua.set_function("StartLobbyGame", [](sol::this_environment Env, const FString& MapPath) {
+			if (ALobbyGameMode* Mode = Cast<ALobbyGameMode>(OwnerFromEnv(Env)))
+				Mode->StartGameFromLobby(MapPath);
+		});
 		// 실제 전환은 다음 Tick 시작. 호출한 뒤의 코드도 이번 프레임에는 그대로 실행된다.
 		Lua.set_function("OpenLevel", [](sol::this_environment ThisEnv, const FString& LevelName) {
 			UGameplayStatics::OpenLevel(WorldFromEnv(ThisEnv, "OpenLevel"), LevelName);

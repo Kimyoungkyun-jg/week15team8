@@ -1,0 +1,15 @@
+{
+  "Version": 4,
+  "World": {
+    "PersistentLevel": {
+      "Actors": [],
+      "Properties": {}
+    },
+    "Properties": {
+      "GameModeClassName": "AMainMenuGameMode",
+      "PlayerControllerClassName": "ASurvivorPlayerController",
+      "PlayerPawnClassName": "",
+      "HUDClassName": ""
+    }
+  }
+}

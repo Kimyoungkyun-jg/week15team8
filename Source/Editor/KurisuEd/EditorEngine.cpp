@@ -2016,6 +2016,7 @@ void UEditorEngine::Tick(const float DeltaTime)
 			if (PIEContext->OwningGameInstance)
 			{
 				PIEContext->OwningGameInstance->TickNetDispatch();
+				PIEContext->OwningGameInstance->TickSession(DeltaTime);
 			}
 		}
 	}
