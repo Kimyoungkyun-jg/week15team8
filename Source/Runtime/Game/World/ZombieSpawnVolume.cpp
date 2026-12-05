@@ -31,7 +31,7 @@ void AZombieSpawnVolume::BeginPlay()
 {
 	Super::BeginPlay();
 	UWorld* World = GetWorld();
-	if (!World || !World->IsGameWorld() || ZombieCount <= 0) return;
+	if (!World || !World->IsGameWorld() || !World->HasAuthority() || ZombieCount <= 0) return;
 
 	const FVector Center = Box->GetWorldLocation();
 	const FVector Extent = Box->GetScaledBoxExtent();

@@ -32,6 +32,7 @@ namespace
 	constexpr float ZombieCapsuleRadius = 0.3f;
 	constexpr float ZombieCapsuleHalfHeight = 0.85f;
 	constexpr float ZombieMeshScale = 0.85f;
+	constexpr float CorpseLifetimeSeconds = 5.0f;
 }
 
 bool AZombieActor::bDebugFreezeAI = false;
@@ -107,6 +108,7 @@ void AZombieActor::InitializeReplicatedPresentation()
 {
 	Super::InitializeReplicatedPresentation();
 	BindStatusCallbacks();
+	OnRep_PooledActive();
 }
 
 int32 AZombieActor::GetHealth() const
@@ -117,6 +119,71 @@ int32 AZombieActor::GetHealth() const
 bool AZombieActor::IsDead() const
 {
 	return bIsDead || !StatusComponent || StatusComponent->IsDead();
+}
+
+void AZombieActor::DeactivateToPool()
+{
+	if (!HasServerAuthority() || !bPoolManaged || !bPooledActive) return;
+	ReleaseActiveAbilityEffects();
+	SetAbilityState(0, nullptr);
+	if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+	if (GetSkeletalMeshComponent() && GetSkeletalMeshComponent()->IsRagdollActive()) StopRagdoll();
+	if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
+	if (StatusComponent) StatusComponent->ClearAllEffects();
+	Target = nullptr;
+	bPooledActive = false;
+	CorpseLifeRemaining = -1.0f;
+	OnRep_PooledActive();
+}
+
+void AZombieActor::ActivateFromPool(const FTransform& SpawnTransform)
+{
+	if (!HasServerAuthority() || !bPoolManaged || bPooledActive) return;
+	if (GetRootComponent()) GetRootComponent()->SetTransform(SpawnTransform);
+	if (StatusComponent)
+	{
+		StatusComponent->ClearAllEffects();
+		StatusComponent->InitializeHealth(StatusComponent->GetMaxHealth());
+	}
+	bIsDead = false;
+	bClientDeathPresentationApplied = false;
+	CorpseLifeRemaining = -1.0f;
+	Target = nullptr;
+	AttackTimer = 0.0f;
+	StunTimeLeft = 0.0f;
+	PathRepathTimer = 0.0f;
+	bAttackLanded = false;
+	SetAbilityState(0, nullptr);
+	ResetPooledAbilityState();
+	bPooledActive = true;
+	OnRep_PooledActive();
+}
+
+void AZombieActor::OnRep_PooledActive()
+{
+	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
+	if (MeshComponent)
+	{
+		MeshComponent->SetHiddenInGame(!bPooledActive);
+		MeshComponent->SetComponentTickEnabled(bPooledActive);
+		if (bPooledActive) MeshComponent->SetCollisionProfile(ECollisionProfile::CharacterMesh);
+		else MeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		if (bPooledActive && !ZombieAnimBlueprintPath.empty())
+			MeshComponent->SetAnimBlueprint(ZombieAnimBlueprintPath);
+		if (!bPooledActive) MeshComponent->ClearReplicatedRagdollPose();
+	}
+	SetActorEnableCollision(bPooledActive);
+	if (CapsuleComponent)
+	{
+		if (bPooledActive) CapsuleComponent->SetCollisionProfile(ECollisionProfile::Pawn);
+		else CapsuleComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+	if (RightHandHitCapsule) RightHandHitCapsule->bGenerateOverlapEvents = false;
+	if (GetCharacterMovement()) GetCharacterMovement()->SetComponentTickEnabled(bPooledActive);
+	if (PathFollowingComponent) PathFollowingComponent->SetComponentTickEnabled(bPooledActive);
+	if (CombatTuningScript) CombatTuningScript->SetComponentTickEnabled(bPooledActive);
+	PrimaryActorTick.SetTickFunctionEnable(bPooledActive);
+	if (bPooledActive) bClientDeathPresentationApplied = false;
 }
 
 void AZombieActor::DisableDefaultCombatTuningScript()
@@ -139,15 +206,15 @@ void AZombieActor::ConfigureZombieAssets(
 		return;
 	}
 
-	MeshComponent->SetRelativeLocation(MeshRelativeLocation);
-	MeshComponent->SetRelativeScale3D(MeshRelativeScale);
-
 	if (!MeshPath.empty())
 	{
 		USkeletalMesh* Mesh = UAssetManager::GetAssetByPath<USkeletalMesh>(MeshPath);
 		if (Mesh)
 		{
+			MeshComponent->SetRelativeLocation(MeshRelativeLocation);
+			MeshComponent->SetRelativeScale3D(MeshRelativeScale);
 			MeshComponent->SetSkeletalMesh(Mesh);
+			ZombieAnimBlueprintPath = AnimBlueprintPath;
 			if (!AnimBlueprintPath.empty() && !MeshComponent->SetAnimBlueprint(AnimBlueprintPath))
 			{
 				KRS_LOG(Error, "Failed to assign {} to AZombieActor ({})",
@@ -156,7 +223,10 @@ void AZombieActor::ConfigureZombieAssets(
 		}
 		else
 		{
-			KRS_LOG(Error, "Failed to load zombie mesh {} for AZombieActor", MeshPath);
+			if (MeshComponent->GetSkeletalMesh())
+				KRS_LOG(Warning, "Using common zombie mesh until {} is imported", MeshPath);
+			else
+				KRS_LOG(Error, "Failed to load zombie mesh {} for AZombieActor", MeshPath);
 		}
 	}
 }
@@ -460,12 +530,19 @@ void AZombieActor::Tick(float DeltaTime)
 
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent->GetAnimInstance());
+	if (!bPooledActive) return;
 	if (IsDead())
 	{
-		if (bRemoveCorpse)
+		if (CorpseLifeRemaining >= 0.0f)
 		{
-			Destroy();
-			return;
+			CorpseLifeRemaining = FMath::Max(0.0f, CorpseLifeRemaining - DeltaTime);
+			if (CorpseLifeRemaining <= 0.0f)
+			{
+				if (MeshComponent && MeshComponent->IsRagdollActive()) StopRagdoll();
+				if (bPoolManaged) DeactivateToPool();
+				else Destroy();
+				return;
+			}
 		}
 		if (RightHandHitCapsule) RightHandHitCapsule->bGenerateOverlapEvents = false;
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
@@ -601,6 +678,7 @@ void AZombieActor::ApplyClientDeathPresentation()
 void AZombieActor::OnDeath(AActor* Killer)
 {
 	(void)Killer;
+	CorpseLifeRemaining = CorpseLifetimeSeconds;
 	ReleaseActiveAbilityEffects();
 	SetAbilityState(0, nullptr);
 	if (RightHandHitCapsule) RightHandHitCapsule->bGenerateOverlapEvents = false;
@@ -608,12 +686,8 @@ void AZombieActor::OnDeath(AActor* Killer)
 	if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
 
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
-	if (MeshComponent && MeshComponent->HasArticulatedBodies())
-	{
-		if (StartRagdoll()) return;
-		KRS_LOG(Warning, "Failed to start zombie ragdoll");
-	}
-	else
+	const bool bStartedRagdoll = MeshComponent && MeshComponent->HasArticulatedBodies() && StartRagdoll();
+	if (!bStartedRagdoll)
 	{
 		if (CapsuleComponent)
 		{
@@ -626,8 +700,7 @@ void AZombieActor::OnDeath(AActor* Killer)
 			Anim->RequestDeath();
 		}
 	}
-	// 탈출 모드의 일반 좀비는 래그돌이 없으면 피해 처리가 끝난 다음 Tick에서 제거한다.
-	bRemoveCorpse = UsesEscapeGameTuning();
+	// 래그돌을 실행할 수 없는 메시도 사망 포즈를 5초 유지한 뒤 제거한다.
 }
 
 void AZombieActor::OnRep_IsDead()

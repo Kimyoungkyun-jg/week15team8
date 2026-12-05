@@ -391,7 +391,7 @@ void ASmokerZombie::UpdateTongueVisual()
 		return;
 	}
 
-	if (IsDead())
+	if (IsDead() || !IsPooledActive())
 	{
 		TongueBeamComponent->SetVisibility(false);
 		TongueBeamComponent->SetHiddenInGame(true);
@@ -571,4 +571,14 @@ void ASmokerZombie::OnAbilityStateReplicated()
 void ASmokerZombie::ReleaseActiveAbilityEffects()
 {
 	BreakTongue(false);
+}
+
+void ASmokerZombie::ResetPooledAbilityState()
+{
+	GrabbedTarget = nullptr;
+	TongueCooldownTimer = 0.0f;
+	AbilityElapsed = 0.0f;
+	CurrentTongueLength = 0.0f;
+	ReplicatedTongueLength = 0.0f;
+	UpdateTongueVisual();
 }

@@ -184,7 +184,11 @@ namespace
 		{
 			if (!ReadTransform(Reader, Bone)) return;
 		}
-		if (Reader.IsAtEnd()) Character.GetSkeletalMeshComponent()->ApplyReplicatedRagdollPose(Relative, Start, Pose);
+		if (Reader.IsAtEnd())
+		{
+			if (const AZombieActor* Zombie = Cast<AZombieActor>(&Character); Zombie && !Zombie->IsPooledActive()) return;
+			Character.GetSkeletalMeshComponent()->ApplyReplicatedRagdollPose(Relative, Start, Pose);
+		}
 	}
 
 	void ApplyEffect(UWorld& World, FLanPacketReader& Reader, ASurvivorCharacter& Survivor)

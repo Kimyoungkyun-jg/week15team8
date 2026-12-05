@@ -27,6 +27,10 @@ public:
 	bool SetHealth(int32 InHealth);
 	int32 GetHealth() const;
 	bool IsDead() const;
+	bool IsPooledActive() const { return bPooledActive; }
+	void SetPoolManaged(bool bManaged) { bPoolManaged = bManaged; }
+	void ActivateFromPool(const FTransform& SpawnTransform);
+	void DeactivateToPool();
 	UZombieStatusComponent* GetStatusComponent() const { return StatusComponent; }
 	bool SetCombatTuning(float InDetectionRadius, float InAttackRadius,
 		float InAttackCooldown, float InWalkSpeed);
@@ -43,6 +47,8 @@ public:
 	void OnRep_IsDead();
 	UFUNCTION()
 	void OnRep_AbilityState();
+	UFUNCTION()
+	void OnRep_PooledActive();
 
 protected:
 	void ConfigureZombieAssets(
@@ -59,6 +65,7 @@ protected:
 	virtual void OnAbilityNotify(const FString& NotifyName) {}
 	virtual void OnAbilityStateReplicated() {}
 	virtual void ReleaseActiveAbilityEffects() {}
+	virtual void ResetPooledAbilityState() {}
 
 	float PlayAbilityMontage(const FString& MontagePath, float PlayRate = 1.0f, const FString& StartSection = "");
 	void StopAbilityMontage(float BlendOutTime = 0.1f);
@@ -87,6 +94,10 @@ protected:
 	float PathRepathTimer = 0.0f;
 	bool bUseBaseRightHandMelee = true;
 	bool bClientDeathPresentationApplied = false;
+	FString ZombieAnimBlueprintPath;
+	UPROPERTY(ReplicatedUsing=OnRep_PooledActive)
+	bool bPooledActive = true;
+	bool bPoolManaged = false;
 	UPROPERTY(ReplicatedUsing=OnRep_IsDead)
 	bool bIsDead = false;
 	UPROPERTY(ReplicatedUsing=OnRep_AbilityState)
@@ -112,5 +123,5 @@ private:
 	void OnRightHandOverlap(UPrimitiveComponent* Self, AActor* OtherActor, UPrimitiveComponent* OtherComponent);
 	uint32 AppliedTuningVersion = 0;
 	bool bAttackLanded = false;
-	bool bRemoveCorpse = false;
+	float CorpseLifeRemaining = -1.0f;
 };

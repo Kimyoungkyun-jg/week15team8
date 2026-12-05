@@ -1,6 +1,8 @@
 #pragma once
 
 #include "GameFramework/GameMode.h"
+#include "Containers/Array.h"
+#include "Math/Transform.h"
 #include "EscapeGameMode.generated.h"
 
 // 탈출 게임 모드. 씬의 GameModeClassName을 "AEscapeGameMode"로 두면
@@ -23,5 +25,14 @@ public:
 
 private:
 	void ApplyPlayerSettings(APlayerController* Player);
+	void SpawnZombieWave();
+	class AZombieActor* AcquireZombie(int32 Type, const FTransform& SpawnTransform);
+	TArray<class AZombieActor*> ZombiePools[6];
+	uint32 NextSpawnPlayerIndex = 0;
+	float ZombieSpawnTimer = 5.0f;
+	UPROPERTY(EditAnywhere)
+	float ZombieSpawnInterval = 20.0f;
+	UPROPERTY(EditAnywhere)
+	int32 CommonZombiesPerWave = 10;
 	uint32 AppliedTuningVersion = 0;
 };

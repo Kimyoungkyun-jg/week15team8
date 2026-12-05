@@ -26,6 +26,7 @@ protected:
 	void TryPrimaryAttack(float DeltaTime) override;
 	void OnAbilityNotify(const FString& NotifyName) override;
 	void ReleaseActiveAbilityEffects() override;
+	void ResetPooledAbilityState() override;
 
 private:
 	void ReleaseCarriedVictim();

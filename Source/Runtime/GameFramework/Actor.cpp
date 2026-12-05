@@ -138,6 +138,7 @@ bool AActor::TryCallScripts(const char* Name, float X, float Y)
 				return true;
 		}
 	}
+	return false;
 }
 
 void AActor::RegisterAllActorTickFunctions(bool bRegister)

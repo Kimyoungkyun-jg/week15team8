@@ -146,7 +146,7 @@ bool FGameViewportClient::InputKey(FViewport* Viewport, int32 Key, bool bDown)
 			return true;
 		}
 
-		if (bDown && bHasLocalPointer && !World->IsPaused())
+		if (bDown && PC->UsesFreeCursorInput() && bHasLocalPointer && !World->IsPaused())
 		{
 			const auto* GameMode = World->GetGameMode();
 			auto* Pawn = PC->GetPawn();

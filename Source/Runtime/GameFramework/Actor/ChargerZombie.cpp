@@ -394,3 +394,13 @@ void AChargerZombie::ReleaseActiveAbilityEffects()
 	SetAbilityState(PhaseIdle, nullptr);
 	StopAbilityMontage(0.1f);
 }
+
+void AChargerZombie::ResetPooledAbilityState()
+{
+	CarriedTarget = nullptr;
+	BowledActors.Reset();
+	ChargeCooldownTimer = 0.0f;
+	ChargeElapsed = 0.0f;
+	SlamElapsed = 0.0f;
+	PummelTimer = 0.0f;
+}

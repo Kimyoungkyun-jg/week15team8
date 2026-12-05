@@ -32,6 +32,7 @@ protected:
 	void OnAbilityNotify(const FString& NotifyName) override;
 	void OnAbilityStateReplicated() override;
 	void ReleaseActiveAbilityEffects() override;
+	void ResetPooledAbilityState() override;
 
 private:
 	bool HasLineOfSightTo(const ACharacter* Candidate) const;

@@ -229,3 +229,10 @@ void ATankZombie::ReleaseActiveAbilityEffects()
 	SetAbilityState(PhaseIdle, nullptr);
 	AbilityElapsed = 0.0f;
 }
+
+void ATankZombie::ResetPooledAbilityState()
+{
+	RockCooldownTimer = 0.0f;
+	AbilityElapsed = 0.0f;
+	bHasRoared = false;
+}

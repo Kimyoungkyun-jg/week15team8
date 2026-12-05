@@ -491,6 +491,7 @@ void UStatusComponent::OnRep_CurrentHealth()
 {
 	const int32 OldHealth = LastObservedHealth;
 	LastObservedHealth = CurrentHealth;
+	if (CurrentHealth > 0) bDiedDispatched = false;
 
 	if (OnHealthChanged && CurrentHealth != OldHealth)
 	{

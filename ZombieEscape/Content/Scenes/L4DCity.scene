@@ -158874,776 +158874,6 @@
                     "RootComponentName": "DefaultSceneRoot"
                 },
                 {
-                    "Class": "AZombieSpawnVolume",
-                    "Components": [
-                        {
-                            "Class": "USceneComponent",
-                            "DefaultSubobjectName": "DefaultSceneRoot",
-                            "Name": "DefaultSceneRoot",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "Transform": {
-                                    "Location": {
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bHiddenInGame": false,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
-                        },
-                        {
-                            "Class": "UBoxComponent",
-                            "DefaultSubobjectName": "Box",
-                            "Name": "Box",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "BodyInstance": {
-                                    "AngularDamping": 0.05000000074505806,
-                                    "CollisionEnabled": "NoCollision",
-                                    "CollisionResponses": {
-                                        "Camera": "Overlap",
-                                        "Destructible": "Overlap",
-                                        "Pawn": "Overlap",
-                                        "PhysicsBody": "Overlap",
-                                        "Vehicle": "Overlap",
-                                        "Visibility": "Overlap",
-                                        "Weapon": "Overlap",
-                                        "WorldDynamic": "Overlap",
-                                        "WorldStatic": "Overlap"
-                                    },
-                                    "LinearDamping": 0.009999999776482582,
-                                    "MassInKgOverride": 0.0,
-                                    "ObjectType": "WorldDynamic",
-                                    "bEnableGravity": true,
-                                    "bSimulatePhysics": false,
-                                    "bUseTriangleMesh": false
-                                },
-                                "BoxExtent": {
-                                    "X": 3.3499999046325684,
-                                    "Y": 5.599999904632568,
-                                    "Z": 1.5
-                                },
-                                "ShapeColor": 4286105710,
-                                "Transform": {
-                                    "Location": {
-                                        "X": 40.25,
-                                        "Y": 58.5,
-                                        "Z": 1.25
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bCastShadow": false,
-                                "bDrawOnlyIfSelected": false,
-                                "bGenerateOverlapEvents": false,
-                                "bHiddenInGame": false,
-                                "bReceiveShadow": false,
-                                "bReceivesDecals": true,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
-                        }
-                    ],
-                    "Name": "ZombieSpawn_0",
-                    "ParentActor": "",
-                    "ParentComponent": "",
-                    "Properties": {
-                        "MinSpacing": 1.0,
-                        "ScriptPath": "",
-                        "ZombieCount": 10,
-                        "bActorEnableCollision": true,
-                        "bReplicates": false
-                    },
-                    "RootComponentName": "Box"
-                },
-                {
-                    "Class": "AZombieSpawnVolume",
-                    "Components": [
-                        {
-                            "Class": "USceneComponent",
-                            "DefaultSubobjectName": "DefaultSceneRoot",
-                            "Name": "DefaultSceneRoot",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "Transform": {
-                                    "Location": {
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bHiddenInGame": false,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
-                        },
-                        {
-                            "Class": "UBoxComponent",
-                            "DefaultSubobjectName": "Box",
-                            "Name": "Box",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "BodyInstance": {
-                                    "AngularDamping": 0.05000000074505806,
-                                    "CollisionEnabled": "NoCollision",
-                                    "CollisionResponses": {
-                                        "Camera": "Overlap",
-                                        "Destructible": "Overlap",
-                                        "Pawn": "Overlap",
-                                        "PhysicsBody": "Overlap",
-                                        "Vehicle": "Overlap",
-                                        "Visibility": "Overlap",
-                                        "Weapon": "Overlap",
-                                        "WorldDynamic": "Overlap",
-                                        "WorldStatic": "Overlap"
-                                    },
-                                    "LinearDamping": 0.009999999776482582,
-                                    "MassInKgOverride": 0.0,
-                                    "ObjectType": "WorldDynamic",
-                                    "bEnableGravity": true,
-                                    "bSimulatePhysics": false,
-                                    "bUseTriangleMesh": false
-                                },
-                                "BoxExtent": {
-                                    "X": 3.8499999046325684,
-                                    "Y": 4.599999904632568,
-                                    "Z": 1.5
-                                },
-                                "ShapeColor": 4286105710,
-                                "Transform": {
-                                    "Location": {
-                                        "X": 71.25,
-                                        "Y": 62.5,
-                                        "Z": 1.25
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bCastShadow": false,
-                                "bDrawOnlyIfSelected": false,
-                                "bGenerateOverlapEvents": false,
-                                "bHiddenInGame": false,
-                                "bReceiveShadow": false,
-                                "bReceivesDecals": true,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
-                        }
-                    ],
-                    "Name": "ZombieSpawn_1",
-                    "ParentActor": "",
-                    "ParentComponent": "",
-                    "Properties": {
-                        "MinSpacing": 1.0,
-                        "ScriptPath": "",
-                        "ZombieCount": 10,
-                        "bActorEnableCollision": true,
-                        "bReplicates": false
-                    },
-                    "RootComponentName": "Box"
-                },
-                {
-                    "Class": "AZombieSpawnVolume",
-                    "Components": [
-                        {
-                            "Class": "USceneComponent",
-                            "DefaultSubobjectName": "DefaultSceneRoot",
-                            "Name": "DefaultSceneRoot",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "Transform": {
-                                    "Location": {
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bHiddenInGame": false,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
-                        },
-                        {
-                            "Class": "UBoxComponent",
-                            "DefaultSubobjectName": "Box",
-                            "Name": "Box",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "BodyInstance": {
-                                    "AngularDamping": 0.05000000074505806,
-                                    "CollisionEnabled": "NoCollision",
-                                    "CollisionResponses": {
-                                        "Camera": "Overlap",
-                                        "Destructible": "Overlap",
-                                        "Pawn": "Overlap",
-                                        "PhysicsBody": "Overlap",
-                                        "Vehicle": "Overlap",
-                                        "Visibility": "Overlap",
-                                        "Weapon": "Overlap",
-                                        "WorldDynamic": "Overlap",
-                                        "WorldStatic": "Overlap"
-                                    },
-                                    "LinearDamping": 0.009999999776482582,
-                                    "MassInKgOverride": 0.0,
-                                    "ObjectType": "WorldDynamic",
-                                    "bEnableGravity": true,
-                                    "bSimulatePhysics": false,
-                                    "bUseTriangleMesh": false
-                                },
-                                "BoxExtent": {
-                                    "X": 5.599999904632568,
-                                    "Y": 5.599999904632568,
-                                    "Z": 1.5
-                                },
-                                "ShapeColor": 4286105710,
-                                "Transform": {
-                                    "Location": {
-                                        "X": 117.0,
-                                        "Y": 67.0,
-                                        "Z": 1.25
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bCastShadow": false,
-                                "bDrawOnlyIfSelected": false,
-                                "bGenerateOverlapEvents": false,
-                                "bHiddenInGame": false,
-                                "bReceiveShadow": false,
-                                "bReceivesDecals": true,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
-                        }
-                    ],
-                    "Name": "ZombieSpawn_2",
-                    "ParentActor": "",
-                    "ParentComponent": "",
-                    "Properties": {
-                        "MinSpacing": 1.0,
-                        "ScriptPath": "",
-                        "ZombieCount": 10,
-                        "bActorEnableCollision": true,
-                        "bReplicates": false
-                    },
-                    "RootComponentName": "Box"
-                },
-                {
-                    "Class": "AZombieSpawnVolume",
-                    "Components": [
-                        {
-                            "Class": "USceneComponent",
-                            "DefaultSubobjectName": "DefaultSceneRoot",
-                            "Name": "DefaultSceneRoot",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "Transform": {
-                                    "Location": {
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bHiddenInGame": false,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
-                        },
-                        {
-                            "Class": "UBoxComponent",
-                            "DefaultSubobjectName": "Box",
-                            "Name": "Box",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "BodyInstance": {
-                                    "AngularDamping": 0.05000000074505806,
-                                    "CollisionEnabled": "NoCollision",
-                                    "CollisionResponses": {
-                                        "Camera": "Overlap",
-                                        "Destructible": "Overlap",
-                                        "Pawn": "Overlap",
-                                        "PhysicsBody": "Overlap",
-                                        "Vehicle": "Overlap",
-                                        "Visibility": "Overlap",
-                                        "Weapon": "Overlap",
-                                        "WorldDynamic": "Overlap",
-                                        "WorldStatic": "Overlap"
-                                    },
-                                    "LinearDamping": 0.009999999776482582,
-                                    "MassInKgOverride": 0.0,
-                                    "ObjectType": "WorldDynamic",
-                                    "bEnableGravity": true,
-                                    "bSimulatePhysics": false,
-                                    "bUseTriangleMesh": false
-                                },
-                                "BoxExtent": {
-                                    "X": 5.599999904632568,
-                                    "Y": 5.599999904632568,
-                                    "Z": 1.5
-                                },
-                                "ShapeColor": 4286105710,
-                                "Transform": {
-                                    "Location": {
-                                        "X": 150.5,
-                                        "Y": 74.5,
-                                        "Z": 1.25
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bCastShadow": false,
-                                "bDrawOnlyIfSelected": false,
-                                "bGenerateOverlapEvents": false,
-                                "bHiddenInGame": false,
-                                "bReceiveShadow": false,
-                                "bReceivesDecals": true,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
-                        }
-                    ],
-                    "Name": "ZombieSpawn_3",
-                    "ParentActor": "",
-                    "ParentComponent": "",
-                    "Properties": {
-                        "MinSpacing": 1.0,
-                        "ScriptPath": "",
-                        "ZombieCount": 10,
-                        "bActorEnableCollision": true,
-                        "bReplicates": false
-                    },
-                    "RootComponentName": "Box"
-                },
-                {
-                    "Class": "AZombieSpawnVolume",
-                    "Components": [
-                        {
-                            "Class": "USceneComponent",
-                            "DefaultSubobjectName": "DefaultSceneRoot",
-                            "Name": "DefaultSceneRoot",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "Transform": {
-                                    "Location": {
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bHiddenInGame": false,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
-                        },
-                        {
-                            "Class": "UBoxComponent",
-                            "DefaultSubobjectName": "Box",
-                            "Name": "Box",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "BodyInstance": {
-                                    "AngularDamping": 0.05000000074505806,
-                                    "CollisionEnabled": "NoCollision",
-                                    "CollisionResponses": {
-                                        "Camera": "Overlap",
-                                        "Destructible": "Overlap",
-                                        "Pawn": "Overlap",
-                                        "PhysicsBody": "Overlap",
-                                        "Vehicle": "Overlap",
-                                        "Visibility": "Overlap",
-                                        "Weapon": "Overlap",
-                                        "WorldDynamic": "Overlap",
-                                        "WorldStatic": "Overlap"
-                                    },
-                                    "LinearDamping": 0.009999999776482582,
-                                    "MassInKgOverride": 0.0,
-                                    "ObjectType": "WorldDynamic",
-                                    "bEnableGravity": true,
-                                    "bSimulatePhysics": false,
-                                    "bUseTriangleMesh": false
-                                },
-                                "BoxExtent": {
-                                    "X": 5.599999904632568,
-                                    "Y": 5.599999904632568,
-                                    "Z": 1.5
-                                },
-                                "ShapeColor": 4286105710,
-                                "Transform": {
-                                    "Location": {
-                                        "X": 127.0,
-                                        "Y": 107.0,
-                                        "Z": 1.1200000047683716
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bCastShadow": false,
-                                "bDrawOnlyIfSelected": false,
-                                "bGenerateOverlapEvents": false,
-                                "bHiddenInGame": false,
-                                "bReceiveShadow": false,
-                                "bReceivesDecals": true,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
-                        }
-                    ],
-                    "Name": "ZombieSpawn_4",
-                    "ParentActor": "",
-                    "ParentComponent": "",
-                    "Properties": {
-                        "MinSpacing": 1.0,
-                        "ScriptPath": "",
-                        "ZombieCount": 10,
-                        "bActorEnableCollision": true,
-                        "bReplicates": false
-                    },
-                    "RootComponentName": "Box"
-                },
-                {
-                    "Class": "AZombieSpawnVolume",
-                    "Components": [
-                        {
-                            "Class": "USceneComponent",
-                            "DefaultSubobjectName": "DefaultSceneRoot",
-                            "Name": "DefaultSceneRoot",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "Transform": {
-                                    "Location": {
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bHiddenInGame": false,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
-                        },
-                        {
-                            "Class": "UBoxComponent",
-                            "DefaultSubobjectName": "Box",
-                            "Name": "Box",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "BodyInstance": {
-                                    "AngularDamping": 0.05000000074505806,
-                                    "CollisionEnabled": "NoCollision",
-                                    "CollisionResponses": {
-                                        "Camera": "Overlap",
-                                        "Destructible": "Overlap",
-                                        "Pawn": "Overlap",
-                                        "PhysicsBody": "Overlap",
-                                        "Vehicle": "Overlap",
-                                        "Visibility": "Overlap",
-                                        "Weapon": "Overlap",
-                                        "WorldDynamic": "Overlap",
-                                        "WorldStatic": "Overlap"
-                                    },
-                                    "LinearDamping": 0.009999999776482582,
-                                    "MassInKgOverride": 0.0,
-                                    "ObjectType": "WorldDynamic",
-                                    "bEnableGravity": true,
-                                    "bSimulatePhysics": false,
-                                    "bUseTriangleMesh": false
-                                },
-                                "BoxExtent": {
-                                    "X": 5.599999904632568,
-                                    "Y": 5.599999904632568,
-                                    "Z": 1.5
-                                },
-                                "ShapeColor": 4286105710,
-                                "Transform": {
-                                    "Location": {
-                                        "X": 91.5,
-                                        "Y": 155.0,
-                                        "Z": 1.25
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bCastShadow": false,
-                                "bDrawOnlyIfSelected": false,
-                                "bGenerateOverlapEvents": false,
-                                "bHiddenInGame": false,
-                                "bReceiveShadow": false,
-                                "bReceivesDecals": true,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
-                        }
-                    ],
-                    "Name": "ZombieSpawn_5",
-                    "ParentActor": "",
-                    "ParentComponent": "",
-                    "Properties": {
-                        "MinSpacing": 1.0,
-                        "ScriptPath": "",
-                        "ZombieCount": 10,
-                        "bActorEnableCollision": true,
-                        "bReplicates": false
-                    },
-                    "RootComponentName": "Box"
-                },
-                {
-                    "Class": "AZombieSpawnVolume",
-                    "Components": [
-                        {
-                            "Class": "USceneComponent",
-                            "DefaultSubobjectName": "DefaultSceneRoot",
-                            "Name": "DefaultSceneRoot",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "Transform": {
-                                    "Location": {
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bHiddenInGame": false,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
-                        },
-                        {
-                            "Class": "UBoxComponent",
-                            "DefaultSubobjectName": "Box",
-                            "Name": "Box",
-                            "Parent": "",
-                            "Properties": {
-                                "AttachSocketName": "",
-                                "BodyInstance": {
-                                    "AngularDamping": 0.05000000074505806,
-                                    "CollisionEnabled": "NoCollision",
-                                    "CollisionResponses": {
-                                        "Camera": "Overlap",
-                                        "Destructible": "Overlap",
-                                        "Pawn": "Overlap",
-                                        "PhysicsBody": "Overlap",
-                                        "Vehicle": "Overlap",
-                                        "Visibility": "Overlap",
-                                        "Weapon": "Overlap",
-                                        "WorldDynamic": "Overlap",
-                                        "WorldStatic": "Overlap"
-                                    },
-                                    "LinearDamping": 0.009999999776482582,
-                                    "MassInKgOverride": 0.0,
-                                    "ObjectType": "WorldDynamic",
-                                    "bEnableGravity": true,
-                                    "bSimulatePhysics": false,
-                                    "bUseTriangleMesh": false
-                                },
-                                "BoxExtent": {
-                                    "X": 5.599999904632568,
-                                    "Y": 5.599999904632568,
-                                    "Z": 1.5
-                                },
-                                "ShapeColor": 4286105710,
-                                "Transform": {
-                                    "Location": {
-                                        "X": 58.5,
-                                        "Y": 155.0,
-                                        "Z": 1.25
-                                    },
-                                    "Rotation": {
-                                        "W": 1.0,
-                                        "X": 0.0,
-                                        "Y": 0.0,
-                                        "Z": 0.0
-                                    },
-                                    "Scale": {
-                                        "X": 1.0,
-                                        "Y": 1.0,
-                                        "Z": 1.0
-                                    }
-                                },
-                                "bAutoActivate": true,
-                                "bCastShadow": false,
-                                "bDrawOnlyIfSelected": false,
-                                "bGenerateOverlapEvents": false,
-                                "bHiddenInGame": false,
-                                "bReceiveShadow": false,
-                                "bReceivesDecals": true,
-                                "bReplicates": false,
-                                "bVisible": true
-                            }
-                        }
-                    ],
-                    "Name": "ZombieSpawn_6",
-                    "ParentActor": "",
-                    "ParentComponent": "",
-                    "Properties": {
-                        "MinSpacing": 1.0,
-                        "ScriptPath": "",
-                        "ZombieCount": 10,
-                        "bActorEnableCollision": true,
-                        "bReplicates": false
-                    },
-                    "RootComponentName": "Box"
-                },
-                {
                     "Class": "APickupActor",
                     "Components": [
                         {
@@ -163743,6 +162973,562 @@
                         "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": true,
+                        "bReplicates": true
+                    },
+                    "RootComponentName": "Mesh"
+                },
+                {
+                    "Class": "AZombieSpawnPoint",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "Box",
+                            "Name": "Box",
+                            "Parent": "",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "Overlap",
+                                        "Destructible": "Overlap",
+                                        "Pawn": "Overlap",
+                                        "PhysicsBody": "Overlap",
+                                        "Vehicle": "Overlap",
+                                        "Visibility": "Overlap",
+                                        "Weapon": "Overlap",
+                                        "WorldDynamic": "Overlap",
+                                        "WorldStatic": "Overlap"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 4.0,
+                                    "Y": 4.0,
+                                    "Z": 2.0
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 40.25,
+                                        "Y": 58.5,
+                                        "Z": 1.25
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": false,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bReplicates": false,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "ZombiePoint_0",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "ScriptPath": "",
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
+                    },
+                    "RootComponentName": "Box"
+                },
+                {
+                    "Class": "AZombieSpawnPoint",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "Box",
+                            "Name": "Box",
+                            "Parent": "",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "Overlap",
+                                        "Destructible": "Overlap",
+                                        "Pawn": "Overlap",
+                                        "PhysicsBody": "Overlap",
+                                        "Vehicle": "Overlap",
+                                        "Visibility": "Overlap",
+                                        "Weapon": "Overlap",
+                                        "WorldDynamic": "Overlap",
+                                        "WorldStatic": "Overlap"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 4.0,
+                                    "Y": 4.0,
+                                    "Z": 2.0
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 71.25,
+                                        "Y": 62.5,
+                                        "Z": 1.25
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": false,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bReplicates": false,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "ZombiePoint_1",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "ScriptPath": "",
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
+                    },
+                    "RootComponentName": "Box"
+                },
+                {
+                    "Class": "AZombieSpawnPoint",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "Box",
+                            "Name": "Box",
+                            "Parent": "",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "Overlap",
+                                        "Destructible": "Overlap",
+                                        "Pawn": "Overlap",
+                                        "PhysicsBody": "Overlap",
+                                        "Vehicle": "Overlap",
+                                        "Visibility": "Overlap",
+                                        "Weapon": "Overlap",
+                                        "WorldDynamic": "Overlap",
+                                        "WorldStatic": "Overlap"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 4.0,
+                                    "Y": 4.0,
+                                    "Z": 2.0
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 117.0,
+                                        "Y": 67.0,
+                                        "Z": 1.25
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": false,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bReplicates": false,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "ZombiePoint_2",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "ScriptPath": "",
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
+                    },
+                    "RootComponentName": "Box"
+                },
+                {
+                    "Class": "AZombieSpawnPoint",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "Box",
+                            "Name": "Box",
+                            "Parent": "",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "Overlap",
+                                        "Destructible": "Overlap",
+                                        "Pawn": "Overlap",
+                                        "PhysicsBody": "Overlap",
+                                        "Vehicle": "Overlap",
+                                        "Visibility": "Overlap",
+                                        "Weapon": "Overlap",
+                                        "WorldDynamic": "Overlap",
+                                        "WorldStatic": "Overlap"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 4.0,
+                                    "Y": 4.0,
+                                    "Z": 2.0
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 127.0,
+                                        "Y": 107.0,
+                                        "Z": 1.1200000047683716
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": false,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bReplicates": false,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "ZombiePoint_3",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "ScriptPath": "",
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
+                    },
+                    "RootComponentName": "Box"
+                },
+                {
+                    "Class": "AZombieSpawnPoint",
+                    "Components": [
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "Box",
+                            "Name": "Box",
+                            "Parent": "",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "NoCollision",
+                                    "CollisionResponses": {
+                                        "Camera": "Overlap",
+                                        "Destructible": "Overlap",
+                                        "Pawn": "Overlap",
+                                        "PhysicsBody": "Overlap",
+                                        "Vehicle": "Overlap",
+                                        "Visibility": "Overlap",
+                                        "Weapon": "Overlap",
+                                        "WorldDynamic": "Overlap",
+                                        "WorldStatic": "Overlap"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 4.0,
+                                    "Y": 4.0,
+                                    "Z": 2.0
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 91.5,
+                                        "Y": 155.0,
+                                        "Z": 1.25
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": false,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bReplicates": false,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "ZombiePoint_4",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "ScriptPath": "",
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
+                    },
+                    "RootComponentName": "Box"
+                },
+                {
+                    "Class": "APickupActor",
+                    "Components": [
+                        {
+                            "Class": "USceneComponent",
+                            "DefaultSubobjectName": "DefaultSceneRoot",
+                            "Name": "DefaultSceneRoot",
+                            "Parent": "",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bHiddenInGame": false,
+                                "bReplicates": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UStaticMeshComponent",
+                            "DefaultSubobjectName": "Mesh",
+                            "Name": "Mesh",
+                            "OverrideMaterials": [],
+                            "Parent": "",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "StaticMesh": "Cube",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 40.0,
+                                        "Y": 17.0,
+                                        "Z": 0.18
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 0.30000001192092896,
+                                        "Y": 0.30000001192092896,
+                                        "Z": 0.30000001192092896
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCanEverAffectNavigation": true,
+                                "bCastShadow": true,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bReplicates": false,
+                                "bUseComplexAsSimpleCollision": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UBoxComponent",
+                            "DefaultSubobjectName": "InteractBox",
+                            "Name": "InteractBox",
+                            "Parent": "Mesh",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryOnly",
+                                    "CollisionResponses": {
+                                        "Camera": "Ignore",
+                                        "Destructible": "Ignore",
+                                        "Pawn": "Ignore",
+                                        "PhysicsBody": "Ignore",
+                                        "Vehicle": "Ignore",
+                                        "Visibility": "Block",
+                                        "Weapon": "Ignore",
+                                        "WorldDynamic": "Ignore",
+                                        "WorldStatic": "Ignore"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldDynamic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "BoxExtent": {
+                                    "X": 0.2800000011920929,
+                                    "Y": 0.2800000011920929,
+                                    "Z": 0.2800000011920929
+                                },
+                                "ShapeColor": 4286105710,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": false,
+                                "bDrawOnlyIfSelected": false,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": false,
+                                "bReceiveShadow": false,
+                                "bReceivesDecals": true,
+                                "bReplicates": false,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "Pickup_Augment_Start",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "PickupKey": "Augment",
+                        "ScriptPath": "",
+                        "TakenByMask": 0,
+                        "bActorEnableCollision": true,
+                        "bInfinite": false,
                         "bReplicates": true
                     },
                     "RootComponentName": "Mesh"

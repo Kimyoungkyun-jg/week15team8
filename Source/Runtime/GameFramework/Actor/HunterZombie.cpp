@@ -304,3 +304,12 @@ void AHunterZombie::ReleaseActiveAbilityEffects()
 {
 	EndPin();
 }
+
+void AHunterZombie::ResetPooledAbilityState()
+{
+	PinnedTarget = nullptr;
+	PounceCooldownTimer = 0.0f;
+	PounceAirElapsed = 0.0f;
+	PinDamageTimer = 0.0f;
+	bPounceLaunched = false;
+}

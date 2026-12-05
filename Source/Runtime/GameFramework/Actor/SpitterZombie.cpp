@@ -172,3 +172,9 @@ void ASpitterZombie::ReleaseActiveAbilityEffects()
 	SetAbilityState(PhaseIdle, nullptr);
 	AbilityElapsed = 0.0f;
 }
+
+void ASpitterZombie::ResetPooledAbilityState()
+{
+	SpitCooldownTimer = 0.0f;
+	AbilityElapsed = 0.0f;
+}
