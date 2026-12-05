@@ -5,8 +5,10 @@
 #include "WeaponFeelComponent.generated.h"
 
 class ASurvivorCharacter;
+class UAnimSequence;
 class UAudioComponent;
 class UParticleSystemComponent;
+class USkeletalMeshComponent;
 class UStaticMeshComponent;
 struct FItemDef;
 struct FWeaponSoundCue;
@@ -37,6 +39,7 @@ public:
 	// ---------------- WeaponComponent·SurvivorCharacter가 호출 ----------------
 	void SetHeldItem(EItemId Id);          // 손에 든 물건이 바뀌었을 때 (뷰모델 모양 교체)
 	void SetFirstPersonVisible(bool bVisible);   // 1인칭일 때만 뷰모델이 보인다
+	void SetReplicatedMoveSpeed(float Speed) { ReplicatedMoveSpeed = Speed; }
 	void OnGunFired(const FItemDef& Def);  // 총구 화염, 총소리, 반동
 	void OnBulletImpact(const FVector& Location, bool bFlesh);   // 맞은 자리 효과 (좀비·생존자 = 피)
 	void OnMeleeSwing(EItemId Id);         // 뷰모델 휘두르기 흔들림, 휘두르는 소리
@@ -49,7 +52,12 @@ public:
 private:
 	ASurvivorCharacter* GetSurvivor() const;
 	void ApplyViewModelMesh(EItemId Id);   // 실제 뷰모델에 표시할 메시 교체
+	void InitializePistolViewModel();
+	void UpdateViewModelVisibility();
+	void UpdatePistolPose(float DeltaTime, bool bReloading, float ReloadProgress);
 	void UpdateViewModelTransform();
+	void ResetHeldItemSway();
+	FVector GetHeldItemSwayOffset() const;
 	void PlayPooled(TArray<UParticleSystemComponent*>& Pool, int32& NextIndex, const FVector& Location);
 
 	// 소리 재생. 내가 조종하는 생존자면 2D, 다른 생존자면 그 위치에서 거리 감쇠
@@ -60,6 +68,16 @@ private:
 	void TickSounds();                     // 재장전 진행도·정조준·회복 키트 사용 변화에 맞춰 소리를 낸다
 
 	UStaticMeshComponent* ViewModel = nullptr;     // 카메라에 붙는 1인칭 무기
+	USkeletalMeshComponent* PistolViewModel = nullptr;
+	UAnimSequence* PistolFire = nullptr;
+	UAnimSequence* PistolReload = nullptr;
+	UAnimSequence* PistolShove = nullptr;
+	TArray<int32> PistolShoveBones;
+	const UAnimSequence* PistolPoseSequence = nullptr;
+	float PistolPoseTime = 0.0f;
+	float PistolPoseShoveTime = 0.0f;
+	float PistolFireTimeLeft = 0.0f;
+	bool bTriedPistolViewModel = false;
 	UParticleSystemComponent* Muzzle = nullptr;    // 카메라에 붙는 총구 화염
 	UAudioComponent* ItemAudio = nullptr;          // 회복 키트 붕대 소리처럼 중간에 끊어야 하는 긴 소리
 	TArray<UParticleSystemComponent*> SparkPool;
@@ -71,6 +89,10 @@ private:
 	EItemId DisplayedItem = EItemId::None;   // 현재 뷰모델에 띄운 아이템 (즉시 사용 연출 중 잠시 유지)
 	bool bFirstPerson = false;
 	bool bViewModelHasMesh = false;          // 실제 무기 StaticMesh 사용 여부 (false면 임시 큐브)
+	float HeldItemSwayTime = 0.0f;
+	float HeldItemSwayWeight = 0.0f;
+	float ShotSwayPauseTime = 0.0f;
+	float ReplicatedMoveSpeed = 0.0f;
 
 	float KickBack = 0.0f;                   // 뷰모델이 뒤로 밀린 거리 (m), 매 프레임 0으로 돌아온다
 	float KickPitch = 0.0f;                  // 뷰모델이 들린 각도 (도)

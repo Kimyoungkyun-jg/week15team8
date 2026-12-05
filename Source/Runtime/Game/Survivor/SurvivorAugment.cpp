@@ -54,6 +54,7 @@ namespace
 	constexpr float AmmoSupplyInterval = 2.0f;
 	constexpr int32 AmmoSupplyPerTick = 30;
 	constexpr int32 JohnWickMagazineBonus = 10;
+	constexpr int32 MaxGenjiStacks = 100;
 
 	const FAugmentCard* FindAugment(EAugment Augment)
 	{
@@ -308,7 +309,8 @@ void ASurvivorCharacter::UpdateWeaponAugments(EItemId Equipped)
 		const uint32 Source = AugmentSource(EAugment::Doomguy);
 		if (Equipped == EItemId::Shotgun)
 		{
-			Stats->AddModifier(Source, EStat::MoveSpeed, 0.6f);
+			Stats->AddModifier(Source, EStat::MoveSpeed, 0.5f);
+			Stats->AddModifier(Source, EStat::AttackSpeed, 0.5f);
 			Stats->AddModifier(Source, EStat::Damage, 1.0f);
 			Stats->AddModifier(Source, EStat::ReloadSpeed, 0.5f);
 		}
@@ -319,6 +321,8 @@ void ASurvivorCharacter::UpdateWeaponAugments(EItemId Equipped)
 		const uint32 Source = AugmentSource(EAugment::JohnWick);
 		if (Equipped == EItemId::Pistol)
 		{
+			Stats->AddModifier(Source, EStat::MoveSpeed, 0.5f);
+			Stats->AddModifier(Source, EStat::AttackSpeed, 0.5f);
 			Stats->AddModifier(Source, EStat::Damage, 1.0f);
 			Stats->AddModifier(Source, EStat::ReloadSpeed, 0.5f);
 		}
@@ -334,8 +338,9 @@ int32 ASurvivorCharacter::GetMagazineCapacity(EItemId Item) const
 
 void ASurvivorCharacter::OnMeleeKills(int32 Count)
 {
-	if (!GetWorld() || !GetWorld()->HasAuthority() || Count <= 0 || !HasAugment(EAugment::Genji)) return;
-	GenjiStacks += std::min(Count, std::numeric_limits<int32>::max() - GenjiStacks);
+	if (!GetWorld() || !GetWorld()->HasAuthority() || Count <= 0 ||
+		!HasAugment(EAugment::Genji) || GenjiStacks >= MaxGenjiStacks) return;
+	GenjiStacks += std::min(Count, MaxGenjiStacks - GenjiStacks);
 	ApplyAugment(EAugment::Genji);
 }
 
