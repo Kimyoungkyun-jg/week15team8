@@ -14,6 +14,8 @@ class AInteractableActor : public AActor
 	GENERATED_BODY()
 
 public:
+	virtual bool CanInteract(const ASurvivorCharacter& User) const { return false; }
+
 	// User가 지금 상호작용할 수 있으면 OutInteraction을 채우고 true.
 	virtual bool GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction) { return false; }
 

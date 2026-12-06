@@ -75,7 +75,7 @@ namespace
 		Payload.WriteFloat(State.HitAge);
 		Payload.WriteFloat(State.MoveSpeed);
 		Payload.WriteFloat(State.AimPitch);
-		Payload.WriteUInt32(State.AimPickupId);
+		Payload.WriteUInt32(State.AimInteractableId);
 		Payload.WriteString(State.HitText);
 		Payload.WriteString(State.InteractionText);
 		Send(Driver, ELanMessageType::EscapeState, Payload);
@@ -105,7 +105,7 @@ namespace
 			if (!Reader.ReadFloat(*Value) || !std::isfinite(*Value)) return false;
 		}
 
-		return Reader.ReadUInt32(State.AimPickupId) && Reader.ReadString(State.HitText) &&
+		return Reader.ReadUInt32(State.AimInteractableId) && Reader.ReadString(State.HitText) &&
 			Reader.ReadString(State.InteractionText) && Reader.IsAtEnd();
 	}
 

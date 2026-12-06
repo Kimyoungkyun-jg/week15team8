@@ -31,7 +31,7 @@ public:
 	virtual void BeginPlay() override;
 
 	virtual bool GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction) override;
-	bool CanBeTakenBy(const ASurvivorCharacter& User) const;
+	bool CanInteract(const ASurvivorCharacter& User) const override;
 
 	// 교체로 떨어지는 물건을 일회용 픽업으로 만든다.
 	static APickupActor* SpawnDropped(UWorld* World, const FVector& Location, const FInventorySlot& Item);

@@ -54,7 +54,7 @@ public:
 	void OnShove();                        // 우클릭 밀치기 뷰모델 모션 (재장전 위에 겹쳐 재생), 휘두르는 소리
 	void OnShoveHit(const FVector& Location);   // 밀치기에 좀비가 맞은 소리
 	void OnItemUsed(EItemId Id);           // 진통제·아드레날린 즉시 사용 뷰모델 모션
-	void SetPickupFocus(uint32 PickupId);
+	void SetInteractionFocus(bool bAvailable) { bHasInteractionFocus = bAvailable; }
 
 private:
 	struct FAnimatedViewModel
@@ -85,9 +85,9 @@ private:
 	void UpdateAnimatedPose(FAnimatedViewModel& Model, float DeltaTime, bool bReloading, float ReloadProgress);
 	void UpdateMeleePose(float TimeLeft);
 	void InitializePickupArms();
-	float GetPickupPointProgress() const;
-	void BlendPickupPoint(FCompactPose& Pose, USkeletalMeshComponent& Mesh, float Progress) const;
-	void UpdatePickupArms(float Progress);
+	void TickPickupPoint(float DeltaTime, bool bHandsBusy);
+	void BlendPickupPoint(FCompactPose& Pose, USkeletalMeshComponent& Mesh) const;
+	void UpdatePickupArms();
 	void UpdateViewModelTransform();
 	void ResetHeldItemSway();
 	FVector GetHeldItemSwayOffset() const;
@@ -118,12 +118,12 @@ private:
 	const UAnimSequence* ViewModelPoseSequence = nullptr;
 	float ViewModelPoseTime = 0.0f;
 	float ViewModelPoseShoveTime = 0.0f;
-	float ViewModelPosePickupProgress = -1.0f;
+	bool bViewModelPosePointing = false;
 	USkeletalMeshComponent* PickupArms = nullptr;
 	UAnimSequence* PickupPointSequence = nullptr;
 	bool bPickupAssetsAttempted = false;
-	uint32 FocusedPickupId = 0;
-	float PickupPointEndTime = 0.0f;
+	bool bHasInteractionFocus = false;
+	float PickupPointProgress = 0.0f;
 	float ViewModelFireTimeLeft = 0.0f;
 	UParticleSystemComponent* Muzzle = nullptr;    // 카메라에 붙는 총구 화염
 	UAudioComponent* ItemAudio = nullptr;          // 회복 키트 붕대 소리처럼 중간에 끊어야 하는 긴 소리

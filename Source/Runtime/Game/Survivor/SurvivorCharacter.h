@@ -13,6 +13,7 @@ class UInventoryComponent;
 class UWeaponComponent;
 class UInteractionComponent;
 class UWeaponFeelComponent;
+class AInteractableActor;
 class APickupActor;
 struct FInteraction;
 struct FEscapeSurvivorState;
@@ -87,7 +88,7 @@ public:
 	ASurvivorCharacter* TraceSurvivor(float MaxDistance) const;
 	// 크로스헤어가 보는 액터 (픽업·물체·생존자). 없으면 nullptr
 	AActor* TraceInteractTarget(float MaxDistance) const;
-	const APickupActor* FindAvailablePickup() const;
+	const AInteractableActor* FindAvailableInteractable() const;
 	// 빈사·사망·상호작용 중·슬롯 전환 중이면 false
 	bool CanAct() const;
 	bool IsCrouching() const { return bCrouching; }
@@ -236,7 +237,7 @@ private:
 	UPROPERTY(Replicated)
 	float ReplicatedMaxWalkSpeed = 200.0f;
 
-	uint32 NetworkAimPickupId = 0;
+	uint32 NetworkAimInteractableId = 0;
 	EItemId PresentedItem = EItemId::None;
 	bool bCrouching = false;
 	int32 DebugViewMode = 0;   // F5: 0=1인칭, 1=3인칭, 2=3인칭 Orbit

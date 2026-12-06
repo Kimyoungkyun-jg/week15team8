@@ -43,7 +43,7 @@ struct FEscapeSurvivorState
 	float AimPitch = 0.0f;
 	FString HitText;
 	FString InteractionText;
-	uint32 AimPickupId = 0;
+	uint32 AimInteractableId = 0;
 	uint8 Flags = 0;
 	uint8 ShotgunReloadShellCount = 0;
 };

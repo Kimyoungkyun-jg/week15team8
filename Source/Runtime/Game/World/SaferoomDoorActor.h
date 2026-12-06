@@ -19,6 +19,7 @@ public:
 	void BeginPlay() override;
 	void Tick(float DeltaTime) override;
 
+	bool CanInteract(const ASurvivorCharacter& User) const override;
 	bool GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction) override;
 
 	bool IsOpen() const { return bOpen; }

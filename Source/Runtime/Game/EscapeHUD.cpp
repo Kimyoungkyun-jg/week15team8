@@ -476,6 +476,11 @@ void AEscapeHUD::Tick(float DeltaTime)
 	// LAN 클라이언트는 HUD만 직접 틱하고 컴포넌트의 자동 틱은 해제한다.
 	if (GetWorld() && GetWorld()->IsNetClient()) AugmentUI->TickComponent(DeltaTime);
 
+	const APlayerController* PC = GetOwningPlayerController();
+	const auto* Survivor = PC ? Cast<ASurvivorCharacter>(PC->GetPawn()) : nullptr;
+	const AInteractableActor* Target = Survivor ? Survivor->FindAvailableInteractable() : nullptr;
+	if (Survivor) Survivor->GetWeaponFeel()->SetInteractionFocus(Target != nullptr);
+
 	UUserWidget* Widget = GetWidget();
 	UPanelWidget* Root = Widget ? Widget->GetRootWidget() : nullptr;
 	if (!Root)
@@ -484,8 +489,6 @@ void AEscapeHUD::Tick(float DeltaTime)
 		return;
 	}
 
-	const APlayerController* PC = GetOwningPlayerController();
-	const auto* Survivor = PC ? Cast<ASurvivorCharacter>(PC->GetPawn()) : nullptr;
 	const bool bDead = Survivor && Survivor->GetLifeState() == ELifeState::Dead;
 	const float RespawnTime = bDead ? Survivor->GetRespawnTimeLeft() : 0.0f;
 	const UWeaponComponent* AimWeapon = Survivor ? Survivor->GetWeapon() : nullptr;
@@ -527,16 +530,18 @@ void AEscapeHUD::Tick(float DeltaTime)
 	UpdateInteraction(*Root, ShownInteraction, InteractionLabel);
 	UpdateRespawnCountdown(*Root, RespawnTime);
 	UpdateCrosshair(*Root, *Survivor, bDead);
-	const APickupActor* Pickup = Survivor->FindAvailablePickup();
-	UpdateAimInfo(*Root, *Survivor, bDead, Pickup);
-	Survivor->GetWeaponFeel()->SetPickupFocus(Pickup ? Pickup->GetUUID() : 0);
+	UpdateAimInfo(*Root, *Survivor, bDead, Cast<APickupActor>(Target));
 	UpdateHUDState(*Root, *Survivor);
 }
 
 void AEscapeHUD::EndPlay()
 {
 	if (auto* Controller = Cast<ASurvivorPlayerController>(GetOwningPlayerController()))
+	{
+		if (const auto* Survivor = Cast<ASurvivorCharacter>(Controller->GetPawn()))
+			Survivor->GetWeaponFeel()->SetInteractionFocus(false);
 		Controller->SetAugmentMenuOpen(false);
+	}
 	SetHudVignette(0.0f);
 	Super::EndPlay();
 }

@@ -100,15 +100,18 @@ void ASaferoomDoorActor::Tick(float DeltaTime)
 	UpdatePawnBlocking();   // 다 닫힌 순간 다시 막는다
 }
 
-bool ASaferoomDoorActor::GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction)
+bool ASaferoomDoorActor::CanInteract(const ASurvivorCharacter& User) const
 {
-	if (!User) return false;
-
 	// 문 가운데(경첩에서 0.7m)에서 2.2m 안에 있어야 쓸 수 있다
 	const float Radians = FMath::DegreesToRadians(ClosedYaw);
 	const FVector Center = GetActorLocation() + FVector(std::cos(Radians) * 0.7f, std::sin(Radians) * 0.7f, 0.0f);
-	const FVector Offset = User->GetActorLocation() - Center;
-	if (Offset.SizeSquared() > 2.2f * 2.2f || std::fabs(Offset.Z) > 2.5f) return false;
+	const FVector Offset = User.GetActorLocation() - Center;
+	return !IsInUse() && Offset.SizeSquared() <= 2.2f * 2.2f && std::fabs(Offset.Z) <= 2.5f;
+}
+
+bool ASaferoomDoorActor::GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction)
+{
+	if (!User || !CanInteract(*User)) return false;
 
 	OutInteraction.Text = bOpen ? "문 닫기" : "문 열기";
 	OutInteraction.Duration = 0.0f;

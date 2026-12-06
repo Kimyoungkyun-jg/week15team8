@@ -737,22 +737,24 @@ AActor* ASurvivorCharacter::TraceInteractTarget(float MaxDistance) const
 	return nullptr;
 }
 
-const APickupActor* ASurvivorCharacter::FindAvailablePickup() const
+const AInteractableActor* ASurvivorCharacter::FindAvailableInteractable() const
 {
 	const UWorld* World = GetWorld();
 	if (!World || World->IsPaused() || !CanAct()) return nullptr;
 
-	const APickupActor* Pickup = nullptr;
 	if (World->IsNetClient())
 	{
-		if (const FReplicationManager* Replication = World->GetReplicationManager())
-			Pickup = Cast<APickupActor>(Replication->FindActorByNetId(NetworkAimPickupId));
+		const FReplicationManager* Replication = World->GetReplicationManager();
+		if (!Replication) return nullptr;
+		// 문 거리와 점유 상태는 서버에서 이미 확인했다.
+		const auto* Target = Cast<AInteractableActor>(Replication->FindActorByNetId(NetworkAimInteractableId));
+		if (!Target || World->IsPendingDestroy(Target)) return nullptr;
+		if (const auto* Pickup = Cast<APickupActor>(Target); Pickup && !Pickup->CanInteract(*this)) return nullptr;
+		return Target;
 	}
-	else
-	{
-		Pickup = Cast<APickupActor>(TraceInteractTarget(GameTuning::InteractTraceDistance));
-	}
-	return Pickup && !World->IsPendingDestroy(Pickup) && Pickup->CanBeTakenBy(*this) ? Pickup : nullptr;
+
+	const auto* Target = Cast<AInteractableActor>(TraceInteractTarget(GameTuning::InteractTraceDistance));
+	return Target && !World->IsPendingDestroy(Target) && Target->CanInteract(*this) ? Target : nullptr;
 }
 
 void ASurvivorCharacter::Jump()
@@ -1013,8 +1015,8 @@ void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 	if (Health->IsBeingRevived()) State.Flags |= FEscapeSurvivorState::BeingRevived;
 	if (GetController() && !GetController()->IsLocalController())
 	{
-		if (const APickupActor* Pickup = FindAvailablePickup())
-			State.AimPickupId = Pickup->GetNetActorId();
+		if (const AInteractableActor* Target = FindAvailableInteractable())
+			State.AimInteractableId = Target->GetNetActorId();
 	}
 }
 
@@ -1030,7 +1032,7 @@ void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 	Interaction->ApplyPresentation(State.InteractionProgress, State.InteractionText);
 	bCrouching = (State.Flags & FEscapeSurvivorState::Crouching) != 0;
 	RespawnTimeLeft = State.RespawnTime;
-	NetworkAimPickupId = State.AimPickupId;
+	NetworkAimInteractableId = State.AimInteractableId;
 	AZombieActor::bDebugFreezeAI = (State.Flags & FEscapeSurvivorState::ZombieFrozen) != 0;
 	if (!(State.Flags & FEscapeSurvivorState::Ragdoll)) GetSkeletalMeshComponent()->ClearReplicatedRagdollPose();
 

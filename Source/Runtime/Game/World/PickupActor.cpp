@@ -86,7 +86,7 @@ void APickupActor::BeginPlay()
 	SetItem(MakeFullSlot(Id));
 }
 
-bool APickupActor::CanBeTakenBy(const ASurvivorCharacter& User) const
+bool APickupActor::CanInteract(const ASurvivorCharacter& User) const
 {
 	if (IsInUse()) return false;
 	switch (Type)
@@ -100,7 +100,7 @@ bool APickupActor::CanBeTakenBy(const ASurvivorCharacter& User) const
 
 bool APickupActor::GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction)
 {
-	if (!User || !CanBeTakenBy(*User)) return false;
+	if (!User || !CanInteract(*User)) return false;
 
 	switch (Type)
 	{
