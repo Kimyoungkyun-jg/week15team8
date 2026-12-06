@@ -148,12 +148,33 @@ bool AHeliFinaleRadio::GetInteraction(ASurvivorCharacter* User, FInteraction& Ou
 	{
 		UWorld* World = GetWorld();
 		if (!World || !World->HasAuthority() || Phase != EHeliFinalePhase::Idle) return;
-		KRS_LOG(Info, "[Finale] radio used: holdout {}s", HoldoutDuration);
-		HordeTimer = HordeInterval;   // 무전하자마자 첫 무리가 온다
-		HordeCount = 0;
-		HoldoutSecondsLeft = static_cast<int32>(std::ceil(HoldoutDuration));
-		SetPhase(EHeliFinalePhase::Holdout);
+		StartHoldout();
 	};
+	return true;
+}
+
+void AHeliFinaleRadio::StartHoldout()
+{
+	KRS_LOG(Info, "[Finale] radio used: holdout {}s", HoldoutDuration);
+	HordeTimer = HordeInterval;   // 무전하자마자 첫 무리가 온다
+	HordeCount = 0;
+	HoldoutSecondsLeft = static_cast<int32>(std::ceil(HoldoutDuration));
+	SetPhase(EHeliFinalePhase::Holdout);
+}
+
+bool AHeliFinaleRadio::DebugSetHoldoutSecondsLeft(float Seconds)
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority()) return false;
+	if (Phase == EHeliFinalePhase::Idle) StartHoldout();
+	if (Phase != EHeliFinalePhase::Holdout)
+	{
+		KRS_LOG(Warning, "[Finale] debug holdout skip: phase {}", Phase);
+		return false;
+	}
+	PhaseElapsed = std::max(0.0f, HoldoutDuration - Seconds);
+	HoldoutSecondsLeft = std::max(0, static_cast<int32>(std::ceil(HoldoutDuration - PhaseElapsed)));
+	KRS_LOG(Info, "[Finale] debug holdout left -> {}s", HoldoutSecondsLeft);
 	return true;
 }
 

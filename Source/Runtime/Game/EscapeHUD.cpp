@@ -629,7 +629,7 @@ void AEscapeHUD::BuildDeveloperOverlay(UPanelWidget& Root, ASurvivorPlayerContro
 		Label->Justification = 1;
 		return Label;
 	};
-	auto* Panel = AddPanel(356.0f, 521.0f);
+	auto* Panel = AddPanel(356.0f, 697.0f);
 	AddText(*Panel, "개발자 모드", 27.0f, FVector4(18.0f, 12.0f, 240.0f, 38.0f));
 	AddButton(*Panel, "닫기 (`)", FVector4(256.0f, 12.0f, 82.0f, 38.0f), [this]
 	{
@@ -694,6 +694,47 @@ void AEscapeHUD::BuildDeveloperOverlay(UPanelWidget& Root, ASurvivorPlayerContro
 	AddText(*AugmentPanel, "미구현 증강", 17.0f, FVector4(18.0f, CatalogY, 420.0f, 27.0f));
 	auto* CatalogOnly = AddText(*AugmentPanel, "수류탄 보급   ·   퓨즈", 17.0f, FVector4(18.0f, CatalogY + 29.0f, 420.0f, 27.0f));
 	CatalogOnly->RenderOpacity = 0.6f;
+
+	AddButton(*Panel, "나를 노리는 특수 좀비 제거", FVector4(18.0f, 509.0f, 320.0f, 38.0f),
+		[&Controller] { Controller.QueueAction(EAction::KillTargetingSpecials); });
+
+	// 메인 패널을 숨기고 하위 패널(무기·맵)을 연다. 하위 패널의 뒤로 버튼은 메인 패널로 돌아간다
+	const auto AddSubPanel = [&](const char* Title, const char* OpenLabel, float OpenY, float Height)
+	{
+		auto* SubPanel = AddPanel(356.0f, Height);
+		SubPanel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
+		AddText(*SubPanel, Title, 27.0f, FVector4(18.0f, 12.0f, 240.0f, 38.0f));
+		AddButton(*SubPanel, "뒤로", FVector4(256.0f, 12.0f, 82.0f, 38.0f), [Panel, SubPanel]
+		{
+			SubPanel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
+			Panel->Visibility = static_cast<int32>(EUIVisibility::Visible);
+		});
+		AddButton(*Panel, OpenLabel, FVector4(18.0f, OpenY, 320.0f, 38.0f), [Panel, SubPanel]
+		{
+			Panel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
+			SubPanel->Visibility = static_cast<int32>(EUIVisibility::Visible);
+		});
+		return SubPanel;
+	};
+
+	constexpr int32 WeaponCount = static_cast<int32>(EAction::GiveWeaponLast) - static_cast<int32>(EAction::GiveWeaponFirst) + 1;
+	auto* WeaponPanel = AddSubPanel("무기 획득", "무기 획득", 553.0f, 62.0f + ((WeaponCount + 1) / 2) * 40.0f + 14.0f);
+	for (int32 Index = 0; Index < WeaponCount; ++Index)
+	{
+		const auto Item = static_cast<EItemId>(static_cast<int32>(EItemId::Pistol) + Index);
+		const auto Action = static_cast<EAction>(static_cast<int32>(EAction::GiveWeaponFirst) + Index);
+		AddButton(*WeaponPanel, GetItemDef(Item).Name, FVector4(18.0f + Index % 2 * 164.0f, 62.0f + Index / 2 * 40.0f, 156.0f, 36.0f),
+			[&Controller, Action] { Controller.QueueAction(Action); });
+	}
+
+	auto* MapPanel = AddSubPanel("맵 이동", "맵 이동", 597.0f, 62.0f + 40.0f + 14.0f);
+	AddButton(*MapPanel, "L4DCity", FVector4(18.0f, 62.0f, 156.0f, 36.0f),
+		[&Controller] { Controller.QueueAction(EAction::TravelL4DCity); });
+	AddButton(*MapPanel, "L4DCity2", FVector4(182.0f, 62.0f, 156.0f, 36.0f),
+		[&Controller] { Controller.QueueAction(EAction::TravelL4DCity2); });
+
+	AddButton(*Panel, "무전 남은 시간 10초 (L4DCity2)", FVector4(18.0f, 641.0f, 320.0f, 38.0f),
+		[&Controller] { Controller.QueueAction(EAction::SetFinaleRadioTenSeconds); });
 }
 
 bool AEscapeHUD::SetDeveloperOverlayVisible(bool bVisible)

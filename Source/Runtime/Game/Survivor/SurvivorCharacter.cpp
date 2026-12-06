@@ -29,6 +29,9 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Actor/ZombieActor.h"
+#include "Engine/GameplayStatics.h"
+#include "Game/EscapeGameMode.h"
+#include "Game/World/HeliFinaleRadio.h"
 #include "Input/KeyCode.h"
 #include "Network/ReplicationManager.h"
 #include "Render/Mesh.h"
@@ -264,6 +267,62 @@ void ASurvivorCharacter::OnDebugCycleCharacter()
 {
 	if (GetWorld() && GetWorld()->HasAuthority())
 		SetSurvivorCharacterIndex(SurvivorCharacterIndex + 1);
+}
+
+void ASurvivorCharacter::OnDebugKillTargetingSpecials()
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority()) return;
+	int32 Killed = 0;
+	for (ULevel* Level : World->GetLevels())
+	{
+		if (!Level) continue;
+		for (AActor* Actor : Level->GetActors())
+		{
+			auto* Zombie = Cast<AZombieActor>(Actor);
+			if (!Zombie || Zombie->GetClass() == AZombieActor::StaticClass() || Zombie->IsDead() || !Zombie->IsPooledActive())
+				continue;
+			if (Zombie->GetTarget() != this && !Zombie->IsPinning(this)) continue;
+			Zombie->ApplyDamage(std::max(1, Zombie->GetHealth()) + 100000, this);
+			++Killed;
+		}
+	}
+	KRS_LOG(Info, "[Debug] Killed {} special zombies targeting {}", Killed, GetName());
+}
+
+void ASurvivorCharacter::OnDebugGiveWeapon(EItemId Item)
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority() || !Inventory || IsSurvivorDead()) return;
+	if (!GetItemDef(Item).IsGun() && !GetItemDef(Item).IsMelee()) return;
+	const FInventorySlot Dropped = Inventory->Give(MakeFullSlot(Item), false);
+	if (!Dropped.IsEmpty())
+		APickupActor::SpawnDropped(World, GetActorLocation() + FVector(0.0f, 0.6f, 0.0f), Dropped);
+	KRS_LOG(Info, "[Debug] Give weapon {} to {}", GetItemDef(Item).Name, GetName());
+}
+
+void ASurvivorCharacter::OnDebugTravel(const FString& MapPath)
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority() || MapPath.empty()) return;
+	auto* GameMode = Cast<AEscapeGameMode>(World->GetGameMode());
+	if (GameMode && GameMode->IsRoundEnding()) return;
+	if (GameMode) GameMode->SaveSurvivorsForTravel();
+	KRS_LOG(Info, "[Debug] Travel to {}", MapPath);
+	MulticastDebugTravel(MapPath);
+}
+
+void ASurvivorCharacter::MulticastDebugTravel_Implementation(FString MapPath)
+{
+	if (GetWorld() && !MapPath.empty()) UGameplayStatics::OpenLevel(GetWorld(), MapPath);
+}
+
+void ASurvivorCharacter::OnDebugSetFinaleRadioSeconds(float Seconds)
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority()) return;
+	if (AHeliFinaleRadio* Radio = AHeliFinaleRadio::Find(*World)) Radio->DebugSetHoldoutSecondsLeft(Seconds);
+	else KRS_LOG(Warning, "[Debug] No finale radio in this map");
 }
 
 void ASurvivorCharacter::InitializeVisuals()
