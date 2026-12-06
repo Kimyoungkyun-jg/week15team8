@@ -25,6 +25,7 @@ enum class EEscapeAugment : int32
 	JohnWick,
 	Mercy,
 	Genji,
+	Count,
 };
 
 enum class EEscapeAugmentAction : int32
@@ -39,3 +40,4 @@ inline constexpr int32 EscapeAugmentRerollAvailable = 1 << EscapeAugmentOfferSiz
 using FEscapeAugmentCards = std::array<EEscapeAugment, EscapeAugmentOfferSize>;
 
 const char* GetEscapeAugmentKey(EEscapeAugment Augment);
+const char* GetEscapeAugmentName(EEscapeAugment Augment);

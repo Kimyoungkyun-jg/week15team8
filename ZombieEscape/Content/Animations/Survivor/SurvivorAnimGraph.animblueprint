@@ -4,7 +4,7 @@
   "PreviewMeshPath": "FBX/Survivor_Nick/Survivor_Nick.fbx.bin",
   "RootMotionMode": 1,
   "RootGraphId": 1,
-  "NextId": 190,
+  "NextId": 194,
   "Variables": [
     {
       "Name": "Speed",
@@ -170,6 +170,41 @@
           }
         },
         {
+          "Id": 190,
+          "Type": 10,
+          "Name": "FullBody Slot",
+          "InputPosePinId": 191,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": 192,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "FullBody",
+          "StartBoneName": "",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 750,
+            "Y": 150
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "",
+            "Constant": 0.0
+          }
+        },
+        {
           "Id": 12,
           "Type": 0,
           "Name": "Output Pose",
@@ -231,6 +266,13 @@
           "Id": 16,
           "FromNodeId": 10,
           "FromPinId": 9,
+          "ToNodeId": 190,
+          "ToPinId": 191
+        },
+        {
+          "Id": 193,
+          "FromNodeId": 190,
+          "FromPinId": 192,
           "ToNodeId": 12,
           "ToPinId": 11
         }

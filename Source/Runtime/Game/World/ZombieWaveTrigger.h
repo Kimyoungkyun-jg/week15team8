@@ -18,7 +18,7 @@ public:
 	bool HasSpecialSpawns() const
 	{
 		return SmokerCount > 0 || HunterCount > 0 || SpitterCount > 0 ||
-			ChargerCount > 0 || TankCount > 0;
+			ChargerCount > 0 || TankCount > 0 || JockeyCount > 0;
 	}
 
 	UPROPERTY(EditAnywhere)
@@ -38,6 +38,8 @@ public:
 	int32 ChargerCount = 0;
 	UPROPERTY(EditAnywhere, meta=(ClampMin=0))
 	int32 TankCount = 0;
+	UPROPERTY(EditAnywhere, meta=(ClampMin=0))
+	int32 JockeyCount = 0;
 
 private:
 	USphereComponent* TriggerSphere = nullptr;

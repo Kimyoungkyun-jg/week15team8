@@ -27,6 +27,7 @@
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/Actor/SmokerZombie.h"
 #include "GameFramework/Actor/HunterZombie.h"
+#include "GameFramework/Actor/JockeyZombie.h"
 #include "GameFramework/Actor/SpitterZombie.h"
 #include "GameFramework/Actor/ChargerZombie.h"
 #include "GameFramework/Actor/TankZombie.h"
@@ -479,6 +480,7 @@ void FViewportsPanel::DrawSpawnMenu(FEditorViewportClient& Client)
 	Spawn("Spitter Zombie", ASpitterZombie::StaticClass());
 	Spawn("Charger Zombie", AChargerZombie::StaticClass());
 	Spawn("Tank Zombie", ATankZombie::StaticClass());
+	Spawn("Jockey Zombie", AJockeyZombie::StaticClass());
     Spawn("Zombie Spawn Volume", AZombieSpawnVolume::StaticClass());
 	Spawn("Zombie Spawn Point", AZombieSpawnPoint::StaticClass());
 	Spawn("Zombie Wave Waypoint", AZombieWaveWaypoint::StaticClass());

@@ -654,13 +654,13 @@
         "Properties": {},
         "SamplerState": "LinearWrap",
         "ShadingModel": 2,
-        "Shininess": 32.0,
+        "Shininess": 10.0,
         "SpecularColor": {
             "X": 1.0,
             "Y": 1.0,
             "Z": 1.0
         },
-        "SpecularFactor": 1.0,
+        "SpecularFactor": 0.025,
         "Textures": [
             "WhiteTexture",
             "FlatNormalTexture"

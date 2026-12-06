@@ -28,21 +28,26 @@ public:
 	virtual bool UsesReliableLanInput() const override { return true; }
 	virtual bool ApplyInputCommand(const FLanPlayerInputCommand& Command, float DeltaTime) override;
 	void SetAugmentMenuOpen(bool bOpen);
+	void SetDeveloperOverlayOpen(bool bOpen);
 
 protected:
 	virtual FLanPlayerInputCommand ReadLocalInputCommand(float DeltaTime) override;
 
 private:
+	friend class AEscapeHUD;
+
 	ASurvivorCharacter* GetSurvivor() const;
 	bool IsInputAllowed() const;
 	void HandleAction(ELanSurvivorAction Action);
 	void QueueAction(ELanSurvivorAction Action);
+	void SetMenuCursor(bool bOpen);
 
 	TArray<ELanSurvivorAction> PendingActions;
 	bool bAugmentMenuOpen = false;
 	bool bPreviousFreeCursorInput = false;
-	ECursorMode PreviousAugmentCursorMode = ECursorMode::Free;
+	ECursorMode PreviousMenuCursorMode = ECursorMode::Free;
 
 	bool bControlsGuideOpen = false;
+	bool bDeveloperOverlayOpen = false;
 	bool bFreezeKeyDown = false;   // F6은 Super로 넘기지 않으므로 눌림 상태를 따로 기억한다
 };

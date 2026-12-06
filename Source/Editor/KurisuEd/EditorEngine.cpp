@@ -73,6 +73,7 @@
 #include "GameFramework/Actor/AcidSpitProjectile.h"
 #include "GameFramework/Actor/ChargerZombie.h"
 #include "GameFramework/Actor/HunterZombie.h"
+#include "GameFramework/Actor/JockeyZombie.h"
 #include "GameFramework/Actor/SmokerZombie.h"
 #include "GameFramework/Actor/SpitterZombie.h"
 #include "GameFramework/Actor/StaticMeshActor.h"
@@ -369,7 +370,7 @@ namespace
 				int32 MontageCount;
 			};
 
-			FZombieAssetExpectation Specs[5] = {
+			FZombieAssetExpectation Specs[6] = {
 				{
 					"Smoker", ASmokerZombie::StaticClass(),
 					{
@@ -419,10 +420,20 @@ namespace
 						{ "", "" }
 					},
 					3
+				},
+				{
+					"Jockey", AJockeyZombie::StaticClass(),
+					{
+						{ "Animations/Jockey_Pounce.animmontage", "PounceStart" },
+						{ "Animations/Jockey_Ride.animmontage", "" },
+						{ "", "" },
+						{ "", "" }
+					},
+					2
 				}
 			};
 
-			for (int32 SpecIdx = 0; SpecIdx < 5; ++SpecIdx)
+			for (int32 SpecIdx = 0; SpecIdx < 6; ++SpecIdx)
 			{
 				const FZombieAssetExpectation& Spec = Specs[SpecIdx];
 				const FTransform SpawnTransform(FRotator(0.0f, 0.0f, 0.0f), FVector(SpecIdx * 6.0f, 0.0f, 1.0f));
@@ -777,6 +788,9 @@ namespace
 			ATestCharacter* ServerSurvivorB = ServerWorld->SpawnActor<ATestCharacter>(NAME_None, &SrvSurvBXform);
 			if (ServerSurvivorA) ServerSurvivorA->SetReplicates(true);
 			if (ServerSurvivorB) ServerSurvivorB->SetReplicates(true);
+			// 스모커가 끄는 동안 초당 피해를 주므로, 늦은 접속 확인 전에 죽지 않도록 이 검증의 생존자만 체력을 넉넉히 준다
+			for (ATestCharacter* Survivor : { ServerSurvivorA, ServerSurvivorB })
+				if (Survivor && Survivor->GetStatusComponent()) Survivor->GetStatusComponent()->InitializeHealth(100);
 			ASmokerZombie* ServerSmoker = ServerWorld->SpawnActor<ASmokerZombie>(NAME_None, &SrvSmokerXform);
 			AHunterZombie* ServerHunter = ServerWorld->SpawnActor<AHunterZombie>(NAME_None, &SrvHunterXform);
 			ASpitterZombie* ServerSpitter = ServerWorld->SpawnActor<ASpitterZombie>(NAME_None, &SrvSpitterXform);

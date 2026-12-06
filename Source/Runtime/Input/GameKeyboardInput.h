@@ -24,7 +24,10 @@ void DispatchGameKeyboardInput(TReceiver&& Receive)
 		if (FInputSystem::IsKeyReleased(Key)) Receive(static_cast<int32>(Key), false);
 	}
 
-	// 안내는 프레임 사이에 눌렀다 놓는 짧은 Tab 입력에도 토글한다.
+	// 안내와 개발자 오버레이는 프레임 사이의 짧은 입력도 받는다.
+	if (FInputSystem::WasKeyPressedThisFrame(EKeyCode::Tilde))
+		Receive(static_cast<int32>(EKeyCode::Tilde), true);
+
 	constexpr EKeyCode Tab = EKeyCode::Tab;
 	const bool bTabPressed = FInputSystem::WasKeyPressedThisFrame(Tab);
 	if (bTabPressed) Receive(static_cast<int32>(Tab), true);

@@ -3,6 +3,9 @@
 
 #include "Engine/Level.h"
 #include "Engine/World.h"
+#include "Collision/CollisionQueryParams.h"
+#include "Collision/HitResult.h"
+#include "Collision/Ray.h"
 #include "Game/ItemTable.h"
 #include "Game/Survivor/InventoryComponent.h"
 #include "Game/Survivor/StatComponent.h"
@@ -23,30 +26,31 @@ namespace
 	{
 		EAugment Id;
 		const char* Key;
+		const char* Name;
 		bool bSoulSync = false;
 		EItemId GrantedWeapon = EItemId::None;
 	};
 
 	constexpr FAugmentCard AvailableCards[] = {
-		{ EAugment::HumanShield, "human_shield" },
-		{ EAugment::HealingFactor, "healing_factor" },
-		{ EAugment::SpecialForces, "special_forces" },
-		{ EAugment::StrongStrong, "strong_strong" },
-		{ EAugment::AmmoSupply, "ammo_supply" },
-		{ EAugment::DoubleJump, "double_jump" },
-		{ EAugment::SelfRevive, "self_revive" },
-		{ EAugment::ShotgunSupply, "shotgun_supply", false, EItemId::Shotgun },
-		{ EAugment::AssaultRifleSupply, "assault_rifle_supply", false, EItemId::AssaultRifle },
-		{ EAugment::SniperRifleSupply, "sniper_rifle_supply", false, EItemId::Sniper },
-		{ EAugment::SMGSupply, "smg_supply", false, EItemId::SMG },
-		{ EAugment::AndThenThereWereNone, "and_then_there_were_none" },
-		{ EAugment::GlassCannon, "glass_cannon" },
-		{ EAugment::GlassKnife, "glass_knife" },
-		{ EAugment::BetterLuckNextTime, "better_luck_next_time" },
-		{ EAugment::Doomguy, "doomguy", true },
-		{ EAugment::JohnWick, "john_wick", true },
-		{ EAugment::Mercy, "mercy", true },
-		{ EAugment::Genji, "genji", true },
+		{ EAugment::HumanShield, "human_shield", "인간 방패" },
+		{ EAugment::HealingFactor, "healing_factor", "힐링 팩터" },
+		{ EAugment::SpecialForces, "special_forces", "특전사" },
+		{ EAugment::StrongStrong, "strong_strong", "스트롱 스트롱" },
+		{ EAugment::AmmoSupply, "ammo_supply", "탄약 보급" },
+		{ EAugment::DoubleJump, "double_jump", "더블 점프" },
+		{ EAugment::SelfRevive, "self_revive", "자가 소생" },
+		{ EAugment::ShotgunSupply, "shotgun_supply", "샷건 보급", false, EItemId::Shotgun },
+		{ EAugment::AssaultRifleSupply, "assault_rifle_supply", "소총 보급", false, EItemId::AssaultRifle },
+		{ EAugment::SniperRifleSupply, "sniper_rifle_supply", "저격소총 보급", false, EItemId::Sniper },
+		{ EAugment::SMGSupply, "smg_supply", "SMG 보급", false, EItemId::SMG },
+		{ EAugment::AndThenThereWereNone, "and_then_there_were_none", "그리고 아무도 없었다" },
+		{ EAugment::GlassCannon, "glass_cannon", "외강내유" },
+		{ EAugment::GlassKnife, "glass_knife", "유리칼" },
+		{ EAugment::BetterLuckNextTime, "better_luck_next_time", "꽝!" },
+		{ EAugment::Doomguy, "doomguy", "둠가이", true },
+		{ EAugment::JohnWick, "john_wick", "존윅", true },
+		{ EAugment::Mercy, "mercy", "메르시", true },
+		{ EAugment::Genji, "genji", "겐지", true },
 	};
 	constexpr float OfferTimeout = 45.0f;
 	constexpr float HealingInterval = 1.0f;
@@ -91,6 +95,42 @@ const char* GetEscapeAugmentKey(EEscapeAugment Augment)
 {
 	const FAugmentCard* Card = FindAugment(Augment);
 	return Card ? Card->Key : "";
+}
+
+const char* GetEscapeAugmentName(EEscapeAugment Augment)
+{
+	const FAugmentCard* Card = FindAugment(Augment);
+	return Card ? Card->Name : "";
+}
+
+void ASurvivorCharacter::OnDebugSpawnAugmentPickup()
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority() || !CanAct()) return;
+
+	// 오버레이를 닫고 바로 상호작용할 수 있도록 조준선 위에 둔다.
+	constexpr float PickupScale = 0.3f;
+	constexpr float SurfaceGap = 0.4f;
+	const FRay Ray{ GetAimOrigin(), GetAimDirection() };
+	float Distance = std::min(1.5f, GameTuning::InteractTraceDistance);
+	FHitResult Hit;
+	if (World->RaycastSingle(Ray, Hit, Distance, ECollisionChannel::Visibility, FCollisionQueryParams(this)))
+		Distance = Hit.Distance - SurfaceGap;
+	if (Distance <= SurfaceGap) return;
+
+	const FTransform Transform(FQuat::Identity(), Ray.PointAt(Distance), FVector(PickupScale));
+	auto* Pickup = Cast<APickupActor>(World->SpawnActorDeferred(APickupActor::StaticClass(), NAME_None, &Transform));
+	if (!Pickup) return;
+	Pickup->PickupKey = "Augment";
+	World->FinishSpawningActor(Pickup);
+}
+
+void ASurvivorCharacter::OnDebugGrantAugment(EEscapeAugment Augment)
+{
+	if (!GetWorld() || !GetWorld()->HasAuthority() || !CanAct() || !CanAcquireAugment(Augment)) return;
+
+	AcquireAugment(Augment);
+	PublishAugmentOffer(Augment);
 }
 
 bool ASurvivorCharacter::CanStartAugmentOffer() const

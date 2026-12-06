@@ -8,13 +8,17 @@
 #include "Components/StaticMeshComponent.h"
 #include "Asset/AssetManager.h"
 #include "Engine/World.h"
+#include "Render/Mesh.h"
 
 namespace
 {
 	// 메시 경로가 비어 있을 때 쓰는 임시 큐브 크기 (m)
 	constexpr float PickupPlaceholderScale = 0.3f;
+	constexpr float InteractBoxPadding = 0.05f;   // 모델 표면에서 각 방향으로 추가하는 여유 (m)
+	constexpr float InteractBoxMinExtent = 0.12f; // 얇거나 작은 아이템의 최소 반크기 (m)
 	// 교체로 떨어진 물건을 원래 픽업과 겹치지 않게 살짝 옆에 둔다 (m)
 	constexpr float PickupDropOffset = 0.4f;
+	constexpr const char* AmmoPileMeshPath = "Meshes/Props/AmmoStack.obj";
 }
 
 APickupActor::APickupActor()
@@ -23,11 +27,8 @@ APickupActor::APickupActor()
 	MeshComponent = CreateDefaultSubobject<UStaticMeshComponent>("Mesh");
 	SetRootComponent(MeshComponent);
 
-	// 크로스헤어 레이(Visibility)에만 맞고, 플레이어·좀비·총알은 통과한다
-	MeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-	MeshComponent->SetCollisionObjectType(ECollisionChannel::WorldDynamic);
-	MeshComponent->SetCollisionResponseToAllChannels(ECollisionResponse::Ignore);
-	MeshComponent->SetCollisionResponseToChannel(ECollisionChannel::Visibility, ECollisionResponse::Block);
+	// 픽업 조준 판정은 InteractBox에서만 처리한다.
+	MeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	// 기본 메시(Cube)는 1m라서 임시로 줄여 둔다
 	MeshComponent->SetRelativeScale3D(FVector(PickupPlaceholderScale, PickupPlaceholderScale, PickupPlaceholderScale));
@@ -44,24 +45,22 @@ APickupActor::APickupActor()
 
 void APickupActor::BeginPlay()
 {
+	// 기존 씬에 저장된 메시 충돌 설정도 덮어쓴다.
+	if (MeshComponent) MeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Super::BeginPlay();
 
 	// 씬에 미리 배치된 픽업은 역직렬화 시 생성자의 InteractBox가 없을 수 있으므로 BeginPlay에서 보장한다
 	if (!InteractBox)
-	{
 		InteractBox = Cast<UBoxComponent>(AddComponent(UBoxComponent::StaticClass(), FName("InteractBox")));
-		if (InteractBox)
-			InteractBox->SetupAttachment(MeshComponent);
-	}
 	if (InteractBox)
 	{
-		InteractBox->SetRelativeLocation(FVector(0.0f, 0.0f, 0.15f));
-		InteractBox->BoxExtent = FVector(0.40f, 0.40f, 0.35f);
+		if (InteractBox->GetAttachParent() != MeshComponent)
+			InteractBox->SetupAttachment(MeshComponent);
 		InteractBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		InteractBox->SetCollisionObjectType(ECollisionChannel::WorldDynamic);
 		InteractBox->SetCollisionResponseToAllChannels(ECollisionResponse::Ignore);
 		InteractBox->SetCollisionResponseToChannel(ECollisionChannel::Visibility, ECollisionResponse::Block);
-		InteractBox->RecreatePhysicsState();
+		UpdateInteractBoxBounds();
 	}
 
 	if (PickupKey.empty()) return;
@@ -74,6 +73,18 @@ void APickupActor::BeginPlay()
 	{
 		Type = EPickupType::Ammo;
 		bInfinite = true;   // 탄약 더미는 항상 무한
+		// L4D2 탄약 더미(ammo_stack). 피벗이 바닥에서 0.15 m 위라서 임시 큐브 자리에 그대로 놓인다
+		if (!MeshComponent) return;
+		if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(AmmoPileMeshPath))
+		{
+			MeshComponent->SetStaticMesh(Mesh);
+			MeshComponent->SetRelativeScale3D(FVector(1.0f, 1.0f, 1.0f));
+			UpdateInteractBoxBounds();   // 탄약 더미 모델 크기에 맞춰 조준 박스를 다시 잡는다
+		}
+		else
+		{
+			KRS_LOG(Error, "APickupActor: failed to load mesh {}", AmmoPileMeshPath);
+		}
 		return;
 	}
 	const EItemId Id = FindItemIdByKey(PickupKey);
@@ -84,6 +95,29 @@ void APickupActor::BeginPlay()
 	}
 	Type = EPickupType::Item;
 	SetItem(MakeFullSlot(Id));
+}
+
+void APickupActor::UpdateInteractBoxBounds()
+{
+	if (!InteractBox || !MeshComponent) return;
+
+	const UStaticMesh* Mesh = MeshComponent->GetStaticMesh();
+	const FBox Bounds = Mesh ? Mesh->GetMeshData().AABB : FBox{ FVector(-0.5f), FVector(0.5f) };
+	const FVector Center = (Bounds.Min + Bounds.Max) * 0.5f;
+	FVector Extent = (Bounds.Max - Bounds.Min) * 0.5f;
+
+	// 박스는 메시 좌표계를 따르고, 조준 여유와 최소 크기는 월드 단위로 적용한다.
+	const FVector Scale = MeshComponent->GetWorldScale3D().GetAbs();
+	for (int32 Axis = 0; Axis < 3; ++Axis)
+	{
+		const float AxisScale = FMath::Max(Scale[Axis], KINDA_SMALL_NUMBER);
+		Extent[Axis] = FMath::Max(Extent[Axis] * AxisScale + InteractBoxPadding, InteractBoxMinExtent) / AxisScale;
+	}
+
+	InteractBox->SetTransform(FTransform(FQuat::Identity(), Center));
+	InteractBox->BoxExtent = Extent;
+	InteractBox->UpdateBodySetup();
+	InteractBox->RecreatePhysicsState();
 }
 
 bool APickupActor::CanInteract(const ASurvivorCharacter& User) const
@@ -151,6 +185,7 @@ void APickupActor::SetItem(const FInventorySlot& InItem)
 	{
 		MeshComponent->SetStaticMesh(Mesh);
 		MeshComponent->SetRelativeScale3D(FVector(1.0f, 1.0f, 1.0f));
+		UpdateInteractBoxBounds();
 	}
 	else
 	{

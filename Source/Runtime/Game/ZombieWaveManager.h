@@ -44,7 +44,7 @@ private:
 		TArray<FZombieHandle> LastSpawned;
 		TArray<FVector> DropStarts;
 		TArray<float> DropSpawnCooldowns;
-		std::array<int32, 5> SpecialRemaining{};
+		std::array<int32, 6> SpecialRemaining{};
 		uint32 Id = 0;
 		int32 Spawned = 0;
 		int32 SpecialSpawned = 0;

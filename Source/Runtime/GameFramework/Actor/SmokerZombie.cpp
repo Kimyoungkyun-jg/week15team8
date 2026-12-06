@@ -257,6 +257,7 @@ void ASmokerZombie::UpdateTongueExtension(float DeltaTime)
 		CurrentTongueLength = HitDistance;
 		ReplicatedTongueLength = CurrentTongueLength;
 		GrabbedTarget = HitSurvivor;
+		DragDamageTimer = 0.0f;
 		if (USurvivorStatusComponent* Status = GrabbedTarget->GetSurvivorStatusComponent())
 		{
 			Status->ApplyGrabEffect(GetUniqueEffectSourceId(), this);
@@ -327,6 +328,19 @@ void ASmokerZombie::UpdateTonguePull(float DeltaTime)
 	}
 
 	FaceTargetHorizontal(VictimPos);
+
+	// 혀에 감긴 동안 계속 숨이 막힌다. 동료가 스모커를 맞히기 전에는 풀리지 않는다
+	DragDamageTimer += DeltaTime;
+	if (DragDamageTimer >= 1.0f)
+	{
+		DragDamageTimer = 0.0f;
+		GrabbedTarget->TakeZombieDamage(1, this);
+		if (GrabbedTarget->IsSurvivorDead())
+		{
+			BreakTongue(true);
+			return;
+		}
+	}
 
 	FVector HorizontalPull = ToSmoker;
 	HorizontalPull.Z = 0.0f;
@@ -478,6 +492,12 @@ void ASmokerZombie::Tick(float DeltaTime)
 			UpdateTonguePull(DeltaTime);
 		}
 	}
+}
+
+const char* ASmokerZombie::GetVictimPoseMontage() const
+{
+	// 혀에 감기면 바닥에 누운 채 끌려간다 (L4D2 Idle_Tongued_Dragging_Ground)
+	return IsHoldingTargetPhase() ? "Animations/Survivor/Victim_TongueDrag.animmontage" : nullptr;
 }
 
 void ASmokerZombie::UpdateMovement(float DeltaTime)

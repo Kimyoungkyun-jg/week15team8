@@ -158109,7 +158109,7 @@
                                     "bSimulatePhysics": false,
                                     "bUseTriangleMesh": true
                                 },
-                                "StaticMesh": "Meshes/L4DCity/L4DCity_Fences.obj",
+                                "StaticMesh": "Meshes/L4DCity/L4DCity_Fences_ChainLink.obj",
                                 "Transform": {
                                     "Location": {
                                         "X": 0.0,

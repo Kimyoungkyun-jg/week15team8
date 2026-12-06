@@ -29,6 +29,6 @@ void AZombieWaveTrigger::MarkActivated()
 {
 	if (bActivated) return;
 	bActivated = true;
-	KRS_LOG(Info, "[ZombieWave] {} activated (id {}, common {}, smoker {}, hunter {}, spitter {}, charger {}, tank {})",
-		GetName(), WaveId, TotalZombies, SmokerCount, HunterCount, SpitterCount, ChargerCount, TankCount);
+	KRS_LOG(Info, "[ZombieWave] {} activated (id {}, common {}, smoker {}, hunter {}, spitter {}, charger {}, tank {}, jockey {})",
+		GetName(), WaveId, TotalZombies, SmokerCount, HunterCount, SpitterCount, ChargerCount, TankCount, JockeyCount);
 }

@@ -18,6 +18,7 @@
 #include "GameFramework/Actor/SpitterZombie.h"
 #include "GameFramework/Actor/ChargerZombie.h"
 #include "GameFramework/Actor/TankZombie.h"
+#include "GameFramework/Actor/JockeyZombie.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
@@ -27,7 +28,7 @@
 
 namespace
 {
-	constexpr int32 ZombiePoolCapacity[] = { 100, 100, 100, 100, 100, 100 };
+	constexpr int32 ZombiePoolCapacity[] = { 100, 100, 100, 100, 100, 100, 100 };
 	std::mt19937 SpawnRandom(std::random_device{}());
 	UClass* GetZombieClass(int32 Type)
 	{
@@ -39,6 +40,7 @@ namespace
 		case 3: return ASpitterZombie::StaticClass();
 		case 4: return AChargerZombie::StaticClass();
 		case 5: return ATankZombie::StaticClass();
+		case 6: return AJockeyZombie::StaticClass();
 		default: return nullptr;
 		}
 	}
@@ -262,7 +264,7 @@ void AEscapeGameMode::SaveSurvivorsForTravel()
 
 AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& SpawnTransform)
 {
-	if (Type < 0 || Type >= 6) return nullptr;
+	if (Type < 0 || Type >= 7) return nullptr;
 	int32 ActiveCount = 0;
 	for (ULevel* Level : GetWorld()->GetLevels())
 		if (Level)

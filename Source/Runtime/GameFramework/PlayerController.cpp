@@ -119,11 +119,15 @@ void APlayerController::ProcessPlayerInput(float DeltaTime)
 			return;
 		}
 
-		++NextClientInputSequence;
-		if (NextClientInputSequence == 0)
+		// 순번은 프로세스 전체에서 이어 센다. 맵을 옮기면 컨트롤러가 새로 생기는데, 컨트롤러마다 1부터 다시 세면
+		// 서버 쪽 새 컨트롤러가 이동 중에 먼저 받은 옛 순번(수만)보다 작아서 입력이 전부 버려진다
+		static uint32 GClientInputSequence = 0;
+		++GClientInputSequence;
+		if (GClientInputSequence == 0)
 		{
-			++NextClientInputSequence;
+			++GClientInputSequence;
 		}
+		NextClientInputSequence = GClientInputSequence;
 		Command.PlayerId = NetPlayerId;
 		Command.InputSequence = NextClientInputSequence;
 
@@ -172,7 +176,9 @@ bool APlayerController::ApplyInputCommand(const FLanPlayerInputCommand& Command,
 	if (bHasProcessedInputSequence)
 	{
 		const int32 SequenceDiff = static_cast<int32>(Command.InputSequence - LastProcessedInputSequence);
-		if (SequenceDiff <= 0)
+		// 크게 뒤로 간 순번은 늦게 온 패킷이 아니라 클라이언트가 다시 시작한 것이다 (재접속 등). 새 기준으로 받는다
+		constexpr int32 SequenceRestartWindow = 600;   // 60Hz 기준 약 10초
+		if (SequenceDiff <= 0 && SequenceDiff > -SequenceRestartWindow)
 		{
 			return false;
 		}

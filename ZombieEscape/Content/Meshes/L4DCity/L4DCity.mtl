@@ -1,100 +1,140 @@
 newmtl M_Asphalt
 Kd 1 1 1
+specular_factor 0.03
+shininess 12
 map_Kd T_Asphalt_Color.png
 map_bump T_Asphalt_Normal.png
 
 newmtl M_AlleyAsphalt
 Kd 1 1 1
+specular_factor 0.03
+shininess 12
 map_Kd T_AlleyAsphalt_Color.png
 map_bump T_AlleyAsphalt_Normal.png
 
 newmtl M_Sidewalk
 Kd 1 1 1
+specular_factor 0.03
+shininess 12
 map_Kd T_Sidewalk_Color.png
 map_bump T_Sidewalk_Normal.png
 
 newmtl M_Concrete
 Kd 1 1 1
+specular_factor 0.03
+shininess 12
 map_Kd T_Concrete_Color.png
 map_bump T_Concrete_Normal.png
 
 newmtl M_Curb
 Kd 1 1 1
+specular_factor 0.03
+shininess 12
 map_Kd T_Curb_Color.png
 map_bump T_Curb_Normal.png
 
 newmtl M_PaintYellow
 Kd 1 1 1
+specular_factor 0.03
+shininess 12
 map_Kd T_PaintYellow_Color.png
 map_bump T_PaintYellow_Normal.png
 
 newmtl M_PaintWhite
 Kd 1 1 1
+specular_factor 0.03
+shininess 12
 map_Kd T_PaintWhite_Color.png
 map_bump T_PaintWhite_Normal.png
 
 newmtl M_Roof
 Kd 1 1 1
+specular_factor 0.015
+shininess 8
 map_Kd T_Roof_Color.png
 map_bump T_Roof_Normal.png
 
 newmtl M_Trim
 Kd 1 1 1
+specular_factor 0.03
+shininess 12
 map_Kd T_Trim_Color.png
 map_bump T_Trim_Normal.png
 
 newmtl M_SafeWall
 Kd 1 1 1
+specular_factor 0.03
+shininess 12
 map_Kd T_SafeWall_Color.png
 map_bump T_SafeWall_Normal.png
 
 newmtl M_SafeFloor
 Kd 1 1 1
+specular_factor 0.03
+shininess 12
 map_Kd T_SafeFloor_Color.png
 map_bump T_SafeFloor_Normal.png
 
 newmtl M_FacadeRedBrick
 Kd 1 1 1
+specular_factor 0.02
+shininess 10
 map_Kd T_FacadeRedBrick_Color.png
 map_bump T_FacadeRedBrick_Normal.png
 
 newmtl M_FacadeBrownBrick
 Kd 1 1 1
+specular_factor 0.02
+shininess 10
 map_Kd T_FacadeBrownBrick_Color.png
 map_bump T_FacadeBrownBrick_Normal.png
 
 newmtl M_FacadeYellowBrick
 Kd 1 1 1
+specular_factor 0.02
+shininess 10
 map_Kd T_FacadeYellowBrick_Color.png
 map_bump T_FacadeYellowBrick_Normal.png
 
 newmtl M_FacadeStucco
 Kd 1 1 1
+specular_factor 0.02
+shininess 10
 map_Kd T_FacadeStucco_Color.png
 map_bump T_FacadeStucco_Normal.png
 
 newmtl M_StorefrontA
 Kd 1 1 1
+specular_factor 0.08
+shininess 16
 map_Kd T_StorefrontA_Color.png
 map_bump T_StorefrontA_Normal.png
 
 newmtl M_StorefrontB
 Kd 1 1 1
+specular_factor 0.08
+shininess 16
 map_Kd T_StorefrontB_Color.png
 map_bump T_StorefrontB_Normal.png
 
 newmtl M_StorefrontC
 Kd 1 1 1
+specular_factor 0.08
+shininess 16
 map_Kd T_StorefrontC_Color.png
 map_bump T_StorefrontC_Normal.png
 
 newmtl M_AlleyWallA
 Kd 1 1 1
+specular_factor 0.03
+shininess 12
 map_Kd T_AlleyWallA_Color.png
 map_bump T_AlleyWallA_Normal.png
 
 newmtl M_AlleyWallB
 Kd 1 1 1
+specular_factor 0.03
+shininess 12
 map_Kd T_AlleyWallB_Color.png
 map_bump T_AlleyWallB_Normal.png
 
@@ -247,3 +287,7 @@ newmtl P_CheckpointDoor
 Kd 1 1 1
 map_Kd P_checkpoint_door.png
 
+newmtl P_ChainLink
+Kd 1 1 1
+map_Kd T_ChainLink.png
+map_d T_ChainLink.png

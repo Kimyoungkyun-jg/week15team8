@@ -26,7 +26,8 @@ bool FZombieWaveManager::StartWave(AZombieWaveTrigger& Trigger, const TArray<AZo
 	Wave.Trigger = &Trigger;
 	Wave.Goal = Goal;
 	Wave.SpecialRemaining = { std::max(0, Trigger.SmokerCount), std::max(0, Trigger.HunterCount),
-		std::max(0, Trigger.SpitterCount), std::max(0, Trigger.ChargerCount), std::max(0, Trigger.TankCount) };
+		std::max(0, Trigger.SpitterCount), std::max(0, Trigger.ChargerCount),
+		std::max(0, Trigger.TankCount), std::max(0, Trigger.JockeyCount) };
 	const bool bLogPathFailures = PathFailureLogCooldown <= 0.0f;
 	bool bAnyPathFailure = false;
 	for (AZombieSpawnPoint* Point : Points)
@@ -266,13 +267,13 @@ void FZombieWaveManager::Tick(float DeltaTime,
 				const FVector SpecialPosition = Position + Right.GetSafeNormal() *
 					(static_cast<float>(Wave.SpecialSpawned % 5 - 2) * 0.55f);
 				bool bSpawnedSpecial = false;
-				for (uint32 Attempt = 0; Attempt < 5; ++Attempt)
+				for (uint32 Attempt = 0; Attempt < Wave.SpecialRemaining.size(); ++Attempt)
 				{
-					const uint32 TypeIndex = (Wave.NextSpecialType + Attempt) % 5;
+					const uint32 TypeIndex = (Wave.NextSpecialType + Attempt) % Wave.SpecialRemaining.size();
 					if (Wave.SpecialRemaining[TypeIndex] <= 0 ||
 						!SpawnSpecial(static_cast<int32>(TypeIndex + 1), SpecialPosition, Direction)) continue;
 					--Wave.SpecialRemaining[TypeIndex];
-					Wave.NextSpecialType = (TypeIndex + 1) % 5;
+					Wave.NextSpecialType = (TypeIndex + 1) % Wave.SpecialRemaining.size();
 					++Wave.SpecialSpawned;
 					Wave.SpecialSpawnCooldown = 0.3f;
 					--Wave.SpawnCredit;

@@ -243,6 +243,12 @@ void AHunterZombie::HoldPounceAirPose()
 		Anim->SetMontagePosition(Length * 0.95f, true);
 }
 
+const char* AHunterZombie::GetVictimPoseMontage() const
+{
+	// 덮친 동안 생존자는 등을 대고 깔린 자세 (L4D2 Idle_Incap_Pounced)
+	return AbilityPhase == PhasePinning ? "Animations/Survivor/Victim_Pounced.animmontage" : nullptr;
+}
+
 void AHunterZombie::UpdateMovement(float DeltaTime)
 {
 	if (AbilityPhase != PhaseIdle)

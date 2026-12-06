@@ -7,6 +7,9 @@
 class UScriptComponent;
 class UCameraComponent;
 class ASaferoomVolume;
+class ASurvivorCharacter;
+class ASurvivorPlayerController;
+class UPanelWidget;
 
 // Content/UI/EscapeHUD.widget에 로컬 생존자와 팀원의 플레이 상태를 표시한다.
 UCLASS()
@@ -19,8 +22,13 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual void EndPlay() override;
 	bool ToggleControlsGuide();
+	bool SetDeveloperOverlayVisible(bool bVisible);
+	bool ShowsPickupBounds() const { return bShowPickupBounds; }
 
 private:
+	void BuildDeveloperOverlay(UPanelWidget& Root, ASurvivorPlayerController& Controller);
+	void UpdateDeveloperOverlay(const ASurvivorCharacter& Survivor);
+
 	// 부활 대기·정조준 중에 화면 가장자리를 어둡게 한다. 0이면 원래 값으로 되돌린다
 	void SetHudVignette(float Intensity);
 
@@ -28,6 +36,8 @@ private:
 	void SetStatsBlur(UCameraComponent* Camera, bool bBlur);
 
 	UScriptComponent* AugmentUI = nullptr;
+	UUserWidget* DeveloperOverlay = nullptr;
+	bool bShowPickupBounds = false;
 	ASaferoomVolume* EndedSaferoom = nullptr;   // 레벨이 소유한다. 지역이 끝난 세이프룸
 	float StatsElapsed = 0.0f;
 	bool bStatsBlurApplied = false;

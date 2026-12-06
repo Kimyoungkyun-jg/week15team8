@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "Render/GameplayOutlineRenderer.h"
+#include "Render/LineBatcher.h"
 #include "Render/OutlineData.h"
 #include "Render/RenderCommand.h"
 #include "Render/RenderResourceManager.h"
@@ -10,12 +11,38 @@
 #include "Engine/World.h"
 #include "Engine/Level.h"
 #include "GameFramework/PlayerController.h"
+#include "Game/EscapeHUD.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Game/World/PickupActor.h"
+#include "Components/BoxComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Asset/AssetManager.h"
 #include <algorithm>
+
+namespace
+{
+	void DrawPickupBounds(UWorld& World, const FSceneView& View)
+	{
+		FLineBatcher* Lines = World.LineBatcher.get();
+		if (!Lines) return;
+
+		Lines->BeginFrame();
+		for (ULevel* Level : World.GetLevels())
+		{
+			if (!Level) continue;
+			for (AActor* Actor : Level->GetActors())
+			{
+				const auto* Pickup = Cast<APickupActor>(Actor);
+				if (!Pickup || World.IsPendingDestroy(Pickup)) continue;
+				if (const UBoxComponent* Box = Pickup->GetInteractBox())
+					Box->DrawDebug(Lines, FVector4(0.2f, 1.0f, 0.45f, 1.0f));
+			}
+		}
+		Lines->OnRender(View.ViewProjectionMatrix, EDepthStencilState::ReadOnly);
+		Lines->BeginFrame();
+	}
+}
 
 FGameplayOutlineRenderer::FGameplayOutlineRenderer()
 {
@@ -36,6 +63,8 @@ void FGameplayOutlineRenderer::Render(UWorld& World, const FSceneView& View, uin
 	APlayerController* Controller = World.GetPlayerController();
 	ASurvivorCharacter* Local = Controller ? Cast<ASurvivorCharacter>(Controller->GetPawn()) : nullptr;
 	if (!Local) return;
+	if (const auto* HUD = Cast<AEscapeHUD>(Controller->GetHUD()); HUD && HUD->ShowsPickupBounds())
+		DrawPickupBounds(World, View);
 	if (!Shader) Shader = FRenderResourceManager::GetShaderProgram("EngineResources/Shaders/OutlineShader.hlsl");
 	if (!Shader) return;
 	if (!ConstantBuffer) ConstantBuffer = RenderCommand::CreateConstantBuffer(sizeof(FOutlineData));

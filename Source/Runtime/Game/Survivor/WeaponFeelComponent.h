@@ -11,6 +11,7 @@ class UAudioComponent;
 class UParticleSystemComponent;
 class USkeletalMesh;
 class USkeletalMeshComponent;
+class USceneComponent;
 class UStaticMeshComponent;
 struct FCompactPose;
 struct FAnimatedViewModelAssets;
@@ -89,6 +90,7 @@ private:
 	void BlendPickupPoint(FCompactPose& Pose, USkeletalMeshComponent& Mesh) const;
 	void UpdatePickupArms();
 	void UpdateViewModelTransform();
+	void UpdateFirstPersonFieldOfView();   // 카메라 FOV가 바뀌어도 1인칭 뷰모델은 고정 FOV로 보이게 한다
 	void ResetHeldItemSway();
 	FVector GetHeldItemSwayOffset() const;
 	void PlayPooled(TArray<UParticleSystemComponent*>& Pool, int32& NextIndex, const FVector& Location);
@@ -100,7 +102,9 @@ private:
 	bool IsLocallyViewed() const;
 	void TickSounds();                     // 재장전 진행도·정조준·회복 키트 사용 변화에 맞춰 소리를 낸다
 
-	UStaticMeshComponent* ViewModel = nullptr;     // 카메라에 붙는 1인칭 무기
+	// 카메라와 1인칭 뷰모델 사이의 루트. 화면 축(Y·Z)을 늘려 뷰모델만 좁은 FOV로 그린다 (UE5 FirstPersonFieldOfView 대응)
+	USceneComponent* FirstPersonRoot = nullptr;
+	UStaticMeshComponent* ViewModel = nullptr;     // FirstPersonRoot에 붙는 1인칭 무기
 	FAnimatedViewModel PistolViewModel;
 	FAnimatedViewModel SMGViewModel;
 	FAnimatedViewModel AssaultRifleViewModel;

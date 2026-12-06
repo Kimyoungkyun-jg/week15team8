@@ -41,6 +41,7 @@ public:
 	bool ClaimAugment(const ASurvivorCharacter& User);
 	bool ShouldShowOutlineTo(const ASurvivorCharacter* User) const;
 	UStaticMeshComponent* GetPickupMesh() const { return MeshComponent; }
+	const UBoxComponent* GetInteractBox() const { return InteractBox; }
 
 	EPickupType Type = EPickupType::Item;
 	FInventorySlot Item;
@@ -54,6 +55,7 @@ public:
 	FString PickupKey;
 
 private:
+	void UpdateInteractBoxBounds();
 	void Take(ASurvivorCharacter* User);
 
 	UStaticMeshComponent* MeshComponent = nullptr;

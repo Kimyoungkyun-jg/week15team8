@@ -37,7 +37,7 @@ private:
 	void UpdateSaferoom(float DeltaTime);
 	void SpawnZombiesAtPoint(class AZombieSpawnPoint& Point);
 	class AZombieActor* AcquireZombie(int32 Type, const FTransform& SpawnTransform);
-	TArray<class AZombieActor*> ZombiePools[6];
+	TArray<class AZombieActor*> ZombiePools[7];
 	class AZombieCrowdPresenter* CrowdPresenter = nullptr;
 	FZombieWaveManager WaveManager;
 	FZombieLODManager ZombieLODManager;

@@ -61,7 +61,7 @@ public:
 	bool IsPinnedBySpecialZombie() const;
 	void AddDebugOrbitInput(float DeltaYaw, float DeltaPitch);
 	void OnDebugToggleZombieFreeze();  // F6: 모든 좀비 이동·공격 정지 토글
-	void OnDebugSpawnZombie();         // F7: 조준한 곳에 좀비 한 마리 소환
+	void OnDebugSpawnZombie(UClass* ZombieClass = nullptr); // 조준한 곳에 좀비 한 마리 소환
 	void OnDebugCycleCharacter();      // C: 생존자 4인 메시 순환 전환 (애니메이션 공유 확인용)
 	// 콘솔 play debug mode: 무적 + 비행 토글. 비행 중 Q 상승, E 하강
 	void ToggleDebugMode();
@@ -134,10 +134,17 @@ public:
 	int32 GetMagazineCapacity(EItemId Item) const;
 	void OnMeleeKills(int32 Count);
 	bool CanStartAugmentOffer() const;
+	bool CanAcquireAugment(EEscapeAugment Augment) const;
+	void OnDebugSpawnAugmentPickup();
+	void OnDebugGrantAugment(EEscapeAugment Augment);
 	void BeginAugmentOffer(APickupActor& Pickup);
 	bool HasAugmentOffer() const { return AugmentOfferId != 0; }
-	// 증강 선택 중이거나 지역이 끝나 통계를 보는 중이면 이동·시점·행동 입력을 막는다
-	bool IsInputLocked() const { return HasAugmentOffer() || bRoundEndLocked; }
+	// 증강 선택 중, 지역이 끝나 통계를 보는 중, 특수 좀비에게 붙잡힌 중, 차저에게 치여 넘어진 중이면
+	// 이동·시점·행동 입력을 막는다 (L4D2처럼 동료가 구해 주기 전에는 스스로 빠져나가지 못한다)
+	bool IsInputLocked() const { return HasAugmentOffer() || bRoundEndLocked || bHeldBySpecial || StaggerTimeLeft > 0.0f; }
+	bool IsHeldBySpecial() const { return bHeldBySpecial; }
+	// 차저에게 치이는 등으로 잠깐 넘어져 조작하지 못한다 (서버)
+	void ApplyStagger(float Duration) override;
 	void SetRoundEndLocked(bool bLocked) { bRoundEndLocked = bLocked; }
 	// 맵 이동으로 넘어온 증강을 다시 적용한다 (서버). 클라이언트 표시는 폰이 생긴 뒤 조금 있다 보낸다
 	void RestoreAugments(const TArray<int32>& Augments);
@@ -166,7 +173,6 @@ private:
 	UFUNCTION(Client, Reliable)
 	void ClientAugmentState(int32 OfferId, int32 First, int32 Second, int32 Third, int32 RerollFlags, int32 Selected, int32 Removed);
 
-	bool CanAcquireAugment(EEscapeAugment Augment) const;
 	TArray<EEscapeAugment> GetAvailableAugments() const;
 	void PublishAugmentOffer(EEscapeAugment Selected, EEscapeAugment Removed = EEscapeAugment::None);
 	void CloseAugmentOffer(EEscapeAugment Selected = EEscapeAugment::None);
@@ -246,6 +252,10 @@ private:
 	bool bCrouching = false;
 	int32 DebugViewMode = 0;   // F5: 0=1인칭, 1=3인칭, 2=3인칭 Orbit
 	bool bPinnedView = false;  // 특수 좀비에게 붙잡혀 3인칭으로 본다 (로컬 표시 전용)
+	bool bHeldBySpecial = false;   // 이번 프레임에 특수 좀비가 붙잡고 있는지 (서버·클라이언트 모두 좀비 복제 상태로 계산)
+	float StaggerTimeLeft = 0.0f;  // 넘어져 조작하지 못하는 남은 시간 (서버)
+	FString VictimPoseMontage;     // 지금 재생 중인 붙잡힘 자세 몽타주 (서버)
+	void UpdateSpecialHold();
 	float DebugOrbitYaw = 180.0f;
 	float DebugOrbitPitch = -10.0f;
 	float LastFallSpeed = 0.0f;   // 공중에 있는 동안의 아래 방향 속도 (낙하 피해용)

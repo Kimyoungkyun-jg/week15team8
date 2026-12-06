@@ -2,11 +2,13 @@
 #include "StaticMeshBake.h"
 
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <type_traits>
 
 #include "Render/StaticMeshData.h"
 #include "Core/EngineLog.h"
+#include "Core/Misc/Paths.h"
 
 static_assert(sizeof(FVertex) == 64);
 
@@ -20,7 +22,7 @@ static_assert(std::is_trivially_copyable_v<FBox>);
 namespace
 {
 	// FStaticMeshData, FVertex, FStaticMeshSection, FStaticMaterialSlot 구조가 바뀌면 올린다
-	constexpr uint32 BakeVersion{ 7 };
+	constexpr uint32 BakeVersion{ 8 };
 
 	struct FBakeHeader
 	{
@@ -95,16 +97,13 @@ namespace
 	}
 }
 
-TUniquePtr<FStaticMeshData> FStaticMeshBake::ReadBaked(const FString& BinPath)
+TUniquePtr<FStaticMeshData> FStaticMeshBake::ReadBaked(const FString& BinPath, const FString& ObjPath)
 {
 	std::ifstream In(BinPath, std::ios::binary);
 	if (!In)
 	{
 		return nullptr;   // .bin이 없음 (처음 로드)
 	}
-
-	TUniquePtr<FStaticMeshData> Data = MakeUnique<FStaticMeshData>();
-	uint32 MaxCount = 1000000;
 
 	// 우리 형식이 맞는지, 같은 구조로 저장했는지 확인
 	FBakeHeader Header;
@@ -117,6 +116,43 @@ TUniquePtr<FStaticMeshData> FStaticMeshBake::ReadBaked(const FString& BinPath)
 		return nullptr;
 	}
 
+	// OBJ나 참조된 MTL이 수정되면 새 재질 값으로 다시 굽는다.
+	std::error_code ErrorCode;
+	const auto ObjFile = FPaths::FromUtf8(ObjPath);
+	const auto BakeTime = std::filesystem::last_write_time(FPaths::FromUtf8(BinPath), ErrorCode);
+	if (ErrorCode)
+	{
+		return nullptr;
+	}
+
+	const auto ObjTime = std::filesystem::last_write_time(ObjFile, ErrorCode);
+	if (ErrorCode || ObjTime > BakeTime)
+	{
+		return nullptr;
+	}
+
+	uint32 MtllibCount = 0;
+	if (!ReadPod(In, MtllibCount))
+	{
+		return nullptr;
+	}
+	for (uint32 i = 0; i < MtllibCount; ++i)
+	{
+		FString Mtllib;
+		if (!ReadString(In, Mtllib))
+		{
+			return nullptr;
+		}
+
+		const auto MaterialTime = std::filesystem::last_write_time(ObjFile.parent_path() / FPaths::FromUtf8(Mtllib), ErrorCode);
+		if (ErrorCode || MaterialTime > BakeTime)
+		{
+			return nullptr;
+		}
+	}
+
+	TUniquePtr<FStaticMeshData> Data = MakeUnique<FStaticMeshData>();
+	constexpr uint32 MaxCount = 1000000;
 	if (!ReadArray<FVertex>(In, Data->Vertices, MaxCount) ||
 		!ReadArray<uint32>(In, Data->Indices, MaxCount) ||
 		!ReadArray<FStaticMeshSection>(In, Data->Sections, MaxCount))
@@ -134,7 +170,10 @@ TUniquePtr<FStaticMeshData> FStaticMeshBake::ReadBaked(const FString& BinPath)
 	{
 		FStaticMaterialSlot Slot{};
 		uint8 AlphaMasked = 0;
-		if (!ReadString(In, Slot.Name) || !ReadPod<FVector4>(In, Slot.BaseColor) || !ReadString(In, Slot.DiffuseTexturePath) || !ReadString(In, Slot.NormalTexturePath) || !ReadPod<uint8>(In, AlphaMasked)) {
+		if (!ReadString(In, Slot.Name) || !ReadPod(In, Slot.BaseColor) ||
+			!ReadString(In, Slot.DiffuseTexturePath) || !ReadString(In, Slot.NormalTexturePath) ||
+			!ReadPod(In, Slot.SpecularFactor) || !ReadPod(In, Slot.Shininess) || !ReadPod(In, AlphaMasked))
+		{
 			return nullptr;
 		}
 		Slot.bAlphaMasked = (AlphaMasked != 0);
@@ -159,7 +198,7 @@ TUniquePtr<FStaticMeshData> FStaticMeshBake::ReadBaked(const FString& BinPath)
 	return Data;
 }
 
-void FStaticMeshBake::WriteBaked(const FString& BinPath, const FStaticMeshData& Data)
+void FStaticMeshBake::WriteBaked(const FString& BinPath, const FStaticMeshData& Data, const TArray<FString>& Mtllibs)
 {
 	std::ofstream Out(BinPath, std::ios::binary);
 	if (!Out)
@@ -169,6 +208,12 @@ void FStaticMeshBake::WriteBaked(const FString& BinPath, const FStaticMeshData& 
 	}
 
 	WritePod<FBakeHeader>(Out, FBakeHeader());
+	WritePod(Out, static_cast<uint32>(Mtllibs.Num()));
+	for (const FString& Mtllib : Mtllibs)
+	{
+		WriteString(Out, Mtllib);
+	}
+
 	WriteArray<FVertex>(Out, Data.Vertices);
 	WriteArray<uint32>(Out, Data.Indices);
 	WriteArray<FStaticMeshSection>(Out, Data.Sections);
@@ -181,6 +226,8 @@ void FStaticMeshBake::WriteBaked(const FString& BinPath, const FStaticMeshData& 
 		WritePod<FVector4>(Out, Slot.BaseColor);
 		WriteString(Out, Slot.DiffuseTexturePath);
 		WriteString(Out, Slot.NormalTexturePath);
+		WritePod(Out, Slot.SpecularFactor);
+		WritePod(Out, Slot.Shininess);
 		const uint8 AlphaMasked = Slot.bAlphaMasked ? 1 : 0;
 		WritePod<uint8>(Out, AlphaMasked);
 	}

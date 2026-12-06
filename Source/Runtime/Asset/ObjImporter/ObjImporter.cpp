@@ -5,6 +5,7 @@
 #include <fstream>
 #include <sstream>
 #include <charconv>
+#include <cmath>
 #include <filesystem>
 
 #include "Core/EngineLog.h"
@@ -178,6 +179,16 @@ namespace
 				if (!(Stream >> MtlInfo.D))
 				{
 					KRS_LOG(Warning, "[MTL] {}:{}: invalid d '{}'", Path, LineNumber, Line);
+					return false;
+				}
+			}
+			// 기본 정반사를 재질별로 덮어쓰는 Kurisu MTL 확장이다.
+			else if (Keyword == "specular_factor" || Keyword == "shininess")
+			{
+				float& Value = Keyword == "specular_factor" ? MtlInfo.SpecularFactor : MtlInfo.Shininess;
+				if (!(Stream >> Value) || !std::isfinite(Value) || Value < 0.0f)
+				{
+					KRS_LOG(Warning, "[MTL] {}:{}: invalid {} '{}'", Path, LineNumber, Keyword, Line);
 					return false;
 				}
 			}
@@ -409,6 +420,8 @@ bool FObjImporter::Cook(const FObjInfo& Raw, FStaticMeshData& Out)
 		CookedMtl.BaseColor.Set(RawMtl.Kd, RawMtl.D);
 		CookedMtl.DiffuseTexturePath = RawMtl.MapKd;
 		CookedMtl.NormalTexturePath = RawMtl.MapBump;
+		CookedMtl.SpecularFactor = RawMtl.SpecularFactor;
+		CookedMtl.Shininess = RawMtl.Shininess;
 		CookedMtl.bAlphaMasked = RawMtl.bHasAlphaMap;
 		Cooked.MaterialSlots.Add(std::move(CookedMtl));
 	}
@@ -514,7 +527,7 @@ TUniquePtr<FStaticMeshData> FObjImporter::LoadStaticMeshData(const FString& Path
 	const FString BinPath = FPaths::ToUtf8(FPaths::MeshCacheFile(Path));
 
 	// .bin 파일 읽기
-	if (TUniquePtr<FStaticMeshData> Baked = FStaticMeshBake::ReadBaked(BinPath))
+	if (TUniquePtr<FStaticMeshData> Baked = FStaticMeshBake::ReadBaked(BinPath, Path))
 	{
 		return Baked;
 	}
@@ -527,7 +540,7 @@ TUniquePtr<FStaticMeshData> FObjImporter::LoadStaticMeshData(const FString& Path
 		return nullptr;
 	}
 
-	FStaticMeshBake::WriteBaked(BinPath, *Data);
+	FStaticMeshBake::WriteBaked(BinPath, *Data, Info.Mtllibs);
 	return Data;
 }
 

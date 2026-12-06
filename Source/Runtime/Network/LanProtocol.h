@@ -3,12 +3,13 @@
 #include "Core/Types.h"
 #include "Core/EngineString.h"
 #include "Containers/Array.h"
+#include "Game/EscapeAugment.h"
 #include "Math/Vector.h"
 #include "Math/Rotator.h"
 #include "UObject/Function.h"
 
 // LAN 프로토콜 상수
-inline constexpr uint16 LanProtocolVersion = 12;
+inline constexpr uint16 LanProtocolVersion = 14;
 inline constexpr uint32 LanPacketHeaderSize = 16;
 inline constexpr uint32 LanMaxPacketPayloadSize = 4096;
 inline constexpr uint16 LanMaxStringLength = 512;
@@ -153,7 +154,12 @@ enum class ELanSurvivorAction : uint8
 	InteractOn, InteractOff, CrouchOn, CrouchOff, JumpOn, JumpOff,
 	Reload, LastSlot, Slot1, Slot2, Slot3, Slot4, Slot5, WheelNext, WheelPrev,
 	SpawnZombie, ToggleZombieFreeze,
-	Count
+	SpawnSmoker, SpawnHunter, SpawnSpitter, SpawnCharger, SpawnTank,
+	SelectNick, SelectCoach, SelectRochelle, SelectEllis,
+	SpawnAugmentPickup,
+	// 부여 명령은 None을 제외한 증강 ID 순서대로 한 바이트에 담는다.
+	GrantAugmentFirst,
+	Count = GrantAugmentFirst + static_cast<int32>(EEscapeAugment::Count) - 1
 };
 inline constexpr int32 LanMaxSurvivorActions = 32;
 
