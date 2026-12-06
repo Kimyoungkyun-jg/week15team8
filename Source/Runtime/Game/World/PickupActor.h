@@ -31,6 +31,9 @@ public:
 	APickupActor();
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
+	// 클라이언트의 복제 액터는 BeginPlay·Tick 대신 이 둘만 돈다
+	virtual void InitializeReplicatedPresentation() override;
+	virtual void TickReplicatedPresentation(float DeltaTime) override;
 
 	virtual bool GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction) override;
 	bool CanInteract(const ASurvivorCharacter& User) const override;
@@ -42,7 +45,7 @@ public:
 	bool IsTakenBy(const ASurvivorCharacter* User) const;
 	bool ClaimAugment(const ASurvivorCharacter& User);
 	bool ShouldShowOutlineTo(const ASurvivorCharacter* User) const;
-	UStaticMeshComponent* GetPickupMesh() const { return MeshComponent; }
+	UStaticMeshComponent* GetPickupMesh() const { return AugmentBolt ? AugmentBolt : MeshComponent; }
 	const UBoxComponent* GetInteractBox() const { return InteractBox; }
 
 	EPickupType Type = EPickupType::Item;
@@ -61,13 +64,15 @@ private:
 	void SnapToGround();
 	void Take(ASurvivorCharacter* User);
 	void ApplyAugmentVisual();   // 번개 메시·발광 재질·스파크 파티클 (Type이 Augment가 된 뒤 한 번)
+	void TickAugmentVisual(float DeltaTime, bool bTickParticles);
 
 	UStaticMeshComponent* MeshComponent = nullptr;
 	UBoxComponent* InteractBox = nullptr;   // 작은 바닥 픽업(구급상자·진통제·아드레날린)도 안정적으로 조준되도록 하는 전용 충돌 박스
+	// 루트 트랜스폼은 서버가 클라이언트로 매 프레임 덮어쓰므로, 회전 연출은 자식 컴포넌트에서만 한다
+	UStaticMeshComponent* AugmentBolt = nullptr;
 	UParticleSystemComponent* AugmentSparks = nullptr;
 	bool bAugmentVisualApplied = false;
-	FRotator AugmentBaseRotation;
-	float AugmentSpinTime = 0.0f;
+	float AugmentSpinYaw = 0.0f;
 	TArray<uint32> TakenBy;
 	UPROPERTY(Replicated)
 	int32 TakenByMask = 0;

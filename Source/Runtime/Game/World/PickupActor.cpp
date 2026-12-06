@@ -112,25 +112,29 @@ void APickupActor::ApplyAugmentVisual()
 {
 	if (bAugmentVisualApplied || Type != EPickupType::Augment || !MeshComponent) return;
 	bAugmentVisualApplied = true;
+	const bool bClient = IsReplicatedClientActor();
 
-	if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(AugmentMeshPath))
+	// 루트(임시 큐브)는 조준 박스의 기준으로만 남기고 숨긴다. 클라이언트 루트 스케일은 서버 값이 덮어쓴다
+	if (!bClient) MeshComponent->SetRelativeScale3D(FVector(1.0f, 1.0f, 1.0f));
+	MeshComponent->SetHiddenInGame(true);
+
+	UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(AugmentMeshPath);
+	if (!Mesh) KRS_LOG(Error, "APickupActor: failed to load mesh {}", AugmentMeshPath);
+	AugmentBolt = Mesh ? Cast<UStaticMeshComponent>(AddComponent(UStaticMeshComponent::StaticClass(), FName("AugmentBolt"))) : nullptr;
+	if (AugmentBolt)
 	{
-		MeshComponent->SetStaticMesh(Mesh);
-		MeshComponent->SetRelativeScale3D(FVector(1.0f, 1.0f, 1.0f));
+		AugmentBolt->SetupAttachment(MeshComponent, EAttachmentRule::KeepRelative);
+		AugmentBolt->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		AugmentBolt->SetStaticMesh(Mesh);
 		// OBJ 슬롯 0은 기본 머티리얼, 슬롯 1이 usemtl 본체라 모든 슬롯을 덮는다
 		if (UMaterialInterface* Material = UAssetManager::LoadMaterialAsset(AugmentMaterialPath))
-			for (int32 Slot = 0; Slot < FMath::Max(MeshComponent->GetNumMaterials(), 1); ++Slot)
-				MeshComponent->SetMaterial(Slot, Material);
+			for (int32 Slot = 0; Slot < FMath::Max(AugmentBolt->GetNumMaterials(), 1); ++Slot)
+				AugmentBolt->SetMaterial(Slot, Material);
 		else
 			KRS_LOG(Error, "APickupActor: failed to load material {}", AugmentMaterialPath);
-		MeshComponent->SetCastShadow(false);
-		UpdateInteractBoxBounds();
+		AugmentBolt->SetCastShadow(false);
+		if (!bClient) UpdateInteractBoxBounds();
 	}
-	else
-	{
-		KRS_LOG(Error, "APickupActor: failed to load mesh {}", AugmentMeshPath);
-	}
-	AugmentBaseRotation = MeshComponent->GetRelativeRotation();
 
 	if (UParticleSystem* Template = UAssetManager::LoadParticleSystem(AugmentParticlePath))
 	{
@@ -141,6 +145,8 @@ void APickupActor::ApplyAugmentVisual()
 			AugmentSparks->SetRelativeLocation(FVector(0.0f, 0.0f, 0.08f));
 			AugmentSparks->InitializeSystem(Template);
 			AugmentSparks->Activate(true);
+			// 클라이언트 복제 액터는 Tick이 꺼져 있어 TickReplicatedPresentation에서 직접 돌린다
+			if (bClient) AugmentSparks->SetComponentTickEnabled(false);
 		}
 	}
 	else
@@ -149,18 +155,34 @@ void APickupActor::ApplyAugmentVisual()
 	}
 }
 
-void APickupActor::Tick(float DeltaTime)
+void APickupActor::TickAugmentVisual(float DeltaTime, bool bTickParticles)
 {
-	Super::Tick(DeltaTime);
-	if (Type != EPickupType::Augment || !MeshComponent) return;
+	if (Type != EPickupType::Augment) return;
 	// 네트워크로 Type만 받아 Augment가 된 픽업도 같은 모양을 쓴다
 	if (!bAugmentVisualApplied) ApplyAugmentVisual();
 
 	// 각 머신에서 따로 돌리는 순수 연출이라 복제하지 않는다
-	AugmentSpinTime += DeltaTime;
-	FRotator Rotation = AugmentBaseRotation;
-	Rotation.Yaw += FMath::Fmod(AugmentSpinTime * AugmentSpinDegPerSec, 360.0f);
-	MeshComponent->SetRelativeRotation(Rotation);
+	AugmentSpinYaw = FMath::Fmod(AugmentSpinYaw + DeltaTime * AugmentSpinDegPerSec, 360.0f);
+	if (AugmentBolt) AugmentBolt->SetRelativeRotation(FRotator(0.0f, AugmentSpinYaw, 0.0f));
+	if (bTickParticles && AugmentSparks) AugmentSparks->TickComponent(DeltaTime);
+}
+
+void APickupActor::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	TickAugmentVisual(DeltaTime, false);
+}
+
+void APickupActor::InitializeReplicatedPresentation()
+{
+	Super::InitializeReplicatedPresentation();
+	ApplyAugmentVisual();
+}
+
+void APickupActor::TickReplicatedPresentation(float DeltaTime)
+{
+	Super::TickReplicatedPresentation(DeltaTime);
+	TickAugmentVisual(DeltaTime, true);
 }
 
 void APickupActor::SnapToGround()
@@ -178,9 +200,9 @@ void APickupActor::UpdateInteractBoxBounds()
 {
 	if (!InteractBox || !MeshComponent) return;
 
-	const UStaticMesh* Mesh = MeshComponent->GetStaticMesh();
+	const UStaticMesh* Mesh = GetPickupMesh()->GetStaticMesh();
 	const FBox Bounds = Mesh ? Mesh->GetMeshData().AABB : FBox{ FVector(-0.5f), FVector(0.5f) };
-	const FVector Center = (Bounds.Min + Bounds.Max) * 0.5f;
+	FVector Center = (Bounds.Min + Bounds.Max) * 0.5f;
 	FVector Extent = (Bounds.Max - Bounds.Min) * 0.5f;
 
 	// 박스는 메시 좌표계를 따르고, 조준 여유와 최소 크기는 월드 단위로 적용한다.
@@ -189,6 +211,13 @@ void APickupActor::UpdateInteractBoxBounds()
 	{
 		const float AxisScale = FMath::Max(Scale[Axis], KINDA_SMALL_NUMBER);
 		Extent[Axis] = FMath::Max(Extent[Axis] * AxisScale + InteractBoxPadding, InteractBoxMinExtent) / AxisScale;
+	}
+	if (AugmentBolt)
+	{
+		// 번개가 제자리에서 돌기 때문에 수평으로는 어느 방향이든 덮도록 정사각형으로 잡는다
+		const float Horizontal = FMath::Max(Extent.X, Extent.Y);
+		Extent.X = Extent.Y = Horizontal;
+		Center.X = Center.Y = 0.0f;
 	}
 
 	InteractBox->SetTransform(FTransform(FQuat::Identity(), Center));
