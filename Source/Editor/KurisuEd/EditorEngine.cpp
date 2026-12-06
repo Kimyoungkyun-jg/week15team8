@@ -70,6 +70,7 @@
 #include "Components/CharacterMovementComponent.h"
 #include "Components/SurvivorStatusComponent.h"
 #include "Components/ParticleSystemComponent.h"
+#include "Game/GameTypes.h"
 #include "GameFramework/Actor/AcidPoolActor.h"
 #include "GameFramework/Actor/AcidSpitProjectile.h"
 #include "GameFramework/Actor/ChargerZombie.h"
@@ -821,6 +822,62 @@ namespace
 					FString("Pelvis=") + (Pelvis >= 0 ? "Y" : "N")
 						+ " MaxSpeed=" + std::to_string(MaxSpeed)
 						+ " PelvisOffset=" + std::to_string(MinOffset) + "~" + std::to_string(MaxOffset));
+			});
+
+			// 일반 좀비 감지 범위: 등 뒤 12m는 기척(15m)으로, 정면 30m는 시야(35m)로 알아채고, 등 뒤 25m는 알아채지 못한다
+			{
+				const auto Perceives = [&](const FVector& SurvivorLoc) -> bool
+				{
+					bool bSeen = false;
+					RunSingleArena("Perception", [&](UWorld* World)
+					{
+						const FTransform ZombieXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+						const FTransform SurvivorXform(FRotator(0.0f, 0.0f, 0.0f), SurvivorLoc);
+						AZombieActor* Zombie = World->SpawnActor<AZombieActor>(NAME_None, &ZombieXform);
+						ATestCharacter* Survivor = World->SpawnActor<ATestCharacter>(NAME_None, &SurvivorXform);
+						for (int32 Step = 0; Step < 40 && !bSeen; ++Step)
+						{
+							World->Tick(0.025f);
+							if (Zombie->GetTarget() == Survivor) bSeen = true;
+						}
+					});
+					return bSeen;
+				};
+				const bool bBehindNear = Perceives(FVector(-12.0f, 0.0f, 1.05f));
+				const bool bFrontFar = Perceives(FVector(30.0f, 0.0f, 1.05f));
+				const bool bBehindFar = Perceives(FVector(-25.0f, 0.0f, 1.05f));
+				RecordCheck("Single_ZombiePerception", bBehindNear && bFrontFar && !bBehindFar,
+					FString("Behind12m=") + (bBehindNear ? "Y" : "N")
+						+ " Front30m=" + (bFrontFar ? "Y" : "N")
+						+ " Behind25m=" + (bBehindFar ? "Y" : "N"));
+			}
+
+			// 총소리 어그로: 등 뒤 30m(기척·시야 밖) 생존자가 총을 쏘면 좀비가 그쪽으로 몰려온다
+			RunSingleArena("GunNoise", [&](UWorld* World)
+			{
+				const FTransform ZombieXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				const FTransform SurvivorXform(FRotator(0.0f, 0.0f, 0.0f), FVector(-30.0f, 0.0f, 1.05f));
+				AZombieActor* Zombie = World->SpawnActor<AZombieActor>(NAME_None, &ZombieXform);
+				ATestCharacter* Survivor = World->SpawnActor<ATestCharacter>(NAME_None, &SurvivorXform);
+				bool bNoticedBeforeShot = false;
+				for (int32 Step = 0; Step < 20; ++Step)
+				{
+					World->Tick(0.025f);
+					if (Zombie->GetTarget() == Survivor) bNoticedBeforeShot = true;
+				}
+				const float StartDist = (Zombie->GetActorLocation() - Survivor->GetActorLocation()).Size();
+				AZombieActor::ReportNoise(World, Survivor->GetActorLocation(), GameTuning::ZombieGunNoiseRadius, Survivor);
+				bool bAggro = false;
+				for (int32 Step = 0; Step < 80; ++Step)
+				{
+					World->Tick(0.025f);
+					if (Zombie->GetTarget() == Survivor) bAggro = true;
+				}
+				const float EndDist = (Zombie->GetActorLocation() - Survivor->GetActorLocation()).Size();
+				RecordCheck("Single_GunNoiseAggro", !bNoticedBeforeShot && bAggro && EndDist < StartDist - 3.0f,
+					FString("NoticedBefore=") + (bNoticedBeforeShot ? "Y" : "N")
+						+ " Aggro=" + (bAggro ? "Y" : "N")
+						+ " Dist=" + std::to_string(StartDist) + "->" + std::to_string(EndDist));
 			});
 
 			// 특수 감염자 간보기: 목표가 이쪽을 보는 동안에는 덤비지 않고 거리를 두다가, 등을 돌리면 덮친다

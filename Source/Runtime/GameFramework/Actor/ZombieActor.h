@@ -170,7 +170,7 @@ protected:
 	const AActor* PinnedTargetActor = nullptr;   // 비교 전용 (역참조하지 않는다). 네트워크 없는 단독 실행용
 
 	UPROPERTY(EditAnywhere)
-	float DetectionRadius = 5.0f;
+	float DetectionRadius = 15.0f;   // GameTuning::ZombieDetectionRadius와 같게 둔다
 	UPROPERTY(EditAnywhere)
 	float AttackRadius = 2.0f;
 	UPROPERTY(EditAnywhere)

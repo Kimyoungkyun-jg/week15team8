@@ -565,6 +565,26 @@ ACharacter* AZombieActor::FindTarget()
 		return nullptr;
 	}
 
+	// Target은 원시 포인터라 대상 액터가 파괴되면 해제된 메모리를 가리킨다 (UE라면 TWeakObjectPtr가 막아 준다).
+	// 역참조 없이 포인터 비교만으로 레벨에 아직 있는지 확인하고, 없으면 잊는다
+	if (Target)
+	{
+		bool bStillInLevel = false;
+		for (AActor* Actor : World->GetPersistentLevel()->GetActors())
+		{
+			if (Actor == Target)
+			{
+				bStillInLevel = !World->IsPendingDestroy(Actor);
+				break;
+			}
+		}
+		if (!bStillInLevel)
+		{
+			Target = nullptr;
+			AggroExpireTime = 0.0f;
+		}
+	}
+
 	const float Now = World->GetTimeSeconds();
 	const bool bTargetRemembered = IsValidTarget(Target) && Now < AggroExpireTime;
 	// 시야 레이캐스트는 PerceptionInterval마다 한다. 그 사이에는 쫓던 대상을 그대로 쫓는다
