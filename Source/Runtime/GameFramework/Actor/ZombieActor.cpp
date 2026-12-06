@@ -41,6 +41,15 @@ namespace
 		return Min < Max ? std::uniform_real_distribution<float>(Min, Max)(Random) : Min;
 	}
 
+	// 좀비마다 애니메이션 시작 시점과 속도를 조금씩 달리해 군중이 같은 박자로 움직이지 않게 한다
+	void RandomizeZombieAnimTiming(USkeletalMeshComponent* MeshComponent)
+	{
+		UAnimInstance* Anim = MeshComponent ? MeshComponent->GetAnimInstance() : nullptr;
+		if (!Anim) return;
+		Anim->SetPlayRateScale(ZombieRandomRange(0.9f, 1.1f));
+		Anim->SetStartTimeOffset(ZombieRandomRange(0.0f, 1.5f));
+	}
+
 	FVector RotateYaw(const FVector& V, float Degrees)
 	{
 		const float R = Degrees * 3.14159265f / 180.0f;
@@ -201,8 +210,8 @@ void AZombieActor::OnRep_PooledActive()
 		MeshComponent->SetComponentTickEnabled(bPooledActive);
 		if (bPooledActive) MeshComponent->SetCollisionProfile(ECollisionProfile::CharacterMesh);
 		else MeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		if (bPooledActive && !ZombieAnimBlueprintPath.empty())
-			MeshComponent->SetAnimBlueprint(ZombieAnimBlueprintPath);
+		if (bPooledActive && !ZombieAnimBlueprintPath.empty() && MeshComponent->SetAnimBlueprint(ZombieAnimBlueprintPath))
+			RandomizeZombieAnimTiming(MeshComponent);
 		if (!bPooledActive) MeshComponent->ClearReplicatedRagdollPose();
 	}
 	SetActorEnableCollision(bPooledActive);
@@ -256,6 +265,10 @@ void AZombieActor::ConfigureZombieAssets(
 			{
 				KRS_LOG(Error, "Failed to assign {} to AZombieActor ({})",
 					AnimBlueprintPath, MeshComponent->GetAnimBlueprintError());
+			}
+			else if (!AnimBlueprintPath.empty())
+			{
+				RandomizeZombieAnimTiming(MeshComponent);
 			}
 		}
 		else

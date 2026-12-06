@@ -216,7 +216,11 @@ void FZombieWaveManager::Tick(float DeltaTime,
 	{
 		if (!Snapshot.bAlive || Snapshot.bDropping || Snapshot.LOD == EZombieLOD::Combat) continue;
 		if (FZombieData* Zombie = Zombies.Find(Snapshot.Handle))
-			Zombie->AnimationPhase = std::fmod(Zombie->AnimationPhase + DeltaTime * 1.5f, 1.0f);
+		{
+			// 핸들마다 0.9~1.1배로 박자를 달리해 군중이 같이 움직이지 않게 한다
+			const float RateScale = 0.9f + static_cast<float>((Snapshot.Handle.Index * 13u) % 21u) * 0.01f;
+			Zombie->AnimationPhase = std::fmod(Zombie->AnimationPhase + DeltaTime * 1.5f * RateScale, 1.0f);
+		}
 	}
 	const auto HasPendingSpecials = [](const FActiveWave& Wave)
 		{
