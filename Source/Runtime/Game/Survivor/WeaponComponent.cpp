@@ -80,8 +80,33 @@ void UWeaponComponent::SetTrigger(bool bDown)
 {
 	const bool bPressed = bDown && !bTriggerDown;
 	bTriggerDown = bDown;
-	// 누른 순간 한 번. 자동 무기·근접은 이후 Tick에서 누르고 있는 동안 반복한다
-	if (bPressed) TryFireOnce();
+	if (!bPressed) return;
+	if (const FInventorySlot* Slot = GetActiveWeaponSlot(); Slot && MeleeCombo::IsComboWeapon(Slot->Id) && FireCooldown > 0.0f)
+	{
+		const uint8 QueueLimit = Slot->Id == EItemId::Katana ? 2 : 1;
+		if (QueuedMeleeSlashes < QueueLimit) ++QueuedMeleeSlashes;
+		return;
+	}
+	TryFireOnce();
+}
+
+void UWeaponComponent::ResetMeleeCombo()
+{
+	NextMeleeMove = EMeleeMove::Slash1;
+	QueuedMeleeSlashes = 0;
+}
+
+void UWeaponComponent::CancelMeleeAttack()
+{
+	PendingMeleeHit = EItemId::None;
+	ResetMeleeCombo();
+}
+
+void UWeaponComponent::SetMeleeCooldown(float Duration)
+{
+	const UWorld* World = GetWorld();
+	FireCooldown = Duration;
+	MeleeCooldownEndTime = World ? World->GetTimeSeconds() + Duration : 0.0f;
 }
 
 void UWeaponComponent::Reload()
@@ -126,12 +151,25 @@ void UWeaponComponent::TryShove()
 	ASurvivorCharacter* Survivor = GetSurvivor();
 	UWorld* World = GetWorld();
 	if (!Survivor || !World || !World->GetPersistentLevel()) return;
+	const FInventorySlot* Slot = GetActiveWeaponSlot();
+	const EItemId Item = Slot ? Slot->Id : EItemId::None;
+	const bool bAnimatedShove = MeleeCombo::SupportsMove(Item, EMeleeMove::Secondary);
+	if (bAnimatedShove && FireCooldown > 0.0f) return;
 
 	ShoveCooldown = GameTuning::ShoveCooldown;
+	if (bAnimatedShove)
+	{
+		CancelMeleeAttack();
+		SetMeleeCooldown(MeleeCombo::SecondaryDuration);
+	}
 	// 재장전은 건드리지 않는다
 	Survivor->PlayAnimMontage(SurvivorMontage::Shove);
 	UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel();
-	if (Feel) Feel->OnShove();
+	if (Feel)
+	{
+		if (bAnimatedShove) Feel->OnMeleeComboMove(Item, EMeleeMove::Secondary, FireCooldown);
+		else Feel->OnShove();
+	}
 	bool bShoveHitSounded = false;   // 여러 마리를 밀쳐도 맞는 소리는 한 번
 
 	const FVector Origin = Survivor->GetActorLocation();
@@ -197,6 +235,7 @@ void UWeaponComponent::SetDownedPistol(bool bEnable)
 	if (bEnable == bUseDownedPistol) return;
 	// 쓰는 무기가 바뀌므로 진행 중인 재장전·정조준은 끊는다
 	CancelReload();
+	CancelMeleeAttack();
 	if (bEnable)
 	{
 		DownedPistol = MakeFullSlot(EItemId::Pistol);
@@ -211,7 +250,13 @@ void UWeaponComponent::TickComponent(float DeltaTime)
 {
 	Super::TickComponent(DeltaTime);
 
-	FireCooldown = FMath::Max(0.0f, FireCooldown - DeltaTime);
+	if (const UWorld* World = GetWorld(); World && MeleeCooldownEndTime > 0.0f)
+	{
+		// 피해와 뷰모델이 쓰는 월드 시계에 맞춰 다음 연격도 같은 프레임에 시작한다.
+		FireCooldown = FMath::Max(0.0f, MeleeCooldownEndTime - World->GetTimeSeconds());
+		if (FireCooldown == 0.0f) MeleeCooldownEndTime = 0.0f;
+	}
+	else FireCooldown = FMath::Max(0.0f, FireCooldown - DeltaTime);
 	LastHitAge += DeltaTime;
 	ShoveCooldown = FMath::Max(0.0f, ShoveCooldown - DeltaTime);
 
@@ -225,13 +270,34 @@ void UWeaponComponent::TickComponent(float DeltaTime)
 		}
 	}
 
+	TickMeleeHit();
 	FInventorySlot* Slot = GetActiveWeaponSlot();
 	const FItemDef* Def = Slot ? &GetItemDef(Slot->Id) : nullptr;
 
 	// 들고 있는 무기가 정조준 불가로 바뀌었으면 FOV 복구
 	if (bAiming && (!Def || !Def->bCanAim)) SetAiming(false);
 
-	// 자동 무기·근접무기는 누르고 있는 동안 반복
+	if (Def && MeleeCombo::IsComboWeapon(Def->Id))
+	{
+		const ASurvivorCharacter* Survivor = GetSurvivor();
+		if (!Survivor || !Survivor->CanAct()) ResetMeleeCombo();
+		else if (FireCooldown <= 0.0f)
+		{
+			if (QueuedMeleeSlashes > 0)
+			{
+				--QueuedMeleeSlashes;
+				TryFireOnce();
+			}
+			else if (NextMeleeMove != EMeleeMove::Slash1)
+			{
+				ResetMeleeCombo();
+				SetMeleeCooldown(MeleeCombo::RecoveryDuration);
+			}
+		}
+		return;
+	}
+	ResetMeleeCombo();
+	// 자동 무기와 다른 근접무기는 누르고 있는 동안 반복한다.
 	if (bTriggerDown && Def && FireCooldown <= 0.0f && ((Def->IsGun() && Def->bAuto) || Def->IsMelee()))
 		TryFireOnce();
 }
@@ -293,10 +359,16 @@ void UWeaponComponent::TryFireOnce()
 	}
 	else if (Def.IsMelee())
 	{
-		FireCooldown = Stats ? Stats->ApplyTime(EStat::AttackSpeed, Def.SwingTime) : Def.SwingTime;
-		SwingMelee(Def);
-		if (Survivor->HasAugment(EEscapeAugment::GlassKnife) && GetWorld() && GetWorld()->HasAuthority())
-			Survivor->GetHealth()->ApplyDamage({ 1.0f, EDamageSource::Augment, Survivor });
+		if (!Survivor->CanAct()) return;
+		SetMeleeCooldown(Stats ? Stats->ApplyTime(EStat::AttackSpeed, Def.SwingTime) : Def.SwingTime);
+		EMeleeMove Move = EMeleeMove::Count;
+		if (MeleeCombo::SupportsMove(Def.Id, NextMeleeMove))
+		{
+			Move = NextMeleeMove;
+			NextMeleeMove = MeleeCombo::HasFollowUp(Def.Id, Move)
+				? static_cast<EMeleeMove>(static_cast<uint8>(Move) + 1) : EMeleeMove::Slash1;
+		}
+		SwingMelee(Def, Move);
 	}
 }
 
@@ -336,11 +408,16 @@ void UWeaponComponent::FireGun(const FItemDef& Def, FInventorySlot& Slot)
 	}
 }
 
-void UWeaponComponent::SwingMelee(const FItemDef& Def)
+void UWeaponComponent::SwingMelee(const FItemDef& Def, EMeleeMove Move)
 {
 	ASurvivorCharacter* Survivor = GetSurvivor();
 	UWorld* World = GetWorld();
 	if (!Survivor || !World || !World->GetPersistentLevel()) return;
+	if (World->HasAuthority())
+	{
+		PendingMeleeHit = Def.Id;
+		MeleeImpactTime = World->GetTimeSeconds() + FireCooldown * MeleeCombo::GetImpactProgress(Def.Id, Move);
+	}
 
 	// 무기마다 L4D2 휘두르기 동작이 다르다: 도끼 = 위에서 내려찍기, 카타나 = 왼→오 가로 베기, 마체테 = 오→왼 짧은 베기
 	FString SwingMontage = SurvivorMontage::Swing;
@@ -359,34 +436,63 @@ void UWeaponComponent::SwingMelee(const FItemDef& Def)
 	if (ClipLength > FireCooldown && FireCooldown > 0.0f)
 		Survivor->PlayAnimMontage(SwingMontage, ClipLength / FireCooldown);
 	UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel();
-	if (Feel) Feel->OnMeleeSwing(Def.Id);
+	if (Feel)
+	{
+		if (Move != EMeleeMove::Count) Feel->OnMeleeComboMove(Def.Id, Move, FireCooldown);
+		else Feel->OnMeleeSwing(Def.Id);
+	}
+}
 
-	const FVector Origin = Survivor->GetActorLocation();
-	const FVector Forward = Flatten(Survivor->GetAimDirection());
+void UWeaponComponent::TickMeleeHit()
+{
+	if (PendingMeleeHit == EItemId::None) return;
+	ASurvivorCharacter* Survivor = GetSurvivor();
+	UWorld* World = GetWorld();
+	ULevel* Level = World ? World->GetPersistentLevel() : nullptr;
+	const FInventorySlot* Slot = GetActiveWeaponSlot();
+	if (!Survivor || !Level || !World->HasAuthority() || !Slot || Slot->Id != PendingMeleeHit || !Survivor->CanAct())
+	{
+		CancelMeleeAttack();
+		return;
+	}
+	if (World->GetTimeSeconds() < MeleeImpactTime) return;
+
+	const FItemDef& Def = GetItemDef(PendingMeleeHit);
+	PendingMeleeHit = EItemId::None;
+	const bool bGlassKnife = Survivor->HasAugment(EEscapeAugment::GlassKnife);
+	ApplyMeleeHit(*Survivor, *Level, Def, bGlassKnife);
+	if (bGlassKnife) Survivor->GetHealth()->ApplyDamage({ 1.0f, EDamageSource::Augment, Survivor });
+}
+
+void UWeaponComponent::ApplyMeleeHit(ASurvivorCharacter& Survivor, ULevel& Level, const FItemDef& Def, bool bGlassKnife)
+{
+	const FVector Origin = Survivor.GetActorLocation();
+	const FVector Forward = Flatten(Survivor.GetAimDirection());
 	if (Forward.SizeSquared() <= SMALL_NUMBER) return;
 
 	float Damage = Def.Damage;
-	if (UStatComponent* Stats = Survivor->GetStats()) Damage *= Stats->Get(EStat::Damage);
+	if (UStatComponent* Stats = Survivor.GetStats()) Damage *= Stats->Get(EStat::Damage);
 
 	// 다중 오버랩 쿼리가 없어서 레벨 액터를 돌며 거리(구) + 각도 검사를 한다.
-	if (Survivor->HasAugment(EEscapeAugment::GlassKnife)) Damage += Def.Damage;
+	if (bGlassKnife) Damage += Def.Damage;
 	// 피해 중 액터 목록이 바뀔 수 있으므로 대상을 먼저 모은다.
 	TArray<AActor*> Targets;
-	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
+	for (AActor* Actor : Level.GetActors())
 	{
-		if (!IsValid(Actor) || Actor == Survivor) continue;
+		if (!IsValid(Actor) || Actor == &Survivor) continue;
 		if (!Cast<AZombieActor>(Actor) && !FindHealth(Actor)) continue;
 		if (!IsInFrontArc(Origin, Forward, Actor, Def.Range, Def.ArcDeg)) continue;
 		Targets.Add(Actor);
 	}
 	// 여러 마리를 베도 소리는 한 번 (가장 먼저 찾은 대상 위치)
-	if (Feel && !Targets.IsEmpty()) Feel->OnMeleeHit(Def.Id, Targets[0]->GetActorLocation());
+	if (UWeaponFeelComponent* Feel = Survivor.GetWeaponFeel(); Feel && !Targets.IsEmpty())
+		Feel->OnMeleeHit(Def.Id, Targets[0]->GetActorLocation());
 	int32 ZombieKills = 0;
 	for (AActor* Target : Targets)
 	{
 		if (DealDamage(Target, Damage)) ++ZombieKills;
 	}
-	Survivor->OnMeleeKills(ZombieKills);
+	Survivor.OnMeleeKills(ZombieKills);
 }
 
 void UWeaponComponent::FinishReload()

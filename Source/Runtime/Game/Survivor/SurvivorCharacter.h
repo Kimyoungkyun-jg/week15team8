@@ -87,6 +87,7 @@ public:
 	ASurvivorCharacter* TraceSurvivor(float MaxDistance) const;
 	// 크로스헤어가 보는 액터 (픽업·물체·생존자). 없으면 nullptr
 	AActor* TraceInteractTarget(float MaxDistance) const;
+	const APickupActor* FindAvailablePickup() const;
 	// 빈사·사망·상호작용 중·슬롯 전환 중이면 false
 	bool CanAct() const;
 	bool IsCrouching() const { return bCrouching; }
@@ -122,7 +123,6 @@ public:
 	void CaptureNetworkState(FEscapeSurvivorState& State);
 	void ApplyNetworkState(const FEscapeSurvivorState& State);
 	void PlayZombieHitShake();
-	uint32 GetNetworkAimPickupId() const { return NetworkAimPickupId; }
 
 	bool HasAugment(EEscapeAugment Augment) const { return OwnedAugments.Contains(Augment); }
 	bool CanSelfRevive() const;

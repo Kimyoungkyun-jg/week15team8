@@ -2,6 +2,7 @@
 
 #include "Core/EngineString.h"
 #include "Game/GameTypes.h"
+#include "Game/MeleeCombo.h"
 #include "Math/Vector.h"
 
 class UWorld;
@@ -49,7 +50,7 @@ struct FEscapeSurvivorState
 
 enum class EEscapeEffect : uint8
 {
-	Gunshot, Impact, FleshImpact, Melee, Shove, UseItem, ZombieHit, MeleeHit, DryFire, ShoveHit, Count
+	Gunshot, Impact, FleshImpact, Melee, Shove, UseItem, ZombieHit, MeleeHit, DryFire, ShoveHit, MeleeComboMove, Count
 };
 
 namespace EscapeNetwork
@@ -58,5 +59,6 @@ namespace EscapeNetwork
 	void Receive(UWorld& World, ELanMessageType Type, FLanPacketReader& Reader);
 	void EmitEffect(const ASurvivorCharacter& Survivor, EEscapeEffect Effect, EItemId Item = EItemId::None,
 		const FVector& Location = FVector::ZeroVector);
+	void EmitMeleeComboMove(const ASurvivorCharacter& Survivor, EItemId Item, EMeleeMove Move, float Duration);
 	void TickPresentation(UWorld& World, float DeltaTime);
 }

@@ -183,6 +183,7 @@ public:
 
 	// Slomo-hitstop
 	float GetEffectiveTimeDilation() const;
+	float GetTimeSeconds() const { return TimeSeconds; }
 	float GetGlobalTimeDilation() const { return GlobalTimeDilation; }
 	void SetGlobalTimeDilation(float InDilation);
 	float GetCinematicTimeDilation() const { return CinematicTimeDilation; }

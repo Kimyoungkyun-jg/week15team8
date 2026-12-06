@@ -13,13 +13,13 @@
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Game/Survivor/SurvivorHealthComponent.h"
 #include "Game/Survivor/WeaponComponent.h"
+#include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/World/PickupActor.h"
 #include "Game/World/SaferoomVolume.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/PlayerController.h"
 #include "Math/MathUtility.h"
 #include "Network/LanProtocol.h"
-#include "Network/ReplicationManager.h"
 #include "UI/Image.h"
 #include "UI/TextBlock.h"
 #include "UI/UserWidget.h"
@@ -328,7 +328,7 @@ namespace
 		}
 	}
 
-	void UpdateAimInfo(const UPanelWidget& Root, const ASurvivorCharacter& Survivor, bool bDead)
+	void UpdateAimInfo(const UPanelWidget& Root, const ASurvivorCharacter& Survivor, bool bDead, const APickupActor* Pickup)
 	{
 		auto* Panel = FindChild<UPanelWidget>(Root, "AimInfo");
 		if (!Panel) return;
@@ -345,41 +345,28 @@ namespace
 			return;
 		}
 
-		const UWorld* World = Survivor.GetWorld();
-		const APickupActor* Pickup = nullptr;
-		if (World && World->IsNetClient())
-		{
-			if (const FReplicationManager* Replication = World->GetReplicationManager())
-				Pickup = Cast<APickupActor>(Replication->FindActorByNetId(Survivor.GetNetworkAimPickupId()));
-		}
-		else
-		{
-			Pickup = Cast<APickupActor>(Survivor.TraceInteractTarget(GameTuning::InteractTraceDistance));
-		}
-
 		FString Text;
-		if (Pickup && !Pickup->IsTakenBy(&Survivor))
+		if (Pickup)
 		{
 			switch (Pickup->Type)
 			{
 			case EPickupType::Item:
-				if (!Pickup->Item.IsEmpty())
+			{
+				const FItemDef& Def = GetItemDef(Pickup->Item.Id);
+				Text = Def.Name;
+				if (Def.IsGun())
 				{
-					const FItemDef& Def = GetItemDef(Pickup->Item.Id);
-					Text = Def.Name;
-					if (Def.IsGun())
-					{
-						Text += Def.HasInfiniteReserve() ? std::format("  {} / 무한", Pickup->Item.Clip)
-							: std::format("  {} / {}", Pickup->Item.Clip, Pickup->Item.Reserve);
-					}
-					if (Pickup->bInfinite) Text += "  (무한)";
+					Text += Def.HasInfiniteReserve() ? std::format("  {} / 무한", Pickup->Item.Clip)
+						: std::format("  {} / {}", Pickup->Item.Clip, Pickup->Item.Reserve);
 				}
+				if (Pickup->bInfinite) Text += "  (무한)";
 				break;
+			}
 			case EPickupType::Ammo:
 				Text = "탄약 더미";
 				break;
 			case EPickupType::Augment:
-				if (Survivor.CanStartAugmentOffer()) Text = "[E] 증강 선택";
+				Text = "[E] 증강 선택";
 				break;
 			}
 		}
@@ -540,7 +527,9 @@ void AEscapeHUD::Tick(float DeltaTime)
 	UpdateInteraction(*Root, ShownInteraction, InteractionLabel);
 	UpdateRespawnCountdown(*Root, RespawnTime);
 	UpdateCrosshair(*Root, *Survivor, bDead);
-	UpdateAimInfo(*Root, *Survivor, bDead);
+	const APickupActor* Pickup = Survivor->FindAvailablePickup();
+	UpdateAimInfo(*Root, *Survivor, bDead, Pickup);
+	Survivor->GetWeaponFeel()->SetPickupFocus(Pickup ? Pickup->GetUUID() : 0);
 	UpdateHUDState(*Root, *Survivor);
 }
 

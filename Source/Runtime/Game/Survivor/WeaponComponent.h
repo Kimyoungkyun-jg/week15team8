@@ -2,9 +2,11 @@
 
 #include "Components/ActorComponent.h"
 #include "Game/GameTypes.h"
+#include "Game/MeleeCombo.h"
 #include "WeaponComponent.generated.h"
 
 class ASurvivorCharacter;
+class ULevel;
 struct FItemDef;
 
 // 들고 있는 무기로 하는 행동: 발사, 근접 공격, 재장전, 밀치기, 정조준.
@@ -21,6 +23,7 @@ public:
 	void SetTrigger(bool bDown);
 	void Reload();
 	void CancelReload();                 // 슬롯이 바뀌면 호출 (OnCurrentChanged)
+	void CancelMeleeAttack();
 	void TryShove();                     // 쿨타임 1초. 재장전 중에도 가능하고 재장전은 끊기지 않는다
 	void SetAiming(bool bValue);         // 휠 클릭. bCanAim 무기만, 카메라 FOV만 바꾼다
 
@@ -51,7 +54,11 @@ private:
 	FInventorySlot* GetActiveWeaponSlot();     // 빈사 임시 권총이 있으면 그것, 아니면 현재 슬롯
 	void TryFireOnce();
 	void FireGun(const FItemDef& Def, FInventorySlot& Slot);  // 펠릿 수만큼 카메라에서 탄퍼짐 원뿔 안으로 레이캐스트
-	void SwingMelee(const FItemDef& Def);                     // 구 오버랩 + 각도 검사로 여러 마리 타격
+	void SwingMelee(const FItemDef& Def, EMeleeMove Move);
+	void ResetMeleeCombo();
+	void SetMeleeCooldown(float Duration);
+	void TickMeleeHit();
+	void ApplyMeleeHit(ASurvivorCharacter& Survivor, ULevel& Level, const FItemDef& Def, bool bGlassKnife);
 	void FinishReload();
 	float GetSpreadDeg(const FItemDef& Def) const;            // Def.SpreadDeg에 Spread 스탯(앉기 포함) 적용
 
@@ -64,6 +71,11 @@ private:
 	float LastHitAge = 1000.0f;
 	float SavedFov = 0.0f;               // 정조준 전 FOV (끌 때 되돌린다)
 	float FireCooldown = 0.0f;
+	float MeleeCooldownEndTime = 0.0f;
+	EItemId PendingMeleeHit = EItemId::None;
+	float MeleeImpactTime = 0.0f;
+	EMeleeMove NextMeleeMove = EMeleeMove::Slash1;
+	uint8 QueuedMeleeSlashes = 0;
 	float ReloadTimeLeft = 0.0f;
 	float ReloadDuration = 0.0f;
 	uint16 ReloadSequence = 0;

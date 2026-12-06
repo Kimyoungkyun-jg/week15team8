@@ -28,6 +28,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "Input/KeyCode.h"
+#include "Network/ReplicationManager.h"
 #include "Render/Mesh.h"
 #include "Render/SkeletalMesh.h"
 #include "Render/Material.h"
@@ -736,6 +737,24 @@ AActor* ASurvivorCharacter::TraceInteractTarget(float MaxDistance) const
 	return nullptr;
 }
 
+const APickupActor* ASurvivorCharacter::FindAvailablePickup() const
+{
+	const UWorld* World = GetWorld();
+	if (!World || World->IsPaused() || !CanAct()) return nullptr;
+
+	const APickupActor* Pickup = nullptr;
+	if (World->IsNetClient())
+	{
+		if (const FReplicationManager* Replication = World->GetReplicationManager())
+			Pickup = Cast<APickupActor>(Replication->FindActorByNetId(NetworkAimPickupId));
+	}
+	else
+	{
+		Pickup = Cast<APickupActor>(TraceInteractTarget(GameTuning::InteractTraceDistance));
+	}
+	return Pickup && !World->IsPendingDestroy(Pickup) && Pickup->CanBeTakenBy(*this) ? Pickup : nullptr;
+}
+
 void ASurvivorCharacter::Jump()
 {
 	if (!CanJump()) return;
@@ -932,6 +951,7 @@ void ASurvivorCharacter::PlayZombieHitShake()
 void ASurvivorCharacter::HandleCurrentSlotChanged(ESlot Slot)
 {
 	Weapon->CancelReload();
+	Weapon->CancelMeleeAttack();
 	Weapon->SetAiming(false);
 	Weapon->SetTrigger(false);   // 연사 중 전환 시 다음 무기가 바로 발사되지 않게
 
@@ -993,8 +1013,7 @@ void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 	if (Health->IsBeingRevived()) State.Flags |= FEscapeSurvivorState::BeingRevived;
 	if (GetController() && !GetController()->IsLocalController())
 	{
-		const auto* Pickup = Cast<APickupActor>(TraceInteractTarget(GameTuning::InteractTraceDistance));
-		if (Pickup && !Pickup->IsTakenBy(this) && (Pickup->Type != EPickupType::Augment || CanStartAugmentOffer()))
+		if (const APickupActor* Pickup = FindAvailablePickup())
 			State.AimPickupId = Pickup->GetNetActorId();
 	}
 }
