@@ -16,6 +16,7 @@ public:
 	bool IsPlayerInside(const FVector& PlayerLocation) const;
 	void SetTriggerRadius(float InRadius);
 	float GetTriggerRadius() const;
+	void RequestActivation();
 	void MarkActivated();
 	bool IsActivated() const { return bActivated; }
 	bool HasSpecialSpawns() const
@@ -26,6 +27,8 @@ public:
 
 	UPROPERTY(EditAnywhere)
 	FString WaveId;
+	UPROPERTY(EditAnywhere)
+	bool bRequireExplicitActivation = false;
 	// 일반 좀비 수. 특수 좀비는 아래 종류별 수량만큼 추가로 생성한다.
 	UPROPERTY(EditAnywhere, meta=(ClampMin=0))
 	int32 TotalZombies = 5000;
@@ -46,5 +49,6 @@ public:
 
 private:
 	USphereComponent* TriggerSphere = nullptr;
+	bool bActivationRequested = false;
 	bool bActivated = false;
 };

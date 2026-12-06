@@ -161,6 +161,7 @@ ZombieTriggers = {
 		WaveTrigger_CityHorde = { WaveId = "CityHorde", TotalZombies = 50, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 1, HunterCount = 1, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
 		WaveTrigger_Wave2     = { WaveId = "Wave2",     TotalZombies = 50, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
 		WaveTrigger_Wave2_1   = { WaveId = "Wave3",     TotalZombies = 50, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
+		AZombieWaveTrigger_0 = { WaveId = "Wave4",     TotalZombies = 200, SpawnPerSecond = 30.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
 	},
 	L4DCity2 = {
 		AZombieWaveTrigger_0 = { WaveId = "Finale", TotalZombies = 500, SpawnPerSecond = 5.0, Radius = 18.0, SmokerCount = 3, HunterCount = 3, SpitterCount = 5, ChargerCount = 5, TankCount = 10, JockeyCount = 3 },
