@@ -59,6 +59,7 @@ private:
 	void HoldSlamPose();
 	float PummelTimer = 0.0f;
 	float NormalWalkSpeed = 440.0f;
+	float ApproachSpeedScale = 0.55f;   // 돌진하지 않고 다가갈 때 NormalWalkSpeed에 곱한다
 
 	UPROPERTY(EditAnywhere)
 	float ChargeMinRange = 4.0f;

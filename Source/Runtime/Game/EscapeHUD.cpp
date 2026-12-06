@@ -10,6 +10,10 @@
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "Game/ItemTable.h"
+#include "Game/Lobby/CoopGameInstance.h"
+#include "Core/CoreGlobals.h"
+#include "Engine/GameplayStatics.h"
+
 #include "Game/Survivor/InteractionComponent.h"
 #include "Game/Survivor/InventoryComponent.h"
 #include "Game/Survivor/SurvivorCharacter.h"
@@ -779,6 +783,93 @@ bool AEscapeHUD::SetDeveloperOverlayVisible(bool bVisible)
 	return true;
 }
 
+bool AEscapeHUD::SetPauseMenuVisible(bool bVisible)
+{
+	if (!PauseMenu && bVisible)
+	{
+		PauseMenu = NewObject<UUserWidget>(nullptr);
+		PauseMenu->SetOwningWorld(GetWorld());
+		PauseMenu->OnDestroyed = [this] { PauseMenu = nullptr; };
+		auto* Root = NewObject<UCanvasPanel>(nullptr);
+		PauseMenu->SetRootWidget(Root);
+
+		constexpr const char* Font = "Content/PowerUpSystem/Fonts/DoHyeon.json";
+		// 화면 전체를 어둡게 덮어 뒤의 게임 화면과 구분한다
+		auto* Dim = NewObject<UImage>(nullptr);
+		Dim->Anchors = FVector4(0.0f, 0.0f, 1.0f, 1.0f);
+		Dim->Offsets = FVector4(0.0f, 0.0f, 0.0f, 0.0f);
+		Dim->ColorAndOpacity = FLinearColor(0.0f, 0.0f, 0.0f, 0.62f);
+		Root->AddChild(Dim);
+
+		constexpr float Width = 380.0f;
+		constexpr float ButtonHeight = 58.0f;
+		constexpr float ButtonStep = 72.0f;
+		auto* Panel = NewObject<UPanelWidget>(nullptr);
+		Panel->Anchors = FVector4(0.5f, 0.5f, 0.5f, 0.5f);
+		Panel->AlignmentX = 0.5f;
+		Panel->AlignmentY = 0.5f;
+		Panel->Offsets = FVector4(0.0f, 0.0f, Width, 110.0f + 3 * ButtonStep);
+		Root->AddChild(Panel);
+
+		auto* Title = NewObject<UTextBlock>(nullptr);
+		Title->SetText("메뉴");
+		Title->FontPath = Font;
+		Title->FontSize = 48.0f;
+		Title->bAutoSize = false;
+		Title->Justification = 1;
+		Title->Offsets = FVector4(0.0f, 0.0f, Width, 64.0f);
+		Title->Visibility = static_cast<int32>(EUIVisibility::HitTestInvisible);
+		Panel->AddChild(Title);
+
+		int32 Index = 0;
+		const auto AddButton = [&](const char* Text, std::function<void()> OnClicked)
+		{
+			auto* Button = NewObject<UButton>(nullptr);
+			Button->Offsets = FVector4(0.0f, 100.0f + Index++ * ButtonStep, Width, ButtonHeight);
+			Button->NormalColor = FLinearColor(0.08f, 0.08f, 0.08f, 0.88f);
+			Button->HoveredColor = FLinearColor(0.30f, 0.30f, 0.30f, 0.96f);
+			Button->PressedColor = FLinearColor(0.16f, 0.16f, 0.16f, 1.0f);
+			Button->CornerRadius = 6.0f;
+			Button->OnClicked = std::move(OnClicked);
+			Panel->AddChild(Button);
+
+			auto* Label = NewObject<UTextBlock>(nullptr);
+			Label->SetText(Text);
+			Label->FontPath = Font;
+			Label->FontSize = 30.0f;
+			Label->bAutoSize = false;
+			Label->Justification = 1;
+			Label->Offsets = FVector4(0.0f, 10.0f, Width, 40.0f);
+			Label->Visibility = static_cast<int32>(EUIVisibility::HitTestInvisible);
+			Button->AddChild(Label);
+		};
+		AddButton("계속하기", [this]
+		{
+			if (auto* PC = Cast<ASurvivorPlayerController>(GetOwningPlayerController())) PC->SetPauseMenuOpen(false);
+		});
+		AddButton("메인 메뉴로", [this]
+		{
+			if (auto* PC = Cast<ASurvivorPlayerController>(GetOwningPlayerController())) PC->SetPauseMenuOpen(false);
+			// 세션(네트워크)을 정리하고 메인 메뉴 맵을 연다. 협동 게임 인스턴스가 없으면 맵만 바꾼다
+			if (auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
+				Instance->LeaveLobby();
+			else if (GetWorld())
+				UGameplayStatics::OpenLevel(GetWorld(), "MainMenu");
+		});
+		AddButton("게임 종료", [] { RequestEngineExit("pause menu quit"); });
+
+		PauseMenu->AddToViewport(110);
+		if (!PauseMenu->IsInViewport())
+		{
+			PauseMenu->Destroy();
+			return false;
+		}
+	}
+	if (!PauseMenu) return false;
+	PauseMenu->Visibility = static_cast<int32>(bVisible ? EUIVisibility::Visible : EUIVisibility::Collapsed);
+	return true;
+}
+
 void AEscapeHUD::UpdateDeveloperOverlay(const ASurvivorCharacter& Survivor)
 {
 	if (!DeveloperOverlay || !DeveloperOverlay->IsVisible()) return;
@@ -955,8 +1046,10 @@ void AEscapeHUD::EndPlay()
 			Survivor->GetWeaponFeel()->SetInteractionFocus(false);
 		Controller->SetAugmentMenuOpen(false);
 		Controller->SetDeveloperOverlayOpen(false);
+		Controller->SetPauseMenuOpen(false);
 	}
 	if (DeveloperOverlay) DeveloperOverlay->Destroy();
+	if (PauseMenu) PauseMenu->Destroy();
 	SetHudVignette(0.0f);
 	Super::EndPlay();
 }

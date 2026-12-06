@@ -154,7 +154,7 @@ namespace
 
 				if (const auto* Static = Cast<UStaticMeshComponent>(Component))
 				{
-					if (!Static->bCanEverAffectNavigation || Static->IsEditorIcon() ||
+					if (!Static->IsNavigationRelevant() || Static->IsEditorIcon() ||
 						Static->IsSimulatingPhysics() || IsAttachedToPawn(*Static))
 					{
 						continue;

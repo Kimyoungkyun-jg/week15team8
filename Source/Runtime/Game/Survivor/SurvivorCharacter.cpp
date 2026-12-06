@@ -188,10 +188,18 @@ void ASurvivorCharacter::BeginPlay()
 
 	InitializeVisuals();
 
-	// 기본 장비: 권총
-	Inventory->Give(MakeFullSlot(EItemId::Pistol), false);
-	if (!Inventory->Select(ESlot::Secondary))
-		HandleCurrentSlotChanged(Inventory->GetCurrentSlot());   // 이미 보조 슬롯이면 Select가 false라 직접 갱신
+	// 기본 장비: 권총. 이전 맵에서 넘어온 인벤토리(RestoreTravelState)가 BeginPlay보다 먼저 들어올 수 있으므로
+	// 보조 슬롯이 비어 있을 때만 준다. 그렇지 않으면 들고 온 근접무기가 권총으로 덮인다
+	if (Inventory->GetSlot(ESlot::Secondary).IsEmpty())
+	{
+		Inventory->Give(MakeFullSlot(EItemId::Pistol), false);
+		if (!Inventory->Select(ESlot::Secondary))
+			HandleCurrentSlotChanged(Inventory->GetCurrentSlot());   // 이미 보조 슬롯이면 Select가 false라 직접 갱신
+	}
+	else
+	{
+		HandleCurrentSlotChanged(Inventory->GetCurrentSlot());
+	}
 }
 
 void ASurvivorCharacter::OnRep_IntroLocked()

@@ -29,6 +29,9 @@ public:
 	virtual void ClearInputState() override;
 	virtual bool UsesReliableLanInput() const override { return true; }
 	virtual bool ApplyInputCommand(const FLanPlayerInputCommand& Command, float DeltaTime) override;
+	virtual bool HandleEscapeKey() override;
+	void SetPauseMenuOpen(bool bOpen);
+	bool IsPauseMenuOpen() const { return bPauseMenuOpen; }
 	void SetAugmentMenuOpen(bool bOpen);
 	void SetDeveloperOverlayOpen(bool bOpen);
 	bool IsAugmentListOpen() const { return bAugmentListOpen; }   // PowerUpSystem.lua가 읽어 목록을 띄운다
@@ -53,6 +56,7 @@ private:
 	bool bControlsGuideOpen = false;
 	bool bAugmentListOpen = false;   // Tab을 누르고 있는 동안만 true
 	bool bDeveloperOverlayOpen = false;
+	bool bPauseMenuOpen = false;   // ESC 메뉴. 협동 게임이라 월드는 멈추지 않고 입력만 막는다
 	bool bFlashlightKeyDown = false;
 	bool bFreezeKeyDown = false;   // F6은 Super로 넘기지 않으므로 눌림 상태를 따로 기억한다
 };

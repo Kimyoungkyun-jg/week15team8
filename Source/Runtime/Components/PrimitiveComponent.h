@@ -101,6 +101,7 @@ public:
 	ECollisionChannel GetCollisionObjectType() const override { return BodyInstance.ObjectType; }
 	void InitSweepCollisionParams(FCollisionQueryParams& OutParams, FCollisionResponseParams& OutResponseParams) const override;
 	ECollisionResponse GetCollisionResponseToChannel(ECollisionChannel Channel) const { return BodyInstance.GetResponseToChannel(Channel); }
+	ECollisionEnabled GetCollisionEnabled() const { return BodyInstance.CollisionEnabled; }
 	const FCollisionResponseContainer& GetCollisionResponseToChannels() const { return BodyInstance.CollisionResponses; }
 
 	UPROPERTY(EditAnywhere)

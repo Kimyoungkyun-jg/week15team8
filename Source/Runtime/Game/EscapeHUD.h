@@ -40,6 +40,7 @@ public:
 	void PlayAmmoPickup();
 	bool ToggleControlsGuide();
 	bool SetDeveloperOverlayVisible(bool bVisible);
+	bool SetPauseMenuVisible(bool bVisible);
 	bool ShowsPickupBounds() const { return bShowPickupBounds; }
 
 private:
@@ -55,6 +56,7 @@ private:
 
 	UScriptComponent* AugmentUI = nullptr;
 	UUserWidget* DeveloperOverlay = nullptr;
+	UUserWidget* PauseMenu = nullptr;   // ESC 메뉴. 뷰포트가 소유하고 OnDestroyed에서 비운다
 	bool bShowPickupBounds = false;
 	ASaferoomVolume* EndedSaferoom = nullptr;   // 레벨이 소유한다. 지역이 끝난 세이프룸
 	class AHeliFinaleRadio* FinaleRadio = nullptr;   // 레벨이 소유한다. 피날레가 없는 맵이면 nullptr

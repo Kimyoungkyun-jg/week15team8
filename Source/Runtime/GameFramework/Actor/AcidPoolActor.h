@@ -5,6 +5,7 @@
 
 class UParticleSystemComponent;
 class UPointLightComponent;
+class ACharacter;
 
 // Spitter 산성 웅덩이 액터. 범위 내 생존자에게 주기적 피해를 준다
 UCLASS()
@@ -44,6 +45,8 @@ private:
 
 	float RemainingDuration = 8.0f;
 	float VisualElapsed = 0.0f;
-	float DamageInterval = 0.65f;
-	int32 DamagePerTick = 1;
+	float DamageInterval = 0.5f;
+	int32 DamagePerTick = 3;   // 체력 100 기준 초당 6
+	// 생존자(ASurvivorCharacter)는 상태 컴포넌트가 없어 직접 피해를 준다. 웅덩이 안에 있는 동안 쌓이는 시간
+	TMap<ACharacter*, float> DamageTimers;
 };

@@ -20,6 +20,8 @@ protected:
 	bool IsSpecialAbilityReady() const override { return SpitCooldownTimer <= 0.0f; }
 	void GetSpecialAbilityRange(float& OutMin, float& OutMax) const override { OutMin = SpitMinRange; OutMax = SpitMaxRange; }
 	void UpdateMovement(float DeltaTime) override;
+	// 다른 특수 감염자에게 붙잡힌 생존자가 사거리 안에 있으면 그쪽을 노린다 (못 움직이는 과녁)
+	ACharacter* FindTarget() override;
 	void TryPrimaryAttack(float DeltaTime) override;
 	void OnAbilityNotify(const FString& NotifyName) override;
 	void ReleaseActiveAbilityEffects() override;

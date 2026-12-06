@@ -1348,6 +1348,32 @@ bool UEditorEngine::Init()
 	{
 		return true;
 	}
+	// -build-nav=<씬 경로>: 씬을 열어 내비게이션을 굽고 같은 파일에 저장한 뒤 종료한다.
+	// UE의 ResavePackages -BuildNavigationData 커맨들릿처럼 창을 조작하지 않고 navmesh를 갱신한다
+	{
+		int32 ArgCount = 0;
+		LPWSTR* Args = CommandLineToArgvW(GetCommandLineW(), &ArgCount);
+		FString NavScenePath;
+		for (int32 Index = 1; Args && Index < ArgCount; ++Index)
+		{
+			const std::wstring Arg = Args[Index];
+			constexpr std::wstring_view Prefix = L"-build-nav=";
+			if (Arg.size() > Prefix.size() && _wcsnicmp(Arg.c_str(), Prefix.data(), Prefix.size()) == 0)
+				NavScenePath = FPaths::ToUtf8(fs::path(Arg.substr(Prefix.size())));
+		}
+		if (Args) LocalFree(Args);
+		if (!NavScenePath.empty())
+		{
+			FEditorFileUtils::CurrentScenePath.clear();   // 열기에 실패하면 엉뚱한 씬에 저장하지 않도록 비운다
+			OpenSceneFromPath(NavScenePath);
+			const bool bBuilt = EditorWorld && !FEditorFileUtils::CurrentScenePath.empty() &&
+				EditorWorld->GetNavigationSystem().BuildNavigation(*EditorWorld, false, FGuid{});
+			const bool bSaved = bBuilt && FEditorFileUtils::SaveScene(EditorWorld);
+			KRS_LOG(Info, "[BuildNav] {} built={} saved={}", NavScenePath, bBuilt, bSaved);
+			RequestEngineExit("command line navigation build finished");
+			return true;
+		}
+	}
 	// 프로젝트 생성 시 이미 만들어진 대표 씬을 열어, 저장 없이 종료해도 최초 썸네일을 남긴다.
 	if (FPaths::HasProject())
 	{

@@ -68,9 +68,10 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 	// 증강 목록은 누르는 동안만 보인다. 놓기는 증강 선택 창이 열려 있어도 받아야 목록이 켜진 채로 남지 않는다
 	if (Key == KeyOf(EKeyCode::Tab))
 	{
-		bAugmentListOpen = bDown && !bAugmentMenuOpen && !bControlsGuideOpen && !bDeveloperOverlayOpen;
+		bAugmentListOpen = bDown && !bAugmentMenuOpen && !bControlsGuideOpen && !bDeveloperOverlayOpen && !bPauseMenuOpen;
 		return;
 	}
+	if (bPauseMenuOpen) return;
 	if (bAugmentMenuOpen) return;
 	// 개발자 모드는 죽어 있어도 연다 (치트 패널의 즉시 부활)
 	if (Key == KeyOf(EKeyCode::Tilde))
@@ -167,7 +168,7 @@ void ASurvivorPlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 {
 	if (auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
 		if (Instance->IsIntroPending()) return;
-	if (bAugmentMenuOpen || bDeveloperOverlayOpen) return;
+	if (bAugmentMenuOpen || bDeveloperOverlayOpen || bPauseMenuOpen) return;
 	if (bControlsGuideOpen) return;
 
 	if (Axis == EGameInputAxis::MouseWheel)
@@ -217,7 +218,7 @@ void ASurvivorPlayerController::ClearInputState()
 void ASurvivorPlayerController::SetAugmentMenuOpen(bool bOpen)
 {
 	if (!IsLocalController() || bAugmentMenuOpen == bOpen) return;
-	if (bOpen) SetDeveloperOverlayOpen(false);
+	if (bOpen) { SetDeveloperOverlayOpen(false); SetPauseMenuOpen(false); }
 	bAugmentMenuOpen = bOpen;
 	SetMenuCursor(bOpen);
 }
@@ -230,6 +231,35 @@ void ASurvivorPlayerController::SetDeveloperOverlayOpen(bool bOpen)
 	if (!bOpen && EscapeHUD) EscapeHUD->SetDeveloperOverlayVisible(false);
 
 	bDeveloperOverlayOpen = bOpen;
+	SetMenuCursor(bOpen);
+}
+
+bool ASurvivorPlayerController::HandleEscapeKey()
+{
+	// 게임 맵(EscapeHUD)에서만 메뉴를 연다. 메인 메뉴·로비에서는 기존처럼 뷰포트가 종료를 처리한다
+	if (!IsLocalController() || !Cast<AEscapeHUD>(GetHUD())) return false;
+	// 열린 창이 있으면 그 창부터 닫는다 (UE의 UI 스택처럼 위에 있는 것부터)
+	if (bPauseMenuOpen) { SetPauseMenuOpen(false); return true; }
+	if (bDeveloperOverlayOpen) { SetDeveloperOverlayOpen(false); return true; }
+	if (bControlsGuideOpen)
+	{
+		if (auto* EscapeHUD = Cast<AEscapeHUD>(GetHUD())) bControlsGuideOpen = EscapeHUD->ToggleControlsGuide();
+		return true;
+	}
+	// 증강 선택 중에는 메뉴를 열지 않는다 (선택 창이 커서를 쓰고 있다)
+	if (bAugmentMenuOpen) return true;
+	SetPauseMenuOpen(true);
+	return true;
+}
+
+void ASurvivorPlayerController::SetPauseMenuOpen(bool bOpen)
+{
+	if (!IsLocalController() || bPauseMenuOpen == bOpen) return;
+	auto* EscapeHUD = Cast<AEscapeHUD>(GetHUD());
+	if (bOpen && (!EscapeHUD || !EscapeHUD->SetPauseMenuVisible(true))) return;
+	if (!bOpen && EscapeHUD) EscapeHUD->SetPauseMenuVisible(false);
+	bAugmentListOpen = false;
+	bPauseMenuOpen = bOpen;
 	SetMenuCursor(bOpen);
 }
 

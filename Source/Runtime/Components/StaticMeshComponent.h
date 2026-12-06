@@ -42,6 +42,16 @@ public:
 	UPROPERTY(EditAnywhere)
 	bool bCanEverAffectNavigation = true;
 
+	// navmesh를 깎는 메시인가. UE UPrimitiveComponent::IsNavigationRelevant처럼
+	// 충돌이 켜져 있고 Pawn을 막는 메시만 길을 막는다. 몸이 통과하는 메시(픽업 등)는 navmesh에 넣지 않는다
+	bool IsNavigationRelevant() const
+	{
+		if (!bCanEverAffectNavigation) return false;
+		const ECollisionEnabled Collision = GetCollisionEnabled();
+		return Collision != ECollisionEnabled::NoCollision &&
+			GetCollisionResponseToChannel(ECollisionChannel::Pawn) == ECollisionResponse::Block;
+	}
+
 protected:
 	virtual void OnCreatePhysicsState() override;
 

@@ -225,6 +225,36 @@
         { "stat": "move_speed_per_stack", "operation": "multiply", "value": null },
         { "stat": "attack_power_per_stack", "operation": "multiply", "value": null }
       ]
+    },
+    {
+      "id": "push_away",
+      "category": "enhancement",
+      "name": "저리가!",
+      "icon": "09_PushAway",
+      "description": "밀치기(우클릭) 쿨타임\n50% 감소",
+      "stats": [
+        { "stat": "shove_cooldown", "operation": "multiply", "value": null }
+      ]
+    },
+    {
+      "id": "quick_reflexes",
+      "category": "enhancement",
+      "name": "순발력",
+      "icon": "09_QuickReflexes",
+      "description": "샷건 장전 도중에도\n한 발만 들어가면\n바로 사격 가능",
+      "stats": [
+        { "stat": "shotgun_fire_while_reloading", "operation": "set", "value": null }
+      ]
+    },
+    {
+      "id": "big_magazine",
+      "category": "enhancement",
+      "name": "큰 탄알집",
+      "icon": "09_BigMagazine",
+      "description": "장전 가능한 탄알 수\n1.5배 증가",
+      "stats": [
+        { "stat": "magazine_capacity", "operation": "multiply", "value": 1.5 }
+      ]
     }
   ]
 }

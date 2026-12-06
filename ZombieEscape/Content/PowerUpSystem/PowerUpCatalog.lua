@@ -402,5 +402,58 @@ return {
                 "최대 100스택",
             },
         },
+        {
+            ["id"] = "push_away",
+            ["category"] = "enhancement",
+            ["name"] = "저리가!",
+            ["icon"] = "09_PushAway",
+            ["description"] = "밀치기(우클릭) 쿨타임\n50% 감소",
+            ["stats"] = {
+                {
+                    ["stat"] = "shove_cooldown",
+                    ["operation"] = "multiply",
+                },
+            },
+            ["lines"] = {
+                "밀치기(우클릭) 쿨타임",
+                "50% 감소",
+            },
+        },
+        {
+            ["id"] = "quick_reflexes",
+            ["category"] = "enhancement",
+            ["name"] = "순발력",
+            ["icon"] = "09_QuickReflexes",
+            ["description"] = "샷건 장전 도중에도\n한 발만 들어가면\n바로 사격 가능",
+            ["stats"] = {
+                {
+                    ["stat"] = "shotgun_fire_while_reloading",
+                    ["operation"] = "set",
+                },
+            },
+            ["lines"] = {
+                "샷건 장전 도중에도",
+                "한 발만 들어가면",
+                "바로 사격 가능",
+            },
+        },
+        {
+            ["id"] = "big_magazine",
+            ["category"] = "enhancement",
+            ["name"] = "큰 탄알집",
+            ["icon"] = "09_BigMagazine",
+            ["description"] = "장전 가능한 탄알 수\n1.5배 증가",
+            ["stats"] = {
+                {
+                    ["stat"] = "magazine_capacity",
+                    ["operation"] = "multiply",
+                    ["value"] = 1.5,
+                },
+            },
+            ["lines"] = {
+                "장전 가능한 탄알 수",
+                "1.5배 증가",
+            },
+        },
     },
 }

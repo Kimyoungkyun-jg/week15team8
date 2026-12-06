@@ -15,10 +15,15 @@ AChargerZombie::AChargerZombie()
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
 	if (VoiceComponent) VoiceComponent->SetVoiceSet("Charger");
-	// 간보기 AI: 돌진 거리(4~16m) 안 먼 곳에서 간을 보다가 돌진한다
+	// 차저 AI: 돌진 거리(4~16m) 안에서 생존자를 보면 포효하고 곧장 돌진한다.
+	// 돌진이 쉬는 동안은 간을 보지 않고 천천히 걸어 들어가 주먹으로 친다
 	bUseStalkAI = true;
 	StalkMinRange = 9.0f;
 	StalkMaxRange = 13.0f;
+	bApproachToMelee = true;
+	bEngageOnSight = true;
+	bRetreatAfterAbility = false;
+	AbilityWindupTime = 0.6f;
 	bUseBaseRightHandMelee = false;
 
 	if (StatusComponent) StatusComponent->InitializeHealth(20);
@@ -378,6 +383,11 @@ void AChargerZombie::UpdateMovement(float DeltaTime)
 	{
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
 		return;
+	}
+	// 돌진하지 않을 때는 육중하게 천천히 걷는다 (StartCharge가 ChargeSpeed로 바꾼다)
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->MaxWalkSpeed = NormalWalkSpeed * ApproachSpeedScale;
 	}
 	AZombieActor::UpdateMovement(DeltaTime);
 }

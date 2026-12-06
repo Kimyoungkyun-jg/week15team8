@@ -37,6 +37,8 @@ public:
 	void UnPossess();
 	APawn* GetPawn() const { return PossessedPawn; }
 	virtual void InputKey(int32 Key, bool bDown);
+	// ESC를 컨트롤러가 처리했으면 true (일시 정지 메뉴 등). false면 뷰포트가 게임 종료를 요청한다
+	virtual bool HandleEscapeKey() { return false; }
 	bool IsKeyDown(int32 Key) const { return Key >= 0 && Key < 256 && bKeyDown[Key]; }
 	// MouseX/MouseY는 시점 회전에 쓴다. MouseWheel(칸 단위, 위 +)은 기본 처리 없음 — 필요한 컨트롤러가 재정의한다.
 	virtual void InputAxis(EGameInputAxis Axis, float Delta);

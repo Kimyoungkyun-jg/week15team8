@@ -51,6 +51,9 @@ namespace
 		{ EAugment::JohnWick, "john_wick", "존윅", true },
 		{ EAugment::Mercy, "mercy", "메르시", true },
 		{ EAugment::Genji, "genji", "겐지", true },
+		{ EAugment::PushAway, "push_away", "저리가!" },
+		{ EAugment::QuickReflexes, "quick_reflexes", "순발력" },
+		{ EAugment::BigMagazine, "big_magazine", "큰 탄알집" },
 	};
 	constexpr float OfferTimeout = 45.0f;
 	constexpr float HealingInterval = 1.0f;
@@ -385,7 +388,9 @@ void ASurvivorCharacter::UpdateWeaponAugments(EItemId Equipped)
 int32 ASurvivorCharacter::GetMagazineCapacity(EItemId Item) const
 {
 	const int32 Bonus = Item == EItemId::Pistol && HasAugment(EAugment::JohnWick) ? JohnWickMagazineBonus : 0;
-	return GetItemDef(Item).MagSize + Bonus;
+	const int32 Capacity = GetItemDef(Item).MagSize + Bonus;
+	// 큰 탄알집: 1.5배, 소수점은 올린다 (샷건 8 → 12, 권총 15 → 23)
+	return HasAugment(EAugment::BigMagazine) ? (Capacity * 3 + 1) / 2 : Capacity;
 }
 
 void ASurvivorCharacter::OnMeleeKills(int32 Count)
