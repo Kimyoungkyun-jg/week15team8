@@ -18,6 +18,7 @@ namespace
 	constexpr float InteractBoxMinExtent = 0.12f; // 얇거나 작은 아이템의 최소 반크기 (m)
 	// 교체로 떨어진 물건을 원래 픽업과 겹치지 않게 살짝 옆에 둔다 (m)
 	constexpr float PickupDropOffset = 0.4f;
+	constexpr const char* AmmoPileMeshPath = "Meshes/Props/AmmoStack.obj";
 }
 
 APickupActor::APickupActor()
@@ -72,6 +73,18 @@ void APickupActor::BeginPlay()
 	{
 		Type = EPickupType::Ammo;
 		bInfinite = true;   // 탄약 더미는 항상 무한
+		// L4D2 탄약 더미(ammo_stack). 피벗이 바닥에서 0.15 m 위라서 임시 큐브 자리에 그대로 놓인다
+		if (!MeshComponent) return;
+		if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(AmmoPileMeshPath))
+		{
+			MeshComponent->SetStaticMesh(Mesh);
+			MeshComponent->SetRelativeScale3D(FVector(1.0f, 1.0f, 1.0f));
+			UpdateInteractBoxBounds();   // 탄약 더미 모델 크기에 맞춰 조준 박스를 다시 잡는다
+		}
+		else
+		{
+			KRS_LOG(Error, "APickupActor: failed to load mesh {}", AmmoPileMeshPath);
+		}
 		return;
 	}
 	const EItemId Id = FindItemIdByKey(PickupKey);

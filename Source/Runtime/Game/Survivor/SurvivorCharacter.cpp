@@ -318,6 +318,8 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 		}
 	}
 	HitSlowTimeLeft = std::max(0.0f, HitSlowTimeLeft - DeltaTime);
+	StaggerTimeLeft = std::max(0.0f, StaggerTimeLeft - DeltaTime);
+	UpdateSpecialHold();
 
 	// 사망: RespawnDelay 뒤 부활 지점에서 다시 시작한다
 	if (RespawnTimeLeft > 0.0f && GetLifeState() == ELifeState::Dead)
@@ -595,6 +597,47 @@ void ASurvivorCharacter::RecordZombieKill(bool bSpecial, bool bMelee)
 	if (bMelee) ++StatMeleeKills;
 }
 
+void ASurvivorCharacter::ApplyStagger(float Duration)
+{
+	if (!GetWorld() || !GetWorld()->HasAuthority()) return;
+	StaggerTimeLeft = std::max(StaggerTimeLeft, Duration);
+}
+
+void ASurvivorCharacter::UpdateSpecialHold()
+{
+	// 붙잡은 특수 좀비를 찾는다. 좀비의 붙잡은 대상(PinnedTargetNetActorId)은 복제되므로 클라이언트도 같은 답을 얻는다
+	const AZombieActor* Holder = nullptr;
+	if (UWorld* World = GetWorld(); World && World->GetPersistentLevel())
+	{
+		for (AActor* Actor : World->GetPersistentLevel()->GetActors())
+		{
+			const AZombieActor* Zombie = Cast<AZombieActor>(Actor);
+			if (Zombie && Zombie->IsPinning(this)) { Holder = Zombie; break; }
+		}
+	}
+	bHeldBySpecial = Holder != nullptr && GetLifeState() != ELifeState::Dead;
+
+	// 붙잡힌 자세(헌터에게 깔림, 혀에 끌려감, 차저에게 들림, 자키에게 올라타짐)는 서버가 전신 몽타주로 재생한다.
+	// 몽타주 상태가 복제되므로 모든 클라이언트에 같은 자세가 보인다
+	if (!GetWorld() || !GetWorld()->HasAuthority()) return;
+	const char* Pose = bHeldBySpecial ? Holder->GetVictimPoseMontage() : nullptr;
+	const FString Wanted = Pose ? FString(Pose) : FString();
+	if (Wanted == VictimPoseMontage) return;
+	auto* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent() ? GetSkeletalMeshComponent()->GetAnimInstance() : nullptr);
+	if (Anim)
+	{
+		Anim->StopMontage("UpperBody");
+		if (Wanted.empty()) Anim->StopMontage("FullBody");
+	}
+	if (!Wanted.empty())
+	{
+		if (Weapon) Weapon->SetAiming(false);
+		if (Interaction && Interaction->IsBusy()) Interaction->Cancel();
+		PlayAnimMontage(Wanted);
+	}
+	VictimPoseMontage = Wanted;
+}
+
 bool ASurvivorCharacter::IsPinnedBySpecialZombie() const
 {
 	UWorld* World = GetWorld();
@@ -625,7 +668,7 @@ void ASurvivorCharacter::UpdateCameraLocation()
 	// 붙잡힌 동안은 3인칭으로 바꾼다. 끌려가거나 눌린 자기 몸이 보여야 상황을 안다
 	APlayerController* LocalPC = GetController();
 	const bool bLocalPlayer = LocalPC && LocalPC->IsLocalController();
-	const bool bPinnedNow = bLocalPlayer && IsPinnedBySpecialZombie();
+	const bool bPinnedNow = bLocalPlayer && bHeldBySpecial;
 	if (bPinnedNow != bPinnedView)
 	{
 		bPinnedView = bPinnedNow;

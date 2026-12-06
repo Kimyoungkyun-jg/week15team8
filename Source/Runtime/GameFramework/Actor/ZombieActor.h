@@ -42,6 +42,8 @@ public:
 	int32 GetPinnedTargetNetActorId() const { return PinnedTargetNetActorId; }
 	// Actor를 붙잡고(끌기·덮치기·들이받아 누르기) 있는가. 서버는 포인터로, 클라이언트는 복제된 NetActorId로 판정한다
 	bool IsPinning(const AActor* Actor) const;
+	// 붙잡힌 생존자가 취할 전신 자세 몽타주. 붙잡지 않은 단계면 nullptr (서버가 생존자 쪽에서 재생한다)
+	virtual const char* GetVictimPoseMontage() const { return nullptr; }
 
 	// 디버그(F6): 추적·이동·공격을 멈춘다. 맞기·밀치기·죽기는 그대로 처리한다.
 	static bool bDebugFreezeAI;

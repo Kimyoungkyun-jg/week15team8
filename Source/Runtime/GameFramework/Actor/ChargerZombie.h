@@ -20,6 +20,9 @@ public:
 	void UpdateCharge(float DeltaTime);
 	void OnChargeCollision(AActor* HitActor);
 	void FinishCharge(bool bSlamVictim);
+	const char* GetVictimPoseMontage() const override;
+	// 옆으로 날려 보낸 생존자가 가는 방향에 벽이 가까우면 벽에 부딪힌 큰 피해를 준다
+	void BowlSurvivor(ACharacter* Survivor);
 
 protected:
 	void UpdateMovement(float DeltaTime) override;
@@ -55,4 +58,14 @@ private:
 	float MaxChargeDuration = 2.0f;
 	UPROPERTY(EditAnywhere)
 	float ChargeCooldown = 7.0f;
+	UPROPERTY(EditAnywhere)
+	int32 WallImpactDamage = 15;      // 벽에 들이받혔을 때 피해
+	UPROPERTY(EditAnywhere)
+	int32 BowlDamage = 5;             // 돌진에 치였을 때 피해
+	UPROPERTY(EditAnywhere)
+	float BowlLaunchStrength = 13.0f;
+	UPROPERTY(EditAnywhere)
+	float BowlStaggerTime = 1.6f;      // 날아간 뒤 일어나지 못하는 시간
+	UPROPERTY(EditAnywhere)
+	float BowlWallCheckDistance = 2.5f;
 };

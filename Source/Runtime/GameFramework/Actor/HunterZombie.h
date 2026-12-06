@@ -24,6 +24,7 @@ public:
 	void EndPin();
 	// 공중에서 도약 몽타주 끝 자세를 착지할 때까지 유지한다
 	void HoldPounceAirPose();
+	const char* GetVictimPoseMontage() const override;
 
 protected:
 	void UpdateMovement(float DeltaTime) override;

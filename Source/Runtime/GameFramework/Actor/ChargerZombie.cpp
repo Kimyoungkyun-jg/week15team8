@@ -142,6 +142,9 @@ void AChargerZombie::UpdateCharge(float DeltaTime)
 		AActor* HitOwner = WallHit.HitComponent->GetOwner();
 		if (HitOwner && HitOwner != this && HitOwner != CarriedTarget && !Cast<ACharacter>(HitOwner))
 		{
+			// 들고 달리던 생존자를 벽에 그대로 들이받는다 (L4D2 차저 벽 충돌 피해)
+			if (IsActorAliveInWorld(CarriedTarget) && !CarriedTarget->IsSurvivorDead())
+				CarriedTarget->TakeZombieDamage(WallImpactDamage, this);
 			OnChargeCollision(HitOwner);
 			return;
 		}
@@ -184,24 +187,53 @@ void AChargerZombie::OnChargeCollision(AActor* HitActor)
 		else if (Survivor != CarriedTarget && !BowledActors.Contains(Survivor))
 		{
 			BowledActors.Add(Survivor);
-			Survivor->TakeZombieDamage(1, this);
-			if (!Survivor->IsSurvivorDead())
-			{
-				FVector SideDir = Survivor->GetActorLocation() - GetActorLocation();
-				SideDir.Z = 0.0f;
-				SideDir = SideDir.GetSafeNormal();
-				if (SideDir.SizeSquared() <= SMALL_NUMBER)
-				{
-					SideDir = FVector(-ChargeDirection.Y, ChargeDirection.X, 0.0f);
-				}
-				Survivor->LaunchCharacter((SideDir + FVector(0.0f, 0.0f, 0.45f)).GetSafeNormal(), 10.5f);
-			}
+			BowlSurvivor(Survivor);
 		}
 		return;
 	}
 
 	// 장애물과 부딪히면 돌진을 종료하고 붙잡은 대상이 있으면 내려찍기로 전환한다
 	FinishCharge(IsActorAliveInWorld(CarriedTarget));
+}
+
+void AChargerZombie::BowlSurvivor(ACharacter* Survivor)
+{
+	Survivor->TakeZombieDamage(BowlDamage, this);
+	if (Survivor->IsSurvivorDead()) return;
+
+	// L4D2처럼 돌진 방향 앞쪽 + 옆으로 쓸려 날아가고, 떨어진 뒤 잠깐 일어나지 못한다
+	FVector SideDir = Survivor->GetActorLocation() - GetActorLocation();
+	SideDir.Z = 0.0f;
+	SideDir -= ChargeDirection * SideDir.Dot(ChargeDirection);   // 돌진 축에서 벗어난 옆 성분
+	SideDir = SideDir.GetSafeNormal();
+	if (SideDir.SizeSquared() <= SMALL_NUMBER)
+	{
+		SideDir = FVector(-ChargeDirection.Y, ChargeDirection.X, 0.0f);
+	}
+	const FVector FlyDir = (ChargeDirection * 0.8f + SideDir).GetSafeNormal();
+	Survivor->LaunchCharacter((FlyDir + FVector(0.0f, 0.0f, 0.5f)).GetSafeNormal(), BowlLaunchStrength);
+	Survivor->ApplyStagger(BowlStaggerTime);
+
+	// 날아가는 길에 벽이 있으면 벽에 부딪힌다
+	if (UWorld* World = GetWorld())
+	{
+		FHitResult WallHit;
+		const FCollisionQueryParams Params(Survivor);
+		const FVector Start = Survivor->GetActorLocation() + FVector(0.0f, 0.0f, 0.5f);
+		if (World->RaycastSingle(FRay(Start, FlyDir), WallHit, BowlWallCheckDistance, ECollisionChannel::WorldStatic, Params) &&
+			WallHit.HitComponent && !Cast<ACharacter>(WallHit.HitComponent->GetOwner()))
+		{
+			Survivor->TakeZombieDamage(WallImpactDamage, this);
+		}
+	}
+}
+
+const char* AChargerZombie::GetVictimPoseMontage() const
+{
+	// 돌진 중 들린 자세 → 내려찍기·짓누르기 중에는 바닥에 깔린 자세 (L4D2 Charger_Carried, Charger_pounded)
+	if (AbilityPhase == PhaseCharging) return "Animations/Survivor/Victim_ChargerCarried.animmontage";
+	if (AbilityPhase == PhaseSlamming || AbilityPhase == PhasePummeling) return "Animations/Survivor/Victim_ChargerPounded.animmontage";
+	return nullptr;
 }
 
 void AChargerZombie::FinishCharge(bool bSlamVictim)

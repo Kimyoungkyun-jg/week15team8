@@ -1,0 +1,16 @@
+{
+  "Version": 1,
+  "Sequence": "FBX/Jockey_All/Jockey_All_Pounce.anim.bin",
+  "Slot": "UpperBody",
+  "PlayRate": 1.0,
+  "BlendInTime": 0.05,
+  "BlendOutTime": 0.1,
+  "Loop": false,
+  "PreviewMesh": "FBX/Jockey_All/Jockey_All.fbx.bin",
+  "Notifies": [
+    {
+      "Name": "PounceStart",
+      "Time": 0.1
+    }
+  ]
+}

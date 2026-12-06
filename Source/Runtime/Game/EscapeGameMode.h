@@ -35,7 +35,7 @@ private:
 	void SpawnZombiesAtPoint(class AZombieSpawnPoint& Point);
 	class AZombieActor* SpawnWaveZombie(class AZombieSpawnPoint& Point);
 	class AZombieActor* AcquireZombie(int32 Type, const FTransform& SpawnTransform);
-	TArray<class AZombieActor*> ZombiePools[6];
+	TArray<class AZombieActor*> ZombiePools[7];
 	FZombieWaveManager WaveManager;
 	uint32 AppliedTuningVersion = 0;
 	class ASaferoomVolume* EndingSaferoom = nullptr;   // 레벨이 소유한다. 지역이 끝난 세이프룸

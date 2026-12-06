@@ -25,6 +25,7 @@ public:
 	void UpdateTonguePull(float DeltaTime);
 	void BreakTongue(bool bPlayReleaseMontage);
 	void UpdateTongueVisual();
+	const char* GetVictimPoseMontage() const override;
 
 protected:
 	void UpdateMovement(float DeltaTime) override;
@@ -51,6 +52,7 @@ private:
 	ACharacter* GrabbedTarget = nullptr;
 	float TongueCooldownTimer = 0.0f;
 	float AbilityElapsed = 0.0f;
+	float DragDamageTimer = 0.0f;   // 끌고 가는 동안 피해 간격
 	FVector TongueLaunchDirection = FVector(1.0f, 0.0f, 0.0f);
 	float CurrentTongueLength = 0.0f;
 

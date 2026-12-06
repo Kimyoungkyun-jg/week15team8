@@ -65,6 +65,8 @@ public:
 	// 공중에서 바닥에 닿은 순간 (점프 착지, 떨어진 뒤 착지 모두)
 	virtual void Landed(const FHitResult& Hit) {}
 	virtual void TakeZombieDamage(int32 DamageAmount, AActor* DamageInstigator) {}
+	// 충격으로 잠깐 넘어져 조작하지 못한다 (차저에게 치임 등). 생존자만 구현한다
+	virtual void ApplyStagger(float Duration) {}
 	virtual bool IsSurvivorDead() const { return false; }
 	virtual USurvivorStatusComponent* GetSurvivorStatusComponent() const { return nullptr; }
 	bool IsControlLocked() const;

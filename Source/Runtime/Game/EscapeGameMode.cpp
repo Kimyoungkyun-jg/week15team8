@@ -17,6 +17,7 @@
 #include "GameFramework/Actor/SpitterZombie.h"
 #include "GameFramework/Actor/ChargerZombie.h"
 #include "GameFramework/Actor/TankZombie.h"
+#include "GameFramework/Actor/JockeyZombie.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
@@ -26,7 +27,8 @@
 
 namespace
 {
-	constexpr int32 ZombiePoolCapacity[] = { 200, 10, 10, 10, 10, 10 };
+	constexpr int32 ZombiePoolCapacity[] = { 200, 10, 10, 10, 10, 10, 10 };
+	constexpr int32 SpecialZombieTypeCount = 6;   // 1 스모커 ~ 6 자키
 	std::mt19937 SpawnRandom(std::random_device{}());
 	UClass* GetZombieClass(int32 Type)
 	{
@@ -38,6 +40,7 @@ namespace
 		case 3: return ASpitterZombie::StaticClass();
 		case 4: return AChargerZombie::StaticClass();
 		case 5: return ATankZombie::StaticClass();
+		case 6: return AJockeyZombie::StaticClass();
 		default: return nullptr;
 		}
 	}
@@ -201,7 +204,7 @@ void AEscapeGameMode::SaveSurvivorsForTravel()
 
 AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& SpawnTransform)
 {
-	if (Type < 0 || Type >= 6) return nullptr;
+	if (Type < 0 || Type > SpecialZombieTypeCount) return nullptr;
 	auto& Pool = ZombiePools[Type];
 	for (AZombieActor* Zombie : Pool)
 	{
@@ -289,13 +292,14 @@ void AEscapeGameMode::SpawnZombiesAtPoint(AZombieSpawnPoint& Point)
 	auto Transform = [&]() { return Point.MakeSpawnTransform(X(SpawnRandom), Y(SpawnRandom), Yaw(SpawnRandom)); };
 	while (Point.CanSpawn() && Point.GetRemainingSpecialCount() > 0)
 	{
-		const int32 FirstType = std::uniform_int_distribution<int32>(1, 5)(SpawnRandom);
+		const int32 FirstType = std::uniform_int_distribution<int32>(1, SpecialZombieTypeCount)(SpawnRandom);
 		bool bSpawned = false;
-		for (int32 Offset = 0; Offset < 5; ++Offset)
+		for (int32 Offset = 0; Offset < SpecialZombieTypeCount; ++Offset)
 		{
-			if (AcquireZombie(1 + (FirstType - 1 + Offset) % 5, Transform()))
+			const int32 Type = 1 + (FirstType - 1 + Offset) % SpecialZombieTypeCount;
+			if (AcquireZombie(Type, Transform()))
 			{
-				KRS_LOG(Info, "[ZombieSpawn] {} special type {}", Point.GetName(), 1 + (FirstType - 1 + Offset) % 5);
+				KRS_LOG(Info, "[ZombieSpawn] {} special type {}", Point.GetName(), Type);
 				Point.RecordSpawn(true);
 				bSpawned = true;
 				break;

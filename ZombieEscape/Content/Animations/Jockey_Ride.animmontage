@@ -1,0 +1,10 @@
+{
+  "Version": 1,
+  "Sequence": "FBX/Jockey_All/Jockey_All_a_jockey_ride_N.anim.bin",
+  "Slot": "UpperBody",
+  "PlayRate": 1.0,
+  "BlendInTime": 0.1,
+  "BlendOutTime": 0.15,
+  "Loop": true,
+  "PreviewMesh": "FBX/Jockey_All/Jockey_All.fbx.bin"
+}

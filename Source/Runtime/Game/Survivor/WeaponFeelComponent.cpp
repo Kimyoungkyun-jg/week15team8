@@ -113,6 +113,9 @@ namespace
 	constexpr float ViewModelRight = 0.2f;
 	constexpr float ViewModelDown = -0.2f;
 	constexpr float GunViewModelRightOffset = 0.05f;
+	// L4D2 1인칭 뷰모델 FOV: 4:3 가로 51도(cl_viewmodelfovsurvivor 기본값) = 세로 약 39.4도.
+	// 팔·무기 애니메이션이 이 FOV를 기준으로 만들어져, 더 넓은 카메라 FOV로 그리면 화면 밖에 있어야 할 팔이 보인다.
+	constexpr float FirstPersonFieldOfView = 39.4f;
 	constexpr float WeaponSwapDrop = 1.25f;
 	constexpr float WeaponSwapLowerFraction = 0.4f;
 	constexpr float HeldItemSwayPeriod = 2.2f;
@@ -506,10 +509,13 @@ void UWeaponFeelComponent::InitializePresentation()
 	if (!Camera) return;
 
 	// 씬에 저장되지 않도록 실행 중에만 붙인다
+	FirstPersonRoot = Cast<USceneComponent>(Survivor->AddComponent(USceneComponent::StaticClass(), FName("FirstPersonRoot")));
+	if (FirstPersonRoot) FirstPersonRoot->SetupAttachment(Camera, EAttachmentRule::KeepRelative);
+	USceneComponent* ViewModelParent = FirstPersonRoot ? FirstPersonRoot : static_cast<USceneComponent*>(Camera);
 	ViewModel = Cast<UStaticMeshComponent>(Survivor->AddComponent(UStaticMeshComponent::StaticClass(), FName("ViewModel")));
 	if (ViewModel)
 	{
-		ViewModel->SetupAttachment(Camera, EAttachmentRule::KeepRelative);
+		ViewModel->SetupAttachment(ViewModelParent, EAttachmentRule::KeepRelative);
 		ViewModel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		ViewModel->SetCastShadow(false);
 		ViewModel->SetVisibility(false);
@@ -605,7 +611,7 @@ USkeletalMeshComponent* UWeaponFeelComponent::CreateSkeletalViewModel(USkeletalM
 	auto* Component = Cast<USkeletalMeshComponent>(
 		Survivor->AddComponent(USkeletalMeshComponent::StaticClass(), FName(ComponentName)));
 	if (!Component) return nullptr;
-	Component->SetupAttachment(Survivor->GetCamera(), EAttachmentRule::KeepRelative);
+	Component->SetupAttachment(FirstPersonRoot ? FirstPersonRoot : static_cast<USceneComponent*>(Survivor->GetCamera()), EAttachmentRule::KeepRelative);
 	Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Component->SetCastShadow(false);
 	Component->SetVisibility(false);
@@ -974,6 +980,20 @@ FVector UWeaponFeelComponent::GetHeldItemSwayOffset() const
 		* HeldItemSwayWeight;
 }
 
+void UWeaponFeelComponent::UpdateFirstPersonFieldOfView()
+{
+	if (!FirstPersonRoot) return;
+	const ASurvivorCharacter* Survivor = GetSurvivor();
+	const UCameraComponent* Camera = Survivor ? Survivor->GetCamera() : nullptr;
+	if (!Camera) return;
+	// 원근 투영에서 화면 위치는 (옆 거리 / 앞 거리) / tan(FOV/2)이다.
+	// 카메라 원점 기준으로 옆 축(Y·Z)만 k배 늘리면 카메라 FOV로 그려도 FirstPersonFieldOfView로 그린 것과 같은 화면이 된다.
+	const float CameraHalf = FMath::DegreesToRadians(FMath::Clamp(Camera->GetFieldOfView(), 1.0f, 170.0f)) * 0.5f;
+	const float FirstPersonHalf = FMath::DegreesToRadians(FirstPersonFieldOfView) * 0.5f;
+	const float Scale = std::tan(CameraHalf) / std::tan(FirstPersonHalf);
+	FirstPersonRoot->SetRelativeScale3D(FVector(1.0f, Scale, Scale));
+}
+
 void UWeaponFeelComponent::UpdateViewModelTransform()
 {
 	FVector Offset = GetHeldItemSwayOffset() - FVector(0.0f, 0.0f, WeaponSwapDrop * SmoothStep(WeaponSwapDepth));
@@ -1178,6 +1198,7 @@ void UWeaponFeelComponent::TickComponent(float DeltaTime)
 	}
 
 	TickSounds();
+	UpdateFirstPersonFieldOfView();
 	UpdateViewModelTransform();
 	UpdateMeleePose(MeleeMoveTimeLeft);
 	if (bFirstPerson && ActiveViewModel)
@@ -1249,7 +1270,7 @@ void UWeaponFeelComponent::OnGunFired(const FItemDef& Def)
 		}
 		else if (bFirstPerson)
 		{
-			Muzzle->SetupAttachment(Survivor->GetCamera(), EAttachmentRule::KeepRelative);
+			Muzzle->SetupAttachment(FirstPersonRoot ? FirstPersonRoot : static_cast<USceneComponent*>(Survivor->GetCamera()), EAttachmentRule::KeepRelative);
 			Muzzle->SetRelativeLocation(FVector(ViewModelNear + Length + 0.03f,
 				ViewModelRight + GunViewModelRightOffset, ViewModelDown + 0.03f));
 		}
