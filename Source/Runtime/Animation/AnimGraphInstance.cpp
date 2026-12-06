@@ -70,6 +70,8 @@ void UAnimGraphInstance::ResetGraph()
 	BoolVariables.Empty();
 	NotifyHandlers.Empty();
 	NotifyStateHandlers.Empty();
+	bHasMeasuredLocation = false;
+	SmoothedMeasuredVelocity = FVector::ZeroVector;
 	Generation = AllocateAnimGraphGeneration();
 }
 
@@ -770,13 +772,42 @@ void UAnimGraphInstance::NativeInitializeAnimation()
 	RootNode = IsValidNode(RootNodeIndex) ? Nodes[RootNodeIndex].get() : nullptr;
 }
 
+FVector UAnimGraphInstance::ComputeMeasuredVelocity(const APawn* Pawn, float DeltaSeconds)
+{
+	const FVector Location = Pawn->GetActorLocation();
+	const FVector Intended = Pawn->GetVelocity();
+	const FVector Delta(Location.X - LastMeasuredLocation.X, Location.Y - LastMeasuredLocation.Y, 0.0f);
+	const bool bHadLocation = bHasMeasuredLocation;
+	LastMeasuredLocation = Location;
+	bHasMeasuredLocation = true;
+
+	if (DeltaSeconds <= SMALL_NUMBER)
+		return SmoothedMeasuredVelocity;
+
+	// 첫 프레임이나 순간이동(풀 재활성화, 텔레포트)은 의도 속도로 대신한다
+	const float TeleportDistance = std::max(1.0f, Intended.Size() * DeltaSeconds * 3.0f);
+	const FVector Raw = (!bHadLocation || Delta.Size() > TeleportDistance)
+		? FVector(Intended.X, Intended.Y, 0.0f)
+		: Delta * (1.0f / DeltaSeconds);
+
+	// 프레임마다 출렁이는 값이 블렌드를 떨리게 하지 않도록 지수 스무딩 (약 0.08초 시상수)
+	const float Alpha = 1.0f - std::exp(-DeltaSeconds * 12.0f);
+	SmoothedMeasuredVelocity = SmoothedMeasuredVelocity + (Raw - SmoothedMeasuredVelocity) * Alpha;
+	return SmoothedMeasuredVelocity;
+}
+
 void UAnimGraphInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
+	const APawn* OwnerPawn = TryGetPawnOwner();
+	bScaleBlendSpacesBeyondRange = OwnerPawn && OwnerPawn->UsesMeasuredLocomotionSpeed();
+
 	if (!IsReplicatedPresentationMode())
 	{
 		if (APawn* Pawn = TryGetPawnOwner())
 		{
-			const FVector Velocity = Pawn->GetVelocity();
+			const FVector Velocity = Pawn->UsesMeasuredLocomotionSpeed()
+				? ComputeMeasuredVelocity(Pawn, DeltaSeconds)
+				: Pawn->GetVelocity();
 			const FVector HorizontalVelocity(Velocity.X, Velocity.Y, 0.0f);
 			SetFloat(GroundSpeedVariable, HorizontalVelocity.Size() * WorldToCm);
 
@@ -819,7 +850,10 @@ void UAnimGraphInstance::NativeUpdateAnimation(float DeltaSeconds)
 		{
 		case EBindingTarget::BlendSpaceX:
 			if (FAnimNode_BlendSpacePlayer* Player = GetNode<FAnimNode_BlendSpacePlayer>(Binding.NodeIndex))
+			{
 				Player->X = Value;
+				Player->bScalePlayRateBeyondRange = bScaleBlendSpacesBeyondRange;
+			}
 			break;
 		case EBindingTarget::BlendSpace2DX:
 			if (FAnimNode_BlendSpace2DPlayer* Player2D = GetNode<FAnimNode_BlendSpace2DPlayer>(Binding.NodeIndex))

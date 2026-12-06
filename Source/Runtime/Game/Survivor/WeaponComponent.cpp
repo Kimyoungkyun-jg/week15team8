@@ -26,6 +26,7 @@ namespace
 {
 	constexpr float GunTraceDistance = 200.0f;   // m. 거리 감소가 없으므로 충분히 길게
 	constexpr float AimFovScale = 0.35f;         // 정조준 시 FOV 배율 (테스트 후 조정)
+	constexpr float ReplicatedSpreadInterpSpeed = 18.0f;
 
 	FRandomStream& GetWeaponRandom()
 	{
@@ -411,6 +412,9 @@ void UWeaponComponent::FireGun(const FItemDef& Def, FInventorySlot& Slot)
 	// TODO 몽타주 Fire: UAL2에 총 클립이 없다 (SurvivorMontage 참고)
 	UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel();
 	if (Feel) Feel->OnGunFired(Def);
+	// 총소리: 주변 좀비가 쏜 사람에게 몰려온다 (서버에서만)
+	if (World->HasAuthority())
+		AZombieActor::ReportNoise(World, Survivor->GetActorLocation(), GameTuning::ZombieGunNoiseRadius, Survivor);
 	const float Spread = GetSpreadDeg(Def);
 	const int32 Pellets = FMath::Max(1, Def.Pellets);
 	float Damage = Def.Damage;
@@ -637,14 +641,25 @@ void UWeaponComponent::ApplyPresentation(const FInventorySlot& InDownedPistol, b
 		}
 	}
 	ShotgunReloadShellCount = FMath::Clamp(InShotgunReloadShellCount, 0, GetItemDef(EItemId::Shotgun).MagSize);
+	const FInventorySlot* Slot = GetActiveWeaponSlot();
+	const EItemId Item = Slot ? Slot->Id : EItemId::None;
+	if (Item != PresentedSpreadItem || Spread < 0.0f || PresentedSpread < 0.0f)
+		PresentedSpread = Spread;
+	PresentedSpreadItem = Item;
 	ReplicatedSpread = Spread;
 	LastHitAge = HitAge;
 	LastHitText = HitText;
 }
 
+void UWeaponComponent::TickClientPresentation(float DeltaTime)
+{
+	// 서버가 보낸 탄퍼짐을 표시 목표로 삼아 패킷 사이에도 조준선이 움직이게 한다.
+	PresentedSpread = FMath::FInterpTo(PresentedSpread, ReplicatedSpread, DeltaTime, ReplicatedSpreadInterpSpeed);
+}
+
 float UWeaponComponent::GetCurrentSpreadDeg()
 {
-	if (GetWorld() && GetWorld()->IsNetClient()) return ReplicatedSpread;
+	if (GetWorld() && GetWorld()->IsNetClient()) return PresentedSpread;
 	FInventorySlot* Slot = GetActiveWeaponSlot();
 	if (!Slot) return -1.0f;
 	const FItemDef& Def = GetItemDef(Slot->Id);
@@ -662,6 +677,14 @@ bool UWeaponComponent::DealDamage(AActor* Target, float Amount)
 {
 	if (!GetWorld() || !GetWorld()->HasAuthority()) return false;
 	if (!IsValid(Target) || !std::isfinite(Amount) || Amount <= 0.0f) return false;
+
+	// 헌터·자키에게 깔리거나 올라타인 동료를 맞히면 그 좀비가 대신 맞는다.
+	// 두 몸이 겹쳐 있어(자키는 올라탄 동안 충돌도 꺼 둔다) 총알·근접 판정이 아래 생존자에게 먼저 닿기 때문이다
+	if (ASurvivorCharacter* Victim = Cast<ASurvivorCharacter>(Target); Victim && Victim != GetOwner())
+	{
+		AZombieActor* Holder = Victim->FindSpecialHolder();
+		if (Holder && !Holder->IsDead() && Holder->TakesHitsForPinnedVictim()) Target = Holder;
+	}
 
 	int32 RemainingHealth;
 	bool bZombieKilled = false;

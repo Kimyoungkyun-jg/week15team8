@@ -29,6 +29,8 @@ namespace
 		TUNING_FIELD(DefaultMaxHealth) TUNING_FIELD(TempHealthDecayPerSec) TUNING_FIELD(TempHealthKeepHealth) TUNING_FIELD(FriendlyFireScale)
 		TUNING_FIELD(FallDamageMinSpeed) TUNING_FIELD(FallDamagePerSpeed)
 		TUNING_FIELD(ZombieMaxHealth) TUNING_FIELD(ZombieAttackDamage) TUNING_FIELD(ZombieDetectionRadius)
+		TUNING_FIELD(ZombieSightRadius) TUNING_FIELD(ZombieSightHalfAngleDeg) TUNING_FIELD(ZombieGunNoiseRadius)
+		TUNING_FIELD(ZombieAggroMemory) TUNING_FIELD(ZombieLoseRadius)
 		TUNING_FIELD(ZombieAttackRadius) TUNING_FIELD(ZombieChaseStopDistance) TUNING_FIELD(ZombieAttackCooldown) TUNING_FIELD(ZombieWalkSpeed)
 		TUNING_FIELD(DownedMaxHealth) TUNING_FIELD(DownedDecayPerSec) TUNING_FIELD(ReviveTime) TUNING_FIELD(ReviveHealth)
 		TUNING_FIELD(ReviveTempHealth) TUNING_FIELD(RespawnDelay) TUNING_FIELD(SlotSwitchTime)

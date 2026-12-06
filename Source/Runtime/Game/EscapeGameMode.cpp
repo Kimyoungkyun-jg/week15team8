@@ -13,6 +13,7 @@
 #include "Game/World/ZombieWaveTrigger.h"
 #include "Game/ZombieCrowdPresenter.h"
 #include "LevelSequence/LevelSequenceActor.h"
+#include "Game/CommonZombieAppearance.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/Actor/SmokerZombie.h"
 #include "GameFramework/Actor/HunterZombie.h"
@@ -25,12 +26,16 @@
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "Engine/GameplayStatics.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include <cfloat>
 #include <random>
+#include <iterator>
 
 namespace
 {
 	constexpr int32 ZombiePoolCapacity[] = { 100, 100, 100, 100, 100, 100, 100 };
+	constexpr int32 SpecialZombieTypeCount = 6;   // 1 스모커 ~ 6 자키
 	std::mt19937 SpawnRandom(std::random_device{}());
 	UClass* GetZombieClass(int32 Type)
 	{
@@ -236,7 +241,8 @@ void AEscapeGameMode::Tick(float DeltaTime)
 			const float Yaw = Zombie.Velocity.SizeSquared() > 0.001f
 				? std::atan2(Zombie.Velocity.Y, Zombie.Velocity.X) * (180.0f / PI) : 0.0f;
 			const FTransform Transform(FRotator(0.0f, Yaw, 0.0f), Zombie.Position);
-			return AcquireZombie(0, Transform);
+			return AcquireZombie(0, Transform,
+				CommonZombieAppearance::FromZombieSlot(Zombie.Handle.Index, Zombie.Handle.Generation));
 		});
 	WaveManager.RefreshHitQuery();
 	if (CrowdPresenter) CrowdPresenter->SetZombies(WaveManager.GetZombieData());
@@ -317,19 +323,97 @@ void AEscapeGameMode::UpdateSaferoom(float DeltaTime)
 			if (Room->IsNear(Door->GetActorLocation(), 1.5f) && Door->IsOpen()) { bDoorsClosed = false; break; }
 		if (!bDoorsClosed) continue;
 
-		KRS_LOG(Info, "[Saferoom] Round ended in {} -> {}", Room->GetName(), Room->NextMapPath);
-		for (AActor* Actor : Level->GetActors())
-		{
-			auto* Survivor = Cast<ASurvivorCharacter>(Actor);
-			if (!Survivor) continue;
-			// 통계를 보는 동안 움직이거나 쏘지 못하게 한다
-			Survivor->SetRoundEndLocked(true);
-		}
-		Room->SetRoundEnded();
-		EndingSaferoom = Room;
-		RoundEndElapsed = 0.0f;
+		BeginRoundEnd(Room);
 		return;
 	}
+}
+
+void AEscapeGameMode::BeginRoundEnd(ASaferoomVolume* Room)
+{
+	UWorld* World = GetWorld();
+	ULevel* Level = World ? World->GetPersistentLevel() : nullptr;
+	if (!Room || !Level || !World->HasAuthority() || EndingSaferoom) return;
+
+	KRS_LOG(Info, "[Saferoom] Round ended in {} -> {}", Room->GetName(), Room->NextMapPath);
+	for (AActor* Actor : Level->GetActors())
+	{
+		auto* Survivor = Cast<ASurvivorCharacter>(Actor);
+		if (!Survivor) continue;
+		// 통계를 보는 동안 움직이거나 쏘지 못하게 한다
+		Survivor->SetRoundEndLocked(true);
+	}
+	Room->SetRoundEnded();
+	EndingSaferoom = Room;
+	RoundEndElapsed = 0.0f;
+}
+
+int32 AEscapeGameMode::SpawnFinaleHorde(const TArray<FVector>& Points, int32 CommonCount, int32 SpecialCount)
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority() || Points.IsEmpty()) return 0;
+
+	TArray<ASurvivorCharacter*> Players;
+	for (ULevel* Level : World->GetLevels())
+		if (Level)
+			for (AActor* Actor : Level->GetActors())
+				if (auto* Player = Cast<ASurvivorCharacter>(Actor); Player && !Player->IsSurvivorDead())
+					Players.Add(Player);
+
+	// 무리가 나올 바닥 높이를 찾을 때 생존자·좀비 캡슐은 무시한다
+	FCollisionQueryParams Params;
+	for (ULevel* Level : World->GetLevels())
+		if (Level)
+			for (AActor* Actor : Level->GetActors())
+				if (ACharacter* Character = Cast<ACharacter>(Actor))
+				{
+					Params.AddIgnoredComponent(Character->GetCapsuleComponent());
+					Params.AddIgnoredComponent(Character->GetSkeletalMeshComponent());
+				}
+
+	std::uniform_int_distribution<int32> PickPoint(0, Points.Num() - 1);
+	std::uniform_real_distribution<float> Jitter(-1.5f, 1.5f);
+	auto SpawnOne = [&](int32 Type)
+	{
+		const FVector Base = Points[PickPoint(SpawnRandom)] + FVector(Jitter(SpawnRandom), Jitter(SpawnRandom), 0.0f);
+		float GroundZ = Base.Z;
+		FHitResult Hit;
+		if (World->RaycastSingle(FRay{ Base + FVector(0.0f, 0.0f, 3.0f), FVector(0.0f, 0.0f, -1.0f) }, Hit,
+			6.0f, ECollisionChannel::Visibility, Params))
+			GroundZ = Hit.ImpactPoint.Z;
+		const FVector Location(Base.X, Base.Y, GroundZ + 0.90f);
+
+		ASurvivorCharacter* Nearest = nullptr;
+		float BestDistance = FLT_MAX;
+		for (ASurvivorCharacter* Player : Players)
+		{
+			const float Distance = (Player->GetActorLocation() - Location).SizeSquared();
+			if (Distance < BestDistance) { BestDistance = Distance; Nearest = Player; }
+		}
+		float Yaw = 0.0f;
+		if (Nearest)
+		{
+			const FVector To = Nearest->GetActorLocation() - Location;
+			Yaw = std::atan2(To.Y, To.X) * (180.0f / PI);
+		}
+		AZombieActor* Zombie = AcquireZombie(Type, FTransform(FRotator(0.0f, Yaw, 0.0f), Location));
+		if (!Zombie) return false;
+		// 피날레 무리는 보이지 않아도 생존자를 찾아 달려온다
+		Zombie->SetHordeMode(true);
+		if (Nearest) Zombie->AlertTo(Nearest);
+		return true;
+	};
+
+	// 피날레 특수 좀비는 탱크를 빼고 고른다 (스모커·헌터·스피터·차저·자키)
+	constexpr int32 FinaleSpecialTypes[] = { 1, 2, 3, 4, 6 };
+	std::uniform_int_distribution<int32> PickSpecial(0, static_cast<int32>(std::size(FinaleSpecialTypes)) - 1);
+	int32 Specials = 0;
+	for (int32 Index = 0; Index < SpecialCount; ++Index)
+		if (SpawnOne(FinaleSpecialTypes[PickSpecial(SpawnRandom)])) ++Specials;
+	int32 Commons = 0;
+	for (int32 Index = 0; Index < CommonCount; ++Index)
+		if (SpawnOne(0)) ++Commons;
+	KRS_LOG(Info, "[Finale] horde spawned common={} special={}", Commons, Specials);
+	return Commons + Specials;
 }
 
 void AEscapeGameMode::SaveSurvivorsForTravel()
@@ -351,7 +435,7 @@ void AEscapeGameMode::SaveSurvivorsForTravel()
 	}
 }
 
-AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& SpawnTransform)
+AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& SpawnTransform, int32 Appearance)
 {
 	if (Type < 0 || Type >= 7) return nullptr;
 	int32 ActiveCount = 0;
@@ -361,11 +445,14 @@ AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& Spawn
 				if (auto* Existing = Cast<AZombieActor>(Actor); Existing && Existing->IsPooledActive() && !Existing->IsDead())
 					++ActiveCount;
 	if (ActiveCount >= 100) return nullptr;
+	if (Type == 0 && Appearance < 0)
+		Appearance = CommonZombieAppearance::PickRandom();
 	auto& Pool = ZombiePools[Type];
 	for (AZombieActor* Zombie : Pool)
 	{
 		if (Zombie && !Zombie->IsPooledActive())
 		{
+			if (Type == 0) Zombie->SetCommonAppearance(Appearance);
 			Zombie->ActivateFromPool(SpawnTransform);
 			return Zombie;
 		}
@@ -375,6 +462,7 @@ AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& Spawn
 	AZombieActor* Zombie = Cast<AZombieActor>(World->SpawnActorDeferred(GetZombieClass(Type), NAME_None, &SpawnTransform));
 	if (!Zombie) return nullptr;
 	Zombie->SetPoolManaged(true);
+	if (Type == 0) Zombie->SetCommonAppearance(Appearance);
 	World->FinishSpawningActor(Zombie);
 	Pool.Add(Zombie);
 	return Zombie;
@@ -409,6 +497,7 @@ void AEscapeGameMode::UpdateZombieSpawnPoints()
 			const float Distance = (Point->GetActorLocation() - Player->GetActorLocation()).SizeSquared();
 			if (Distance < BestDistance) { BestDistance = Distance; NearestPlayer = Player; }
 		}
+		if (Point->WaveId.empty() && NearestPlayer) Point->TryRearm(NearestPlayer->GetActorLocation());
 		if (Point->WaveId.empty() && NearestPlayer && Point->TryActivate(NearestPlayer->GetActorLocation()))
 			SpawnZombiesAtPoint(*Point);
 	}
@@ -442,14 +531,16 @@ void AEscapeGameMode::SpawnZombiesAtPoint(AZombieSpawnPoint& Point)
 	auto Transform = [&]() { return Point.MakeSpawnTransform(X(SpawnRandom), Y(SpawnRandom), Yaw(SpawnRandom)); };
 	while (Point.CanSpawn() && Point.GetRemainingSpecialCount() > 0)
 	{
-		const int32 FirstType = std::uniform_int_distribution<int32>(1, 5)(SpawnRandom);
+		const bool bFixedType = Point.SpecialType >= 1 && Point.SpecialType <= SpecialZombieTypeCount;
+		const int32 FirstType = bFixedType ? Point.SpecialType : std::uniform_int_distribution<int32>(1, SpecialZombieTypeCount)(SpawnRandom);
 		bool bSpawned = false;
-		for (int32 Offset = 0; Offset < 5; ++Offset)
+		for (int32 Offset = 0; Offset < (bFixedType ? 1 : SpecialZombieTypeCount); ++Offset)
 		{
-			if (AcquireZombie(1 + (FirstType - 1 + Offset) % 5, Transform()))
+			const int32 Type = 1 + (FirstType - 1 + Offset) % SpecialZombieTypeCount;
+			if (AZombieActor* Special = AcquireZombie(Type, Transform()))
 			{
-				KRS_LOG(Info, "[ZombieSpawn] {} special type {}", Point.GetName(), 1 + (FirstType - 1 + Offset) % 5);
-				Point.RecordSpawn(true);
+				KRS_LOG(Info, "[ZombieSpawn] {} special type {}", Point.GetName(), Type);
+				Point.RecordSpawn(true, Special);
 				bSpawned = true;
 				break;
 			}
@@ -458,8 +549,9 @@ void AEscapeGameMode::SpawnZombiesAtPoint(AZombieSpawnPoint& Point)
 	}
 	while (Point.CanSpawn())
 	{
-		if (!AcquireZombie(0, Transform())) return;
-		Point.RecordSpawn(false);
+		AZombieActor* Common = AcquireZombie(0, Transform());
+		if (!Common) return;
+		Point.RecordSpawn(false, Common);
 	}
 }
 

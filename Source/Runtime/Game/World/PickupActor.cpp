@@ -3,6 +3,7 @@
 #include "Game/Survivor/InteractionComponent.h"
 #include "Game/Survivor/InventoryComponent.h"
 #include "Game/Survivor/SurvivorCharacter.h"
+#include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/ItemTable.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -234,6 +235,9 @@ void APickupActor::Take(ASurvivorCharacter* User)
 		const FInventorySlot Given = bInfinite ? MakeFullSlot(Item.Id) : Item;
 		const FInventorySlot Dropped = Inventory->Give(Given, bInfinite);
 
+		// 무엇을 줍든 픽업 소리. 무기는 Give에서 슬롯 전환되며 꺼내는 소리가 함께 난다
+		if (UWeaponFeelComponent* Feel = User->GetWeaponFeel()) Feel->OnItemPickedUp(Given.Id);
+
 		if (!Dropped.IsEmpty())
 		{
 			const FVector DropLocation = GetActorLocation() + FVector(0.0f, PickupDropOffset, 0.0f);
@@ -247,7 +251,8 @@ void APickupActor::Take(ASurvivorCharacter* User)
 		break;
 	}
 	case EPickupType::Ammo:
-		if (Inventory) Inventory->FillAmmo();
+		if (GetWorld() && GetWorld()->HasAuthority() && Inventory && Inventory->FillAmmo())
+			User->ClientShowAmmoPickup();
 		break;
 	case EPickupType::Augment:
 		User->BeginAugmentOffer(*this);

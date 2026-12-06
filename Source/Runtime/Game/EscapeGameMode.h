@@ -30,17 +30,25 @@ public:
 	// 게임 인스턴스가 전원 도착을 확인하면 호출해 인트로 시퀀스를 시작한다
 	void StartIntroSequence();
 
+	// 피날레 좀비 무리: Points 근처(바닥)에서 일반 CommonCount, 특수 SpecialCount를 내고
+	// 가장 가까운 생존자에게 바로 달려들게 한다. 실제로 낸 수를 돌려준다
+	int32 SpawnFinaleHorde(const TArray<FVector>& Points, int32 CommonCount, int32 SpecialCount);
+	// 지역 끝: 생존자를 멈추고 Room으로 모든 화면에 통계를 띄운 뒤 Room->NextMapPath로 보낸다
+	void BeginRoundEnd(class ASaferoomVolume* Room);
+	bool IsRoundEnding() const { return EndingSaferoom != nullptr; }
+	// 맵을 옮기기 직전에 생존자별 증강·체력·인벤토리를 GameInstance에 저장한다 (개발자 모드 맵 이동도 쓴다)
+	// 맵을 옮기기 직전에 생존자별 증강·체력·인벤토리를 GameInstance에 저장한다
+	void SaveSurvivorsForTravel();
+
 private:
 	void ApplyPlayerSettings(APlayerController* Player);
 	void FinishIntroSequence();
 	class ALevelSequenceActor* FindIntroSequenceActor() const;
-	// 맵을 옮기기 직전에 생존자별 증강·체력·인벤토리를 GameInstance에 저장한다
-	void SaveSurvivorsForTravel();
 	void UpdateZombieSpawnPoints();
 	// 끝 세이프룸 도착 판정과 다음 맵 이동 (UE: AGameMode::EndMatch → ServerTravel)
 	void UpdateSaferoom(float DeltaTime);
 	void SpawnZombiesAtPoint(class AZombieSpawnPoint& Point);
-	class AZombieActor* AcquireZombie(int32 Type, const FTransform& SpawnTransform);
+	class AZombieActor* AcquireZombie(int32 Type, const FTransform& SpawnTransform, int32 Appearance = -1);
 	TArray<class AZombieActor*> ZombiePools[7];
 	class AZombieCrowdPresenter* CrowdPresenter = nullptr;
 	FZombieWaveManager WaveManager;

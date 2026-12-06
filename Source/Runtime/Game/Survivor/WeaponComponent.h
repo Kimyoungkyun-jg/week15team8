@@ -38,6 +38,7 @@ public:
 	void ApplyPresentation(const FInventorySlot& InDownedPistol, bool bInAiming, float ReloadProgress,
 		float InReloadDuration, uint16 InReloadSequence,
 		int32 InShotgunReloadShellCount, float Spread, float HitAge, const FString& HitText);
+	void TickClientPresentation(float DeltaTime);
 	// 들고 있는 총의 현재 탄퍼짐(반각, 도). 총이 아니면 -1. 크로스헤어용
 	float GetCurrentSpreadDeg();
 
@@ -85,6 +86,8 @@ private:
 	bool bPresentedReloadFinished = false;
 	int32 ShotgunReloadShellCount = 0;
 	float ReplicatedSpread = -1.0f;
+	float PresentedSpread = -1.0f;
+	EItemId PresentedSpreadItem = EItemId::None;
 	float ShoveCooldown = 0.0f;
 
 	bool bUseDownedPistol = false;

@@ -139,10 +139,14 @@ void UEngine::DestroyWorld(UWorld* InWorld)
 	delete InWorld;
 }
 
-void UEngine::SetClientTravel(UWorld* InWorld, const FString& MapPath)
+void UEngine::SetClientTravel(UWorld* InWorld, const FString& MapPath, bool bShowLoadingScreen)
 {
 	if (FWorldContext* Context = GetWorldContextFromWorld(InWorld))
+	{
 		Context->TravelURL = MapPath;
+		Context->bTravelUsesLoadingScreen = bShowLoadingScreen;
+		if (!bShowLoadingScreen) Context->bShowingLoadingScreen = false;
+	}
 }
 
 void UEngine::TickWorldTravel(FWorldContext& Context)
@@ -152,7 +156,7 @@ void UEngine::TickWorldTravel(FWorldContext& Context)
 		Context.bShowingLoadingScreen = false;
 		return;
 	}
-	if (!Context.bShowingLoadingScreen)
+	if (Context.bTravelUsesLoadingScreen && !Context.bShowingLoadingScreen)
 	{
 		Context.bShowingLoadingScreen = true;
 		return;
@@ -165,7 +169,7 @@ void UEngine::TickWorldTravel(FWorldContext& Context)
 
 bool UEngine::ShowLoadingScreenForPendingTravel(FWorldContext& Context)
 {
-	if (Context.TravelURL.empty()) return false;
+	if (Context.TravelURL.empty() || !Context.bTravelUsesLoadingScreen) return false;
 	Context.bShowingLoadingScreen = true;
 	return true;
 }
@@ -175,7 +179,10 @@ bool UEngine::LoadMap(FWorldContext& Context, const FString& MapPath)
 	// 새 월드를 먼저 읽는다. 파일이 없거나 깨졌으면 지금 월드를 그대로 둔다.
 	UWorld* NewWorld = UWorld::CreateWorld(Context.WorldType, true);
 	if (!NewWorld) return false;
-	if (!FJsonArchive::LoadWorld(NewWorld, MapPath))
+	const bool bLoaded = Context.OwningGameInstance
+		? Context.OwningGameInstance->LoadWorldScene(NewWorld, MapPath)
+		: FJsonArchive::LoadWorld(NewWorld, MapPath);
+	if (!bLoaded)
 	{
 		KRS_LOG(Error, "Failed to load map: {}", MapPath);
 		DestroyWorld(NewWorld);

@@ -5,11 +5,17 @@
 #include "Components/ZombieStatusComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor/AcidSpitProjectile.h"
+#include "GameFramework/Actor/AcidPoolActor.h"
+#include "Collision/HitResult.h"
 
 ASpitterZombie::ASpitterZombie()
 {
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
+	// 간보기 AI: 침 사거리(최대 18m) 안쪽 먼 곳에서 간을 보다가 침을 뱉는다
+	bUseStalkAI = true;
+	StalkMinRange = 9.0f;
+	StalkMaxRange = 14.0f;
 	bUseBaseRightHandMelee = false;
 
 	if (StatusComponent) StatusComponent->InitializeHealth(10);
@@ -53,13 +59,18 @@ void ASpitterZombie::Spit()
 	}
 
 	const FVector MouthOrigin = GetActorLocation() + GetActorQuat().GetForwardVector() * 1.05f + FVector(0.0f, 0.0f, 0.70f);
-	FVector AimDirection = GetActorQuat().GetForwardVector();
+	FVector LaunchVelocity = GetActorQuat().GetForwardVector() * SpitHorizontalSpeed;
 	if (IsValidTarget(Target))
 	{
+		// 비행 시간을 거리에 비례해 정하고 그 시간에 대상 캡슐 중심에 닿는 속도를 역산한다
+		// 수평 속도 = 수평 거리 / T, 수직 속도 = (높이차 + g*T^2/2) / T
+		// 침이 눈에 보이는 포물선을 그리며 날아가 대상 발밑에 떨어진다
 		const FVector ToTarget = Target->GetActorLocation() - MouthOrigin;
-		const float Dist = ToTarget.Size();
-		const FVector ArcTarget = Target->GetActorLocation() + FVector(0.0f, 0.0f, FMath::Clamp(Dist * 0.18f, 0.4f, 3.0f));
-		AimDirection = (ArcTarget - MouthOrigin).GetSafeNormal();
+		const FVector Horizontal(ToTarget.X, ToTarget.Y, 0.0f);
+		const float G = 9.81f * SpitGravityScale;
+		const float FlightTime = FMath::Clamp(Horizontal.Size() / SpitHorizontalSpeed, SpitMinFlightTime, SpitMaxFlightTime);
+		LaunchVelocity = Horizontal / FlightTime;
+		LaunchVelocity.Z = (ToTarget.Z + 0.5f * G * FlightTime * FlightTime) / FlightTime;
 	}
 
 	FTransform SpawnTransform(FRotator::Identitiy, MouthOrigin, FVector::OneVector);
@@ -68,7 +79,7 @@ void ASpitterZombie::Spit()
 	if (Projectile)
 	{
 		World->FinishSpawningActor(Projectile);
-		Projectile->LaunchProjectile(MouthOrigin, AimDirection, SpitSpeed, 0.85f, this);
+		Projectile->LaunchProjectile(MouthOrigin, LaunchVelocity.GetSafeNormal(), LaunchVelocity.Size(), SpitGravityScale, this);
 	}
 	SpitCooldownTimer = SpitCooldown;
 }
@@ -117,7 +128,7 @@ void ASpitterZombie::TryPrimaryAttack(float DeltaTime)
 		return;
 	}
 
-	if (CanSpit())
+	if (CanCommitSpecialAbility() && CanSpit())
 	{
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
 		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
@@ -161,7 +172,7 @@ void ASpitterZombie::OnAbilityNotify(const FString& NotifyName)
 			Diff.Z = 0.0f;
 			if (Diff.SizeSquared() <= (AttackRadius + 0.6f) * (AttackRadius + 0.6f))
 			{
-				Target->TakeZombieDamage(1, this);
+				Target->TakeZombieMeleeDamage(1, this);
 			}
 		}
 	}
@@ -177,4 +188,43 @@ void ASpitterZombie::ResetPooledAbilityState()
 {
 	SpitCooldownTimer = 0.0f;
 	AbilityElapsed = 0.0f;
+}
+
+void ASpitterZombie::OnDeath(AActor* Killer)
+{
+	Super::OnDeath(Killer);
+	SpawnDeathAcidPool();
+}
+
+void ASpitterZombie::SpawnDeathAcidPool()
+{
+	UWorld* World = GetWorld();
+	if (!World || !HasServerAuthority())
+	{
+		return;
+	}
+
+	// 캡슐 중심에서 아래로 쏴서 발밑 바닥을 찾는다. 못 찾으면 발 높이를 쓴다
+	FVector SpawnLocation = GetActorLocation() - FVector(0.0f, 0.0f, 1.0f);
+	FHitResult GroundHit;
+	const FCollisionQueryParams GroundParams(this);
+	if (World->RaycastSingle(
+		FRay(GetActorLocation(), FVector(0.0f, 0.0f, -1.0f)),
+		GroundHit,
+		4.0f,
+		ECollisionChannel::WorldStatic,
+		GroundParams))
+	{
+		SpawnLocation = GroundHit.ImpactPoint;
+	}
+	SpawnLocation.Z += 0.04f;
+
+	FTransform PoolTransform(FRotator::Identitiy, SpawnLocation, FVector::OneVector);
+	AAcidPoolActor* Pool = Cast<AAcidPoolActor>(
+		World->SpawnActorDeferred(AAcidPoolActor::StaticClass(), NAME_None, &PoolTransform));
+	if (Pool)
+	{
+		Pool->ActivatePool(DeathPoolRadius, DeathPoolDuration, this);
+		World->FinishSpawningActor(Pool);
+	}
 }

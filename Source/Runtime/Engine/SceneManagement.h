@@ -23,13 +23,15 @@ struct FLightRenderParameters
 	// ScreenShadowMask 채널. 겹침 기반 배정 0~3. 없으면 InvalidShadowMapChannel.
 	uint32 ShadowMapChannel;
 	float SourceSize; // Directional: tan(angular radius), Point/Spot: world radius
+	float DistanceFalloffScale;
 
 	static constexpr uint32 InvalidShadowMapChannel = 0xFFFFFFFFu;
 };
 
-static_assert(sizeof(FLightRenderParameters) == 68, "sizeof(LightData.hlsli FLightRenderParameters) == sizeof(FLightRenderParameters)");
+static_assert(sizeof(FLightRenderParameters) == 72, "sizeof(LightData.hlsli FLightRenderParameters) == sizeof(FLightRenderParameters)");
 static_assert(offsetof(FLightRenderParameters, ShadowMapChannel) == 60);
 static_assert(offsetof(FLightRenderParameters, SourceSize) == 64);
+static_assert(offsetof(FLightRenderParameters, DistanceFalloffScale) == 68);
 
 // Directional 라이트 CSM에서 캐스케이드 하나가 맡는 구간과 Fade 정보
 class FShadowCascadeSettings

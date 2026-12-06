@@ -640,7 +640,7 @@
           "OutputPosePinId": 28,
           "TransitionInputPinId": -1,
           "TransitionOutputPinId": -1,
-          "SequencePath": "FBX/Tank_All/Tank_All_Attack_Moving.anim.bin",
+          "SequencePath": "FBX/Tank_All/Tank_All_Wall_SmashA.anim.bin",
           "BlendSpacePath": "",
           "AimOffsetPath": "",
           "SlotName": "UpperBody",

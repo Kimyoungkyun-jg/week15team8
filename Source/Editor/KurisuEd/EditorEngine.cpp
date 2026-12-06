@@ -69,6 +69,8 @@
 #include "Animation/AnimGraphInstance.h"
 #include "Components/CharacterMovementComponent.h"
 #include "Components/SurvivorStatusComponent.h"
+#include "Components/ParticleSystemComponent.h"
+#include "Game/GameTypes.h"
 #include "GameFramework/Actor/AcidPoolActor.h"
 #include "GameFramework/Actor/AcidSpitProjectile.h"
 #include "GameFramework/Actor/ChargerZombie.h"
@@ -534,6 +536,8 @@ namespace
 				World->EndPlay();
 				delete World;
 			};
+			// 능력 자체를 보는 검사들은 간보기 없이 곧바로 능력을 쓰게 한다. 간보기는 아래 Single_SpecialStalk가 따로 본다
+			AZombieActor::bDebugSkipStalk = true;
 
 			// Smoker 혀 속박과 끌어당김 및 처치 해제 검증
 			RunSingleArena("Smoker", [&](UWorld* World)
@@ -554,12 +558,32 @@ namespace
 					if (bEverLocked && CurDist < InitialDist - 0.5f) bPulledCloser = true;
 					if (bEverLocked && bPulledCloser && Survivor->GetHealth() < InitialHp) break;
 				}
+				// 혀가 실제로 그려지고 혀끝이 붙잡힌 생존자 몸에 닿는가
+				FVector TongueTip;
+				const bool bTongueShown = Smoker->GetTongueVisualTip(TongueTip);
+				// 혀끝은 생존자 가슴 뼈에 붙는다(뼈가 없으면 캡슐 중심 위 0.25m). 몸통 캡슐 안이면 닿은 것으로 본다
+				const float TipError = bTongueShown ? (TongueTip - Survivor->GetActorLocation()).Size() : -1.0f;
+				const bool bTongueReaches = bTongueShown && TipError < 1.0f;
+				// 바로 앞까지 끌고 오면 조르기(AbilityPhase 6)로 넘어가는가. 혀 클립 루트 모션 때문에 스모커가 뜨지 않는가
+				bool bChoked = false;
+				float MaxSmokerZ = Smoker->GetActorLocation().Z;
+				for (int32 Step = 0; Step < 160 && !bChoked; ++Step)
+				{
+					World->Tick(0.025f);
+					MaxSmokerZ = FMath::Max(MaxSmokerZ, Smoker->GetActorLocation().Z);
+					if (Smoker->GetAbilityPhase() == 6) bChoked = true;
+				}
+				const bool bGrounded = MaxSmokerZ < 1.2f;
 				const bool bDamaged = Survivor->GetHealth() < InitialHp;
 				Smoker->ApplyDamage(999, Survivor);
 				World->Tick(0.025f);
 				const bool bReleasedOnDeath = !Survivor->IsControlLocked() && Smoker->IsDead();
-				RecordCheck("Single_Smoker", bEverLocked && bPulledCloser && bDamaged && bReleasedOnDeath,
+				RecordCheck("Single_Smoker", bEverLocked && bPulledCloser && bDamaged && bReleasedOnDeath && bTongueReaches && bChoked && bGrounded,
 					FString("Locked=") + (bEverLocked ? "Y" : "N")
+						+ " Choke=" + (bChoked ? "Y" : "N")
+						+ " MaxZ=" + std::to_string(MaxSmokerZ)
+						+ " TongueShown=" + (bTongueShown ? "Y" : "N")
+						+ " TipError=" + std::to_string(TipError)
 						+ " Pulled=" + (bPulledCloser ? "Y" : "N")
 						+ " Damaged=" + (bDamaged ? "Y" : "N")
 						+ " Released=" + (bReleasedOnDeath ? "Y" : "N"));
@@ -601,19 +625,34 @@ namespace
 				bool bProjectileSeen = false;
 				bool bPoolSeen = false;
 				bool bPoolExpired = false;
+				bool bTrailActive = false;
+				int32 FlightSteps = 0;
+				float PoolOffset = -1.0f;
+				float PoolRadius = 0.0f;
 				for (int32 Step = 0; Step < 600; ++Step)
 				{
 					World->Tick(0.025f);
 					int32 ActivePools = 0;
 					for (AActor* Actor : World->GetPersistentLevel()->GetActors())
 					{
-						if (Cast<AAcidSpitProjectile>(Actor)) bProjectileSeen = true;
+						if (AAcidSpitProjectile* Proj = Cast<AAcidSpitProjectile>(Actor))
+						{
+							bProjectileSeen = true;
+							++FlightSteps;
+							if (Proj->GetTrailComponent() && Proj->GetTrailComponent()->IsActive()) bTrailActive = true;
+						}
 						if (AAcidPoolActor* Pool = Cast<AAcidPoolActor>(Actor))
 						{
 							if (Pool->IsPoolActive())
 							{
 								bPoolSeen = true;
 								++ActivePools;
+								if (PoolOffset < 0.0f)
+								{
+									const FVector D = Pool->GetActorLocation() - Survivor->GetActorLocation();
+									PoolOffset = std::sqrt(D.X * D.X + D.Y * D.Y);
+									PoolRadius = Pool->GetPoolRadius();
+								}
 							}
 						}
 					}
@@ -624,11 +663,19 @@ namespace
 					}
 				}
 				const bool bDamaged = Survivor->GetHealth() < InitialHp;
-				RecordCheck("Single_Spitter", bProjectileSeen && bPoolSeen && bDamaged && bPoolExpired,
+				// 침이 실제로 날아가 보일 시간(0.4초 이상) 동안 꼬리를 달고 비행하고, 대상 발밑(1m 이내)에 웅덩이를 남겨야 한다
+				const float FlightTime = FlightSteps * 0.025f;
+				const bool bFlightOk = FlightTime >= 0.4f && bTrailActive;
+				const bool bLandOk = PoolOffset >= 0.0f && PoolOffset <= 1.0f && PoolRadius <= 6.1f;
+				RecordCheck("Single_Spitter", bProjectileSeen && bPoolSeen && bDamaged && bPoolExpired && bFlightOk && bLandOk,
 					FString("Proj=") + (bProjectileSeen ? "Y" : "N")
 						+ " Pool=" + (bPoolSeen ? "Y" : "N")
 						+ " Damaged=" + (bDamaged ? "Y" : "N")
-						+ " Expired=" + (bPoolExpired ? "Y" : "N"));
+						+ " Expired=" + (bPoolExpired ? "Y" : "N")
+						+ " Flight=" + std::to_string(FlightTime)
+						+ " Trail=" + (bTrailActive ? "Y" : "N")
+						+ " LandOffset=" + std::to_string(PoolOffset)
+						+ " Radius=" + std::to_string(PoolRadius));
 			});
 
 			// Charger 돌진과 첫 대상 포획 및 주변 넉백과 처치 해제 검증
@@ -700,21 +747,180 @@ namespace
 				const FVector PreMeleeLoc = Survivor->GetActorLocation();
 				bool bMeleeHit = false;
 				bool bKnocked = false;
-				for (int32 Step = 0; Step < 200; ++Step)
+				// 근접 공격 중 골반이 캡슐 중심 근처에 있어야 한다. 깨진 클립(HulkMeleeN)은 골반을 바닥까지 내려 탱크를 눕혔다
+				// 앞서 던진 바위가 넉백을 대신 일으킬 수 있으므로 실제 근접 단계(PhaseMelee)에서만 측정한다
+				USkeletalMeshComponent* TankMesh = Tank->GetSkeletalMeshComponent();
+				const int32 TankPelvis = TankMesh ? TankMesh->FindBoneIndex("ValveBiped.Bip01_Pelvis") : -1;
+				float MinPelvisZ = 99.0f;
+				float IdlePelvisZ = 99.0f;
+				int32 MeleeSteps = 0;
+				for (int32 Step = 0; Step < 240; ++Step)
 				{
 					World->Tick(0.025f);
-					if (Survivor->GetHealth() < PreMeleeHp) bMeleeHit = true;
-					if ((Survivor->GetActorLocation() - PreMeleeLoc).Size() > 0.5f) bKnocked = true;
-					if (bMeleeHit && bKnocked) break;
+					const bool bInMelee = Tank->GetAbilityPhase() == 1;   // ATankZombie::PhaseMelee
+					if (TankPelvis >= 0)
+					{
+						const float PelvisZ = TankMesh->GetBoneWorldMatrix(TankPelvis).TransformPosition(FVector(0.0f, 0.0f, 0.0f)).Z - Tank->GetActorLocation().Z;
+						if (bInMelee) MinPelvisZ = FMath::Min(MinPelvisZ, PelvisZ);
+						else if (Tank->GetAbilityPhase() == 0) IdlePelvisZ = FMath::Min(IdlePelvisZ, PelvisZ);
+					}
+					if (bInMelee)
+					{
+						++MeleeSteps;
+						if (Survivor->GetHealth() < PreMeleeHp) bMeleeHit = true;
+						if ((Survivor->GetActorLocation() - PreMeleeLoc).Size() > 0.5f) bKnocked = true;
+					}
+					else if (MeleeSteps > 0 && bMeleeHit)
+					{
+						break;
+					}
 				}
+				const bool bUpright = TankPelvis >= 0 && MeleeSteps > 0 && MinPelvisZ > IdlePelvisZ - 0.35f;
 				Tank->ApplyDamage(999, Survivor);
 				World->Tick(0.025f);
-				RecordCheck("Single_Tank", bHighHp && bRockSpawned && bMeleeHit && bKnocked && Tank->IsDead(),
+				RecordCheck("Single_Tank", bHighHp && bRockSpawned && bMeleeHit && bKnocked && bUpright && Tank->IsDead(),
 					FString("HighHp=") + (bHighHp ? "Y" : "N")
+						+ " MeleePelvisZ=" + std::to_string(MinPelvisZ) + " IdlePelvisZ=" + std::to_string(IdlePelvisZ)
 						+ " Rock=" + (bRockSpawned ? "Y" : "N")
 						+ " Melee=" + (bMeleeHit ? "Y" : "N")
 						+ " Knockback=" + (bKnocked ? "Y" : "N")
 						+ " Dead=" + (Tank->IsDead() ? "Y" : "N"));
+			});
+
+			// 자키 달리기: 걷기·달리기 클립의 골반 전진이 루트 모션으로 빠져, 메시가 캡슐 앞으로 달려 나갔다 되돌아오지 않는가
+			RunSingleArena("JockeyRun", [&](UWorld* World)
+			{
+				AZombieActor::bDebugSkipStalk = false;
+				const FTransform JockeyXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				const FTransform SurvivorXform(FRotator(0.0f, 0.0f, 0.0f), FVector(18.0f, 0.0f, 1.05f));
+				AJockeyZombie* Jockey = World->SpawnActor<AJockeyZombie>(NAME_None, &JockeyXform);
+				ATestCharacter* Survivor = World->SpawnActor<ATestCharacter>(NAME_None, &SurvivorXform);
+				(void)Survivor;
+				USkeletalMeshComponent* Mesh = Jockey->GetSkeletalMeshComponent();
+				const int32 Pelvis = Mesh ? Mesh->FindBoneIndex("bip_pelvis") : -1;
+				// 골반은 원래 캡슐 중심에서 조금 떨어져 있으므로(정지 자세에서도) 크기 자체가 아니라 달리는 동안의 흔들림 폭을 본다
+				float MinOffset = 1.0e9f;
+				float MaxOffset = 0.0f;
+				float MaxSpeed = 0.0f;
+				for (int32 Step = 0; Step < 80 && Jockey->GetAbilityPhase() == 0; ++Step)
+				{
+					World->Tick(0.025f);
+					FVector Vel = Jockey->GetVelocity(); Vel.Z = 0.0f;
+					MaxSpeed = FMath::Max(MaxSpeed, Vel.Size());
+					if (Pelvis >= 0 && Step > 10)
+					{
+						FVector Offset = Mesh->GetBoneWorldMatrix(Pelvis).TransformPosition(FVector(0.0f, 0.0f, 0.0f)) - Jockey->GetActorLocation();
+						Offset.Z = 0.0f;
+						MinOffset = FMath::Min(MinOffset, Offset.Size());
+						MaxOffset = FMath::Max(MaxOffset, Offset.Size());
+					}
+				}
+				AZombieActor::bDebugSkipStalk = true;
+				const float OffsetSwing = MaxOffset - MinOffset;
+				const bool bOk = Pelvis >= 0 && MaxSpeed > 1.0f && OffsetSwing < 0.3f;
+				RecordCheck("Single_JockeyRun", bOk,
+					FString("Pelvis=") + (Pelvis >= 0 ? "Y" : "N")
+						+ " MaxSpeed=" + std::to_string(MaxSpeed)
+						+ " PelvisOffset=" + std::to_string(MinOffset) + "~" + std::to_string(MaxOffset));
+			});
+
+			// 일반 좀비 감지 범위: 등 뒤 12m는 기척(15m)으로, 정면 30m는 시야(35m)로 알아채고, 등 뒤 25m는 알아채지 못한다
+			{
+				const auto Perceives = [&](const FVector& SurvivorLoc) -> bool
+				{
+					bool bSeen = false;
+					RunSingleArena("Perception", [&](UWorld* World)
+					{
+						const FTransform ZombieXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+						const FTransform SurvivorXform(FRotator(0.0f, 0.0f, 0.0f), SurvivorLoc);
+						AZombieActor* Zombie = World->SpawnActor<AZombieActor>(NAME_None, &ZombieXform);
+						ATestCharacter* Survivor = World->SpawnActor<ATestCharacter>(NAME_None, &SurvivorXform);
+						for (int32 Step = 0; Step < 40 && !bSeen; ++Step)
+						{
+							World->Tick(0.025f);
+							if (Zombie->GetTarget() == Survivor) bSeen = true;
+						}
+					});
+					return bSeen;
+				};
+				const bool bBehindNear = Perceives(FVector(-12.0f, 0.0f, 1.05f));
+				const bool bFrontFar = Perceives(FVector(30.0f, 0.0f, 1.05f));
+				const bool bBehindFar = Perceives(FVector(-25.0f, 0.0f, 1.05f));
+				RecordCheck("Single_ZombiePerception", bBehindNear && bFrontFar && !bBehindFar,
+					FString("Behind12m=") + (bBehindNear ? "Y" : "N")
+						+ " Front30m=" + (bFrontFar ? "Y" : "N")
+						+ " Behind25m=" + (bBehindFar ? "Y" : "N"));
+			}
+
+			// 총소리 어그로: 등 뒤 30m(기척·시야 밖) 생존자가 총을 쏘면 좀비가 그쪽으로 몰려온다
+			RunSingleArena("GunNoise", [&](UWorld* World)
+			{
+				const FTransform ZombieXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				const FTransform SurvivorXform(FRotator(0.0f, 0.0f, 0.0f), FVector(-30.0f, 0.0f, 1.05f));
+				AZombieActor* Zombie = World->SpawnActor<AZombieActor>(NAME_None, &ZombieXform);
+				ATestCharacter* Survivor = World->SpawnActor<ATestCharacter>(NAME_None, &SurvivorXform);
+				bool bNoticedBeforeShot = false;
+				for (int32 Step = 0; Step < 20; ++Step)
+				{
+					World->Tick(0.025f);
+					if (Zombie->GetTarget() == Survivor) bNoticedBeforeShot = true;
+				}
+				const float StartDist = (Zombie->GetActorLocation() - Survivor->GetActorLocation()).Size();
+				AZombieActor::ReportNoise(World, Survivor->GetActorLocation(), GameTuning::ZombieGunNoiseRadius, Survivor);
+				bool bAggro = false;
+				for (int32 Step = 0; Step < 80; ++Step)
+				{
+					World->Tick(0.025f);
+					if (Zombie->GetTarget() == Survivor) bAggro = true;
+				}
+				const float EndDist = (Zombie->GetActorLocation() - Survivor->GetActorLocation()).Size();
+				RecordCheck("Single_GunNoiseAggro", !bNoticedBeforeShot && bAggro && EndDist < StartDist - 3.0f,
+					FString("NoticedBefore=") + (bNoticedBeforeShot ? "Y" : "N")
+						+ " Aggro=" + (bAggro ? "Y" : "N")
+						+ " Dist=" + std::to_string(StartDist) + "->" + std::to_string(EndDist));
+			});
+
+			// 특수 감염자 간보기: 목표가 이쪽을 보는 동안에는 덤비지 않고 거리를 두다가, 등을 돌리면 덮친다
+			RunSingleArena("SpecialStalk", [&](UWorld* World)
+			{
+				AZombieActor::bDebugSkipStalk = false;
+				const FTransform HunterXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				const FTransform SurvivorXform(FRotator(0.0f, 180.0f, 0.0f), FVector(9.0f, 0.0f, 1.05f));
+				AHunterZombie* Hunter = World->SpawnActor<AHunterZombie>(NAME_None, &HunterXform);
+				ATestCharacter* Survivor = World->SpawnActor<ATestCharacter>(NAME_None, &SurvivorXform);
+
+				// 1) 생존자가 쳐다보는 동안: 능력을 쓰지 않고 간보기 거리를 유지한다
+				bool bHeldBack = true;
+				bool bKeptDistance = true;
+				bool bMoved = false;
+				const FVector StartLoc = Hunter->GetActorLocation();
+				for (int32 Step = 0; Step < 55; ++Step)   // StalkTimeMin(1.5초)보다 짧게: 이 동안은 기회가 와도 덤비지 않아야 한다
+				{
+					World->Tick(0.025f);
+					if (Hunter->GetAbilityPhase() != 0) bHeldBack = false;
+					if ((Hunter->GetActorLocation() - Survivor->GetActorLocation()).Size() < 4.0f) bKeptDistance = false;
+					if ((Hunter->GetActorLocation() - StartLoc).Size() > 0.5f) bMoved = true;
+				}
+
+				// 2) 생존자가 등을 돌리면: 기회로 보고 덮친다
+				if (Survivor->GetRootComponent())
+				{
+					FVector Away = Survivor->GetActorLocation() - Hunter->GetActorLocation();
+					const float Yaw = std::atan2(Away.Y, Away.X) * 180.0f / 3.14159265f;
+					Survivor->GetRootComponent()->SetRelativeRotation(FRotator(0.0f, Yaw, 0.0f));
+				}
+				bool bAttacked = false;
+				for (int32 Step = 0; Step < 200 && !bAttacked; ++Step)
+				{
+					World->Tick(0.025f);
+					if (Hunter->GetAbilityPhase() != 0 || Survivor->IsControlLocked()) bAttacked = true;
+				}
+				AZombieActor::bDebugSkipStalk = true;
+				RecordCheck("Single_SpecialStalk", bHeldBack && bKeptDistance && bMoved && bAttacked,
+					FString("HeldBack=") + (bHeldBack ? "Y" : "N")
+						+ " KeptDistance=" + (bKeptDistance ? "Y" : "N")
+						+ " Moved=" + (bMoved ? "Y" : "N")
+						+ " AttackedWhenTurned=" + (bAttacked ? "Y" : "N"));
 			});
 		}
 
@@ -823,7 +1029,7 @@ namespace
 			for (int32 Step = 0; Step < 140; ++Step)
 			{
 				PumpNetStep(nullptr, nullptr);
-				if (ServerDriver && ServerDriver->GetConnectionCount() >= 2 && ServerSmoker->GetAbilityPhase() == 3)
+				if (ServerDriver && ServerDriver->GetConnectionCount() >= 2 && (ServerSmoker->GetAbilityPhase() == 3 || ServerSmoker->GetAbilityPhase() == 6))
 				{
 					// 상태 복제 전송을 위해 몇 프레임 더 진행한다
 					for (int32 Extra = 0; Extra < 15; ++Extra) PumpNetStep(nullptr, nullptr);
@@ -847,7 +1053,7 @@ namespace
 			const bool bSmokerPhaseRep = ClientASmoker && ClientASmoker->GetAbilityPhase() == ServerSmoker->GetAbilityPhase()
 				&& ClientASmoker->GetPinnedTargetNetActorId() == ServerSmoker->GetPinnedTargetNetActorId()
 				&& ClientASmoker->GetPinnedTargetNetActorId() > 0
-				&& ServerSmoker->GetAbilityPhase() == 3;
+				&& (ServerSmoker->GetAbilityPhase() == 3 || ServerSmoker->GetAbilityPhase() == 6);
 			const bool bHunterDeadRep = ClientAHunter && ClientAHunter->IsDead();
 			const bool bPoolRep = ClientAPool && ClientAPool->IsPoolActive() && ClientAPool->GetPoolRadius() > 3.0f;
 

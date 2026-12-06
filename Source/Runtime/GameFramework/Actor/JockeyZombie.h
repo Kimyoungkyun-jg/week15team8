@@ -18,6 +18,7 @@ public:
 	void Landed(const FHitResult& Hit) override;
 	void ApplyDamage(int32 DamageAmount, AActor* DamageInstigator) override;
 	const char* GetVictimPoseMontage() const override;
+	bool TakesHitsForPinnedVictim() const override { return true; }
 
 	bool CanLeap() const;
 	void StartLeap();
@@ -26,6 +27,8 @@ public:
 	void EndRide();
 
 protected:
+	bool IsSpecialAbilityReady() const override { return LeapCooldownTimer <= 0.0f; }
+	void GetSpecialAbilityRange(float& OutMin, float& OutMax) const override { OutMin = LeapMinRange; OutMax = LeapMaxRange; }
 	void UpdateMovement(float DeltaTime) override;
 	void TryPrimaryAttack(float DeltaTime) override;
 	void OnAbilityNotify(const FString& NotifyName) override;
@@ -68,4 +71,10 @@ private:
 	float SteerChangeMin = 0.6f;       // 끌고 가는 방향을 바꾸는 간격 (무작위)
 	UPROPERTY(EditAnywhere)
 	float SteerChangeMax = 1.4f;
+	// 올라탄 동안 자키 루트가 생존자 목보다 얼마나 아래에 있는가(m). Rochelle(목 1.31m)에서 기존 위치(발 + 0.85)와 같아지는 값
+	UPROPERTY(EditAnywhere)
+	float RideRootBelowVictimNeck = 0.46f;
+	// 생존자 앞(+)·뒤(-)로 얼마나 밀어 앉히는가(m)
+	UPROPERTY(EditAnywhere)
+	float RideForwardOffset = 0.0f;
 };

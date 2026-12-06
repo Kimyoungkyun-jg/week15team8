@@ -49,7 +49,7 @@ public:
 	virtual void StopJumping();
 	virtual bool CanJump() const;
 	bool IsFalling() const;
-	void LaunchCharacter(const FVector& Direction, float Strength);
+	virtual void LaunchCharacter(const FVector& Direction, float Strength);
 	bool StartRagdoll();
 	void StopRagdoll();
 	virtual void Attack() {}
@@ -65,9 +65,16 @@ public:
 	// 공중에서 바닥에 닿은 순간 (점프 착지, 떨어진 뒤 착지 모두)
 	virtual void Landed(const FHitResult& Hit) {}
 	virtual void TakeZombieDamage(int32 DamageAmount, AActor* DamageInstigator) {}
+	virtual void TakeZombieMeleeDamage(int32 DamageAmount, AActor* DamageInstigator)
+	{
+		TakeZombieDamage(DamageAmount, DamageInstigator);
+	}
 	// 충격으로 잠깐 넘어져 조작하지 못한다 (차저에게 치임 등). 생존자만 구현한다
 	virtual void ApplyStagger(float Duration) {}
 	virtual bool IsSurvivorDead() const { return false; }
+	// 자키가 올라탔을 때 기준으로 삼는 목 높이(발에서 m). 캐릭터마다 키가 달라 자키가 앉는 높이도 달라진다.
+	// UE라면 생존자 스켈레톤의 소켓(예: jockey_attach)에 붙이는 자리다. 기본값은 Rochelle 높이
+	virtual float GetJockeyRideNeckHeight() const { return 1.31f; }
 	virtual USurvivorStatusComponent* GetSurvivorStatusComponent() const { return nullptr; }
 	bool IsControlLocked() const;
 	void SetControlLocked(bool bInLocked) { bControlLocked = bInLocked; }

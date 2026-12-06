@@ -10,6 +10,7 @@ class ASurvivorCharacter;
 //
 //   WASD 이동 / 마우스 시점          기본 APlayerController 처리
 //   Space 점프   Ctrl 앉기            R 재장전   E 상호작용   Q 이전 슬롯
+//   F 손전등 켜기·끄기   F1 조작 방법   Tab(누르는 동안) 획득한 증강 목록
 //   좌클릭 OnPrimary   우클릭 OnSecondary   휠 클릭 OnAim
 //   1~5 슬롯 선택   휠 슬롯 변경
 //
@@ -30,6 +31,7 @@ public:
 	virtual bool ApplyInputCommand(const FLanPlayerInputCommand& Command, float DeltaTime) override;
 	void SetAugmentMenuOpen(bool bOpen);
 	void SetDeveloperOverlayOpen(bool bOpen);
+	bool IsAugmentListOpen() const { return bAugmentListOpen; }   // PowerUpSystem.lua가 읽어 목록을 띄운다
 
 protected:
 	virtual FLanPlayerInputCommand ReadLocalInputCommand(float DeltaTime) override;
@@ -49,6 +51,8 @@ private:
 	ECursorMode PreviousMenuCursorMode = ECursorMode::Free;
 
 	bool bControlsGuideOpen = false;
+	bool bAugmentListOpen = false;   // Tab을 누르고 있는 동안만 true
 	bool bDeveloperOverlayOpen = false;
+	bool bFlashlightKeyDown = false;
 	bool bFreezeKeyDown = false;   // F6은 Super로 넘기지 않으므로 눌림 상태를 따로 기억한다
 };

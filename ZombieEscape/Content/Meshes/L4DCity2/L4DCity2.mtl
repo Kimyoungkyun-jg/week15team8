@@ -339,3 +339,7 @@ newmtl P_CheckpointDoor
 Kd 1 1 1
 map_Kd P_checkpoint_door.png
 
+newmtl P_ChainLink
+Kd 1 1 1
+map_Kd T_ChainLink.png
+map_d T_ChainLink.png

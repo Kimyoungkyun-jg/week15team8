@@ -5,7 +5,7 @@
   "PlayRate": 1.0,
   "BlendInTime": 0.05,
   "BlendOutTime": 0.1,
-  "Loop": false,
+  "Loop": true,
   "PreviewMesh": "FBX/Charger_All/Charger_All.fbx.bin",
   "Notifies": [
     {

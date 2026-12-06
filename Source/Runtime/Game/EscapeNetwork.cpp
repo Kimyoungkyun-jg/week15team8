@@ -9,6 +9,7 @@
 #include "Game/EscapeGameMode.h"
 #include "Game/ZombieCrowdPresenter.h"
 #include "Game/ZombieCrowdComponent.h"
+#include "Game/CommonZombieAppearance.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/World/PickupActor.h"
@@ -129,7 +130,8 @@ namespace
 			{
 				CrowdClientSlots[Index] = { Position, static_cast<float>(Yaw) * (360.0f / 65535.0f) - 180.0f,
 					static_cast<float>(Phase) / 255.0f,
-					0.81f + static_cast<float>((Index * 17u) % 9u) * 0.01f };
+					0.81f + static_cast<float>((Index * 17u) % 9u) * 0.01f,
+					CommonZombieAppearance::FromZombieSlot(Index, Generation) };
 				CrowdClientVelocities[Index] = Velocity;
 			}
 		}
@@ -347,6 +349,10 @@ namespace
 		case EEscapeEffect::ShoveHit: Feel->OnShoveHit(Location); break;
 		case EEscapeEffect::Shove: Feel->OnShove(); break;
 		case EEscapeEffect::UseItem: Feel->OnItemUsed(static_cast<EItemId>(Item)); break;
+		case EEscapeEffect::Pickup: Feel->OnItemPickedUp(static_cast<EItemId>(Item)); break;
+		case EEscapeEffect::ZombieMeleeHit:
+			Feel->OnZombieMeleeHit();
+			[[fallthrough]];
 		case EEscapeEffect::ZombieHit:
 			if (World.GetPlayerPawn() == &Survivor) Survivor.PlayZombieHitShake();
 			break;

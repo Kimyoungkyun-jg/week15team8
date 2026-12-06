@@ -1,6 +1,12 @@
 local WIDGET_PATH = "Content/PowerUpSystem/PowerUpSystem.widget"
 local ACQUISITION_WIDGET_PATH = "Content/PowerUpSystem/PowerUpAcquisition.widget"
 local REROLL_WIDGET_PATH = "Content/PowerUpSystem/PowerUpReroll.widget"
+local LIST_WIDGET_PATH = "Content/PowerUpSystem/PowerUpList.widget"
+local LIST_ENTRY_COUNT = 21
+local LIST_CATEGORIES = { "enhancement", "soul_sync" }   -- 카테고리 색 이름 텍스트를 하나씩 둔다
+local APPEAR_SOUND_PATH = "Sounds/Augment/augment_appear.wav"
+local REROLL_SOUND_PATH = "Sounds/Augment/augment_refresh.wav"
+local SELECT_SOUND_PATH = "Sounds/Augment/augment_select_silver.wav"
 local CATALOG_PATH = "Content/PowerUpSystem/PowerUpCatalog.lua"
 local ICON_PATH = "Content/PowerUpSystem/Icons/"
 local CARD_COUNT = 3
@@ -411,6 +417,7 @@ local function openSelection(offers)
     end
 
     SetEscapeAugmentMenuOpen(true)
+    PlaySound2D(APPEAR_SOUND_PATH, 0.7)
     setTitleTime(nil)
     modal.Visible = true
     cancelButton.Visible = true
@@ -441,6 +448,7 @@ local function refreshCard(card, offer)
     setFrame(card.flash, card.impact[1])
     rerollFlash.card = card
     setFrame(rerollFlash, rerollFlash.frames[1])
+    PlaySound2D(REROLL_SOUND_PATH, 0.7)
     stopRerollShake()
     if StartCameraShake(REROLL_SHAKE_SCALE) then
         rerollShakeElapsed = 0
@@ -469,6 +477,7 @@ local function selectCard(card)
         end
     end
 
+    PlaySound2D(SELECT_SOUND_PATH, 0.7)
     updateBadges(definition)
     acquisition = { elapsed = 0, card = card, flight = flight, flightIcons = flightIcons,
         flightPanel = flightPanel, flightIconPanel = flightIconPanel }
@@ -665,6 +674,90 @@ local function findCard(screen, rerollScreen, index)
     return card
 end
 
+-- Tab을 누르는 동안 획득한 증강을 보여 준다. 같은 증강을 여러 번 얻었으면 한 칸에 횟수로 묶는다
+local augmentList = nil
+
+local function fillAugmentList()
+    local list = augmentList
+    local entries, byId = {}, {}
+    for _, definition in ipairs(ownedInOrder) do
+        local entry = byId[definition.id]
+        if entry then
+            entry.count = entry.count + 1
+        else
+            entry = { definition = definition, count = 1 }
+            byId[definition.id] = entry
+            entries[#entries + 1] = entry
+        end
+    end
+    list.title:SetText(#ownedInOrder > 0 and ("획득한 증강 " .. #ownedInOrder) or "획득한 증강")
+    list.empty.Visible = #entries == 0
+    for index, slot in ipairs(list.entries) do
+        local entry = entries[index]
+        slot.panel.Visible = entry ~= nil
+        if entry then
+            local definition = entry.definition
+            slot.category:SetText(definition.categoryName)
+            local name = entry.count > 1 and (definition.name .. " x" .. entry.count) or definition.name
+            for category, label in pairs(slot.names) do
+                label.Visible = category == definition.category
+                label:SetText(category == definition.category and name or "")
+            end
+            slot.icon:SetTexture(ICON_PATH .. definition.icon .. ".png")
+            for line = 1, DESCRIPTION_LINES do
+                slot.lines[line]:SetText(definition.lines[line] or "")
+            end
+        end
+    end
+    local hidden = #entries - #list.entries
+    list.more:SetText(hidden > 0 and ("외 " .. hidden .. "개") or "")
+    list.filled = ownedInOrder
+end
+
+local function createAugmentList()
+    local screen = CreateWidget(LIST_WIDGET_PATH)
+    if not screen then return nil end
+    local list = {
+        screen = screen,
+        title = requireWidget(screen, "ListTitle"),
+        empty = requireWidget(screen, "ListEmpty"),
+        more = requireWidget(screen, "ListMore"),
+        entries = {},
+    }
+    for index = 1, LIST_ENTRY_COUNT do
+        local prefix = "Entry" .. index
+        local slot = {
+            panel = requireWidget(screen, prefix),
+            category = requireWidget(screen, prefix .. "Category"),
+            icon = requireWidget(screen, prefix .. "Icon"),
+            names = {},
+            lines = {},
+        }
+        for _, category in ipairs(LIST_CATEGORIES) do
+            slot.names[category] = requireWidget(screen, prefix .. "Name_" .. category)
+        end
+        for line = 1, DESCRIPTION_LINES do
+            slot.lines[line] = requireWidget(screen, prefix .. "Line" .. line)
+        end
+        list.entries[index] = slot
+    end
+    screen.Visible = false
+    screen:AddToViewport(45)
+    return list
+end
+
+local function tickAugmentList(dead)
+    local list = augmentList
+    if not list then return end
+    local show = not dead and not isOpen and IsEscapeAugmentListOpen()
+    if show and (not list.screen.Visible or list.filled ~= ownedInOrder) then
+        fillAugmentList()
+    end
+    if list.screen.Visible ~= show then
+        list.screen.Visible = show
+    end
+end
+
 function BeginPlay()
     local definitions = loadCatalog()
     for _, definition in ipairs(definitions) do definitionsById[definition.id] = definition end
@@ -709,12 +802,31 @@ function BeginPlay()
     updateBadges()
     screen:AddToViewport(50)
     modal = selection
+    augmentList = createAugmentList()
 end
 
 function Tick(dt)
     if not modal then
         return
     end
+    local dead = IsEscapeHudPlayerDead()
+    local screen = script_state.screen
+    if dead and screen.Visible then
+        if acquisition then
+            tickAcquisition(ACQUIRE_DURATION)
+        elseif isOpen then
+            closeSelection()
+        end
+    end
+    tickAugmentList(dead)
+    if screen.Visible == dead then
+        screen.Visible = not dead
+        for _, icon in pairs(iconScreens) do
+            icon.Visible = not dead
+        end
+    end
+    if dead then return end
+
     if rerollShakeElapsed then
         rerollShakeElapsed = rerollShakeElapsed + dt
         if rerollShakeElapsed >= REROLL_SHAKE_DURATION then
@@ -750,6 +862,10 @@ end
 
 function EndPlay()
     stopRerollShake()
+    if augmentList and augmentList.screen:IsValid() then
+        augmentList.screen:Destroy()
+    end
+    augmentList = nil
     local screen = script_state.screen
     local acquisitionScreen = script_state.acquisitionScreen
     local rerollScreen = script_state.rerollScreen

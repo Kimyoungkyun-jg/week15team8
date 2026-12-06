@@ -6,6 +6,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/CharacterMovementComponent.h"
 #include "Components/PathFollowingComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SurvivorStatusComponent.h"
 #include "Components/ZombieStatusComponent.h"
@@ -19,6 +20,10 @@ ASmokerZombie::ASmokerZombie()
 {
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
+	// 간보기 AI: 혀가 닿는 거리(최대 18m) 안쪽 먼 곳에서 간을 보다가 시야가 트이면 혀를 쏜다
+	bUseStalkAI = true;
+	StalkMinRange = 10.0f;
+	StalkMaxRange = 15.0f;
 	bUseBaseRightHandMelee = false;
 
 	if (StatusComponent) StatusComponent->InitializeHealth(12);
@@ -112,7 +117,7 @@ bool ASmokerZombie::CanFireTongue() const
 	{
 		return false;
 	}
-	if (TongueCooldownTimer > 0.0f || !IsValidTarget(Target))
+	if (TongueCooldownTimer > 0.0f || !IsValidTarget(Target) || IsHeldByOtherSpecial(Target))
 	{
 		return false;
 	}
@@ -252,7 +257,10 @@ void ASmokerZombie::UpdateTongueExtension(float DeltaTime)
 
 	// 혀 메시가 닿은 생존자가 있으면 즉시 속박하고 끌어당기기 단계로 전환한다
 	float HitDistance = NextLength;
-	if (ACharacter* HitSurvivor = FindCharacterHitByTongue(Origin, TongueLaunchDirection, NextLength, HitDistance))
+	ACharacter* TongueHit = FindCharacterHitByTongue(Origin, TongueLaunchDirection, NextLength, HitDistance);
+	// 날아가는 사이 다른 특수 좀비가 먼저 잡았으면 붙잡지 않는다
+	if (TongueHit && IsHeldByOtherSpecial(TongueHit)) TongueHit = nullptr;
+	if (ACharacter* HitSurvivor = TongueHit)
 	{
 		CurrentTongueLength = HitDistance;
 		ReplicatedTongueLength = CurrentTongueLength;
@@ -331,7 +339,7 @@ void ASmokerZombie::UpdateTonguePull(float DeltaTime)
 
 	// 혀에 감긴 동안 계속 숨이 막힌다. 동료가 스모커를 맞히기 전에는 풀리지 않는다
 	DragDamageTimer += DeltaTime;
-	if (DragDamageTimer >= 1.0f)
+	if (DragDamageTimer >= (AbilityPhase == PhaseChoking ? ChokeDamageInterval : DragDamageInterval))
 	{
 		DragDamageTimer = 0.0f;
 		GrabbedTarget->TakeZombieDamage(1, this);
@@ -349,6 +357,18 @@ void ASmokerZombie::UpdateTonguePull(float DeltaTime)
 	{
 		const FVector Step = (HorizontalPull / HorizontalDist) * FMath::Min(TonguePullSpeed * DeltaTime, HorizontalDist - 1.50f);
 		GrabbedTarget->GetRootComponent()->SetWorldLocation(VictimPos + Step, false);
+	}
+
+	// 다 끌고 왔으면 조르며 할퀸다. 동료가 생존자를 밀어 다시 멀어지면 다시 끌어당긴다
+	if (AbilityPhase == PhaseDragging && HorizontalDist <= ChokeStartDistance)
+	{
+		SetAbilityState(PhaseChoking, GrabbedTarget);
+		PlayAbilityMontage("Animations/Smoker_TongueChoke.animmontage", 1.0f);
+	}
+	else if (AbilityPhase == PhaseChoking && HorizontalDist > ChokeStartDistance + 1.0f)
+	{
+		SetAbilityState(PhaseDragging, GrabbedTarget);
+		PlayAbilityMontage("Animations/Smoker_TongueDrag.animmontage", 1.0f);
 	}
 
 	const FVector Origin = GetTongueOrigin();
@@ -398,6 +418,33 @@ void ASmokerZombie::BreakTongue(bool bPlayReleaseMontage)
 	}
 }
 
+namespace
+{
+	// 혀끝을 붙일 생존자 몸 위치. 끌려가는 생존자는 누운 자세라 캡슐 중심(허공)이 아니라 가슴 뼈에 붙인다
+	FVector GetTongueAttachPoint(const AActor* Victim)
+	{
+		if (const ACharacter* Character = Cast<ACharacter>(Victim))
+		{
+			if (const USkeletalMeshComponent* Mesh = Character->GetSkeletalMeshComponent())
+			{
+				for (const char* Bone : { "ValveBiped.Bip01_Spine2", "ValveBiped.Bip01_Spine1", "bip_spine_2", "mixamorig:Spine2" })
+				{
+					const int32 Index = Mesh->FindBoneIndex(Bone);
+					if (Index >= 0) return Mesh->GetBoneWorldMatrix(Index).TransformPosition(FVector(0.0f, 0.0f, 0.0f));
+				}
+			}
+		}
+		return Victim->GetActorLocation() + FVector(0.0f, 0.0f, 0.25f);
+	}
+}
+
+bool ASmokerZombie::GetTongueVisualTip(FVector& OutTip) const
+{
+	if (!TongueBeamComponent || !TongueBeamComponent->IsShown(true)) return false;
+	OutTip = TongueBeamComponent->GetWorldMatrix().TransformPosition(FVector(1.0f, 0.0f, 0.0f));
+	return true;
+}
+
 void ASmokerZombie::UpdateTongueVisual()
 {
 	if (!TongueBeamComponent)
@@ -412,7 +459,18 @@ void ASmokerZombie::UpdateTongueVisual()
 		return;
 	}
 
-	const FVector Start = GetTongueOrigin();
+	// 보이는 혀는 입(혀뿌리 뼈 jiggle_tongue1)에서 시작한다. 끌고 가는 동안 스모커가 웅크려
+	// 입이 캡슐 기준 높이(GetTongueOrigin)보다 훨씬 낮아지므로 뼈 위치를 쓴다
+	FVector Start = GetTongueOrigin();
+	if (const USkeletalMeshComponent* Mesh = GetSkeletalMeshComponent())
+	{
+		int32 MouthIndex = Mesh->FindBoneIndex("ValveBiped.jiggle_tongue1");
+		if (MouthIndex < 0) MouthIndex = Mesh->FindBoneIndex("ValveBiped.Bip01_Head1");
+		if (MouthIndex >= 0)
+		{
+			Start = Mesh->GetBoneWorldMatrix(MouthIndex).TransformPosition(FVector(0.0f, 0.0f, 0.0f));
+		}
+	}
 	FVector Dir = FVector::ZeroVector;
 	float Length = 0.0f;
 
@@ -430,7 +488,7 @@ void ASmokerZombie::UpdateTongueVisual()
 		}
 		if (IsActorAliveInWorld(VisualTarget))
 		{
-			const FVector End = VisualTarget->GetActorLocation() + FVector(0.0f, 0.0f, 0.25f);
+			const FVector End = GetTongueAttachPoint(VisualTarget);
 			const FVector Diff = End - Start;
 			Length = Diff.Size();
 			if (Length > SMALL_NUMBER)
@@ -452,7 +510,13 @@ void ASmokerZombie::UpdateTongueVisual()
 	FRotator LookRot;
 	LookRot.LookDirection(Dir.GetSafeNormal());
 	TongueBeamComponent->SetWorldLocationAndRotation(Start, LookRot, false);
-	TongueBeamComponent->SetWorldScale3D(FVector(Length, 1.0f, 1.0f));
+	// USceneComponent::SetWorldScale3D는 이 엔진에서 아직 비어 있는 함수라 아무것도 바꾸지 않는다.
+	// 그래서 혀가 늘 1m 길이로 남아 생존자에게 닿지 않았다. 부모(캡슐) 월드 스케일로 나눠 상대 스케일로 넣는다
+	const USceneComponent* Parent = TongueBeamComponent->GetAttachParent();
+	const FVector ParentScale = Parent ? Parent->GetWorldScale3D() : FVector(1.0f, 1.0f, 1.0f);
+	const auto SafeDiv = [](float Value, float Divisor) { return std::fabs(Divisor) > SMALL_NUMBER ? Value / Divisor : Value; };
+	constexpr float TongueThickness = 0.5f;   // 메시 기본 굵기(폭 0.2m)의 절반. 끌려가는 생존자 시점에서 화면을 덮지 않게 한다
+	TongueBeamComponent->SetRelativeScale3D(FVector(SafeDiv(Length, ParentScale.X), SafeDiv(TongueThickness, ParentScale.Y), SafeDiv(TongueThickness, ParentScale.Z)));
 }
 
 void ASmokerZombie::Tick(float DeltaTime)
@@ -497,6 +561,8 @@ void ASmokerZombie::Tick(float DeltaTime)
 const char* ASmokerZombie::GetVictimPoseMontage() const
 {
 	// 혀에 감기면 바닥에 누운 채 끌려간다 (L4D2 Idle_Tongued_Dragging_Ground)
+	// 바로 앞까지 끌려오면 바닥에서 목이 졸린다 (L4D2 Idle_Tongued_choking_ground)
+	if (AbilityPhase == PhaseChoking) return "Animations/Survivor/Victim_TongueChoke.animmontage";
 	return IsHoldingTargetPhase() ? "Animations/Survivor/Victim_TongueDrag.animmontage" : nullptr;
 }
 
@@ -519,7 +585,7 @@ void ASmokerZombie::TryPrimaryAttack(float DeltaTime)
 		return;
 	}
 
-	if (CanFireTongue())
+	if (CanCommitSpecialAbility() && CanFireTongue())
 	{
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
 		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
@@ -536,7 +602,7 @@ void ASmokerZombie::TryPrimaryAttack(float DeltaTime)
 		Diff.Z = 0.0f;
 		if (Diff.SizeSquared() <= AttackRadius * AttackRadius && AttackTimer <= 0.0f)
 		{
-			Target->TakeZombieDamage(1, this);
+			Target->TakeZombieMeleeDamage(1, this);
 			AttackTimer = AttackCooldown;
 			AZombieActor::TryPrimaryAttack(DeltaTime);
 		}

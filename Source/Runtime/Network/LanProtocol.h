@@ -4,12 +4,13 @@
 #include "Core/EngineString.h"
 #include "Containers/Array.h"
 #include "Game/EscapeAugment.h"
+#include "Game/GameTypes.h"
 #include "Math/Vector.h"
 #include "Math/Rotator.h"
 #include "UObject/Function.h"
 
 // LAN 프로토콜 상수
-inline constexpr uint16 LanProtocolVersion = 14;
+inline constexpr uint16 LanProtocolVersion = 16;
 inline constexpr uint32 LanPacketHeaderSize = 16;
 inline constexpr uint32 LanMaxPacketPayloadSize = 4096;
 inline constexpr uint16 LanMaxStringLength = 512;
@@ -160,7 +161,15 @@ enum class ELanSurvivorAction : uint8
 	SpawnAugmentPickup,
 	// 부여 명령은 None을 제외한 증강 ID 순서대로 한 바이트에 담는다.
 	GrantAugmentFirst,
-	Count = GrantAugmentFirst + static_cast<int32>(EEscapeAugment::Count) - 1
+	ToggleFlashlight = GrantAugmentFirst + static_cast<int32>(EEscapeAugment::Count) - 1,
+	// 개발자 모드: 나를 노리는 특수 좀비 제거, 무기 지급(EItemId 순서), 맵 이동, 피날레 무전 10초 남기기
+	KillTargetingSpecials,
+	GiveWeaponFirst,
+	GiveWeaponLast = GiveWeaponFirst + static_cast<int32>(EItemId::Machete) - static_cast<int32>(EItemId::Pistol),
+	TravelL4DCity,
+	TravelL4DCity2,
+	SetFinaleRadioTenSeconds,
+	Count
 };
 inline constexpr int32 LanMaxSurvivorActions = 32;
 

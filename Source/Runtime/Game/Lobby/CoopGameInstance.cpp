@@ -1,16 +1,51 @@
 #include "EnginePCH.h"
 #include "Game/Lobby/CoopGameInstance.h"
 #include "Game/EscapeGameMode.h"
+#include "Game/Lobby/LobbyGameMode.h"
 #include "Engine/GameplayStatics.h"
 #include "Engine/World.h"
 #include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
 #include "Network/LanNetDriver.h"
 
+namespace
+{
+	bool IsLobbyMap(const FString& MapId)
+	{
+		return MapId == "content/scenes/lobby.scene" || MapId == "lobby.scene";
+	}
+}
+
+bool UCoopGameInstance::LoadWorldScene(UWorld* World, const FString& MapPath)
+{
+	if (!IsLobbyMap(LanProtocol::NormalizeMapIdentifier(MapPath)))
+		return Super::LoadWorldScene(World, MapPath);
+
+	// The lobby has its own game mode and network map identifier, with the menu street as its scenery.
+	return Super::LoadWorldScene(World, UGameplayStatics::ResolveLevelPath("MainMenu")) &&
+		World->SetGameModeClass(ALobbyGameMode::StaticClass());
+}
+
 void UCoopGameInstance::Shutdown()
 {
 	Discovery.Stop();
 	Super::Shutdown();
+}
+
+void UCoopGameInstance::TravelToLobby(EWorldNetMode Mode)
+{
+	SetPendingNetMode(Mode);
+	UGameplayStatics::OpenLevel(GetWorld(), "Lobby", false);
+}
+
+void UCoopGameInstance::BeginLobbyConnection(const FString& Address, const char* Status)
+{
+	HostAddress = Address;
+	Discovery.Stop();
+	Flow = ESessionFlow::Connecting;
+	ConnectElapsed = 0.0f;
+	SessionStatus = Status;
+	TravelToLobby(EWorldNetMode::Client);
 }
 
 void UCoopGameInstance::CreateLobby(uint16 Port)
@@ -22,8 +57,7 @@ void UCoopGameInstance::CreateLobby(uint16 Port)
 	SessionPort = Port;
 	Flow = ESessionFlow::Hosting;
 	SessionStatus = "로비 생성 중...";
-	SetPendingNetMode(EWorldNetMode::ListenServer);
-	UGameplayStatics::OpenLevel(GetWorld(), "Lobby");
+	TravelToLobby(EWorldNetMode::ListenServer);
 }
 
 void UCoopGameInstance::FindLobby(uint16 Port)
@@ -52,34 +86,24 @@ void UCoopGameInstance::JoinByAddress(const FString& Address, uint16 Port)
 	ENetAddress Parsed{};
 	if (enet_address_set_host_ip(&Parsed, Address.c_str()) != 0)
 	{ SessionStatus = "유효한 IPv4 주소를 입력하세요."; KRS_LOG(Error, "[Discovery] Invalid direct join IP {}", Address); return; }
-	Discovery.Stop();
 	for (int32& Selection : CharacterSelections) Selection = -1;
-	HostAddress = Address;
 	SessionPort = Port;
-	Flow = ESessionFlow::Connecting;
-	ConnectElapsed = 0.0f;
-	SessionStatus = "IP로 로비 접속 중...";
-	KRS_LOG(Info, "[Discovery] Direct join. Host={}:{}", HostAddress, SessionPort);
-	SetPendingNetMode(EWorldNetMode::Client);
-	UGameplayStatics::OpenLevel(GetWorld(), "Lobby");
+	KRS_LOG(Info, "[Discovery] Direct join. Host={}:{}", Address, SessionPort);
+	BeginLobbyConnection(Address, "IP로 로비 접속 중...");
 }
 
 void UCoopGameInstance::TickSession(float DeltaTime)
 {
+	if (Flow != ESessionFlow::Playing) MenuStreetTime += DeltaTime;
 	Discovery.Tick(DeltaTime);
 	if (Flow == ESessionFlow::Searching)
 	{
 		SearchElapsed += DeltaTime;
 		if (Discovery.HasResult())
 		{
-			HostAddress = Discovery.GetFoundAddress();
-			KRS_LOG(Info, "[Discovery] Traveling to Lobby. Host={}:{}", HostAddress, SessionPort);
-			Discovery.Stop();
-			Flow = ESessionFlow::Connecting;
-			ConnectElapsed = 0.0f;
-			SessionStatus = "로비 접속 중...";
-			SetPendingNetMode(EWorldNetMode::Client);
-			UGameplayStatics::OpenLevel(GetWorld(), "Lobby");
+			const FString& Address = Discovery.GetFoundAddress();
+			KRS_LOG(Info, "[Discovery] Traveling to Lobby. Host={}:{}", Address, SessionPort);
+			BeginLobbyConnection(Address, "로비 접속 중...");
 		}
 		else if (SearchElapsed >= 5.0f)
 		{
@@ -132,7 +156,7 @@ void UCoopGameInstance::TickSession(float DeltaTime)
 void UCoopGameInstance::OnWorldLoaded(const FString& MapPath)
 {
 	const FString MapId = LanProtocol::NormalizeMapIdentifier(MapPath);
-	if (MapId == "content/scenes/lobby.scene" || MapId == "lobby.scene")
+	if (IsLobbyMap(MapId))
 	{
 		ClearCampaignState();
 		if (Flow == ESessionFlow::Hosting)
@@ -212,7 +236,7 @@ void UCoopGameInstance::LeaveLobby()
 	for (int32& Selection : CharacterSelections) Selection = -1;
 	Flow = ESessionFlow::Menu;
 	SetPendingNetMode(EWorldNetMode::Standalone);
-	if (GetWorld()) UGameplayStatics::OpenLevel(GetWorld(), "MainMenu");
+	if (GetWorld()) UGameplayStatics::OpenLevel(GetWorld(), "MainMenu", !IsLobbyMap(GetMapIdentifier()));
 }
 
 void UCoopGameInstance::BeginIntroTravel(uint8 ExpectedPlayers)

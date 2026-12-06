@@ -4,6 +4,8 @@
 #include "Text/Font.h"
 #include "Text/Utf8.h"
 
+#include <cmath>
+
 void FUIDrawList::Reset()
 {
 	Vertices.Reset();
@@ -11,8 +13,7 @@ void FUIDrawList::Reset()
 	Batches.Reset();
 }
 
-void FUIDrawList::AddQuad(float L, float T, float R, float B, float U0, float V0, float U1, float V1,
-	const FLinearColor& Color, EUIDrawMode Mode, UTexture2D* Texture, float PxRange)
+FUIDrawBatch& FUIDrawList::GetBatch(EUIDrawMode Mode, UTexture2D* Texture, float PxRange)
 {
 	// 단색 사각형은 텍스처를 읽지 않으므로 현재 배치에 그대로 붙인다.
 	FUIDrawBatch* Batch = Batches.IsEmpty() ? nullptr : &Batches.Last();
@@ -33,7 +34,13 @@ void FUIDrawList::AddQuad(float L, float T, float R, float B, float U0, float V0
 		Batches.Add({ Mode == EUIDrawMode::Solid ? nullptr : Texture, PxRange, static_cast<uint32>(Indices.Num()), 0 });
 		Batch = &Batches.Last();
 	}
+	return *Batch;
+}
 
+void FUIDrawList::AddQuad(float L, float T, float R, float B, float U0, float V0, float U1, float V1,
+	const FLinearColor& Color, EUIDrawMode Mode, UTexture2D* Texture, float PxRange)
+{
+	FUIDrawBatch& Batch = GetBatch(Mode, Texture, PxRange);
 	const uint32 Base = static_cast<uint32>(Vertices.Num());
 	const float M = static_cast<float>(Mode);
 	Vertices.Add({ FVector2(L, T), FVector2(U0, V0), Color, M });
@@ -43,12 +50,72 @@ void FUIDrawList::AddQuad(float L, float T, float R, float B, float U0, float V0
 
 	Indices.Add(Base + 0); Indices.Add(Base + 1); Indices.Add(Base + 2);
 	Indices.Add(Base + 0); Indices.Add(Base + 2); Indices.Add(Base + 3);
-	Batch->IndexCount += 6;
+	Batch.IndexCount += 6;
+}
+
+void FUIDrawList::AddMesh(const TArray<FUIVertex>& MeshVertices, const TArray<uint32>& MeshIndices,
+	UTexture2D* Texture)
+{
+	if (MeshIndices.IsEmpty()) return;
+	const EUIDrawMode Mode = Texture ? EUIDrawMode::Texture : EUIDrawMode::Solid;
+	FUIDrawBatch& Batch = GetBatch(Mode, Texture, 0.0f);
+	const uint32 Base = static_cast<uint32>(Vertices.Num());
+	for (FUIVertex Vertex : MeshVertices)
+	{
+		Vertex.Mode = static_cast<float>(Mode);
+		Vertices.Add(Vertex);
+	}
+	for (uint32 Index : MeshIndices)
+		Indices.Add(Base + Index);
+	Batch.IndexCount += static_cast<uint32>(MeshIndices.Num());
 }
 
 void FUIDrawList::AddRect(const FUIRect& Rect, const FLinearColor& Color)
 {
 	AddQuad(Rect.X, Rect.Y, Rect.X + Rect.W, Rect.Y + Rect.H, 0, 0, 0, 0, Color, EUIDrawMode::Solid, nullptr, 0.0f);
+}
+
+void FUIDrawList::AddRoundedRect(const FUIRect& Rect, float Radius, const FLinearColor& Color)
+{
+	if (Rect.W <= 0.0f || Rect.H <= 0.0f) return;
+	Radius = FMath::Min(Radius, FMath::Min(Rect.W, Rect.H) * 0.5f);
+	if (Radius <= 0.0f)
+	{
+		AddRect(Rect, Color);
+		return;
+	}
+
+	const float Left = Rect.X + Radius;
+	const float Right = Rect.X + Rect.W - Radius;
+	const float Top = Rect.Y + Radius;
+	const float Bottom = Rect.Y + Rect.H - Radius;
+	const FVector2 Corners[] = { { Right, Bottom }, { Left, Bottom }, { Left, Top }, { Right, Top } };
+	constexpr uint32 PointsPerCorner = 7;
+	constexpr uint32 PerimeterCount = 4 * PointsPerCorner;
+	static const auto Arc = []
+	{
+		std::array<FVector2, PerimeterCount> Points;
+		for (uint32 Index = 0; Index < PerimeterCount; ++Index)
+		{
+			const float QuarterTurn = static_cast<float>(Index / PointsPerCorner) +
+				static_cast<float>(Index % PointsPerCorner) / (PointsPerCorner - 1);
+			const float Angle = QuarterTurn * PI * 0.5f;
+			Points[Index] = FVector2(std::cos(Angle), std::sin(Angle));
+		}
+		return Points;
+	}();
+	FUIDrawBatch& Batch = GetBatch(EUIDrawMode::Solid, nullptr, 0.0f);
+	const uint32 Base = static_cast<uint32>(Vertices.Num());
+	Vertices.Add({ { Rect.X + Rect.W * 0.5f, Rect.Y + Rect.H * 0.5f }, {}, Color, 0.0f });
+	for (uint32 Index = 0; Index < PerimeterCount; ++Index)
+	{
+		const FVector2 Point = Corners[Index / PointsPerCorner] + Arc[Index] * Radius;
+		Vertices.Add({ Point, {}, Color, 0.0f });
+		Indices.Add(Base);
+		Indices.Add(Base + 1 + Index);
+		Indices.Add(Base + 1 + (Index + 1) % PerimeterCount);
+	}
+	Batch.IndexCount += PerimeterCount * 3;
 }
 
 void FUIDrawList::AddImage(const FUIRect& Rect, UTexture2D* Texture, const FLinearColor& Tint, float U0, float U1)

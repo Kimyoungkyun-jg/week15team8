@@ -47,12 +47,16 @@ float InterleavedGradientNoise(float2 pixelPos)
     return frac(52.9829189f * frac(dot(pixelPos, float2(0.06711056f, 0.00583715f))));
 }
 
-float CalculateDistanceAttenuation(float DistanceSquared, float RadiusSquared)
+float CalculateDistanceAttenuation(float DistanceSquared, float RadiusSquared, float DistanceFalloffScale)
 {
     if (RadiusSquared <= 0.0f || DistanceSquared >= RadiusSquared || DistanceSquared < 1.0e-8f)
         return 0.0f;
     float RadiusFade = saturate(1.0f - DistanceSquared / RadiusSquared);
-    return RadiusFade * RadiusFade / (1.0f + DistanceSquared);
+    // 가까운 표면의 밝기는 기본 감쇠에 가깝게 유지하고, 멀어질수록 설정값을 적용한다.
+    const float NearDistanceSquared = 9.0f; // 월드 단위 3m
+    float DistanceWeight = DistanceSquared / (DistanceSquared + NearDistanceSquared);
+    float FalloffScale = lerp(1.0f, max(DistanceFalloffScale, 0.0f), DistanceWeight);
+    return RadiusFade * RadiusFade / (1.0f + DistanceSquared * FalloffScale);
 }
 
 float CalculateConeAttenuation(float CosAngle, float CosInner, float CosOuter)

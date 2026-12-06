@@ -15,6 +15,10 @@ AHunterZombie::AHunterZombie()
 {
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
+	// 간보기 AI: 덮치기 거리(3.5~14m) 안에서 간을 보다가 덮친다
+	bUseStalkAI = true;
+	StalkMinRange = 7.0f;
+	StalkMaxRange = 11.0f;
 	bUseBaseRightHandMelee = false;
 
 	if (StatusComponent) StatusComponent->InitializeHealth(12);
@@ -40,7 +44,7 @@ bool AHunterZombie::CanPounce() const
 	{
 		return false;
 	}
-	if (PounceCooldownTimer > 0.0f || !CanJump() || !IsValidTarget(Target))
+	if (PounceCooldownTimer > 0.0f || !CanJump() || !IsValidTarget(Target) || IsHeldByOtherSpecial(Target))
 	{
 		return false;
 	}
@@ -84,7 +88,7 @@ ACharacter* AHunterZombie::FindPounceImpactSurvivor() const
 	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
 	{
 		ACharacter* Candidate = Cast<ACharacter>(Actor);
-		if (!IsValidTarget(Candidate))
+		if (!IsValidTarget(Candidate) || IsHeldByOtherSpecial(Candidate))
 		{
 			continue;
 		}
@@ -120,7 +124,7 @@ void AHunterZombie::Landed(const FHitResult& Hit)
 
 void AHunterZombie::BeginPin(ACharacter* Victim)
 {
-	if (!HasServerAuthority() || !IsValidTarget(Victim))
+	if (!HasServerAuthority() || !IsValidTarget(Victim) || IsHeldByOtherSpecial(Victim))
 	{
 		return;
 	}
@@ -138,7 +142,7 @@ void AHunterZombie::BeginPin(ACharacter* Victim)
 
 	if (GetRootComponent())
 	{
-		const FVector PinPos = PinnedTarget->GetActorLocation() + FVector(0.0f, 0.0f, 0.1f);
+		const FVector PinPos = PinnedTarget->GetActorLocation();
 		GetRootComponent()->SetWorldLocation(PinPos, false);
 	}
 	FaceTargetHorizontal(PinnedTarget->GetActorLocation());
@@ -165,7 +169,7 @@ void AHunterZombie::UpdatePinDamage(float DeltaTime)
 	if (PinDamageTimer >= 1.1f)
 	{
 		PinDamageTimer = 0.0f;
-		PinnedTarget->TakeZombieDamage(1, this);
+		PinnedTarget->TakeZombieMeleeDamage(1, this);
 		if (PinnedTarget->IsSurvivorDead())
 		{
 			EndPin();
@@ -267,7 +271,7 @@ void AHunterZombie::TryPrimaryAttack(float DeltaTime)
 		return;
 	}
 
-	if (CanPounce())
+	if (CanCommitSpecialAbility() && CanPounce())
 	{
 		StartPounce();
 		return;
@@ -279,7 +283,7 @@ void AHunterZombie::TryPrimaryAttack(float DeltaTime)
 		Diff.Z = 0.0f;
 		if (Diff.SizeSquared() <= AttackRadius * AttackRadius && AttackTimer <= 0.0f)
 		{
-			Target->TakeZombieDamage(1, this);
+			Target->TakeZombieMeleeDamage(1, this);
 			AttackTimer = AttackCooldown;
 			AZombieActor::TryPrimaryAttack(DeltaTime);
 		}
@@ -306,7 +310,7 @@ void AHunterZombie::OnAbilityNotify(const FString& NotifyName)
 			return;
 		}
 		PinDamageTimer = 0.0f;
-		PinnedTarget->TakeZombieDamage(1, this);
+		PinnedTarget->TakeZombieMeleeDamage(1, this);
 		if (PinnedTarget->IsSurvivorDead())
 		{
 			EndPin();

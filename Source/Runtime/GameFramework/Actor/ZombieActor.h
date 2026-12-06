@@ -9,6 +9,15 @@ class UPrimitiveComponent;
 class UScriptComponent;
 class UZombieStatusComponent;
 
+// 특수 감염자(스모커·스피터·헌터·자키) 간보기 AI의 상태. UE라면 StateTree(UStateTreeComponent)의 최상위 상태들에 해당한다.
+// 서버에서만 돈다. 능력 자체(혀·침·덮치기·올라타기)는 각 좀비의 AbilityPhase가 따로 맡는다
+enum class ESpecialAIState : uint8
+{
+	Stalk,     // 거리를 두고 목표 주위를 돌며 기회를 본다
+	Engage,    // 기회가 왔다: 능력 사거리로 들어가 능력을 쓴다
+	Retreat,   // 능력을 쓰고 나서(또는 실패해서) 잠깐 물러난다
+};
+
 UCLASS()
 class AZombieActor : public ACharacter
 {
@@ -29,25 +38,43 @@ public:
 	int32 GetHealth() const;
 	bool IsDead() const;
 	bool CanLeaveCombatLOD() const;
+	bool UsesMeasuredLocomotionSpeed() const override { return true; }
 	bool IsPooledActive() const { return bPooledActive; }
 	void SetPoolManaged(bool bManaged) { bPoolManaged = bManaged; }
+	void SetCommonAppearance(int32 Index);
 	void ActivateFromPool(const FTransform& SpawnTransform);
 	void DeactivateToPool();
 	UZombieStatusComponent* GetStatusComponent() const { return StatusComponent; }
 	bool SetCombatTuning(float InDetectionRadius, float InAttackRadius,
 		float InAttackCooldown, float InWalkSpeed);
 	ACharacter* GetTarget() const { return Target; }
+	// 소리(총성 등): Location에서 Radius 안의 살아 있는 좀비가 Source를 쫓기 시작한다. 서버에서만 부른다
+	static void ReportNoise(UWorld* World, const FVector& Location, float Radius, ACharacter* Source);
+	// 소리를 듣거나 맞아서 Source를 알아챈다
+	void AlertTo(ACharacter* Source);
+	// 웨이브(호드) 좀비는 시야·소리와 상관없이 가까운 생존자에게 달려든다
+	void SetHordeMode(bool bInHorde) { bHordeMode = bInHorde; }
 	float GetBulletHitLaunchStrength() const { return BulletHitLaunchStrength; }
 	float GetRagdollBulletImpulseStrength() const { return RagdollBulletImpulseStrength; }
 	int32 GetAbilityPhase() const { return AbilityPhase; }
 	int32 GetPinnedTargetNetActorId() const { return PinnedTargetNetActorId; }
 	// Actor를 붙잡고(끌기·덮치기·들이받아 누르기) 있는가. 서버는 포인터로, 클라이언트는 복제된 NetActorId로 판정한다
 	bool IsPinning(const AActor* Actor) const;
+	// 다른 특수 좀비가 이미 붙잡고 있는 생존자인가. 한 생존자를 둘이 동시에 잡지 않게 능력 시작·붙잡는 순간에 확인한다
+	bool IsHeldByOtherSpecial(const AActor* Victim) const;
 	// 붙잡힌 생존자가 취할 전신 자세 몽타주. 붙잡지 않은 단계면 nullptr (서버가 생존자 쪽에서 재생한다)
 	virtual const char* GetVictimPoseMontage() const { return nullptr; }
+	// 붙잡은 생존자와 몸이 겹치는 좀비(헌터·자키)는 그 생존자에게 들어온 공격을 대신 맞는다 (L4D2처럼 올라탄 좀비를 쏴서 떼어 낸다)
+	virtual bool TakesHitsForPinnedVictim() const { return false; }
+	// 붙잡은 생존자의 자세 클립이 이 좀비 원점 기준으로 만들어졌는가 (L4D2 차저 들기·내리찍기 짝 애니메이션).
+	// true면 생존자는 메시만 이 좀비 메시 위치·방향에 맞춰 그린다
+	virtual bool AlignsVictimMeshToSelf() const { return false; }
 
 	// 디버그(F6): 추적·이동·공격을 멈춘다. 맞기·밀치기·죽기는 그대로 처리한다.
 	static bool bDebugFreezeAI;
+	// 검증용: 특수 감염자가 간을 보지 않고 곧바로 능력을 쓴다 (능력 자체만 검사하는 테스트에서 켠다)
+	static bool bDebugSkipStalk;
+	ESpecialAIState GetSpecialAIState() const { return SpecialAIState; }
 
 	UFUNCTION()
 	void OnRep_IsDead();
@@ -55,6 +82,11 @@ public:
 	void OnRep_AbilityState();
 	UFUNCTION()
 	void OnRep_PooledActive();
+	UFUNCTION()
+	void OnRep_CommonAppearance();
+
+	// 좀비 FBX 재질의 정반사를 거의 없애 매트하게 만든다 (일반·특수·군중 공통)
+	static void ApplyMatteZombieMaterials(class USkeletalMesh* Mesh);
 
 protected:
 	void ConfigureZombieAssets(
@@ -65,6 +97,8 @@ protected:
 
 	virtual bool IsValidTarget(ACharacter* Candidate) const;
 	virtual ACharacter* FindTarget();
+	// 정면 시야각 안이고 벽에 가리지 않았는가
+	bool CanSee(const ACharacter* Candidate, float SightRadiusSquared) const;
 	virtual void UpdateMovement(float DeltaTime);
 	virtual void TryPrimaryAttack(float DeltaTime);
 	virtual void OnDeath(AActor* Killer);
@@ -72,7 +106,7 @@ protected:
 	virtual void OnAbilityStateReplicated() {}
 	virtual void ReleaseActiveAbilityEffects() {}
 	virtual void ResetPooledAbilityState() {}
-	// 죽을 때 몸이 터져 연기로 사라지는가 (부머·스피터). false면 래그돌, 래그돌을 못 하면 Death 애니메이션
+	// 죽을 때 몸이 터져 연기로 사라지는가 (스모커). false면 래그돌, 래그돌을 못 하면 Death 애니메이션
 	virtual bool UsesDeathBurst() const { return false; }
 
 	float PlayAbilityMontage(const FString& MontagePath, float PlayRate = 1.0f, const FString& StartSection = "");
@@ -85,6 +119,22 @@ protected:
 	void SetAbilityState(int32 NewPhase, AActor* PinnedTarget = nullptr);
 	AActor* ResolveReplicatedActorByNetId(int32 NetId) const;
 	void DisableDefaultCombatTuningScript();
+
+	// ---- 특수 감염자 간보기 AI ----
+	// 능력을 지금 써도 되는가. 간보기 AI를 쓰지 않는 좀비는 늘 true, 쓰는 좀비는 Engage 상태에서만 true
+	bool CanCommitSpecialAbility() const;
+	// 능력이 준비됐는가 (쿨다운이 끝났는가). Stalk에서 Engage로 넘어가는 조건 가운데 하나
+	virtual bool IsSpecialAbilityReady() const { return true; }
+	// 능력을 쓸 수 있는 거리 (m). 공격 단계에서는 이 안으로만 들어가고, 이보다 가까워지면 물러난다
+	virtual void GetSpecialAbilityRange(float& OutMin, float& OutMax) const { OutMin = 0.0f; OutMax = AttackRadius; }
+	void EnterSpecialAIState(ESpecialAIState NewState);
+	void UpdateSpecialAIMovement(float DeltaTime);
+	void StopSpecialAIMovement();
+	bool IsTargetFacingMe(float MinDot) const;
+	// 내비게이션 경로로 Goal까지 걷는다. 경로가 없으면 직선으로 간다
+	void MoveTowardLocation(const FVector& Goal, float DeltaTime);
+	// 걷는 방향으로 천천히 몸을 돌린다 (간보기·후퇴 중에는 목표가 아니라 가는 쪽을 본다)
+	void FaceMovementDirection(float DeltaTime);
 
 	void BindStatusCallbacks();
 	void HandleStatusDamaged(int32 DamageAmount, int32 NewHealth, AActor* Instigator);
@@ -102,6 +152,9 @@ protected:
 	float AttackTimer = 0.0f;
 	float StunTimeLeft = 0.0f;
 	float PathRepathTimer = 0.0f;
+	float AggroExpireTime = -1.0f;      // 이 시각(World 초)까지는 Target을 보지 못해도 쫓는다
+	float NextPerceptionTime = 0.0f;    // 시야 레이캐스트는 매 프레임 하지 않는다
+	bool bHordeMode = false;
 	bool bUseBaseRightHandMelee = true;
 	bool bClientDeathPresentationApplied = false;
 	FString ZombieAnimBlueprintPath;
@@ -117,7 +170,7 @@ protected:
 	const AActor* PinnedTargetActor = nullptr;   // 비교 전용 (역참조하지 않는다). 네트워크 없는 단독 실행용
 
 	UPROPERTY(EditAnywhere)
-	float DetectionRadius = 12.0f;
+	float DetectionRadius = 15.0f;   // GameTuning::ZombieDetectionRadius와 같게 둔다
 	UPROPERTY(EditAnywhere)
 	float AttackRadius = 2.0f;
 	UPROPERTY(EditAnywhere)
@@ -128,7 +181,36 @@ protected:
 	UPROPERTY(EditAnywhere)
 	float RagdollBulletImpulseStrength = 3.0f;
 
+	// 간보기 AI 설정. bUseStalkAI가 false면 일반 좀비처럼 목표에게 곧장 달려든다
+	bool bUseStalkAI = false;
+	UPROPERTY(EditAnywhere)
+	float StalkMinRange = 6.0f;        // 간볼 때 목표와 유지하는 거리 (m)
+	UPROPERTY(EditAnywhere)
+	float StalkMaxRange = 11.0f;
+	UPROPERTY(EditAnywhere)
+	float StalkTimeMin = 1.5f;         // 최소 이만큼은 간을 본다 (무작위)
+	UPROPERTY(EditAnywhere)
+	float StalkTimeMax = 3.5f;
+	UPROPERTY(EditAnywhere)
+	float StalkGiveUpTime = 7.0f;      // 목표가 계속 이쪽을 봐도 이 시간이 지나면 들어간다
+	UPROPERTY(EditAnywhere)
+	float StalkOpportunityDot = 0.5f;  // 목표 시선과 나 사이 cos가 이보다 작으면(시선 밖) 기회로 본다
+	UPROPERTY(EditAnywhere)
+	float EngageTimeout = 3.0f;        // 들어갔는데 이 시간 안에 능력을 못 쓰면 다시 물러난다
+	UPROPERTY(EditAnywhere)
+	float RetreatTime = 1.5f;          // 최소 이만큼은 물러난다. 간보기 거리 밖으로 나갈 때까지 계속 물러난다
+	UPROPERTY(EditAnywhere)
+	float RetreatMaxTime = 5.0f;
+
+	ESpecialAIState SpecialAIState = ESpecialAIState::Stalk;
+	float SpecialAIStateTime = 0.0f;
+	float StalkDuration = 2.5f;
+	float OrbitSign = 1.0f;
+	float OrbitFlipTimer = 0.0f;
+
 private:
+	UPROPERTY(ReplicatedUsing=OnRep_CommonAppearance)
+	int32 CommonAppearance = -1;
 	bool UsesEscapeGameTuning() const;
 	void ApplyGameTuning();
 	void OnRightHandOverlap(UPrimitiveComponent* Self, AActor* OtherActor, UPrimitiveComponent* OtherComponent);

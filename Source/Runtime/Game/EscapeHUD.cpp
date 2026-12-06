@@ -18,10 +18,12 @@
 #include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/World/PickupActor.h"
 #include "Game/World/SaferoomVolume.h"
+#include "Game/World/HeliFinaleRadio.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/PlayerController.h"
 #include "Math/MathUtility.h"
 #include "Network/LanProtocol.h"
+#include "Render/Texture2D.h"
 #include "UI/Button.h"
 #include "UI/Image.h"
 #include "UI/TextBlock.h"
@@ -40,8 +42,13 @@ namespace
 	constexpr float CrosshairMinGap = 6.0f;
 	constexpr float CrosshairBarLength = 14.0f;
 	constexpr float HitMarkerTime = 0.15f;
+	constexpr float LowHealthVignetteIntensity = 0.5f;
 	constexpr float RespawnVignetteIntensity = 0.65f;
+	constexpr float DeathLetterboxHeight = 0.125f;
 	constexpr float AimVignetteIntensity = 1.2f;   // 정조준: 스코프처럼 가장자리를 강하게 어둡게 한다
+	constexpr float AmmoPickupHoldTime = 0.12f;
+	constexpr float AmmoPickupFlightTime = 0.46f;
+	constexpr float AmmoPickupDuration = AmmoPickupHoldTime + AmmoPickupFlightTime;
 
 	using EAction = ELanSurvivorAction;
 	struct FDeveloperChoice
@@ -71,6 +78,21 @@ namespace
 	void SetShown(UWidget& Widget, bool bShown)
 	{
 		Widget.Visibility = static_cast<int32>(bShown ? EUIVisibility::HitTestInvisible : EUIVisibility::Collapsed);
+	}
+
+	void SetDeathLetterboxBar(UPanelWidget& Root, const char* Name, float Top, float Bottom, bool bShown)
+	{
+		UImage* Bar = FindChild<UImage>(Root, Name);
+		if (!Bar && bShown)
+		{
+			Bar = NewObject<UImage>(nullptr);
+			Bar->WidgetName = Name;
+			Bar->Anchors = FVector4(0.0f, Top, 1.0f, Bottom);
+			Bar->Offsets = FVector4(0.0f, 0.0f, 0.0f, 0.0f);
+			Bar->ColorAndOpacity = FLinearColor(0.0f, 0.0f, 0.0f, 1.0f);
+			Root.AddChild(Bar);
+		}
+		if (Bar) SetShown(*Bar, bShown);
 	}
 
 	void SetText(const UPanelWidget& Panel, const FString& Name, const FString& Text)
@@ -142,7 +164,7 @@ namespace
 			const float TotalHealth = Health->GetTotalHealth();
 			Permanent = Maximum > 0.0f ? Health->GetHealth() / Maximum : 0.0f;
 			Total = Maximum > 0.0f ? TotalHealth / Maximum : 0.0f;
-			bDanger = TotalHealth < GameTuning::LowHealthThreshold;
+			bDanger = Survivor->IsLowHealth();
 			Value = std::format("{}", Round(TotalHealth));
 		}
 
@@ -161,7 +183,7 @@ namespace
 		}
 	}
 
-	void UpdateTeam(const UPanelWidget& Root, const ASurvivorCharacter& Local)
+	void UpdateTeam(const UPanelWidget& Root, const ASurvivorCharacter& Local, bool bShowItems)
 	{
 		std::array<const ASurvivorCharacter*, TeamCardCount> Teammates{};
 		int32 Count = 0;
@@ -204,7 +226,7 @@ namespace
 
 			if (!Teammate) continue;
 
-			const UInventoryComponent* Inventory = Teammate->GetInventory();
+			const UInventoryComponent* Inventory = bShowItems ? Teammate->GetInventory() : nullptr;
 			for (int32 Slot = 0; Slot < SlotCount; ++Slot)
 			{
 				const EItemId Id = Inventory ? Inventory->GetSlot(static_cast<ESlot>(Slot)).Id : EItemId::None;
@@ -490,12 +512,71 @@ namespace
 	}
 }
 
+void UAmmoPickupFlight::StartFlight()
+{
+	if (GetTexture()) FlightAges.Add(0.0f);
+}
+
+void UAmmoPickupFlight::Tick(float DeltaTime)
+{
+	for (int32 Index = FlightAges.Num() - 1; Index >= 0; --Index)
+	{
+		FlightAges[Index] += DeltaTime;
+		if (FlightAges[Index] >= AmmoPickupDuration) FlightAges.RemoveAt(Index);
+	}
+}
+
+void UAmmoPickupFlight::Paint(FUIDrawList& DrawList, float ParentOpacity) const
+{
+	UTexture2D* Icon = GetTexture();
+	const UPanelWidget* Root = GetParent();
+	if (!IsVisible() || !Root || !Icon || FlightAges.IsEmpty()) return;
+	const UPanelWidget* Ammo = FindChild<UPanelWidget>(*Root, "Ammo");
+	const UWidget* Target = Ammo && Ammo->IsVisible() ? Ammo->FindWidget("Reserve") : nullptr;
+	if (!Target)
+		if (const auto* Quickbar = FindChild<UPanelWidget>(*Root, "Quickbar")) Target = Quickbar->FindWidget("Slot1");
+	if (!Target) return;
+
+	// 레이아웃 계산이 끝난 픽셀 좌표로 중앙과 탄약 숫자의 위치를 읽는다.
+	const FUIRect& TargetRect = Target->GetCachedRect();
+	const FVector2 Start(CachedRect.X + CachedRect.W * 0.5f, CachedRect.Y + CachedRect.H * 0.5f);
+	const FVector2 End(TargetRect.X + TargetRect.W * 0.5f, TargetRect.Y + TargetRect.H * 0.5f);
+	const FVector2 Delta = End - Start;
+	const FVector2 Lift = Start + FVector2(Delta.X * 0.28f, -46.0f * CachedScale);
+	const FVector2 Approach = End - FVector2(Delta.X * 0.18f, Delta.Y * 0.28f);
+	const float IconAspect = static_cast<float>(Icon->GetWidth()) / static_cast<float>(Icon->GetHeight());
+	for (const float Age : FlightAges)
+	{
+		const float Progress = FMath::Clamp((Age - AmmoPickupHoldTime) / AmmoPickupFlightTime, 0.0f, 1.0f);
+		const float Ease = FMath::CubicInterp(0.0f, 0.0f, 1.0f, 0.0f, Progress);
+		const FVector2 Center = FMath::BezierInterp(Start, Lift, Approach, End, Ease);
+		const float Height = FMath::Lerp(220.0f, 22.0f, Ease) * CachedScale;
+		const float Width = Height * IconAspect;
+		const float Fade = FMath::Clamp((Progress - 0.84f) / 0.16f, 0.0f, 1.0f);
+		const float Opacity = (1.0f - Fade) * ParentOpacity * RenderOpacity;
+		// 원본 PNG의 투명 여백까지 포함한 텍스처에서 아이콘 자체의 중심을 맞춘다.
+		const FUIRect ImageRect{Center.X - Width * 0.497f, Center.Y - Height * 0.498f, Width, Height};
+		const float ShadowWidth = Width * 1.055f;
+		const float ShadowHeight = Height * 1.055f;
+		const FUIRect ShadowRect{Center.X - ShadowWidth * 0.497f,
+			Center.Y - ShadowHeight * 0.498f + Height * 0.02f, ShadowWidth, ShadowHeight};
+		DrawList.AddImage(ShadowRect, Icon, FLinearColor(0.025f, 0.035f, 0.045f, Opacity * 0.65f));
+		DrawList.AddImage(ImageRect, Icon, FLinearColor(1.0f, 1.0f, 1.0f, Opacity));
+	}
+}
+
 AEscapeHUD::AEscapeHUD()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	WidgetAssetPath = "UI/EscapeHUD.widget";
 	AugmentUI = CreateDefaultSubobject<UScriptComponent>("AugmentUI");
 	AugmentUI->SetScriptPath("Content/PowerUpSystem/PowerUpSystem.lua");
+}
+
+void AEscapeHUD::PlayAmmoPickup()
+{
+	if (UUserWidget* Widget = GetWidget())
+		if (auto* Flight = Widget->GetWidget<UAmmoPickupFlight>("AmmoPickupFlight")) Flight->StartFlight();
 }
 
 bool AEscapeHUD::ToggleControlsGuide()
@@ -550,7 +631,7 @@ void AEscapeHUD::BuildDeveloperOverlay(UPanelWidget& Root, ASurvivorPlayerContro
 		Label->Justification = 1;
 		return Label;
 	};
-	auto* Panel = AddPanel(356.0f, 521.0f);
+	auto* Panel = AddPanel(356.0f, 697.0f);
 	AddText(*Panel, "개발자 모드", 27.0f, FVector4(18.0f, 12.0f, 240.0f, 38.0f));
 	AddButton(*Panel, "닫기 (`)", FVector4(256.0f, 12.0f, 82.0f, 38.0f), [this]
 	{
@@ -615,6 +696,47 @@ void AEscapeHUD::BuildDeveloperOverlay(UPanelWidget& Root, ASurvivorPlayerContro
 	AddText(*AugmentPanel, "미구현 증강", 17.0f, FVector4(18.0f, CatalogY, 420.0f, 27.0f));
 	auto* CatalogOnly = AddText(*AugmentPanel, "수류탄 보급   ·   퓨즈", 17.0f, FVector4(18.0f, CatalogY + 29.0f, 420.0f, 27.0f));
 	CatalogOnly->RenderOpacity = 0.6f;
+
+	AddButton(*Panel, "나를 노리는 특수 좀비 제거", FVector4(18.0f, 509.0f, 320.0f, 38.0f),
+		[&Controller] { Controller.QueueAction(EAction::KillTargetingSpecials); });
+
+	// 메인 패널을 숨기고 하위 패널(무기·맵)을 연다. 하위 패널의 뒤로 버튼은 메인 패널로 돌아간다
+	const auto AddSubPanel = [&](const char* Title, const char* OpenLabel, float OpenY, float Height)
+	{
+		auto* SubPanel = AddPanel(356.0f, Height);
+		SubPanel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
+		AddText(*SubPanel, Title, 27.0f, FVector4(18.0f, 12.0f, 240.0f, 38.0f));
+		AddButton(*SubPanel, "뒤로", FVector4(256.0f, 12.0f, 82.0f, 38.0f), [Panel, SubPanel]
+		{
+			SubPanel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
+			Panel->Visibility = static_cast<int32>(EUIVisibility::Visible);
+		});
+		AddButton(*Panel, OpenLabel, FVector4(18.0f, OpenY, 320.0f, 38.0f), [Panel, SubPanel]
+		{
+			Panel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
+			SubPanel->Visibility = static_cast<int32>(EUIVisibility::Visible);
+		});
+		return SubPanel;
+	};
+
+	constexpr int32 WeaponCount = static_cast<int32>(EAction::GiveWeaponLast) - static_cast<int32>(EAction::GiveWeaponFirst) + 1;
+	auto* WeaponPanel = AddSubPanel("무기 획득", "무기 획득", 553.0f, 62.0f + ((WeaponCount + 1) / 2) * 40.0f + 14.0f);
+	for (int32 Index = 0; Index < WeaponCount; ++Index)
+	{
+		const auto Item = static_cast<EItemId>(static_cast<int32>(EItemId::Pistol) + Index);
+		const auto Action = static_cast<EAction>(static_cast<int32>(EAction::GiveWeaponFirst) + Index);
+		AddButton(*WeaponPanel, GetItemDef(Item).Name, FVector4(18.0f + Index % 2 * 164.0f, 62.0f + Index / 2 * 40.0f, 156.0f, 36.0f),
+			[&Controller, Action] { Controller.QueueAction(Action); });
+	}
+
+	auto* MapPanel = AddSubPanel("맵 이동", "맵 이동", 597.0f, 62.0f + 40.0f + 14.0f);
+	AddButton(*MapPanel, "L4DCity", FVector4(18.0f, 62.0f, 156.0f, 36.0f),
+		[&Controller] { Controller.QueueAction(EAction::TravelL4DCity); });
+	AddButton(*MapPanel, "L4DCity2", FVector4(182.0f, 62.0f, 156.0f, 36.0f),
+		[&Controller] { Controller.QueueAction(EAction::TravelL4DCity2); });
+
+	AddButton(*Panel, "무전 남은 시간 10초 (L4DCity2)", FVector4(18.0f, 641.0f, 320.0f, 38.0f),
+		[&Controller] { Controller.QueueAction(EAction::SetFinaleRadioTenSeconds); });
 }
 
 bool AEscapeHUD::SetDeveloperOverlayVisible(bool bVisible)
@@ -674,9 +796,17 @@ void AEscapeHUD::Tick(float DeltaTime)
 	// LAN 클라이언트는 HUD만 직접 틱하고 컴포넌트의 자동 틱은 해제한다.
 	if (GetWorld() && GetWorld()->IsNetClient()) AugmentUI->TickComponent(DeltaTime);
 
-	const APlayerController* PC = GetOwningPlayerController();
+	APlayerController* PC = GetOwningPlayerController();
 	const auto* Survivor = PC ? Cast<ASurvivorCharacter>(PC->GetPawn()) : nullptr;
-	if (Survivor) UpdateDeveloperOverlay(*Survivor);
+	const bool bDead = Survivor && Survivor->IsSurvivorDead();
+	if (bDead)
+	{
+		if (auto* Controller = Cast<ASurvivorPlayerController>(PC)) Controller->SetDeveloperOverlayOpen(false);
+	}
+	else if (Survivor)
+	{
+		UpdateDeveloperOverlay(*Survivor);
+	}
 	const AInteractableActor* Target = Survivor ? Survivor->FindAvailableInteractable() : nullptr;
 	if (Survivor) Survivor->GetWeaponFeel()->SetInteractionFocus(Target != nullptr);
 
@@ -695,14 +825,46 @@ void AEscapeHUD::Tick(float DeltaTime)
 			return;
 		}
 
-	const bool bDead = Survivor && Survivor->GetLifeState() == ELifeState::Dead;
 	const float RespawnTime = bDead ? Survivor->GetRespawnTimeLeft() : 0.0f;
 	const UWeaponComponent* AimWeapon = Survivor ? Survivor->GetWeapon() : nullptr;
 	const bool bAimingScope = !bDead && AimWeapon && AimWeapon->IsAiming();
-	SetHudVignette(bAimingScope ? AimVignetteIntensity : (RespawnTime > 0.0f ? RespawnVignetteIntensity : 0.0f));
+	const bool bShowHealthEffects = Survivor && Survivor->ShouldShowHealthEffects();
+	float VignetteIntensity = bShowHealthEffects ? LowHealthVignetteIntensity : 0.0f;
+	if (bAimingScope) VignetteIntensity = AimVignetteIntensity;
+	else if (RespawnTime > 0.0f) VignetteIntensity = RespawnVignetteIntensity;
+	SetHudVignette(VignetteIntensity);
 
 	SetShown(*Root, Survivor != nullptr);
+	SetDeathLayout(*Root, bDead);
 	if (!Survivor) return;
+
+	// 헬기 피날레: 화면 위쪽 목표 문구. 탈출 컷씬부터는 통계 화면만 남기고 HUD를 숨긴다
+	if (!bFinaleSearched && GetWorld())
+	{
+		bFinaleSearched = true;
+		FinaleRadio = AHeliFinaleRadio::Find(*GetWorld());
+	}
+	SetText(*Root, "FinaleObjective", FinaleRadio ? FinaleRadio->GetObjectiveText(Survivor) : FString());
+	if (FinaleRadio && FinaleRadio->IsCinematic())
+	{
+		// 탈출 컷씬이 끝나면 검은 화면에 크레딧을 한 번 페이드 인/아웃한다
+		const bool bCredits = FinaleRadio->GetPhase() == EHeliFinalePhase::Credits;
+		if (bCredits)
+		{
+			CreditsElapsed += DeltaTime;
+			if (UWidget* Credits = FindChild<UWidget>(*Root, "FinaleCredits"))
+				Credits->RenderOpacity = FinaleRadio->GetCreditsOpacity(CreditsElapsed);
+			for (UWidget* Child : Root->GetChildren())
+				SetShown(*Child, Child->WidgetName == "FinaleCredits");
+			return;
+		}
+		if (!EndedSaferoom && GetWorld()) EndedSaferoom = FindEndedSaferoom(*GetWorld());
+		if (EndedSaferoom) StatsElapsed += DeltaTime;
+		UpdateStatsScreen(*Root, *GetWorld(), EndedSaferoom, StatsElapsed);
+		for (UWidget* Child : Root->GetChildren())
+			SetShown(*Child, EndedSaferoom && Child->WidgetName == "StatsPanel");
+		return;
+	}
 
 	// 끝 세이프룸에 도착했으면 배경을 흐리고 통계를 차례로 보여 준다
 	if (!EndedSaferoom && GetWorld()) EndedSaferoom = FindEndedSaferoom(*GetWorld());
@@ -711,11 +873,13 @@ void AEscapeHUD::Tick(float DeltaTime)
 		StatsElapsed += DeltaTime;
 		SetStatsBlur(Survivor->GetCamera(), true);
 	}
-	UpdateStatsScreen(*Root, *GetWorld(), EndedSaferoom, StatsElapsed);
-
 	if (UPanelWidget* Health = FindChild<UPanelWidget>(*Root, "LocalHealth"))
 		UpdateHealth(*Health, Survivor);
-	UpdateTeam(*Root, *Survivor);
+	UpdateTeam(*Root, *Survivor, !bDead);
+	UpdateRespawnCountdown(*Root, RespawnTime);
+	if (bDead) return;
+
+	UpdateStatsScreen(*Root, *GetWorld(), EndedSaferoom, StatsElapsed);
 	UpdateInventory(*Root, *Survivor);
 	// 일으켜지는 쪽·치료받는 쪽도 진행 바를 본다 (L4D처럼)
 	const UInteractionComponent* ShownInteraction = Survivor->GetInteraction();
@@ -734,10 +898,45 @@ void AEscapeHUD::Tick(float DeltaTime)
 			}
 	}
 	UpdateInteraction(*Root, ShownInteraction, InteractionLabel);
-	UpdateRespawnCountdown(*Root, RespawnTime);
 	UpdateCrosshair(*Root, *Survivor, bDead);
 	UpdateAimInfo(*Root, *Survivor, bDead, Cast<APickupActor>(Target));
 	UpdateHUDState(*Root, *Survivor);
+}
+
+void AEscapeHUD::SetDeathLayout(UPanelWidget& Root, bool bDead)
+{
+	constexpr auto TopName = "DeathLetterboxTop";
+	constexpr auto BottomName = "DeathLetterboxBottom";
+	const UWidget* TopBar = Root.FindWidget(TopName);
+	if (bDead == (TopBar && TopBar->IsVisible())) return;
+
+	if (bDead) VisibilityBeforeDeath.Reset();
+	for (UWidget* Child : Root.GetChildren())
+	{
+		const FString& Name = Child->WidgetName;
+		if (Name == "Squad" || Name == "Respawn" || Name == TopName || Name == BottomName) continue;
+
+		if (bDead)
+		{
+			VisibilityBeforeDeath.Add(Name, Child->Visibility);
+			SetShown(*Child, false);
+		}
+		else if (const int32* Previous = VisibilityBeforeDeath.Find(Name))
+		{
+			Child->Visibility = *Previous;
+		}
+	}
+	if (!bDead) VisibilityBeforeDeath.Reset();
+
+	// 같은 화면 높이 비율을 써서 체력 카드와 하단 레터박스가 함께 움직인다.
+	if (UWidget* Squad = Root.FindWidget("Squad"))
+	{
+		const float Shift = bDead ? -DeathLetterboxHeight : DeathLetterboxHeight;
+		Squad->Anchors.Y += Shift;
+		Squad->Anchors.W += Shift;
+	}
+	SetDeathLetterboxBar(Root, TopName, 0.0f, DeathLetterboxHeight, bDead);
+	SetDeathLetterboxBar(Root, BottomName, 1.0f - DeathLetterboxHeight, 1.0f, bDead);
 }
 
 void AEscapeHUD::EndPlay()

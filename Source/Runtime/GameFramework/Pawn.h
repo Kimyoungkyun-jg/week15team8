@@ -38,6 +38,10 @@ public:
 
 	virtual FVector GetVelocity() const { return FVector::ZeroVector; }
 
+	// true면 AnimGraph가 GroundSpeed/Direction을 GetVelocity(의도 속도) 대신 실제 이동 거리로 재고,
+	// BlendSpace1D가 마지막 샘플보다 빠를 때 재생 속도를 비례해 올린다 (막혀서 제자리 달리기 방지)
+	virtual bool UsesMeasuredLocomotionSpeed() const { return false; }
+
 	// PlayerController가 WASD를 월드 방향으로 바꿀 때 쓰는 기준 회전. 기본은 액터 회전
 	virtual FRotator GetMovementInputRotation() const { return GetActorRotation(); }
 

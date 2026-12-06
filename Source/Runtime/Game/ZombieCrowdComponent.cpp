@@ -1,5 +1,7 @@
 #include "EnginePCH.h"
 #include "Game/ZombieCrowdComponent.h"
+#include "Game/CommonZombieAppearance.h"
+#include "GameFramework/Actor/ZombieActor.h"
 #include "Asset/AssetManager.h"
 #include "Engine/PrimitiveSceneProxy.h"
 #include "Engine/Scene.h"
@@ -18,14 +20,11 @@
 namespace
 {
 	constexpr int32 CrowdPoseCount = 8;
-	UStaticMesh* BuildCrowdMesh(int32 PoseIndex)
+	constexpr int32 CrowdBatchCount = CrowdPoseCount * CommonZombieAppearance::Count;
+	UStaticMesh* BuildCrowdMesh(USkeletalMesh* Source, int32 Appearance, int32 PoseIndex)
 	{
-		const FString Key = "Runtime/ZombieCrowdPose" + std::to_string(PoseIndex);
+		const FString Key = "Runtime/ZombieCrowdPose" + std::to_string(Appearance * CrowdPoseCount + PoseIndex);
 		if (auto* Cached = Cast<UStaticMesh>(UAssetManager::FindLoadedAsset(Key))) return Cached;
-		USkeletalMesh* Source = UAssetManager::GetAssetByPath<USkeletalMesh>(
-			"FBX/Infected_Common/Infected_Common.fbx.bin");
-		if (!Source) Source = UAssetManager::GetAssetByPath<USkeletalMesh>(
-			"Models/Zombie/SK_Zombie Idle_mixamorig_Hips.fbx.bin");
 		if (!Source || Source->GetRenderData().LODRenderData.IsEmpty()) return nullptr;
 		const FSkeletalMeshLODRenderData& LOD = Source->GetRenderData().LODRenderData[0];
 		if (LOD.BindVertices.IsEmpty() || LOD.Indices.IsEmpty()) return nullptr;
@@ -113,32 +112,33 @@ namespace
 				const FMatrix M = FTransform(FRotator(0.0f, Zombie.Yaw, 0.0f),
 					Zombie.Position + FVector(0.0f, 0.0f, -0.85f), FVector(Zombie.Scale)).GetLocalMatrix();
 				const int32 Pose = std::clamp(static_cast<int32>(Zombie.Phase * CrowdPoseCount), 0, CrowdPoseCount - 1);
-				auto& Instance = Scratch[Pose].AddDefaulted_GetRef();
+				const int32 Appearance = std::clamp(Zombie.Appearance, 0, CommonZombieAppearance::Count - 1);
+				auto& Instance = Scratch[Appearance * CrowdPoseCount + Pose].AddDefaulted_GetRef();
 				Instance.Transform0 = FVector4(M.M[0][0], M.M[1][0], M.M[2][0], M.M[3][0]);
 				Instance.Transform1 = FVector4(M.M[0][1], M.M[1][1], M.M[2][1], M.M[3][1]);
 				Instance.Transform2 = FVector4(M.M[0][2], M.M[1][2], M.M[2][2], M.M[3][2]);
 				Instance.Color = FLinearColor(1.0f, 1.0f, 1.0f);
 			}
-			for (int32 Pose = 0; Pose < CrowdPoseCount; ++Pose)
+			for (int32 Group = 0; Group < CrowdBatchCount; ++Group)
 			{
-				UStaticMesh* Mesh = Meshes.IsValidIndex(Pose) ? Meshes[Pose] : nullptr;
-				if (!Mesh || !Mesh->GetVertexBuffer() || !Mesh->GetIndexBuffer() || Scratch[Pose].IsEmpty()) continue;
-				if (!InstanceBuffers[Pose] || Capacities[Pose] < Scratch[Pose].Num())
+				UStaticMesh* Mesh = Meshes.IsValidIndex(Group) ? Meshes[Group] : nullptr;
+				if (!Mesh || !Mesh->GetVertexBuffer() || !Mesh->GetIndexBuffer() || Scratch[Group].IsEmpty()) continue;
+				if (!InstanceBuffers[Group] || Capacities[Group] < Scratch[Group].Num())
 				{
-					Capacities[Pose] = std::max(1250, Scratch[Pose].Num());
-					InstanceBuffers[Pose] = RenderCommand::CreateDynamicVertexBuffer(
-						static_cast<uint32>(Capacities[Pose] * sizeof(FParticleMeshInstance)), sizeof(FParticleMeshInstance));
+					Capacities[Group] = std::max(250, Scratch[Group].Num());
+					InstanceBuffers[Group] = RenderCommand::CreateDynamicVertexBuffer(
+						static_cast<uint32>(Capacities[Group] * sizeof(FParticleMeshInstance)), sizeof(FParticleMeshInstance));
 				}
-				if (!InstanceBuffers[Pose]) continue;
-				RenderCommand::UpdateBufferData(InstanceBuffers[Pose].get(), Scratch[Pose].GetData(),
-					static_cast<uint32>(Scratch[Pose].Num() * sizeof(FParticleMeshInstance)));
-				VertexFactories[Pose].Init(Mesh->GetVertexBuffer(), Mesh->GetIndexBuffer(), InstanceBuffers[Pose].get());
+				if (!InstanceBuffers[Group]) continue;
+				RenderCommand::UpdateBufferData(InstanceBuffers[Group].get(), Scratch[Group].GetData(),
+					static_cast<uint32>(Scratch[Group].Num() * sizeof(FParticleMeshInstance)));
+				VertexFactories[Group].Init(Mesh->GetVertexBuffer(), Mesh->GetIndexBuffer(), InstanceBuffers[Group].get());
 				for (const FStaticMeshSection& Section : Mesh->GetMeshData().Sections)
 				{
 					UMaterialInterface* Material = Mesh->GetMaterial(Section.MaterialSlotIndex);
 					if (!Material || Section.IndexCount == 0) continue;
 					FMeshBatch& Batch = Collector.AddMeshDefaulted();
-					Batch.VertexFactory = &VertexFactories[Pose];
+					Batch.VertexFactory = &VertexFactories[Group];
 					Batch.Mesh = Mesh;
 					Batch.Material = Material;
 					Batch.MeshSortID = Mesh->SortID;
@@ -150,28 +150,38 @@ namespace
 					Element.WorldMatrix = Collector.StoreWorldMatrix(FMatrix::Identity);
 					Element.FirstIndex = Section.StartIndex;
 					Element.IndexCount = Section.IndexCount;
-					Element.InstanceCount = static_cast<uint32>(Scratch[Pose].Num());
+					Element.InstanceCount = static_cast<uint32>(Scratch[Group].Num());
 					Element.bReceiveShadow = false;
 					Element.bReceiveDecal = false;
 				}
 			}
 		}
 	private:
-		mutable std::array<TUniquePtr<FVertexBuffer>, CrowdPoseCount> InstanceBuffers;
-		mutable std::array<int32, CrowdPoseCount> Capacities{};
-		mutable std::array<FMeshParticleVertexFactory, CrowdPoseCount> VertexFactories;
-		mutable std::array<TArray<FParticleMeshInstance>, CrowdPoseCount> Scratch;
+		mutable std::array<TUniquePtr<FVertexBuffer>, CrowdBatchCount> InstanceBuffers;
+		mutable std::array<int32, CrowdBatchCount> Capacities{};
+		mutable std::array<FMeshParticleVertexFactory, CrowdBatchCount> VertexFactories;
+		mutable std::array<TArray<FParticleMeshInstance>, CrowdBatchCount> Scratch;
 	};
 }
 
 void UZombieCrowdComponent::BeginPlay()
 {
 	Super::BeginPlay();
-	for (int32 Pose = 0; Pose < CrowdPoseCount; ++Pose) CrowdMeshes.Add(BuildCrowdMesh(Pose));
+	USkeletalMesh* Base = UAssetManager::GetAssetByPath<USkeletalMesh>(CommonZombieAppearance::MeshPaths[0]);
+	if (!Base) Base = UAssetManager::GetAssetByPath<USkeletalMesh>("Models/Zombie/SK_Zombie Idle_mixamorig_Hips.fbx.bin");
+	CrowdMeshes.Reserve(CrowdBatchCount);
+	for (int32 Appearance = 0; Appearance < CommonZombieAppearance::Count; ++Appearance)
+	{
+		USkeletalMesh* Source = Appearance == 0 ? Base :
+			UAssetManager::GetAssetByPath<USkeletalMesh>(CommonZombieAppearance::MeshPaths[Appearance]);
+		AZombieActor::ApplyMatteZombieMaterials(Source ? Source : Base);
+		for (int32 Pose = 0; Pose < CrowdPoseCount; ++Pose)
+			CrowdMeshes.Add(BuildCrowdMesh(Source ? Source : Base, Appearance, Pose));
+	}
 	// 군중 메시 생성 실패 확인용
 	int32 ValidMeshCount = 0;
 	for (UStaticMesh* Mesh : CrowdMeshes) if (Mesh) ++ValidMeshCount;
-	KRS_LOG(Info, "[ZombieCrowd] meshes built {}/{}", ValidMeshCount, CrowdPoseCount);
+	KRS_LOG(Info, "[ZombieCrowd] meshes built {}/{}", ValidMeshCount, CrowdBatchCount);
 	SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	MarkRenderStateDirty();
 }
@@ -185,7 +195,8 @@ void UZombieCrowdComponent::SetZombies(const FZombieDataStore& Zombies)
 		const float Yaw = Zombie.Velocity.SizeSquared() > 0.001f
 			? std::atan2(Zombie.Velocity.Y, Zombie.Velocity.X) * (180.0f / PI) : 0.0f;
 		const float Scale = 0.81f + static_cast<float>((Zombie.Handle.Index * 17u) % 9u) * 0.01f;
-		Instances.Add({ Zombie.Position, Yaw, Zombie.AnimationPhase, Scale });
+		Instances.Add({ Zombie.Position, Yaw, Zombie.AnimationPhase, Scale,
+			CommonZombieAppearance::FromZombieSlot(Zombie.Handle.Index, Zombie.Handle.Generation) });
 	}
 	UpdateBounds();
 }

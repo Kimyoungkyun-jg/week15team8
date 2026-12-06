@@ -26,7 +26,8 @@ public:
 	float GetOuterConeAngle() const { return OuterConeAngle; }
 	void SetOuterConeAngle(float InAngle) { OuterConeAngle = InAngle; }
 
-	
+	float GetDistanceFalloffScale() const { return DistanceFalloffScale; }
+	void SetDistanceFalloffScale(float InScale) { DistanceFalloffScale = std::max(InScale, 0.0f); }
 
 private:
 	// 원뿔 중심축 기준 반각(도). 
@@ -34,4 +35,8 @@ private:
 	float InnerConeAngle = 15.0f;
 	UPROPERTY(EditAnywhere)
 	float OuterConeAngle = 30.0f;
+
+	// 1은 기본 거리 감쇠다. 값을 낮추면 멀리까지 밝기를 더 유지한다.
+	UPROPERTY(EditAnywhere)
+	float DistanceFalloffScale = 1.0f;
 };

@@ -13,6 +13,7 @@
 #include "Audio/SoundWave.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
+#include "Components/CharacterMovementComponent.h"
 #include "Components/ParticleSystemComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -21,6 +22,7 @@
 #include "Game/EscapeNetwork.h"
 #include "GameFramework/PlayerController.h"
 #include "Math/RandomStream.h"
+#include "Particles/ParticleEmitterInstance.h"
 #include "Particles/ParticleSystem.h"
 #include "Render/SkeletalMesh.h"
 #include <cmath>
@@ -33,6 +35,12 @@ struct FAnimatedViewModelAssets
 	const char* ReloadPath;
 	const char* ShovePath;
 	FVector MuzzleOffset;
+	FVector EjectionOffset;  // 무기 본 기준 배출구
+	FVector BarrelBase;   // 카메라 공간의 총신 시작점 (m)
+	float AimDepth;      // 총신 연장선이 카메라 중심축과 만나는 거리 (m)
+	float FireKickKey;   // 원본 발사 클립에서 반동이 가장 큰 시각 (초)
+	float FireKickTime;
+	float FireDuration;
 };
 
 struct FMeleeViewModelAssets
@@ -41,6 +49,8 @@ struct FMeleeViewModelAssets
 	const char* ComponentName;
 	const char* MeshPath;
 	const char* ClipPaths[static_cast<uint8>(EMeleeMove::Count)];
+	FVector ReadyOffset;
+	float StrikeLift;
 };
 
 namespace
@@ -53,47 +63,57 @@ namespace
 	const char* const ViewModelWeaponBone = "ValveBiped.weapon_bone";
 	const char* const PickupLeftClavicle = "ValveBiped.Bip01_L_Clavicle";
 	const char* const PickupRightClavicle = "ValveBiped.Bip01_R_Clavicle";
+	constexpr float ShotgunPumpBackTime = 17.0f / 60.0f;
+	constexpr float ShotgunPumpForwardTime = 29.0f / 60.0f;
 	constexpr float PickupPointClipDuration = 0.40f;
 	constexpr float PickupPointHoldProgress = 11.0f / 24.0f;   // 가리키기 자세가 완성되는 키
 	const FVector PickupStaticGripOrigin(0.36f, 0.18f, -0.20f); // 애니메이션의 진통제 파지 기준 위치
 	const FAnimatedViewModelAssets PistolAssets{
 		"PistolViewModel", "FBX/FirstPerson_Pistol/FirstPerson_Pistol.fbx.bin",
 		"FBX/FirstPerson_Pistol/Pistol_Fire.anim.bin", "FBX/FirstPerson_Pistol/Pistol_Reload.anim.bin",
-		"FBX/FirstPerson_Pistol/Pistol_Shove.anim.bin", FVector(0.19f, 0.0f, 0.034f)
+		"FBX/FirstPerson_Pistol/Pistol_Shove.anim.bin", FVector(0.19f, 0.0f, 0.034f), FVector(0.060f, 0.016f, 0.042f),
+		FVector(0.435f, 0.117f, -0.125f), 1.25f, 2.0f / 30.0f, 0.028f, 0.23f
 	};
 	const FAnimatedViewModelAssets SMGAssets{
 		"SMGViewModel", "FBX/FirstPerson_SMG/FirstPerson_SMG.fbx.bin",
 		"FBX/FirstPerson_SMG/SMG_Fire.anim.bin", "FBX/FirstPerson_SMG/SMG_Reload.anim.bin",
-		"FBX/FirstPerson_SMG/SMG_Shove.anim.bin", FVector(0.322f, 0.0f, 0.053f)
+		"FBX/FirstPerson_SMG/SMG_Shove.anim.bin", FVector(0.322f, 0.0f, 0.053f), FVector(0.112f, 0.023f, 0.052f),
+		FVector(0.445f, 0.14f, -0.155f), 1.60f, 2.0f / 60.0f, 0.018f, 0.078f
 	};
 	const FAnimatedViewModelAssets AssaultRifleAssets{
 		"AssaultRifleViewModel", "FBX/FirstPerson_AssaultRifle/FirstPerson_AssaultRifle.fbx.bin",
 		"FBX/FirstPerson_AssaultRifle/AssaultRifle_Fire.anim.bin", "FBX/FirstPerson_AssaultRifle/AssaultRifle_Reload.anim.bin",
-		"FBX/FirstPerson_AssaultRifle/AssaultRifle_Shove.anim.bin", FVector(0.732f, 0.0f, 0.082f)
+		"FBX/FirstPerson_AssaultRifle/AssaultRifle_Shove.anim.bin", FVector(0.732f, 0.0f, 0.082f), FVector(0.240f, 0.024f, 0.079f),
+		FVector(0.38f, 0.143f, -0.186f), 1.95f, 2.0f / 60.0f, 0.022f, 0.092f
 	};
 	const FAnimatedViewModelAssets ShotgunAssets{
 		"ShotgunViewModel", "FBX/FirstPerson_Shotgun/FirstPerson_Shotgun.fbx.bin",
 		"FBX/FirstPerson_Shotgun/Shotgun_Fire.anim.bin", "FBX/FirstPerson_Shotgun/Shotgun_Reload.anim.bin",
-		"FBX/FirstPerson_Shotgun/Shotgun_Shove.anim.bin", FVector(0.738f, 0.0f, 0.087f)
+		"FBX/FirstPerson_Shotgun/Shotgun_Shove.anim.bin", FVector(0.738f, 0.0f, 0.087f), FVector(0.246f, 0.029f, 0.075f),
+		FVector(0.345f, 0.140f, -0.190f), 1.93f, 3.0f / 60.0f, 0.032f, 38.0f / 60.0f
 	};
 	const FAnimatedViewModelAssets SniperAssets{
 		"SniperViewModel", "FBX/FirstPerson_Sniper/FirstPerson_Sniper.fbx.bin",
 		"FBX/FirstPerson_Sniper/Sniper_Fire.anim.bin", "FBX/FirstPerson_Sniper/Sniper_Reload.anim.bin",
-		"FBX/FirstPerson_Sniper/Sniper_Shove.anim.bin", FVector(0.776f, 0.0f, 0.095f)
+		"FBX/FirstPerson_Sniper/Sniper_Shove.anim.bin", FVector(0.776f, 0.0f, 0.095f), FVector(0.324f, 0.028f, 0.092f),
+		FVector(0.410f, 0.150f, -0.220f), 2.10f, 3.0f / 60.0f, 0.032f, 0.40f
 	};
-	constexpr FMeleeViewModelAssets KatanaAssets{
+	const FMeleeViewModelAssets KatanaAssets{
 		EItemId::Katana, "KatanaViewModel", "FBX/FirstPerson_Katana/FirstPerson_Katana.fbx.bin",
 		{ "FBX/FirstPerson_Katana/Katana_Slash1.anim.bin", "FBX/FirstPerson_Katana/Katana_Slash2.anim.bin",
-			"FBX/FirstPerson_Katana/Katana_Slash3.anim.bin", "FBX/FirstPerson_Katana/Katana_Thrust.anim.bin" }
+			"FBX/FirstPerson_Katana/Katana_Slash3.anim.bin", "FBX/FirstPerson_Katana/Katana_Thrust.anim.bin" },
+		FVector(0.045f, -0.012f, 0.048f), 0.035f
 	};
-	constexpr FMeleeViewModelAssets MacheteAssets{
+	const FMeleeViewModelAssets MacheteAssets{
 		EItemId::Machete, "MacheteViewModel", "FBX/FirstPerson_Machete/FirstPerson_Machete.fbx.bin",
 		{ "FBX/FirstPerson_Machete/Machete_Slash1.anim.bin", "FBX/FirstPerson_Machete/Machete_Slash2.anim.bin",
-			nullptr, "FBX/FirstPerson_Machete/Machete_Shove.anim.bin" }
+			nullptr, "FBX/FirstPerson_Machete/Machete_Shove.anim.bin" },
+		FVector(0.225f, -0.040f, 0.048f), 0.0f
 	};
-	constexpr FMeleeViewModelAssets AxeAssets{
+	const FMeleeViewModelAssets AxeAssets{
 		EItemId::Axe, "AxeViewModel", "FBX/FirstPerson_Axe/FirstPerson_Axe.fbx.bin",
-		{ "FBX/FirstPerson_Axe/Axe_Chop.anim.bin", nullptr, nullptr, "FBX/FirstPerson_Axe/Axe_Shove.anim.bin" }
+		{ "FBX/FirstPerson_Axe/Axe_Chop.anim.bin", nullptr, nullptr, "FBX/FirstPerson_Axe/Axe_Shove.anim.bin" },
+		FVector(0.210f, 0.200f, 0.053f), 0.055f
 	};
 	const char* const SparkParticle = "Particles/HitParticles.particle";
 	const char* const BloodParticle = "Particles/BloodSplatter.particle";
@@ -112,21 +132,23 @@ namespace
 	constexpr float ViewModelNear = 0.42f;
 	constexpr float ViewModelRight = 0.2f;
 	constexpr float ViewModelDown = -0.2f;
-	constexpr float GunViewModelRightOffset = 0.05f;
+	constexpr float FallbackGunRightOffset = 0.05f;
 	// L4D2 1인칭 뷰모델 FOV: 4:3 가로 51도(cl_viewmodelfovsurvivor 기본값) = 세로 약 39.4도.
 	// 팔·무기 애니메이션이 이 FOV를 기준으로 만들어져, 더 넓은 카메라 FOV로 그리면 화면 밖에 있어야 할 팔이 보인다.
 	constexpr float FirstPersonFieldOfView = 39.4f;
 	constexpr float WeaponSwapDrop = 1.25f;
 	constexpr float WeaponSwapLowerFraction = 0.4f;
-	constexpr float HeldItemSwayPeriod = 2.2f;
+	constexpr float HeldItemSwayPeriod = 1.0f;
 	constexpr float HeldItemSwayReferenceSpeed = 3.0f; // 이 수평 속도(m/s)에서 기본 주기를 사용한다
-	constexpr float HeldItemSwayHalfWidth = 0.036f;
+	constexpr float HeldItemSwayHalfWidth = 0.014f;
 	constexpr float HeldItemSwayDepth = 0.5f * HeldItemSwayHalfWidth;
 	constexpr float HeldItemSwayMinSpeed = 0.05f;
 	constexpr float HeldItemSwayBlendSpeed = 10.0f;
+	constexpr float BreathingPeriod = 2.8f;
+	constexpr float ReloadEnterBlendDuration = 0.10f;
+	constexpr float ReloadExitBlendDuration = 0.14f;
+	constexpr float MeleeEnterBlendDuration = 0.075f;
 	constexpr float ProceduralShotSwayPause = 0.24f;
-	constexpr float ShotgunPumpBackTime = 17.0f / 60.0f;
-	constexpr float ShotgunPumpForwardTime = 29.0f / 60.0f;
 	constexpr float ViewModelMeshShortNear = 0.34f;   // 권총·SMG 실제 메시 앞 거리
 	constexpr float ViewModelMeshLongNear = 0.20f;    // 소총·샷건·저격 실제 메시 앞 거리 (몸 쪽으로 당김)
 	constexpr float ViewModelMeshRight = 0.18f;
@@ -141,6 +163,32 @@ namespace
 	{
 		const float C = FMath::Clamp(T, 0.0f, 1.0f);
 		return C * C * (3.0f - 2.0f * C);
+	}
+
+	void BlendPose(FCompactPose& Pose, const FCompactPose& Source, float Weight)
+	{
+		for (int32 Index = 0; Index < Pose.GetNumBones(); ++Index)
+		{
+			FTransform& Target = Pose[Index];
+			const FTransform& From = Source[Index];
+			Target.Location = FMath::Lerp(Target.Location, From.Location, Weight);
+			Target.Rotation = FMath::Slerp(Target.Rotation, From.Rotation, Weight).Normalized();
+			Target.Scale = FMath::Lerp(Target.Scale, From.Scale, Weight);
+		}
+	}
+
+	float GetWeaponMotionScale(EItemId Item)
+	{
+		switch (Item)
+		{
+		case EItemId::Pistol:
+		case EItemId::Machete: return 0.80f;
+		case EItemId::SMG: return 0.90f;
+		case EItemId::Shotgun:
+		case EItemId::Sniper:
+		case EItemId::Axe: return 1.18f;
+		default: return 1.0f;
+		}
 	}
 
 	bool CanAnimateWeaponSwap(EItemId PreviousItem, EItemId NextItem)
@@ -158,6 +206,41 @@ namespace
 		for (int32 Bone = Index; Bone >= 0; Bone = Bones[Bone].ParentIndex)
 			Matrix = Matrix * Pose[Bone].GetLocalMatrix();
 		return Matrix;
+	}
+
+	void TransformPoseRoots(FCompactPose& Pose, const TArray<FBoneInfo>& Bones,
+		const FQuat& Rotation, const FVector& Translation)
+	{
+		for (int32 Index = 0; Index < Bones.Num(); ++Index)
+		{
+			if (Bones[Index].ParentIndex >= 0) continue;
+			FTransform& Root = Pose[Index];
+			Root.Location = Rotation.RotateVector(Root.Location) + Translation;
+			Root.Rotation = Rotation * Root.Rotation;
+		}
+	}
+
+	float GetFirePoseTime(const FAnimatedViewModelAssets& Assets, float Elapsed, float ClipLength)
+	{
+		if (Elapsed <= Assets.FireKickTime)
+			return Assets.FireKickKey * SmoothStep(Elapsed / Assets.FireKickTime);
+
+		// 샷건은 반동 앞부분만 당겨 펌프 동작과 효과음이 맞물리는 시각을 유지한다.
+		const bool bShotgun = &Assets == &ShotgunAssets;
+		const float SettleTime = bShotgun ? ShotgunPumpBackTime : Assets.FireDuration;
+		if (Elapsed >= SettleTime) return bShotgun ? Elapsed : ClipLength;
+		const float SettleKey = bShotgun ? ShotgunPumpBackTime : ClipLength;
+		const float Alpha = (Elapsed - Assets.FireKickTime) / (SettleTime - Assets.FireKickTime);
+		const float EndTangent = bShotgun ? SettleTime - Assets.FireKickTime : 0.0f;
+		return FMath::CubicInterp(Assets.FireKickKey, 0.0f, SettleKey, EndTangent, Alpha);
+	}
+
+	float GetMeleeStrikePoseProgress(float Progress, float Impact, float Acceleration)
+	{
+		// 준비와 회수는 느리고, 타격 키를 지나는 속도는 앞뒤 구간에서 연속이다.
+		if (Progress < Impact)
+			return Progress - Acceleration * Progress * (1.0f - Progress / Impact);
+		return Progress + Acceleration * (Progress - Impact) * ((1.0f - Progress) / (1.0f - Impact));
 	}
 
 	float GetShotgunReloadPoseProgress(float ReloadProgress, int32 ShellCount)
@@ -533,6 +616,16 @@ void UWeaponFeelComponent::InitializePresentation()
 		Muzzle->SetVisibility(false);
 		Muzzle->Deactivate();
 	}
+	if (UParticleSystem* Template = UAssetManager::LoadParticleSystem("Particles/EjectedCases.particle"))
+	{
+		EjectedCases = Cast<UParticleSystemComponent>(
+			Survivor->AddComponent(UParticleSystemComponent::StaticClass(), FName("EjectedCases")));
+		if (EjectedCases)
+		{
+			EjectedCases->SetupAttachment(nullptr, EAttachmentRule::KeepRelative);
+			EjectedCases->InitializeSystem(Template);
+		}
+	}
 
 	// 회복 키트 붕대 소리: 사용을 취소하면 끊어야 해서 PlaySound2D(재생 후 잊음) 대신 컴포넌트로 둔다
 	ItemAudio = Cast<UAudioComponent>(Survivor->AddComponent(UAudioComponent::StaticClass(), FName("ItemAudio")));
@@ -580,9 +673,10 @@ void UWeaponFeelComponent::InitializeAnimatedViewModel(FAnimatedViewModel& Model
 	USkeletalMesh* Mesh = UAssetManager::GetAssetByPath<USkeletalMesh>(Assets.MeshPath);
 	Model.Fire = UAssetManager::LoadAnimSequence(Assets.FirePath);
 	Model.Reload = UAssetManager::LoadAnimSequence(Assets.ReloadPath);
+	const int32 WeaponBone = Mesh ? Mesh->FindBoneIndex(ViewModelWeaponBone) : -1;
 	if (!Mesh || !Model.Fire || !Model.Reload ||
 		Model.Fire->GetPlayLength() <= 0.0f || Model.Reload->GetPlayLength() <= 0.0f ||
-		Mesh->FindBoneIndex(ViewModelWeaponBone) < 0)
+		WeaponBone < 0)
 	{
 		KRS_LOG(Warning, "UWeaponFeelComponent: first-person assets are unavailable for {}", Assets.ComponentName);
 		return;
@@ -600,7 +694,12 @@ void UWeaponFeelComponent::InitializeAnimatedViewModel(FAnimatedViewModel& Model
 
 	Model.Mesh = CreateSkeletalViewModel(Mesh, Assets.ComponentName);
 	if (!Model.Mesh) return;
-	Model.MuzzleOffset = Assets.MuzzleOffset;
+	Model.Assets = &Assets;
+	const TArray<FBoneInfo>& Bones = Model.Mesh->GetBones();
+	Model.Fire->GetAnimationPose(0.0f, Model.ReadyPose, Bones, false);
+	const FMatrix Weapon = GetPoseBoneMatrix(Model.ReadyPose, Bones, WeaponBone);
+	Model.ReadyBarrelBase = Weapon.TransformPosition(FVector(0.0f, Assets.MuzzleOffset.Y, Assets.MuzzleOffset.Z));
+	Model.ReadyBarrelDirection = Weapon.TransformVector(FVector(1.0f, 0.0f, 0.0f)).GetSafeNormal();
 	UpdateAnimatedPose(Model, 0.0f, false, 0.0f);
 }
 
@@ -723,7 +822,15 @@ void UWeaponFeelComponent::InitializeMeleeViewModel(FMeleeViewModel& Model, cons
 		bReady &= Model.Clips[Index] && Model.Clips[Index]->GetPlayLength() > 0.0f;
 	}
 	if (bReady) Model.Mesh = CreateSkeletalViewModel(Mesh, Assets.ComponentName);
-	if (!Model.Mesh) KRS_LOG(Warning, "UWeaponFeelComponent: first-person assets are unavailable for {}", Assets.ComponentName);
+	Model.Assets = &Assets;
+	if (!Model.Mesh)
+	{
+		KRS_LOG(Warning, "UWeaponFeelComponent: first-person assets are unavailable for {}", Assets.ComponentName);
+		return;
+	}
+	const TArray<FBoneInfo>& Bones = Model.Mesh->GetBones();
+	Model.Clips[0]->GetAnimationPose(0.0f, Model.ReadyPose, Bones, false);
+	TransformPoseRoots(Model.ReadyPose, Bones, FQuat::Identity(), Assets.ReadyOffset);
 }
 
 void UWeaponFeelComponent::UpdateViewModelVisibility()
@@ -775,22 +882,61 @@ void UWeaponFeelComponent::UpdateViewModelVisibility()
 	}
 }
 
+void UWeaponFeelComponent::FActionPoseBlend::Begin(float Seconds)
+{
+	SourcePose = LastPose;
+	Duration = Seconds;
+}
+
+float UWeaponFeelComponent::FActionPoseBlend::GetWeight(float Elapsed) const
+{
+	return Duration > Elapsed && SourcePose.GetNumBones() > 0 ? 1.0f - SmoothStep(Elapsed / Duration) : 0.0f;
+}
+
+void UWeaponFeelComponent::FActionPoseBlend::Apply(FCompactPose& Pose, float Weight)
+{
+	if (Weight > 0.0f && SourcePose.GetNumBones() == Pose.GetNumBones()) BlendPose(Pose, SourcePose, Weight);
+	LastPose = Pose;
+}
+
 void UWeaponFeelComponent::UpdateAnimatedPose(FAnimatedViewModel& Model, float DeltaTime, bool bReloading, float ReloadProgress)
 {
+	const FAnimatedViewModelAssets& Assets = *Model.Assets;
 	ViewModelFireTimeLeft = bReloading ? 0.0f : FMath::Max(0.0f, ViewModelFireTimeLeft - DeltaTime);
+	const bool bFiring = ViewModelFireTimeLeft > 0.0f;
 	const UAnimSequence* Sequence = bReloading ? Model.Reload : Model.Fire;
 	const float Time = bReloading
 		? FMath::Clamp(ReloadProgress, 0.0f, 1.0f) * Sequence->GetPlayLength()
-		: (ViewModelFireTimeLeft > 0.0f ? Sequence->GetPlayLength() - ViewModelFireTimeLeft : 0.0f);
+		: (bFiring ? GetFirePoseTime(Assets, Assets.FireDuration - ViewModelFireTimeLeft,
+			Sequence->GetPlayLength()) : 0.0f);
+	if (ViewModelPoseSequence && Sequence != ViewModelPoseSequence && !bFiring)
+	{
+		// 장전이 중단되면 방금 그린 손과 탄창 자세에서 이어 간다.
+		ActionPoseBlend.Begin(bReloading ? ReloadEnterBlendDuration : ReloadExitBlendDuration);
+		GunPoseBlendElapsed = 0.0f;
+	}
+	else GunPoseBlendElapsed += DeltaTime;
+	const float BlendWeight = ActionPoseBlend.GetWeight(GunPoseBlendElapsed);
 	const float ShoveRemaining = Model.ShoveBones.IsEmpty() ? 0.0f : ShoveTime;
 	const bool bPointing = PickupPointProgress > 0.0f;
+	const FVector Sway = GetHeldItemSwayOffset();
 	// 손끝은 카메라 중앙을 향하므로 무기의 흔들림·교체 위치를 매 프레임 보정한다.
 	if (!bPointing && !bViewModelPosePointing && Sequence == ViewModelPoseSequence &&
-		Time == ViewModelPoseTime && ShoveRemaining == ViewModelPoseShoveTime) return;
+		Time == ViewModelPoseTime && ShoveRemaining == ViewModelPoseShoveTime && Sway == ViewModelPoseSway &&
+		BlendWeight == 0.0f && ViewModelPoseBlendWeight == 0.0f) return;
 
 	FCompactPose Pose;
 	const TArray<FBoneInfo>& Bones = Model.Mesh->GetBones();
-	Sequence->GetAnimationPose(Time, Pose, Bones, false);
+	if (bReloading || bFiring) Sequence->GetAnimationPose(Time, Pose, Bones, false);
+	else Pose = Model.ReadyPose;
+	if (bFiring)
+	{
+		// 마지막 반동 프레임을 기본 자세에 맞춘다. 샷건은 펌프가 닫힌 뒤에만 섞인다.
+		const float SettleDuration = FMath::Min(0.075f, Assets.FireDuration * 0.20f);
+		if (ViewModelFireTimeLeft < SettleDuration)
+			BlendPose(Pose, Model.ReadyPose, 1.0f - SmoothStep(ViewModelFireTimeLeft / SettleDuration));
+	}
+	ActionPoseBlend.Apply(Pose, BlendWeight);
 	if (ShoveRemaining > 0.0f)
 	{
 		const float Progress = FMath::Clamp(1.0f - ShoveRemaining / ShoveDuration, 0.0f, 1.0f);
@@ -807,6 +953,12 @@ void UWeaponFeelComponent::UpdateAnimatedPose(FAnimatedViewModel& Model, float D
 			Result.Scale = FMath::Lerp(Result.Scale, Push.Scale, Alpha);
 		}
 	}
+	// 메시 전체를 같은 방향으로 돌려 손과 총기의 파지를 유지한다. FOV 스케일을 적용하기 전에
+	// 기본 자세의 총신을 중앙으로 향하게 하면 반동·장전은 그 기본 자세를 기준으로 재생된다.
+	const FVector Direction = (FVector(Assets.AimDepth, 0.0f, 0.0f) - Assets.BarrelBase - Sway).GetSafeNormal();
+	const FVector Axis = Model.ReadyBarrelDirection.Cross(Direction);
+	const FQuat AimRotation = FQuat(Axis.X, Axis.Y, Axis.Z, 1.0f + Model.ReadyBarrelDirection.Dot(Direction)).Normalized();
+	TransformPoseRoots(Pose, Bones, AimRotation, Assets.BarrelBase - AimRotation.RotateVector(Model.ReadyBarrelBase));
 	BlendPickupPoint(Pose, *Model.Mesh);
 	Model.Mesh->SetBoneSpaceTransforms(Pose);
 	Model.Mesh->RefreshBoneTransformsNow();
@@ -814,36 +966,82 @@ void UWeaponFeelComponent::UpdateAnimatedPose(FAnimatedViewModel& Model, float D
 	ViewModelPoseSequence = Sequence;
 	ViewModelPoseTime = Time;
 	ViewModelPoseShoveTime = ShoveRemaining;
+	ViewModelPoseSway = Sway;
+	ViewModelPoseBlendWeight = BlendWeight;
 	bViewModelPosePointing = bPointing;
+}
+
+float UWeaponFeelComponent::GetMeleeMoveTimeLeft() const
+{
+	const UWorld* World = GetWorld();
+	return World && AnimatedMeleeItem == DisplayedItem ? FMath::Max(0.0f, MeleeMoveEndTime - World->GetTimeSeconds()) : 0.0f;
+}
+
+float UWeaponFeelComponent::GetMeleeStrikeProgress(float TimeLeft, float Recovery) const
+{
+	return 1.0f - FMath::Clamp((TimeLeft - Recovery) / MeleeStrikeDuration, 0.0f, 1.0f);
 }
 
 void UWeaponFeelComponent::UpdateMeleePose(float TimeLeft)
 {
 	if (!ActiveMeleeViewModel) return;
+	const FMeleeViewModelAssets& Assets = *ActiveMeleeViewModel->Assets;
 	const UAnimSequence* Sequence = ActiveMeleeViewModel->Clips[0];
 	float Time = 0.0f;
-	if (TimeLeft > 0.0f && AnimatedMeleeItem == DisplayedItem)
+	float BlendWeight = 0.0f;
+	float ReadyWeight = 0.0f;
+	FVector Offset = Assets.ReadyOffset;
+	const bool bSwinging = TimeLeft > 0.0f;
+	if (bSwinging)
 	{
 		Sequence = ActiveMeleeViewModel->Clips[static_cast<uint8>(MeleeMove)];
 		const bool bHasFollowUp = MeleeCombo::HasFollowUp(AnimatedMeleeItem, MeleeMove);
 		const float Recovery = bHasFollowUp ? MeleeCombo::RecoveryDuration : 0.0f;
 		const float StrikeFraction = MeleeCombo::GetStrikeClipFraction(AnimatedMeleeItem, MeleeMove);
-		const float StrikeProgress = 1.0f - FMath::Clamp((TimeLeft - Recovery) / MeleeStrikeDuration, 0.0f, 1.0f);
+		const float StrikeProgress = GetMeleeStrikeProgress(TimeLeft, Recovery);
 		const float RecoveryProgress = bHasFollowUp ? 1.0f - FMath::Min(1.0f, TimeLeft / Recovery) : 0.0f;
-		Time = Sequence->GetPlayLength() * (StrikeProgress * StrikeFraction + RecoveryProgress * (1.0f - StrikeFraction));
+		BlendWeight = ActionPoseBlend.GetWeight(MeleeStrikeDuration * StrikeProgress);
+		ReadyWeight = bHasFollowUp ? SmoothStep((RecoveryProgress - 0.60f) / 0.40f)
+			: SmoothStep((StrikeProgress - 0.81f) / 0.19f);
+		const bool bSecondary = MeleeMove == EMeleeMove::Secondary;
+		const bool bAxe = AnimatedMeleeItem == EItemId::Axe;
+		const float Impact = bSecondary ? 0.42f : MeleeCombo::GetImpactProgress(AnimatedMeleeItem, MeleeMove);
+		const float PoseProgress = GetMeleeStrikePoseProgress(StrikeProgress, Impact, bAxe ? 0.60f : 0.45f);
+		Time = Sequence->GetPlayLength() * (PoseProgress * StrikeFraction + SmoothStep(RecoveryProgress) * (1.0f - StrikeFraction));
+		const float Extension = FMath::Min(StrikeProgress / Impact, (1.0f - StrikeProgress) / (1.0f - Impact));
+		const float Reach = bAxe || bSecondary ? 0.055f : 0.035f;
+		Offset = FMath::Lerp(Assets.ReadyOffset, FVector(Reach, 0.0f, Assets.StrikeLift), SmoothStep(Extension));
 	}
 	const bool bPointing = PickupPointProgress > 0.0f;
-	if (!bPointing && !bViewModelPosePointing && ViewModelPoseSequence == Sequence && ViewModelPoseTime == Time) return;
+	if (!bPointing && !bViewModelPosePointing && ViewModelPoseSequence == Sequence && ViewModelPoseTime == Time &&
+		BlendWeight == 0.0f && ViewModelPoseBlendWeight == 0.0f && !bSwinging) return;
 	FCompactPose Pose;
 	USkeletalMeshComponent* Mesh = ActiveMeleeViewModel->Mesh;
-	Sequence->GetAnimationPose(Time, Pose, Mesh->GetBones(), false);
+	const TArray<FBoneInfo>& Bones = Mesh->GetBones();
+	if (bSwinging)
+	{
+		Sequence->GetAnimationPose(Time, Pose, Bones, false);
+		TransformPoseRoots(Pose, Bones, FQuat::Identity(), Offset);
+		if (ReadyWeight > 0.0f) BlendPose(Pose, ActiveMeleeViewModel->ReadyPose, ReadyWeight);
+	}
+	else Pose = ActiveMeleeViewModel->ReadyPose;
+	ActionPoseBlend.Apply(Pose, BlendWeight);
 	BlendPickupPoint(Pose, *Mesh);
 	Mesh->SetBoneSpaceTransforms(Pose);
 	Mesh->RefreshBoneTransformsNow();
 	ViewModelPoseSequence = Sequence;
 	ViewModelPoseTime = Time;
 	ViewModelPoseShoveTime = 0.0f;
+	ViewModelPoseBlendWeight = BlendWeight;
 	bViewModelPosePointing = bPointing;
+}
+
+void UWeaponFeelComponent::ResetViewModelPose()
+{
+	ViewModelPoseSequence = nullptr;
+	ViewModelPoseBlendWeight = 0.0f;
+	GunPoseBlendElapsed = 0.0f;
+	ActionPoseBlend = {};
 }
 
 void UWeaponFeelComponent::ApplyViewModelMesh(EItemId Id)
@@ -852,6 +1050,7 @@ void UWeaponFeelComponent::ApplyViewModelMesh(EItemId Id)
 	DisplayedItem = Id;
 	bViewModelHasMesh = false;
 	ViewModelFireTimeLeft = 0.0f;
+	ResetViewModelPose();
 	ShotSwayPauseTime = 0.0f;
 	if (!ViewModel) return;
 
@@ -890,7 +1089,7 @@ void UWeaponFeelComponent::SetHeldItem(EItemId Id)
 {
 	// 꺼내는 소리는 실제로 바뀔 때만 (InitializePresentation이 같은 Id로 다시 부른다)
 	if (Id != HeldItem && Id != EItemId::None) PlayCue(GetWeaponSounds(Id).Deploy, ESoundRange::Foley);
-	if (Id != HeldItem) bShotgunPumpSoundPending = false;
+	if (Id != HeldItem) bShotgunPumpPending = false;
 	HeldItem = Id;
 	if (!ViewModel) return;
 
@@ -913,6 +1112,7 @@ void UWeaponFeelComponent::ShowHeldItem()
 	KickPitch = 0.0f;
 	SwingTime = 0.0f;
 	ReloadBlend = 0.0f;
+	StaticReloadProgress = 0.0f;
 	MedkitBlend = 0.0f;
 	MedkitAnimTime = 0.0f;
 }
@@ -956,6 +1156,13 @@ void UWeaponFeelComponent::SetFirstPersonVisible(bool bVisible)
 	if (!bVisible)
 	{
 		ViewModelFireTimeLeft = 0.0f;
+		HeldItemSwayTime = 0.0f;
+		HeldItemSwayWeight = 0.0f;
+		bHasPreviousViewRotation = false;
+		ViewTurnOffset = FVector::ZeroVector;
+		IdleMotionTime = 0.0f;
+		IdleMotionWeight = 0.0f;
+		ResetViewModelPose();
 		bHasInteractionFocus = false;
 		PickupPointProgress = 0.0f;
 		if (PickupArms) PickupArms->SetVisibility(false);
@@ -966,18 +1173,60 @@ void UWeaponFeelComponent::SetFirstPersonVisible(bool bVisible)
 	UpdateViewModelTransform();
 }
 
-void UWeaponFeelComponent::ResetHeldItemSway()
+void UWeaponFeelComponent::TickHeldItemMotion(float DeltaTime, float Speed, bool bHandsBusy)
 {
-	HeldItemSwayTime = 0.0f;
-	HeldItemSwayWeight = 0.0f;
+	const ASurvivorCharacter* Survivor = GetSurvivor();
+	const UCameraComponent* Camera = Survivor ? Survivor->GetCamera() : nullptr;
+	if (!bFirstPerson || !Camera || DeltaTime <= 0.0f) return;
+
+	const float Step = 1.0f - std::exp(-HeldItemSwayBlendSpeed * DeltaTime);
+	const float FreeMotion = bHandsBusy ? 0.18f : 1.0f;
+	const float SpeedRatio = FMath::Clamp(Speed / HeldItemSwayReferenceSpeed, 0.0f, 1.8f);
+	const float GaitTarget = Speed > HeldItemSwayMinSpeed ? FMath::Min(SpeedRatio, 1.25f) * FreeMotion : 0.0f;
+	HeldItemSwayWeight = FMath::Lerp(HeldItemSwayWeight, GaitTarget, Step);
+	if (Speed > HeldItemSwayMinSpeed)
+		HeldItemSwayTime = std::fmod(HeldItemSwayTime + DeltaTime * SpeedRatio, HeldItemSwayPeriod);
+	else if (HeldItemSwayWeight < 0.001f)
+	{
+		HeldItemSwayWeight = 0.0f;
+		HeldItemSwayTime = 0.0f;
+	}
+
+	const FRotator Rotation = Camera->GetWorldRotation();
+	FVector TurnTarget = FVector::ZeroVector;
+	if (bHasPreviousViewRotation)
+	{
+		const float Seconds = FMath::Max(DeltaTime, 1.0f / 240.0f);
+		const float YawSpeed = FMath::NormalizeAxis(Rotation.Yaw - PreviousViewRotation.Yaw) / Seconds;
+		const float PitchSpeed = FMath::NormalizeAxis(Rotation.Pitch - PreviousViewRotation.Pitch) / Seconds;
+		TurnTarget.Y = -FMath::Clamp(YawSpeed * 0.00010f, -0.026f, 0.026f) * FreeMotion;
+		TurnTarget.Z = FMath::Clamp(PitchSpeed * 0.00008f, -0.018f, 0.018f) * FreeMotion;
+	}
+	PreviousViewRotation = Rotation;
+	bHasPreviousViewRotation = true;
+	ViewTurnOffset = FMath::Lerp(ViewTurnOffset, TurnTarget, Step);
+	if (ViewTurnOffset.SizeSquared() < 0.00000001f) ViewTurnOffset = FVector::ZeroVector;
+
+	IdleMotionTime = std::fmod(IdleMotionTime + DeltaTime, BreathingPeriod);
+	IdleMotionWeight = FMath::Lerp(IdleMotionWeight, FreeMotion * (1.0f - FMath::Min(SpeedRatio, 1.0f)), Step);
 }
 
 FVector UWeaponFeelComponent::GetHeldItemSwayOffset() const
 {
-	// 카메라 Y는 오른쪽, Z는 위쪽이다. 양쪽 끝에서 부드럽게 방향을 바꾼다.
-	const float Side = -std::cos(HeldItemSwayTime * (2.0f * PI / HeldItemSwayPeriod));
-	return FVector(0.0f, HeldItemSwayHalfWidth * Side, HeldItemSwayDepth * (Side * Side - 1.0f))
-		* HeldItemSwayWeight;
+	const float Phase = HeldItemSwayTime * (2.0f * PI / HeldItemSwayPeriod);
+	const float Side = -std::cos(Phase);
+	const FVector Bob(0.0f, HeldItemSwayHalfWidth * Side, HeldItemSwayDepth * (Side * Side - 1.0f));
+	const FItemDef& Def = GetItemDef(DisplayedItem);
+	if (!Def.IsGun() && !Def.IsMelee()) return Bob * HeldItemSwayWeight;
+
+	const float Breath = 2.0f * PI * IdleMotionTime / BreathingPeriod;
+	const FVector Idle(0.0015f * std::cos(Breath), 0.0015f * std::sin(Breath), 0.0035f * std::sin(Breath));
+	const FVector Gait = Bob + FVector(0.004f * std::sin(2.0f * Phase), 0.0f, 0.0f);
+	const FVector Crouch(-0.018f, -0.004f, 0.016f);
+	const ASurvivorCharacter* Survivor = GetSurvivor();
+	const float CrouchBlend = Survivor ? Survivor->GetCrouchBlend() : 0.0f;
+	return (Gait * HeldItemSwayWeight + Idle * IdleMotionWeight + ViewTurnOffset + Crouch * CrouchBlend)
+		* GetWeaponMotionScale(DisplayedItem);
 }
 
 void UWeaponFeelComponent::UpdateFirstPersonFieldOfView()
@@ -996,11 +1245,13 @@ void UWeaponFeelComponent::UpdateFirstPersonFieldOfView()
 
 void UWeaponFeelComponent::UpdateViewModelTransform()
 {
-	FVector Offset = GetHeldItemSwayOffset() - FVector(0.0f, 0.0f, WeaponSwapDrop * SmoothStep(WeaponSwapDepth));
-	if (GetItemDef(DisplayedItem).IsGun()) Offset.Y += GunViewModelRightOffset;
+	const float Swap = SmoothStep(WeaponSwapDepth);
+	FVector Offset = GetHeldItemSwayOffset() + FVector(-0.10f, 0.065f, -WeaponSwapDrop) * Swap;
 	if (ActiveMeleeViewModel)
 	{
-		ActiveMeleeViewModel->Mesh->SetRelativeLocation(Offset);
+		const FRotator Tilt(0.0f, 0.0f, -72.0f * ViewTurnOffset.Y - 9.0f * Swap);
+		const FVector PivotOffset = ViewModelShovePivot - Tilt.Quaternion().RotateVector(ViewModelShovePivot);
+		ActiveMeleeViewModel->Mesh->SetRelativeLocationAndRotation(Offset + PivotOffset, Tilt);
 		return;
 	}
 	if (ActiveViewModel && !ActiveViewModel->ShoveBones.IsEmpty())
@@ -1021,6 +1272,8 @@ void UWeaponFeelComponent::UpdateViewModelTransform()
 		return;
 	}
 	if (!ViewModel) return;
+	const bool bGun = GetItemDef(DisplayedItem).IsGun();
+	if (bGun) Offset.Y += FallbackGunRightOffset;
 
 	FVector BasePos;
 	FRotator BaseRot;
@@ -1046,14 +1299,38 @@ void UWeaponFeelComponent::UpdateViewModelTransform()
 		FRotator UseRot;
 		ComputeInstantUseOffset(UsingItemId, T, UsePos, UseRot);
 		OffsetPos += UsePos;
-		OffsetRot.Pitch += UseRot.Pitch;
-		OffsetRot.Yaw += UseRot.Yaw;
-		OffsetRot.Roll += UseRot.Roll;
+		OffsetRot = OffsetRot + UseRot;
 	}
 	else
 	{
 		// 2) 근접 휘두르기
-		if (SwingTime > 0.0f)
+		if (const float TimeLeft = GetMeleeMoveTimeLeft(); TimeLeft > 0.0f)
+		{
+			const float Recovery = MeleeCombo::HasFollowUp(DisplayedItem, MeleeMove) ? MeleeCombo::RecoveryDuration : 0.0f;
+			const float Progress = GetMeleeStrikeProgress(TimeLeft, Recovery);
+			FVector SwingPos;
+			FRotator SwingRot;
+			if (MeleeMove == EMeleeMove::Secondary)
+			{
+				ComputeShoveOffset(Progress, SwingPos, SwingRot);
+				if (DisplayedItem == EItemId::Katana)
+				{
+					SwingPos.Y *= 0.45f;
+					SwingRot = FRotator(-16.0f * SwingPos.X / 0.22f, 0.0f, 0.0f);
+				}
+			}
+			else
+			{
+				const FSwingStyle& Style = GetSwingStyle(DisplayedItem);
+				const float Impact = MeleeCombo::GetImpactProgress(DisplayedItem, MeleeMove);
+				const float Phase = Progress < Impact ? Style.StrikeEnd * (Progress / Impact)
+					: FMath::Lerp(Style.StrikeEnd, 1.0f, (Progress - Impact) / (1.0f - Impact));
+				ComputeSwingOffset(Phase, Style, MeleeMove == EMeleeMove::Slash2, SwingPos, SwingRot);
+			}
+			OffsetPos += SwingPos;
+			OffsetRot = OffsetRot + SwingRot;
+		}
+		else if (SwingTime > 0.0f && SwingWeapon == DisplayedItem)
 		{
 			const FSwingStyle& Style = GetSwingStyle(SwingWeapon);
 			const float T = FMath::Clamp(1.0f - SwingTime / Style.Duration, 0.0f, 1.0f);
@@ -1061,24 +1338,17 @@ void UWeaponFeelComponent::UpdateViewModelTransform()
 			FRotator SwingRot;
 			ComputeSwingOffset(T, Style, bSwingLeftToRight, SwingPos, SwingRot);
 			OffsetPos += SwingPos;
-			OffsetRot.Pitch += SwingRot.Pitch;
-			OffsetRot.Yaw += SwingRot.Yaw;
-			OffsetRot.Roll += SwingRot.Roll;
+			OffsetRot = OffsetRot + SwingRot;
 		}
 
 		// 3) 재장전 (무기별 재장전 진행도에 동기화)
-		if (ReloadBlend > 0.001f)
+		if (ReloadBlend > 0.001f && bGun)
 		{
-			ASurvivorCharacter* Survivor = GetSurvivor();
-			UWeaponComponent* WeaponComp = Survivor ? Survivor->GetWeapon() : nullptr;
-			const float Progress = (WeaponComp && WeaponComp->IsReloading()) ? WeaponComp->GetReloadProgress() : 1.0f;
 			FVector ReloadPos;
 			FRotator ReloadRot;
-			ComputeReloadOffset(Progress, ReloadPos, ReloadRot);
+			ComputeReloadOffset(StaticReloadProgress, ReloadPos, ReloadRot);
 			OffsetPos += ReloadPos * ReloadBlend;
-			OffsetRot.Pitch += ReloadRot.Pitch * ReloadBlend;
-			OffsetRot.Yaw += ReloadRot.Yaw * ReloadBlend;
-			OffsetRot.Roll += ReloadRot.Roll * ReloadBlend;
+			OffsetRot = OffsetRot + ReloadRot * ReloadBlend;
 		}
 
 		// 4) 체력 회복 키트 5초 사용
@@ -1088,23 +1358,13 @@ void UWeaponFeelComponent::UpdateViewModelTransform()
 			FRotator MedRot;
 			ComputeMedkitOffset(MedkitAnimTime, MedPos, MedRot);
 			OffsetPos += MedPos * MedkitBlend;
-			OffsetRot.Pitch += MedRot.Pitch * MedkitBlend;
-			OffsetRot.Yaw += MedRot.Yaw * MedkitBlend;
-			OffsetRot.Roll += MedRot.Roll * MedkitBlend;
+			OffsetRot = OffsetRot + MedRot * MedkitBlend;
 		}
 	}
 
 	// 우클릭 밀치기는 재장전 자세에도 더해진다.
-	OffsetPos += ShovePos;
-	OffsetRot.Pitch += ShoveRot.Pitch;
-	OffsetRot.Yaw += ShoveRot.Yaw;
-	OffsetRot.Roll += ShoveRot.Roll;
-
-	ViewModel->SetRelativeLocation(BasePos + OffsetPos + Offset);
-	ViewModel->SetRelativeRotation(FRotator(
-		BaseRot.Pitch + OffsetRot.Pitch,
-		BaseRot.Yaw + OffsetRot.Yaw,
-		BaseRot.Roll + OffsetRot.Roll));
+	ViewModel->SetRelativeLocationAndRotation(BasePos + (OffsetPos + ShovePos) + Offset,
+		BaseRot + (OffsetRot + ShoveRot));
 }
 
 void UWeaponFeelComponent::TickComponent(float DeltaTime)
@@ -1140,20 +1400,21 @@ void UWeaponFeelComponent::TickComponent(float DeltaTime)
 
 	// 재장전 자세 블렌드 갱신
 	const bool bReloading = (UseItemTime <= 0.0f) && DisplayedItem == HeldItem && WeaponComp && WeaponComp->IsReloading();
-	if (bReloading) bShotgunPumpSoundPending = false;
-	if (bShotgunPumpSoundPending)
+	if (bReloading) bShotgunPumpPending = false;
+	const bool bPumpBack = bShotgunPumpPending && PreviousShotTime < ShotgunPumpBackTime && TimeSinceShot >= ShotgunPumpBackTime;
+	if (bShotgunPumpPending)
 	{
 		const FWeaponSounds& Sounds = GetWeaponSounds(EItemId::Shotgun);
-		if (PreviousShotTime < ShotgunPumpBackTime && TimeSinceShot >= ShotgunPumpBackTime)
-			PlayCue(Sounds.PumpBack, ESoundRange::Foley);
+		if (bPumpBack) PlayCue(Sounds.PumpBack, ESoundRange::Foley);
 		if (TimeSinceShot >= ShotgunPumpForwardTime)
 		{
 			PlayCue(Sounds.PumpForward, ESoundRange::Foley);
-			bShotgunPumpSoundPending = false;
+			bShotgunPumpPending = false;
 		}
 	}
 	const float ReloadTarget = bReloading ? 1.0f : 0.0f;
-	ReloadBlend += (ReloadTarget - ReloadBlend) * FMath::Min(1.0f, PoseBlendSpeed * DeltaTime);
+	ReloadBlend += (ReloadTarget - ReloadBlend) * (1.0f - std::exp(-PoseBlendSpeed * DeltaTime));
+	if (bReloading) StaticReloadProgress = FMath::Clamp(WeaponComp->GetReloadProgress(), 0.0f, 1.0f);
 
 	// 체력 회복 키트 사용 자세 블렌드 갱신
 	const bool bUsingMedkit = (UseItemTime <= 0.0f) && (DisplayedItem == EItemId::Medkit) && InteractComp && InteractComp->IsBusy();
@@ -1171,31 +1432,21 @@ void UWeaponFeelComponent::TickComponent(float DeltaTime)
 	}
 
 	UpdateViewModelVisibility();
+	const float MeleeMoveTimeLeft = GetMeleeMoveTimeLeft();
+	const bool bHandsBusy = bReloading || MeleeMoveTimeLeft > 0.0f || SwingTime > 0.0f || ShoveTime > 0.0f ||
+		UseItemTime > 0.0f || ShotSwayPauseTime > 0.0f || ViewModelFireTimeLeft > 0.0f || WeaponSwapDepth > 0.0f;
+	TickPickupPoint(DeltaTime, bHandsBusy);
 	const UWorld* World = GetWorld();
-	const float MeleeMoveTimeLeft = World ? FMath::Max(0.0f, MeleeMoveEndTime - World->GetTimeSeconds()) : 0.0f;
-	const bool bMeleeAnimating = MeleeMoveTimeLeft > 0.0f && AnimatedMeleeItem == DisplayedItem;
-	TickPickupPoint(DeltaTime, bReloading || bMeleeAnimating || SwingTime > 0.0f || ShoveTime > 0.0f || UseItemTime > 0.0f);
 	const FVector Velocity = Survivor ? Survivor->GetVelocity() : FVector::ZeroVector;
-	const float HorizontalSpeedSquared = World && World->IsNetClient()
-		? ReplicatedMoveSpeed * ReplicatedMoveSpeed
-		: Velocity.X * Velocity.X + Velocity.Y * Velocity.Y;
-	const bool bSway = bFirstPerson && DisplayedItem != EItemId::None &&
-		HorizontalSpeedSquared > HeldItemSwayMinSpeed * HeldItemSwayMinSpeed;
-	const float SwayBlendStep = DeltaTime * HeldItemSwayBlendSpeed;
-	if (bReloading || bMeleeAnimating ||
-		ShoveTime > 0.0f || ShotSwayPauseTime > 0.0f || ViewModelFireTimeLeft > 0.0f)
-		ResetHeldItemSway();
-	else if (bSway)
+	const bool bNetClient = World && World->IsNetClient();
+	const float HorizontalSpeed = bNetClient ? ReplicatedMoveSpeed : FVector(Velocity.X, Velocity.Y, 0.0f).Size();
+	if (Survivor)
 	{
-		HeldItemSwayWeight = FMath::Min(1.0f, HeldItemSwayWeight + SwayBlendStep);
-		const float SwayRate = std::sqrt(HorizontalSpeedSquared) / HeldItemSwayReferenceSpeed;
-		HeldItemSwayTime = std::fmod(HeldItemSwayTime + DeltaTime * SwayRate, HeldItemSwayPeriod);
+		const UCharacterMovementComponent* Movement = Survivor->GetCharacterMovement();
+		const bool bIsGrounded = bNetClient ? !bReplicatedFalling : Movement && Movement->IsMovingOnGround();
+		TickFootsteps(*Survivor, bIsGrounded, HorizontalSpeed, DeltaTime);
 	}
-	else
-	{
-		HeldItemSwayWeight = FMath::Max(0.0f, HeldItemSwayWeight - SwayBlendStep);
-		if (HeldItemSwayWeight == 0.0f) HeldItemSwayTime = 0.0f;
-	}
+	TickHeldItemMotion(DeltaTime, HorizontalSpeed, bHandsBusy);
 
 	TickSounds();
 	UpdateFirstPersonFieldOfView();
@@ -1203,11 +1454,13 @@ void UWeaponFeelComponent::TickComponent(float DeltaTime)
 	UpdateMeleePose(MeleeMoveTimeLeft);
 	if (bFirstPerson && ActiveViewModel)
 	{
-		float ReloadProgress = bReloading ? WeaponComp->GetReloadProgress() : 0.0f;
+		float ReloadProgress = StaticReloadProgress;
 		if (bReloading && ActiveViewModel == &ShotgunViewModel)
 			ReloadProgress = GetShotgunReloadPoseProgress(ReloadProgress, WeaponComp->GetShotgunReloadShellCount());
 		UpdateAnimatedPose(*ActiveViewModel, DeltaTime, bReloading, ReloadProgress);
 	}
+	// 펌프를 뒤로 당기는 소리와 같은 프레임의 배출구 위치를 쓴다.
+	if (bPumpBack) EjectCase(EItemId::Shotgun);
 	UpdatePickupArms();
 }
 
@@ -1215,6 +1468,7 @@ void UWeaponFeelComponent::TickClientPresentation(float DeltaTime)
 {
 	TickComponent(DeltaTime);
 	if (Muzzle) Muzzle->TickComponent(DeltaTime);
+	if (EjectedCases) EjectedCases->TickComponent(DeltaTime);
 	for (UParticleSystemComponent* Comp : SparkPool) Comp->TickComponent(DeltaTime);
 	for (UParticleSystemComponent* Comp : BloodPool) Comp->TickComponent(DeltaTime);
 }
@@ -1245,34 +1499,40 @@ void UWeaponFeelComponent::OnGunFired(const FItemDef& Def)
 		RecoilDebt += Feel.CameraKickDeg * RecoilRecoverRatio;
 	}
 	TimeSinceShot = 0.0f;
-	bShotgunPumpSoundPending = Def.Id == EItemId::Shotgun;
+	bShotgunPumpPending = Def.Id == EItemId::Shotgun;
 	KickBack = Feel.ViewKickBack;
 	KickPitch = -Feel.CameraKickDeg * 2.0f;   // 뷰모델 총구가 들린다
 
 	const bool bAnimatedShot = bFirstPerson && ActiveViewModel && Def.Id == DisplayedItem;
 	ShotSwayPauseTime = bAnimatedShot ? 0.0f : ProceduralShotSwayPause;
-	ResetHeldItemSway();
+	PickupPointProgress = 0.0f;
+	if (bAnimatedShot) ShoveTime = 0.0f;
 	if (bFirstPerson) UpdateViewModelTransform();
 	if (bAnimatedShot)
 	{
-		ViewModelFireTimeLeft = ActiveViewModel->Fire->GetPlayLength();
+		// 연사나 장전 취소 직후에는 직전 자세에서 반동 키까지 이어 붙인다.
+		ActionPoseBlend.Begin(ActiveViewModel->Assets->FireKickTime);
+		GunPoseBlendElapsed = 0.0f;
+		ViewModelFireTimeLeft = ActiveViewModel->Assets->FireDuration;
 		UpdateAnimatedPose(*ActiveViewModel, 0.0f, false, 0.0f);
 	}
+	if (Def.IsGun() && Def.Id != EItemId::Shotgun) EjectCase(Def.Id);
 
 	// 총구 화염: 뷰모델 앞끝
-	if (Muzzle)
+	const UWeaponComponent* Weapon = Survivor->GetWeapon();
+	if (Muzzle && !(bFirstPerson && Weapon && Weapon->IsAiming()))
 	{
 		const float Length = GetWeaponPlaceholderShape(Def.Id).Size.X;
 		if (bAnimatedShot)
 		{
 			Muzzle->SetupAttachmentToSocket(ActiveViewModel->Mesh, ViewModelWeaponBone, EAttachmentRule::KeepRelative);
-			Muzzle->SetRelativeLocation(ActiveViewModel->MuzzleOffset);
+			Muzzle->SetRelativeLocation(ActiveViewModel->Assets->MuzzleOffset);
 		}
 		else if (bFirstPerson)
 		{
 			Muzzle->SetupAttachment(FirstPersonRoot ? FirstPersonRoot : static_cast<USceneComponent*>(Survivor->GetCamera()), EAttachmentRule::KeepRelative);
 			Muzzle->SetRelativeLocation(FVector(ViewModelNear + Length + 0.03f,
-				ViewModelRight + GunViewModelRightOffset, ViewModelDown + 0.03f));
+				ViewModelRight + FallbackGunRightOffset, ViewModelDown + 0.03f));
 		}
 		else if (UStaticMeshComponent* GunMesh = Survivor->GetWeaponMesh())
 		{
@@ -1296,6 +1556,41 @@ void UWeaponFeelComponent::OnGunFired(const FItemDef& Def)
 		Fallback.Paths[0] = GunSound;
 		PlayCue(Fallback, ESoundRange::Gunshot);
 	}
+}
+
+void UWeaponFeelComponent::EjectCase(EItemId Item)
+{
+	const ASurvivorCharacter* Survivor = GetSurvivor();
+	if (!EjectedCases || !Survivor) return;
+	const bool bShotgun = Item == EItemId::Shotgun;
+	// EjectedCases.particle 순서: 일반 탄피, 샷건 탄피.
+	const int32 EmitterIndex = bShotgun ? 1 : 0;
+	const auto& Emitters = EjectedCases->GetEmitterInstances();
+	if (Emitters.Num() != 2) return;
+
+	const UCameraComponent* Camera = Survivor->GetCamera();
+	const UWeaponComponent* Weapon = Survivor->GetWeapon();
+	const bool bUseViewModel = bFirstPerson && Camera && (!Weapon || !Weapon->IsAiming());
+	const float Yaw = bUseViewModel ? Camera->GetWorldRotation().Yaw : Survivor->GetActorRotation().Yaw;
+	const FQuat Heading = FRotator(0.0f, Yaw, 0.0f).Quaternion();
+	FVector Location;
+	if (bUseViewModel && ActiveViewModel && DisplayedItem == Item)
+	{
+		const FMatrix Port = ActiveViewModel->Mesh->GetSocketWorldMatrix(ViewModelWeaponBone);
+		Location = Port.TransformPosition(ActiveViewModel->Assets->EjectionOffset);
+	}
+	else
+	{
+		const UStaticMeshComponent* Mesh = bUseViewModel ? ViewModel : Survivor->GetWeaponMesh();
+		if (!Mesh) return;
+		const FQuat Rotation = Mesh->GetWorldRotation().Quaternion();
+		const float ReceiverOffset = bUseViewModel && !bViewModelHasMesh ? 0.0f : GetWeaponPlaceholderShape(Item).Size.X * 0.24f;
+		Location = Mesh->GetWorldLocation() + Rotation.RotateVector(FVector(ReceiverOffset, 0.032f, 0.050f));
+	}
+
+	// 이전 탄피는 월드에서 수명이 끝날 때까지 남겨 두고 새 탄피 한 개를 보탠다.
+	const FVector LaunchVelocity = Heading.RotateVector(bShotgun ? FVector(0.48f, 0.90f, 2.05f) : FVector(0.40f, 1.12f, 1.62f));
+	Emitters[EmitterIndex]->ForceSpawn(1, Location, LaunchVelocity);
 }
 
 void UWeaponFeelComponent::OnBulletImpact(const FVector& Location, bool bFlesh)
@@ -1322,10 +1617,12 @@ void UWeaponFeelComponent::OnMeleeComboMove(EItemId Item, EMeleeMove Move, float
 {
 	const UWorld* World = GetWorld();
 	if (!World || !MeleeCombo::SupportsMove(Item, Move) || Duration <= 0.0f) return;
-	if (PickupPointProgress > 0.0f && HeldItem == Item && DisplayedItem != HeldItem)
+	if (bFirstPerson && UseItemTime <= 0.0f && Item == HeldItem &&
+		(DisplayedItem != HeldItem || WeaponSwapDepth > 0.0f))
 	{
 		WeaponSwapDepth = 0.0f;
-		ShowHeldItem();
+		if (DisplayedItem != HeldItem) ShowHeldItem();
+		UpdateViewModelTransform();
 	}
 	PickupPointProgress = 0.0f;
 	if (ASurvivorCharacter* Survivor = GetSurvivor()) EscapeNetwork::EmitMeleeComboMove(*Survivor, Item, Move, Duration);
@@ -1334,8 +1631,9 @@ void UWeaponFeelComponent::OnMeleeComboMove(EItemId Item, EMeleeMove Move, float
 	MeleeStrikeDuration = Duration;
 	const float MoveDuration = Duration + (MeleeCombo::HasFollowUp(Item, Move) ? MeleeCombo::RecoveryDuration : 0.0f);
 	MeleeMoveEndTime = World->GetTimeSeconds() + MoveDuration;
-	ResetHeldItemSway();
-	UpdateMeleePose(MoveDuration);
+	if (ActiveMeleeViewModel && Item == DisplayedItem)
+		ActionPoseBlend.Begin(FMath::Min(MeleeEnterBlendDuration, Duration * 0.20f));
+	UpdateMeleePose(Item == DisplayedItem ? MoveDuration : 0.0f);
 	const bool bShove = Item != EItemId::Katana && Move == EMeleeMove::Secondary;
 	PlayCue(bShove ? GetShoveSounds().Swing : GetWeaponSounds(Item).Swing, ESoundRange::Foley, 0.05f);
 }
@@ -1361,7 +1659,6 @@ void UWeaponFeelComponent::OnShove()
 	if (ASurvivorCharacter* Survivor = GetSurvivor())
 		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::Shove);
 	ShoveTime = ShoveDuration;
-	ResetHeldItemSway();
 	PlayCue(GetShoveSounds().Swing, ESoundRange::Foley, 0.05f);   // 원작 pitch 95~105
 }
 
@@ -1370,6 +1667,13 @@ void UWeaponFeelComponent::OnShoveHit(const FVector& Location)
 	if (ASurvivorCharacter* Survivor = GetSurvivor())
 		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::ShoveHit, EItemId::None, Location);
 	PlayCueAt(GetShoveSounds().Hit, ESoundRange::Foley, Location);
+}
+
+void UWeaponFeelComponent::OnItemPickedUp(EItemId Id)
+{
+	if (ASurvivorCharacter* Survivor = GetSurvivor())
+		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::Pickup, Id);
+	PlayCue(GetPickupSound(), ESoundRange::Foley);
 }
 
 void UWeaponFeelComponent::OnItemUsed(EItemId Id)
@@ -1403,6 +1707,45 @@ bool UWeaponFeelComponent::IsLocallyViewed() const
 	ASurvivorCharacter* Survivor = GetSurvivor();
 	APlayerController* PC = Survivor ? Survivor->GetController() : nullptr;
 	return PC && PC->IsLocalController();
+}
+
+void UWeaponFeelComponent::TickFootsteps(const ASurvivorCharacter& Survivor, bool bIsGrounded, float Speed, float DeltaTime)
+{
+	if (!bIsGrounded || Survivor.GetLifeState() != ELifeState::Alive || Speed < 0.2f)
+	{
+		FootstepProgress = 0.5f;
+		return;
+	}
+
+	// 지상 이동 거리로 발소리 간격을 맞춘다. 앉아서 이동할 때는 보폭과 볼륨을 줄인다.
+	const bool bCrouching = Survivor.IsCrouching();
+	const float StepDistance = bCrouching ? 0.9f : 1.8f;
+	FootstepProgress += Speed * DeltaTime / StepDistance;
+	if (FootstepProgress < 1.0f) return;
+	FootstepProgress = std::fmod(FootstepProgress, 1.0f);
+
+	static const FWeaponSoundCue Footstep{
+		.Paths = {
+			"Sounds/Player/Footsteps/concrete1.wav", "Sounds/Player/Footsteps/concrete2.wav",
+			"Sounds/Player/Footsteps/concrete3.wav", "Sounds/Player/Footsteps/concrete4.wav",
+		},
+		.Volume = 0.48f,
+	};
+	FWeaponSoundCue Cue = Footstep;
+	if (bCrouching) Cue.Volume *= 0.6f;
+	PlayCue(Cue, ESoundRange::Foley);
+}
+
+void UWeaponFeelComponent::OnZombieMeleeHit()
+{
+	static const FWeaponSoundCue Hit{
+		.Paths = {
+			"Sounds/Zombies/Melee/hit_punch_01.wav", "Sounds/Zombies/Melee/hit_punch_02.wav",
+			"Sounds/Zombies/Melee/hit_punch_03.wav", "Sounds/Zombies/Melee/hit_punch_04.wav",
+		},
+		.Volume = 0.8f,
+	};
+	PlayCue(Hit, ESoundRange::Foley);
 }
 
 void UWeaponFeelComponent::PlayCue(const FWeaponSoundCue& Cue, ESoundRange Range, float PitchJitter)

@@ -17,15 +17,19 @@ public:
 	void Spit();
 
 protected:
+	bool IsSpecialAbilityReady() const override { return SpitCooldownTimer <= 0.0f; }
+	void GetSpecialAbilityRange(float& OutMin, float& OutMax) const override { OutMin = SpitMinRange; OutMax = SpitMaxRange; }
 	void UpdateMovement(float DeltaTime) override;
 	void TryPrimaryAttack(float DeltaTime) override;
 	void OnAbilityNotify(const FString& NotifyName) override;
 	void ReleaseActiveAbilityEffects() override;
 	void ResetPooledAbilityState() override;
-	// L4D처럼 죽으면 몸이 터져 연기로 사라진다
-	bool UsesDeathBurst() const override { return true; }
+	// 죽으면 그 자리 바닥에 산성 웅덩이를 남긴다
+	void OnDeath(AActor* Killer) override;
 
 private:
+	void SpawnDeathAcidPool();
+
 	static constexpr int32 PhaseIdle = 0;
 	static constexpr int32 PhaseSpitting = 1;
 	static constexpr int32 PhaseMelee = 2;
@@ -38,7 +42,17 @@ private:
 	UPROPERTY(EditAnywhere)
 	float SpitMaxRange = 18.0f;
 	UPROPERTY(EditAnywhere)
-	float SpitSpeed = 16.0f;
+	float SpitHorizontalSpeed = 10.0f;   // 비행 시간 = 수평 거리 / 이 값 (아래 범위로 자른다)
+	UPROPERTY(EditAnywhere)
+	float SpitMinFlightTime = 0.55f;
+	UPROPERTY(EditAnywhere)
+	float SpitMaxFlightTime = 1.1f;
+	UPROPERTY(EditAnywhere)
+	float SpitGravityScale = 1.0f;
 	UPROPERTY(EditAnywhere)
 	float SpitCooldown = 7.0f;
+	UPROPERTY(EditAnywhere)
+	float DeathPoolRadius = 2.5f;
+	UPROPERTY(EditAnywhere)
+	float DeathPoolDuration = 6.0f;
 };

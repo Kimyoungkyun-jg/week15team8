@@ -74,7 +74,7 @@ bool UGameInstance::InitializeStandalone(const FString& MapPath)
 	if (!World) return false;
 	// 로드에 실패해도 컨텍스트가 월드를 가지고 있어야 DestroyWorldContext가 지운다.
 	WorldContext->SetCurrentWorld(World);
-	if (!FJsonArchive::LoadWorld(World, MapPath))
+	if (!LoadWorldScene(World, MapPath))
 	{
 		KRS_LOG(Error, "Failed to load startup map: {}", MapPath);
 		return false;
@@ -82,6 +82,11 @@ bool UGameInstance::InitializeStandalone(const FString& MapPath)
 	SetMapIdentifier(MapPath);
 	Init();
 	return true;
+}
+
+bool UGameInstance::LoadWorldScene(UWorld* World, const FString& MapPath)
+{
+	return FJsonArchive::LoadWorld(World, MapPath);
 }
 
 bool UGameInstance::StartGameInstance()

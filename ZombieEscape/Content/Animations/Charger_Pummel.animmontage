@@ -1,6 +1,6 @@
 {
   "Version": 1,
-  "Sequence": "FBX/Charger_All/Charger_All_Charger_pummel.anim.bin",
+  "Sequence": "FBX/Charger_All/Charger_All_Charger_pound.anim.bin",
   "Slot": "UpperBody",
   "PlayRate": 1.0,
   "BlendInTime": 0.05,
@@ -10,7 +10,7 @@
   "Notifies": [
     {
       "Name": "PummelHit",
-      "Time": 0.9167
+      "Time": 1.0
     }
   ]
 }

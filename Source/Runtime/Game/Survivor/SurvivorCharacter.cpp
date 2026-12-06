@@ -1,4 +1,5 @@
 #include "EnginePCH.h"
+#include "Game/EscapeHUD.h"
 #include "Game/EscapeNetwork.h"
 #include "Game/World/PickupActor.h"
 #include "Game/Survivor/SurvivorCharacter.h"
@@ -24,11 +25,15 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/CharacterMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Actor/ZombieActor.h"
+#include "Engine/GameplayStatics.h"
+#include "Game/EscapeGameMode.h"
+#include "Game/World/HeliFinaleRadio.h"
 #include "Input/KeyCode.h"
 #include "Network/ReplicationManager.h"
 #include "Render/Mesh.h"
@@ -43,11 +48,15 @@ namespace
 	constexpr float StandEyeHeight = 0.65f;    // TODO 조정: 캐릭터 메시 눈 높이에 맞춘다
 	constexpr float CrouchEyeHeight = 0.15f;   // TODO 조정: 앉았을 때 카메라 높이 (캡슐은 그대로)
 	constexpr float DownedEyeHeight = -0.6f;   // TODO 조정: 누운 자세 카메라 높이
+	constexpr float CrouchTransitionDuration = 0.20f;
 	const FVector DebugThirdPersonOffset(-4.0f, 0.0f, 0.0f);   // F5 3인칭: 눈 높이에서 뒤로 4m
 	const FVector PinnedThirdPersonOffset(-3.0f, 0.0f, 0.8f);  // 붙잡혔을 때: 뒤로 3m, 위로 0.8m (L4D처럼 자기 몸이 보이게)
 	constexpr float DebugOrbitDistance = 3.0f;                 // F5 3인칭 Orbit: 캐릭터 중심으로부터 거리(m)
 	constexpr float DebugOrbitFocusZOffset = -0.35f;           // 눈 높이보다 살짝 아래(가슴 높이)를 중심으로 회전
-	constexpr float DebugOrbitSensitivity = 0.2f;
+	constexpr float OrbitSensitivity = 0.2f;
+	constexpr float DeathOrbitDistance = 3.0f;
+	constexpr float DeathOrbitProbeRadius = 0.12f;
+	const FRotator DeathOrbitStartRotation(25.0f, 180.0f, 0.0f);
 	constexpr float Gravity = 9.81f;
 	constexpr const char* SurvivorMeshPaths[] = {
 		"FBX/Survivor_Nick/Survivor_Nick.fbx.bin",
@@ -135,6 +144,14 @@ ASurvivorCharacter::ASurvivorCharacter()
 	Camera->SetRelativeLocation(FVector(0.0f, 0.0f, StandEyeHeight));
 	Camera->bUsePawnControlRotation = true;
 	Camera->SetExternalInputManaged(true);   // 에디터식 카메라 자체 입력 끄기
+
+	Flashlight = CreateDefaultSubobject<USpotLightComponent>("Flashlight");
+	Flashlight->SetupAttachment(GetCapsuleComponent());
+	Flashlight->SetIntensity(0.0f);
+	Flashlight->SetAttenuationRadius(24.0f);
+	Flashlight->SetDistanceFalloffScale(0.16f);
+	Flashlight->SetInnerConeAngle(12.0f);
+	Flashlight->SetOuterConeAngle(24.0f);
 
 	WeaponMesh = CreateDefaultSubobject<UStaticMeshComponent>("WeaponMesh");
 	WeaponMesh->SetupAttachmentToSocket(GetSkeletalMeshComponent(), HandSocketName, EAttachmentRule::KeepRelative);
@@ -263,6 +280,62 @@ void ASurvivorCharacter::OnDebugCycleCharacter()
 		SetSurvivorCharacterIndex(SurvivorCharacterIndex + 1);
 }
 
+void ASurvivorCharacter::OnDebugKillTargetingSpecials()
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority()) return;
+	int32 Killed = 0;
+	for (ULevel* Level : World->GetLevels())
+	{
+		if (!Level) continue;
+		for (AActor* Actor : Level->GetActors())
+		{
+			auto* Zombie = Cast<AZombieActor>(Actor);
+			if (!Zombie || Zombie->GetClass() == AZombieActor::StaticClass() || Zombie->IsDead() || !Zombie->IsPooledActive())
+				continue;
+			if (Zombie->GetTarget() != this && !Zombie->IsPinning(this)) continue;
+			Zombie->ApplyDamage(std::max(1, Zombie->GetHealth()) + 100000, this);
+			++Killed;
+		}
+	}
+	KRS_LOG(Info, "[Debug] Killed {} special zombies targeting {}", Killed, GetName());
+}
+
+void ASurvivorCharacter::OnDebugGiveWeapon(EItemId Item)
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority() || !Inventory || IsSurvivorDead()) return;
+	if (!GetItemDef(Item).IsGun() && !GetItemDef(Item).IsMelee()) return;
+	const FInventorySlot Dropped = Inventory->Give(MakeFullSlot(Item), false);
+	if (!Dropped.IsEmpty())
+		APickupActor::SpawnDropped(World, GetActorLocation() + FVector(0.0f, 0.6f, 0.0f), Dropped);
+	KRS_LOG(Info, "[Debug] Give weapon {} to {}", GetItemDef(Item).Name, GetName());
+}
+
+void ASurvivorCharacter::OnDebugTravel(const FString& MapPath)
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority() || MapPath.empty()) return;
+	auto* GameMode = Cast<AEscapeGameMode>(World->GetGameMode());
+	if (GameMode && GameMode->IsRoundEnding()) return;
+	if (GameMode) GameMode->SaveSurvivorsForTravel();
+	KRS_LOG(Info, "[Debug] Travel to {}", MapPath);
+	MulticastDebugTravel(MapPath);
+}
+
+void ASurvivorCharacter::MulticastDebugTravel_Implementation(FString MapPath)
+{
+	if (GetWorld() && !MapPath.empty()) UGameplayStatics::OpenLevel(GetWorld(), MapPath);
+}
+
+void ASurvivorCharacter::OnDebugSetFinaleRadioSeconds(float Seconds)
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority()) return;
+	if (AHeliFinaleRadio* Radio = AHeliFinaleRadio::Find(*World)) Radio->DebugSetHoldoutSecondsLeft(Seconds);
+	else KRS_LOG(Warning, "[Debug] No finale radio in this map");
+}
+
 void ASurvivorCharacter::InitializeVisuals()
 {
 	ApplySurvivorMaterialTuning();
@@ -290,21 +363,38 @@ void ASurvivorCharacter::InitializeReplicatedPresentation()
 	Super::InitializeReplicatedPresentation();
 }
 
+void ASurvivorCharacter::SetCinematicHidden(bool bHidden)
+{
+	if (bCinematicHidden == bHidden) return;
+	bCinematicHidden = bHidden;
+	UpdateLocalPresentation(GetController() && GetController()->IsLocalController());
+}
+
 void ASurvivorCharacter::UpdateLocalPresentation(bool bLocalPlayer)
 {
-	const bool bFirstPerson = bLocalPlayer && (DebugViewMode == 0) && !bPinnedView;
+	const bool bFirstPerson = bLocalPlayer && DebugViewMode == 0 && !bPinnedView && !IsSurvivorDead();
+	// 탈출 컷씬: 헬기에 탄 것으로 보고 3인칭 몸과 1인칭 모델을 모두 숨긴다
+	const bool bHideBody = bFirstPerson || bCinematicHidden;
 	if (USkeletalMeshComponent* Mesh = GetSkeletalMeshComponent())
 	{
-		if (Mesh->IsHiddenInGame() != bFirstPerson) Mesh->SetHiddenInGame(bFirstPerson);
+		if (Mesh->IsHiddenInGame() != bHideBody) Mesh->SetHiddenInGame(bHideBody);
 	}
-	if (WeaponMesh && WeaponMesh->IsHiddenInGame() != bFirstPerson)
-		WeaponMesh->SetHiddenInGame(bFirstPerson);
-	WeaponFeel->SetFirstPersonVisible(bFirstPerson);
+	if (WeaponMesh && WeaponMesh->IsHiddenInGame() != bHideBody)
+		WeaponMesh->SetHiddenInGame(bHideBody);
+	WeaponFeel->SetFirstPersonVisible(bFirstPerson && !bCinematicHidden);
 }
 
 void ASurvivorCharacter::TickClientPresentation(float DeltaTime)
 {
-	if (GetController()) UpdateCameraLocation();
+	TickCrouchTransition(DeltaTime);
+	FRotator AimRotation(NetworkFlashlightPitch, GetActorRotation().Yaw, 0.0f);
+	if (const APlayerController* PC = GetController())
+	{
+		UpdateCameraLocation();
+		if (PC->IsLocalController()) AimRotation = PC->ControlRotation;
+	}
+	UpdateFlashlight(DeltaTime, NetworkFlashlightMoveSpeed, AimRotation);
+	Weapon->TickClientPresentation(DeltaTime);
 	WeaponFeel->TickClientPresentation(DeltaTime);
 }
 
@@ -379,7 +469,12 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 	}
 
 	UpdateMovementSpeed();
+	TickCrouchTransition(DeltaTime);
 	UpdateCameraLocation();
+	const APlayerController* PC = GetController();
+	const FVector Velocity = GetVelocity();
+	UpdateFlashlight(DeltaTime, FVector(Velocity.X, Velocity.Y, 0.0f).Size(),
+		PC ? PC->ControlRotation : GetActorRotation());
 	UpdateAnimationVariables(DeltaTime);
 }
 
@@ -545,15 +640,40 @@ void ASurvivorCharacter::OnReload()
 void ASurvivorCharacter::OnCrouch(bool bDown)
 {
 	if (bDown && !CanAct()) return;
+	SetCrouchTarget(bDown);
+}
+
+void ASurvivorCharacter::SetCrouchTarget(bool bDown)
+{
 	if (bDown == bCrouching) return;
-
 	bCrouching = bDown;
-	if (bCrouching)
-		Stats->AddModifier(EStatSource::Crouch, EStat::Spread, GameTuning::CrouchSpreadBonus);
-	else
-		Stats->RemoveSource(EStatSource::Crouch);
+	CrouchStartBlend = CrouchBlend;
+	CrouchTimeLeft = CrouchTransitionDuration;
+}
 
-	UpdateCameraLocation();
+void ASurvivorCharacter::TickCrouchTransition(float DeltaTime)
+{
+	if (CrouchTimeLeft <= 0.0f || DeltaTime <= 0.0f) return;
+	CrouchTimeLeft = FMath::Max(0.0f, CrouchTimeLeft - DeltaTime);
+	const float Progress = 1.0f - CrouchTimeLeft / CrouchTransitionDuration;
+	const float Target = bCrouching ? 1.0f : 0.0f;
+	// 양 끝의 기울기가 0인 곡선으로 눈높이와 사격 보너스를 함께 바꾼다.
+	CrouchBlend = FMath::CubicInterp(CrouchStartBlend, 0.0f, Target, 0.0f, Progress);
+	if (const UWorld* World = GetWorld(); World && World->HasAuthority())
+	{
+		if (CrouchBlend > 0.0f)
+			Stats->AddModifier(EStatSource::Crouch, EStat::Spread, GameTuning::CrouchSpreadBonus * CrouchBlend);
+		else
+			Stats->RemoveSource(EStatSource::Crouch);
+	}
+}
+
+void ASurvivorCharacter::ResetCrouch()
+{
+	bCrouching = false;
+	CrouchBlend = 0.0f;
+	CrouchTimeLeft = 0.0f;
+	Stats->RemoveSource(EStatSource::Crouch);
 }
 
 void ASurvivorCharacter::OnToggleDebugView()
@@ -581,12 +701,18 @@ void ASurvivorCharacter::OnToggleDebugView()
 	UpdateCameraLocation();
 }
 
-void ASurvivorCharacter::AddDebugOrbitInput(float DeltaYaw, float DeltaPitch)
+void ASurvivorCharacter::AddOrbitInput(float DeltaYaw, float DeltaPitch)
 {
-	if (DebugViewMode != 2) return;
+	if (IsSurvivorDead())
+	{
+		DeathOrbitRotation.Yaw = FMath::NormalizeAxis(DeathOrbitRotation.Yaw + DeltaYaw * OrbitSensitivity);
+		DeathOrbitRotation.Pitch = std::clamp(DeathOrbitRotation.Pitch + DeltaPitch * OrbitSensitivity, -75.0f, 80.0f);
+		return;
+	}
 
-	DebugOrbitYaw += DeltaYaw * DebugOrbitSensitivity;
-	DebugOrbitPitch = std::clamp(DebugOrbitPitch + DeltaPitch * DebugOrbitSensitivity, -75.0f, 65.0f);
+	if (DebugViewMode != 2) return;
+	DebugOrbitYaw += DeltaYaw * OrbitSensitivity;
+	DebugOrbitPitch = std::clamp(DebugOrbitPitch + DeltaPitch * OrbitSensitivity, -75.0f, 65.0f);
 	UpdateCameraLocation();
 }
 
@@ -632,7 +758,7 @@ void ASurvivorCharacter::OnDebugSpawnZombie(UClass* ZombieClass)
 float ASurvivorCharacter::GetEyeHeight() const
 {
 	if (GetLifeState() == ELifeState::Downed) return DownedEyeHeight;
-	return bCrouching ? CrouchEyeHeight : StandEyeHeight;
+	return FMath::Lerp(StandEyeHeight, CrouchEyeHeight, CrouchBlend);
 }
 
 void ASurvivorCharacter::RecordZombieKill(bool bSpecial, bool bMelee)
@@ -641,6 +767,57 @@ void ASurvivorCharacter::RecordZombieKill(bool bSpecial, bool bMelee)
 	if (bSpecial) ++StatSpecialKills;
 	else ++StatCommonKills;
 	if (bMelee) ++StatMeleeKills;
+}
+
+float ASurvivorCharacter::GetJockeyRideNeckHeight() const
+{
+	// L4D2 survivor_ridden 자세 첫 프레임의 ValveBiped.Bip01_Neck1 높이(인치 × 0.0254).
+	// 키 큰 Coach는 자키가 높이, 작은 Rochelle은 낮게 앉는다
+	static constexpr float NeckHeights[SurvivorCharacterCount] = {
+		1.476f,   // Nick
+		1.549f,   // Coach
+		1.308f,   // Rochelle
+		1.407f,   // Ellis
+	};
+	const int32 Index = ((SurvivorCharacterIndex % SurvivorCharacterCount) + SurvivorCharacterCount) % SurvivorCharacterCount;
+	return NeckHeights[Index];
+}
+
+void ASurvivorCharacter::LaunchCharacter(const FVector& Direction, float Strength)
+{
+	if (bHeldBySpecial || IsPinnedBySpecialZombie()) return;
+	Super::LaunchCharacter(Direction, Strength);
+}
+
+void ASurvivorCharacter::UpdateHeldMeshAlignment(const AZombieActor* Holder)
+{
+	USkeletalMeshComponent* MyMesh = GetSkeletalMeshComponent();
+	if (!MyMesh) return;
+	const USkeletalMeshComponent* HolderMesh = (Holder && Holder->AlignsVictimMeshToSelf()) ? Holder->GetSkeletalMeshComponent() : nullptr;
+	if (!HolderMesh)
+	{
+		if (bMeshAlignedToHolder)
+		{
+			MyMesh->SetRelativeLocation(MeshRelativeLocationBeforeHold);
+			MyMesh->SetRelativeRotation(MeshRelativeRotationBeforeHold);
+			bMeshAlignedToHolder = false;
+		}
+		return;
+	}
+	if (!bMeshAlignedToHolder)
+	{
+		MeshRelativeLocationBeforeHold = MyMesh->GetRelativeLocation();
+		MeshRelativeRotationBeforeHold = MyMesh->GetRelativeRotation();
+		bMeshAlignedToHolder = true;
+	}
+	// L4D2 차저 짝 애니메이션(Charger_Carried·Charger_pounded)은 차저 원점을 기준으로 만들어졌다.
+	// 캡슐은 그대로 두고 메시만 차저 메시의 원점(발밑)과 방향에 겹쳐 그리면 팔에 들린 위치가 맞는다
+	const float ActorYaw = GetActorRotation().Yaw;
+	const FQuat ActorYawQuat = FRotator(0.0f, ActorYaw, 0.0f).Quaternion();
+	FVector Local = ActorYawQuat.Inverse().RotateVector(HolderMesh->GetWorldLocation() - GetActorLocation());
+	Local.Z = MeshRelativeLocationBeforeHold.Z;   // 높이는 자기 캡슐 바닥에 둔다 (좀비마다 메시 높이 보정이 조금씩 다르다)
+	MyMesh->SetRelativeLocation(Local);
+	MyMesh->SetRelativeRotation(FRotator(0.0f, HolderMesh->GetWorldRotation().Yaw - ActorYaw + MeshRelativeRotationBeforeHold.Yaw, 0.0f));
 }
 
 void ASurvivorCharacter::ApplyStagger(float Duration)
@@ -662,12 +839,19 @@ void ASurvivorCharacter::UpdateSpecialHold()
 		}
 	}
 	bHeldBySpecial = Holder != nullptr && GetLifeState() != ELifeState::Dead;
+	UpdateHeldMeshAlignment(bHeldBySpecial ? Holder : nullptr);
 
 	// 붙잡힌 자세(헌터에게 깔림, 혀에 끌려감, 차저에게 들림, 자키에게 올라타짐)는 서버가 전신 몽타주로 재생한다.
 	// 몽타주 상태가 복제되므로 모든 클라이언트에 같은 자세가 보인다
 	if (!GetWorld() || !GetWorld()->HasAuthority()) return;
 	const char* Pose = bHeldBySpecial ? Holder->GetVictimPoseMontage() : nullptr;
-	const FString Wanted = Pose ? FString(Pose) : FString();
+	FString Wanted = Pose ? FString(Pose) : FString();
+	// 좀비는 공용 경로(Animations/Survivor/Victim_*.animmontage)를 준다. 캐릭터마다 뼈대 루트 스케일이 달라
+	// (닉 1, 코치·엘리스·로셸 100) 자기 뼈대로 변환한 캐릭터 폴더의 몽타주를 쓴다
+	constexpr const char* SurvivorAnimRoot = "Animations/Survivor/";
+	constexpr const char* CharacterNames[] = { "Nick", "Coach", "Rochelle", "Ellis" };
+	if (!Wanted.empty() && SurvivorCharacterIndex >= 0 && SurvivorCharacterIndex < 4 && Wanted.rfind(SurvivorAnimRoot, 0) == 0)
+		Wanted.insert(std::char_traits<char>::length(SurvivorAnimRoot), FString(CharacterNames[SurvivorCharacterIndex]) + "/");
 	if (Wanted == VictimPoseMontage) return;
 	auto* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent() ? GetSkeletalMeshComponent()->GetAnimInstance() : nullptr);
 	if (Anim)
@@ -684,16 +868,21 @@ void ASurvivorCharacter::UpdateSpecialHold()
 	VictimPoseMontage = Wanted;
 }
 
-bool ASurvivorCharacter::IsPinnedBySpecialZombie() const
+AZombieActor* ASurvivorCharacter::FindSpecialHolder() const
 {
 	UWorld* World = GetWorld();
-	if (!World || !World->GetPersistentLevel()) return false;
+	if (!World || !World->GetPersistentLevel()) return nullptr;
 	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
 	{
-		const AZombieActor* Zombie = Cast<AZombieActor>(Actor);
-		if (Zombie && Zombie->IsPinning(this)) return true;
+		AZombieActor* Zombie = Cast<AZombieActor>(Actor);
+		if (Zombie && Zombie->IsPinning(this)) return Zombie;
 	}
-	return false;
+	return nullptr;
+}
+
+bool ASurvivorCharacter::IsPinnedBySpecialZombie() const
+{
+	return FindSpecialHolder() != nullptr;
 }
 
 void ASurvivorCharacter::UpdateCameraLocation()
@@ -764,6 +953,33 @@ void ASurvivorCharacter::OnLastSlot()
 {
 	if (!CanAct()) return;
 	Inventory->SelectLast();
+}
+
+void ASurvivorCharacter::OnToggleFlashlight()
+{
+	if (GetLifeState() != ELifeState::Dead) bFlashlightOn = !bFlashlightOn;
+}
+
+void ASurvivorCharacter::UpdateFlashlight(float DeltaTime, float HorizontalSpeed, const FRotator& AimRotation)
+{
+	const bool bActive = bFlashlightOn && GetLifeState() != ELifeState::Dead;
+	Flashlight->SetIntensity(bActive ? 3.5f : 0.0f);
+	if (!bActive)
+	{
+		FlashlightSway = 0.0f;
+		FlashlightPhase = 0.0f;
+		return;
+	}
+
+	// 실제 수평 이동 속도에 비례해 빛이 흔들리고, 멈추면 조준 방향으로 부드럽게 돌아온다.
+	const float TargetSway = std::clamp(HorizontalSpeed / 3.0f, 0.0f, 1.0f);
+	FlashlightSway += (TargetSway - FlashlightSway) * (1.0f - std::exp(-12.0f * DeltaTime));
+	FlashlightPhase = std::fmod(FlashlightPhase + 6.0f * DeltaTime, 2.0f * PI);
+	const float SwayPitch = std::cos(2.0f * FlashlightPhase) * FlashlightSway * 1.5f;
+	const float SwayYaw = std::sin(FlashlightPhase) * FlashlightSway * 2.0f;
+	const FVector Origin = GetActorLocation() + FVector(0.0f, 0.0f, GetEyeHeight());
+	const FRotator BeamRotation(AimRotation.Pitch + SwayPitch, AimRotation.Yaw + SwayYaw, AimRotation.Roll);
+	Flashlight->SetWorldLocationAndRotation(Origin, BeamRotation, false);
 }
 
 // ---------------- 조회 ----------------
@@ -883,6 +1099,17 @@ ELifeState ASurvivorCharacter::GetLifeState() const
 	return Health ? Health->GetState() : ELifeState::Alive;
 }
 
+bool ASurvivorCharacter::IsLowHealth() const
+{
+	return Health && Health->GetState() == ELifeState::Alive &&
+		Health->GetTotalHealth() < GameTuning::LowHealthThreshold;
+}
+
+bool ASurvivorCharacter::ShouldShowHealthEffects() const
+{
+	return GetLifeState() == ELifeState::Downed || IsLowHealth();
+}
+
 bool ASurvivorCharacter::IsSurvivorDead() const
 {
 	return GetLifeState() == ELifeState::Dead;
@@ -890,9 +1117,19 @@ bool ASurvivorCharacter::IsSurvivorDead() const
 
 void ASurvivorCharacter::TakeZombieDamage(int32 DamageAmount, AActor* DamageInstigator)
 {
+	ApplyZombieDamage(DamageAmount, DamageInstigator, false);
+}
+
+void ASurvivorCharacter::TakeZombieMeleeDamage(int32 DamageAmount, AActor* DamageInstigator)
+{
+	ApplyZombieDamage(DamageAmount, DamageInstigator, true);
+}
+
+void ASurvivorCharacter::ApplyZombieDamage(int32 DamageAmount, AActor* DamageInstigator, bool bMelee)
+{
 	UWorld* World = GetWorld();
 	if (!World || !World->HasAuthority() || !Health || DamageAmount <= 0) return;
-	Health->ApplyDamage(FDamageInfo{ static_cast<float>(DamageAmount), EDamageSource::Zombie, DamageInstigator });
+	Health->ApplyDamage(FDamageInfo{ static_cast<float>(DamageAmount), EDamageSource::Zombie, DamageInstigator, bMelee });
 }
 
 bool ASurvivorCharacter::MakeReviveInteraction(ASurvivorCharacter* Reviver, FInteraction& OutInteraction)
@@ -938,7 +1175,7 @@ void ASurvivorCharacter::Respawn(const FVector& Location, const FRotator& Rotati
 	AmmoSupplyElapsed = 0.0f;
 	RespawnTimeLeft = 0.0f;
 	HitSlowTimeLeft = 0.0f;
-	bCrouching = false;
+	ResetCrouch();
 
 	Interaction->Cancel();
 	Weapon->SetTrigger(false);
@@ -963,11 +1200,7 @@ void ASurvivorCharacter::HandleDowned()
 	Interaction->Cancel();
 	Weapon->SetTrigger(false);
 	Weapon->SetAiming(false);
-	if (bCrouching)
-	{
-		bCrouching = false;
-		Stats->RemoveSource(EStatSource::Crouch);
-	}
+	ResetCrouch();
 
 	const FInventorySlot& Secondary = Inventory->GetSlot(ESlot::Secondary);
 	if (Secondary.IsEmpty() || GetItemDef(Secondary.Id).IsMelee())
@@ -990,15 +1223,20 @@ void ASurvivorCharacter::HandleRevived()
 
 void ASurvivorCharacter::HandleDied()
 {
+	bFlashlightOn = false;
 	CloseAugmentOffer();
 	Interaction->Cancel();
 	Weapon->SetTrigger(false);
 	Weapon->SetAiming(false);
 	Weapon->SetDownedPistol(false);
-	bCrouching = false;
+	ResetCrouch();
 	LastFallSpeed = 0.0f;
 
 	StartRagdoll();
+	if (auto* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance()))
+		Anim->StopMontage("", 0.0f);
+	DeathOrbitRotation = DeathOrbitStartRotation;
+
 	Inventory->Clear();
 	Stats->ClearAll();
 	RespawnTimeLeft = GameTuning::RespawnDelay;
@@ -1013,7 +1251,8 @@ void ASurvivorCharacter::HandleDamaged(const FDamageInfo& Info)
 		// 중첩 없이 남은 시간만 다시 채운다
 		HitSlowTimeLeft = GameTuning::ZombieHitSlowTime;
 		PlayZombieHitShake();
-		EscapeNetwork::EmitEffect(*this, EEscapeEffect::ZombieHit);
+		if (Info.bZombieMelee) WeaponFeel->OnZombieMeleeHit();
+		EscapeNetwork::EmitEffect(*this, Info.bZombieMelee ? EEscapeEffect::ZombieMeleeHit : EEscapeEffect::ZombieHit);
 	}
 }
 
@@ -1069,6 +1308,13 @@ void ASurvivorCharacter::ApplyHeldItem(EItemId Id)
 	WeaponFeel->SetHeldItem(Id);
 }
 
+void ASurvivorCharacter::ClientShowAmmoPickup_Implementation()
+{
+	const APlayerController* PC = GetController();
+	if (PC && PC->IsLocalController())
+		if (auto* HUD = Cast<AEscapeHUD>(PC->GetHUD())) HUD->PlayAmmoPickup();
+}
+
 void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 {
 	for (int32 Index = 0; Index < static_cast<int32>(ESlot::Count); ++Index)
@@ -1102,6 +1348,7 @@ void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 	if (GetSkeletalMeshComponent()->IsRagdollActive()) State.Flags |= FEscapeSurvivorState::Ragdoll;
 	if (IsFalling()) State.Flags |= FEscapeSurvivorState::Falling;
 	if (Health->IsBeingRevived()) State.Flags |= FEscapeSurvivorState::BeingRevived;
+	if (bFlashlightOn) State.Flags |= FEscapeSurvivorState::FlashlightOn;
 	if (GetController() && !GetController()->IsLocalController())
 	{
 		if (const AInteractableActor* Target = FindAvailableInteractable())
@@ -1111,19 +1358,31 @@ void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 
 void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 {
+	const bool bWasDead = IsSurvivorDead();
 	Inventory->ApplyPresentation(State.Slots, State.CurrentSlot, (State.Flags & FEscapeSurvivorState::Switching) != 0);
 	Health->ApplyPresentation(State.Life, State.Health, State.MaxHealth, State.TempHealth, State.DownedHealth,
 		(State.Flags & FEscapeSurvivorState::BeingRevived) != 0);
 	Weapon->ApplyPresentation(State.DownedPistol, (State.Flags & FEscapeSurvivorState::Aiming) != 0,
 		State.ReloadProgress, State.ReloadDuration, State.ReloadSequence,
 		State.ShotgunReloadShellCount, State.Spread, State.HitAge, State.HitText);
-	WeaponFeel->SetReplicatedMoveSpeed(State.MoveSpeed);
+	WeaponFeel->SetReplicatedMovement(State.MoveSpeed, (State.Flags & FEscapeSurvivorState::Falling) != 0);
 	Interaction->ApplyPresentation(State.InteractionProgress, State.InteractionText);
-	bCrouching = (State.Flags & FEscapeSurvivorState::Crouching) != 0;
+	if (State.Life == ELifeState::Alive)
+		SetCrouchTarget((State.Flags & FEscapeSurvivorState::Crouching) != 0);
+	else
+		ResetCrouch();
+	bFlashlightOn = (State.Flags & FEscapeSurvivorState::FlashlightOn) != 0;
+	NetworkFlashlightMoveSpeed = State.MoveSpeed;
+	NetworkFlashlightPitch = -State.AimPitch;
 	RespawnTimeLeft = State.RespawnTime;
 	NetworkAimInteractableId = State.AimInteractableId;
 	AZombieActor::bDebugFreezeAI = (State.Flags & FEscapeSurvivorState::ZombieFrozen) != 0;
 	if (!(State.Flags & FEscapeSurvivorState::Ragdoll)) GetSkeletalMeshComponent()->ClearReplicatedRagdollPose();
+	if (bWasDead != IsSurvivorDead())
+	{
+		if (IsSurvivorDead()) DeathOrbitRotation = DeathOrbitStartRotation;
+		UpdateLocalPresentation(GetController() && GetController()->IsLocalController());
+	}
 
 	const EItemId Held = !State.DownedPistol.IsEmpty() ? State.DownedPistol.Id : Inventory->GetCurrent().Id;
 	if (Held != PresentedItem) ApplyHeldItem(Held);
@@ -1299,6 +1558,89 @@ void ASurvivorCharacter::StopHealMontage()
 
 // ---------------- 매 프레임 ----------------
 
+float ASurvivorCharacter::UpdateFirstPersonFocus(float DeltaTime, const FMinimalViewInfo& POV, const FVector& Forward)
+{
+	constexpr float MaxFocusDistance = 20.0f;
+	constexpr float FocusSpeed = 8.0f;
+	float TargetDistance = MaxFocusDistance;
+	if (UWorld* World = GetWorld())
+	{
+		const FRay Ray{ POV.Location, Forward };
+		const FCollisionQueryParams Params(this);
+		// 월드 지형과 캐릭터 캡슐을 모두 검사해 조준점에서 가장 가까운 표면을 찾는다.
+		for (ECollisionChannel Channel : { ECollisionChannel::Visibility, ECollisionChannel::Pawn })
+		{
+			FHitResult Hit;
+			if (World->RaycastSingle(Ray, Hit, TargetDistance, Channel, Params))
+				TargetDistance = std::max(Hit.Distance, POV.NearClip);
+		}
+	}
+
+	if (FirstPersonFocusDistance <= 0.0f)
+		FirstPersonFocusDistance = TargetDistance;
+	else
+		FirstPersonFocusDistance = FMath::Lerp(FirstPersonFocusDistance, TargetDistance, 1.0f - std::exp(-FocusSpeed * DeltaTime));
+	return FirstPersonFocusDistance;
+}
+
+void ASurvivorCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutPOV)
+{
+	Super::CalcCamera(DeltaTime, OutPOV);
+
+	const APlayerController* PC = GetController();
+	if (PC && PC->IsLocalController() && IsSurvivorDead())
+	{
+		// 캡슐이 멈춘 뒤에도 래그돌의 골반 본을 따라간다.
+		FVector Focus = GetActorLocation() + FVector(0.0f, 0.0f, DownedEyeHeight);
+		if (const USkeletalMeshComponent* Mesh = GetSkeletalMeshComponent())
+		{
+			const int32 Pelvis = Mesh->FindBoneIndex("ValveBiped.Bip01_Pelvis");
+			if (Pelvis >= 0)
+				Focus = Mesh->GetBoneWorldMatrix(Pelvis).TransformPosition(FVector::ZeroVector) + FVector(0.0f, 0.0f, 0.15f);
+		}
+
+		OutPOV.Rotation = DeathOrbitRotation;
+		OutPOV.Rotation.Yaw += GetActorRotation().Yaw;
+		const FVector ToCamera = -OutPOV.Rotation.Quaternion().GetForwardVector();
+		OutPOV.Location = Focus + ToCamera * DeathOrbitDistance;
+		if (UWorld* World = GetWorld())
+		{
+			FHitResult Hit;
+			if (World->SweepSingle(FRay(Focus, ToCamera), DeathOrbitDistance, DeathOrbitProbeRadius, Hit,
+				ECollisionChannel::Camera, FCollisionQueryParams(this)))
+				OutPOV.Location = Hit.Location;
+		}
+		FirstPersonFocusDistance = 0.0f;
+		return;
+	}
+
+	FDepthOfFieldSettings& DOF = OutPOV.DepthOfField;
+	if (!PC || !PC->IsLocalController() || !ShouldShowHealthEffects() || DOF.bEnabled)
+	{
+		FirstPersonFocusDistance = 0.0f;
+		return;
+	}
+
+	const FVector Forward = OutPOV.Rotation.Quaternion().GetForwardVector();
+	const bool bThirdPerson = DebugViewMode != 0 || bPinnedView;
+	if (bThirdPerson)
+	{
+		const FVector Chest = GetActorLocation() + FVector(0.0f, 0.0f, GetEyeHeight() + DebugOrbitFocusZOffset);
+		DOF.FocalDistance = std::max(Forward.Dot(Chest - OutPOV.Location), OutPOV.NearClip);
+		FirstPersonFocusDistance = 0.0f;
+	}
+	else
+	{
+		DOF.FocalDistance = UpdateFirstPersonFocus(DeltaTime, OutPOV, Forward);
+	}
+
+	DOF.bEnabled = true;
+	DOF.FocusRange = 0.85f;
+	DOF.FocusFalloffDistance = 5.0f;
+	DOF.NearMaxBlurRadius = bThirdPerson ? 3.0f : 0.0f; // 1인칭 손과 무기는 선명하게 유지한다.
+	DOF.FarMaxBlurRadius = 4.0f;
+}
+
 void ASurvivorCharacter::UpdateMovementSpeed()
 {
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
@@ -1320,7 +1662,7 @@ void ASurvivorCharacter::UpdateMovementSpeed()
 
 	float Speed = bCrouching ? BaseCrouchMoveSpeed : BaseMoveSpeed;
 	Speed *= Stats->Get(EStat::MoveSpeed);
-	if (Health->GetTotalHealth() < GameTuning::LowHealthThreshold)
+	if (IsLowHealth())
 		Speed *= GameTuning::LowHealthSpeedScale;
 	if (HitSlowTimeLeft > 0.0f)
 		Speed *= GameTuning::ZombieHitSlowScale;

@@ -9,6 +9,7 @@
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/Actor/ZombieActor.h"
 #include <algorithm>
 #include <cmath>
 
@@ -41,9 +42,10 @@ bool AZombieSpawnPoint::TryActivate(const FVector& PlayerLocation)
 	return bActivated;
 }
 
-void AZombieSpawnPoint::RecordSpawn(bool bSpecial)
+void AZombieSpawnPoint::RecordSpawn(bool bSpecial, AZombieActor* Zombie)
 {
 	if (!CanSpawn()) return;
+	if (Zombie) SpawnedZombies.Add(Zombie);
 	++SpawnedCount;
 	if (bSpecial) ++SpecialSpawnedCount;
 	if (SpawnedCount >= MaxSpawnCount)
@@ -51,6 +53,20 @@ void AZombieSpawnPoint::RecordSpawn(bool bSpecial)
 		bCleared = true;
 		KRS_LOG(Info, "[ZombieSpawn] {} cleared after {} spawns", GetName(), SpawnedCount);
 	}
+}
+
+void AZombieSpawnPoint::TryRearm(const FVector& NearestPlayerLocation)
+{
+	if (!bRearmWhenClear || !bCleared) return;
+	if ((NearestPlayerLocation - GetActorLocation()).SizeSquared() <= ActivationRadius * ActivationRadius) return;
+	for (AZombieActor* Zombie : SpawnedZombies)
+		if (Zombie && Zombie->IsPooledActive() && !Zombie->IsDead()) return;
+	SpawnedZombies.Empty();
+	SpawnedCount = 0;
+	SpecialSpawnedCount = 0;
+	bActivated = false;
+	bCleared = false;
+	KRS_LOG(Info, "[ZombieSpawn] {} rearmed", GetName());
 }
 
 FVector AZombieSpawnPoint::GetSpawnExtent() const

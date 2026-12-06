@@ -25,8 +25,12 @@ public:
 	// 공중에서 도약 몽타주 끝 자세를 착지할 때까지 유지한다
 	void HoldPounceAirPose();
 	const char* GetVictimPoseMontage() const override;
+	bool TakesHitsForPinnedVictim() const override { return true; }
+	bool AlignsVictimMeshToSelf() const override { return true; }
 
 protected:
+	bool IsSpecialAbilityReady() const override { return PounceCooldownTimer <= 0.0f; }
+	void GetSpecialAbilityRange(float& OutMin, float& OutMax) const override { OutMin = PounceMinRange; OutMax = PounceMaxRange; }
 	void UpdateMovement(float DeltaTime) override;
 	void TryPrimaryAttack(float DeltaTime) override;
 	void OnAbilityNotify(const FString& NotifyName) override;

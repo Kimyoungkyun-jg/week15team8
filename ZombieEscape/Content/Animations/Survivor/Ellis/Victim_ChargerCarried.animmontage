@@ -1,0 +1,10 @@
+{
+  "Version": 1,
+  "Sequence": "FBX/Ellis_Pistol/Ellis_Victim_ChargerCarried.anim.bin",
+  "Slot": "FullBody",
+  "PlayRate": 1.0,
+  "BlendInTime": 0.2,
+  "BlendOutTime": 0.3,
+  "Loop": true,
+  "PreviewMesh": "FBX/Ellis_Pistol/Ellis_Pistol.fbx.bin"
+}

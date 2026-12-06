@@ -40,8 +40,11 @@ public:
 	void Reset();
 
 	void AddRect(const FUIRect& Rect, const FLinearColor& Color);
+	void AddRoundedRect(const FUIRect& Rect, float Radius, const FLinearColor& Color);
 	void AddImage(const FUIRect& Rect, UTexture2D* Texture, const FLinearColor& Tint,
 		float U0 = 0.0f, float U1 = 1.0f);
+	void AddMesh(const TArray<FUIVertex>& MeshVertices, const TArray<uint32>& MeshIndices,
+		UTexture2D* Texture = nullptr);
 	// Justify: 0 왼쪽, 1 가운데, 2 오른쪽. 세로는 항상 가운데.
 	void AddText(const FUIRect& Rect, const FString& Text, const UFont& Font, float FontSize,
 		const FLinearColor& Color, int32 Justify);
@@ -54,6 +57,7 @@ public:
 	const TArray<FUIDrawBatch>& GetBatches() const { return Batches; }
 
 private:
+	FUIDrawBatch& GetBatch(EUIDrawMode Mode, UTexture2D* Texture, float PxRange);
 	void AddQuad(float L, float T, float R, float B, float U0, float V0, float U1, float V1,
 		const FLinearColor& Color, EUIDrawMode Mode, UTexture2D* Texture, float PxRange);
 
