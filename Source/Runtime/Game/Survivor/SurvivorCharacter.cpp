@@ -1008,9 +1008,19 @@ bool ASurvivorCharacter::IsSurvivorDead() const
 
 void ASurvivorCharacter::TakeZombieDamage(int32 DamageAmount, AActor* DamageInstigator)
 {
+	ApplyZombieDamage(DamageAmount, DamageInstigator, false);
+}
+
+void ASurvivorCharacter::TakeZombieMeleeDamage(int32 DamageAmount, AActor* DamageInstigator)
+{
+	ApplyZombieDamage(DamageAmount, DamageInstigator, true);
+}
+
+void ASurvivorCharacter::ApplyZombieDamage(int32 DamageAmount, AActor* DamageInstigator, bool bMelee)
+{
 	UWorld* World = GetWorld();
 	if (!World || !World->HasAuthority() || !Health || DamageAmount <= 0) return;
-	Health->ApplyDamage(FDamageInfo{ static_cast<float>(DamageAmount), EDamageSource::Zombie, DamageInstigator });
+	Health->ApplyDamage(FDamageInfo{ static_cast<float>(DamageAmount), EDamageSource::Zombie, DamageInstigator, bMelee });
 }
 
 bool ASurvivorCharacter::MakeReviveInteraction(ASurvivorCharacter* Reviver, FInteraction& OutInteraction)
@@ -1136,7 +1146,8 @@ void ASurvivorCharacter::HandleDamaged(const FDamageInfo& Info)
 		// 중첩 없이 남은 시간만 다시 채운다
 		HitSlowTimeLeft = GameTuning::ZombieHitSlowTime;
 		PlayZombieHitShake();
-		EscapeNetwork::EmitEffect(*this, EEscapeEffect::ZombieHit);
+		if (Info.bZombieMelee) WeaponFeel->OnZombieMeleeHit();
+		EscapeNetwork::EmitEffect(*this, Info.bZombieMelee ? EEscapeEffect::ZombieMeleeHit : EEscapeEffect::ZombieHit);
 	}
 }
 

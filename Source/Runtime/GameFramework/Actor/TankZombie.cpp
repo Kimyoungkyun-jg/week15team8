@@ -123,7 +123,7 @@ void ATankZombie::ApplyMeleeHit()
 			continue;
 		}
 
-		Survivor->TakeZombieDamage(2, this);
+		Survivor->TakeZombieMeleeDamage(2, this);
 		if (!Survivor->IsSurvivorDead())
 		{
 			const FVector KnockDir = ((HorizDir.SizeSquared() > SMALL_NUMBER ? HorizDir : Forward) + FVector(0.0f, 0.0f, 0.4f)).GetSafeNormal();

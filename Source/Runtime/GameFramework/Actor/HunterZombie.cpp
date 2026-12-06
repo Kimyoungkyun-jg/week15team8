@@ -169,7 +169,7 @@ void AHunterZombie::UpdatePinDamage(float DeltaTime)
 	if (PinDamageTimer >= 1.1f)
 	{
 		PinDamageTimer = 0.0f;
-		PinnedTarget->TakeZombieDamage(1, this);
+		PinnedTarget->TakeZombieMeleeDamage(1, this);
 		if (PinnedTarget->IsSurvivorDead())
 		{
 			EndPin();
@@ -283,7 +283,7 @@ void AHunterZombie::TryPrimaryAttack(float DeltaTime)
 		Diff.Z = 0.0f;
 		if (Diff.SizeSquared() <= AttackRadius * AttackRadius && AttackTimer <= 0.0f)
 		{
-			Target->TakeZombieDamage(1, this);
+			Target->TakeZombieMeleeDamage(1, this);
 			AttackTimer = AttackCooldown;
 			AZombieActor::TryPrimaryAttack(DeltaTime);
 		}
@@ -310,7 +310,7 @@ void AHunterZombie::OnAbilityNotify(const FString& NotifyName)
 			return;
 		}
 		PinDamageTimer = 0.0f;
-		PinnedTarget->TakeZombieDamage(1, this);
+		PinnedTarget->TakeZombieMeleeDamage(1, this);
 		if (PinnedTarget->IsSurvivorDead())
 		{
 			EndPin();

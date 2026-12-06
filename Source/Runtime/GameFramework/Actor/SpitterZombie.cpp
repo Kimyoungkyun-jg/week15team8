@@ -167,7 +167,7 @@ void ASpitterZombie::OnAbilityNotify(const FString& NotifyName)
 			Diff.Z = 0.0f;
 			if (Diff.SizeSquared() <= (AttackRadius + 0.6f) * (AttackRadius + 0.6f))
 			{
-				Target->TakeZombieDamage(1, this);
+				Target->TakeZombieMeleeDamage(1, this);
 			}
 		}
 	}

@@ -950,12 +950,13 @@ void AZombieActor::OnRightHandOverlap(UPrimitiveComponent* Self, AActor* OtherAc
 		Info.Amount = GameTuning::ZombieAttackDamage;
 		Info.Source = EDamageSource::Zombie;
 		Info.Instigator = this;
+		Info.bZombieMelee = true;
 		TargetHealth->ApplyDamage(Info);
 		return;
 	}
 	if (ACharacter* Character = Cast<ACharacter>(OtherActor))
 	{
-		Character->TakeZombieDamage(1, this);
+		Character->TakeZombieMeleeDamage(1, this);
 	}
 }
 

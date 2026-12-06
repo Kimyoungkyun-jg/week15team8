@@ -105,6 +105,7 @@ public:
 	bool ShouldShowHealthEffects() const;
 	bool IsSurvivorDead() const override;
 	void TakeZombieDamage(int32 DamageAmount, AActor* DamageInstigator) override;
+	void TakeZombieMeleeDamage(int32 DamageAmount, AActor* DamageInstigator) override;
 
 	// 빈사 동료를 일으키는 상호작용. 빈사가 아니면 false
 	bool MakeReviveInteraction(ASurvivorCharacter* Reviver, FInteraction& OutInteraction);
@@ -214,6 +215,7 @@ private:
 	void HandleRevived();
 	void HandleDied();       // 래그돌, 인벤토리·스탯 초기화, 부활 타이머 시작
 	void HandleDamaged(const FDamageInfo& Info);   // 상호작용 취소 판정 전달, 좀비 피격 감속·화면 흔들림
+	void ApplyZombieDamage(int32 DamageAmount, AActor* DamageInstigator, bool bMelee);
 	void HandleCurrentSlotChanged(ESlot Slot);     // 무기 메시·자세 교체, 재장전 취소
 	void ApplyHeldItem(EItemId Id);                // 손 소켓 무기(3인칭) + 1인칭 뷰모델 모양
 

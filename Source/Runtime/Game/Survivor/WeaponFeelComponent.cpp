@@ -1448,6 +1448,18 @@ void UWeaponFeelComponent::TickFootsteps(const ASurvivorCharacter& Survivor, boo
 	PlayCue(Cue, ESoundRange::Foley);
 }
 
+void UWeaponFeelComponent::OnZombieMeleeHit()
+{
+	static const FWeaponSoundCue Hit{
+		.Paths = {
+			"Sounds/Zombies/Melee/hit_punch_01.wav", "Sounds/Zombies/Melee/hit_punch_02.wav",
+			"Sounds/Zombies/Melee/hit_punch_03.wav", "Sounds/Zombies/Melee/hit_punch_04.wav",
+		},
+		.Volume = 0.8f,
+	};
+	PlayCue(Hit, ESoundRange::Foley);
+}
+
 void UWeaponFeelComponent::PlayCue(const FWeaponSoundCue& Cue, ESoundRange Range, float PitchJitter)
 {
 	if (!Cue.IsSet()) return;

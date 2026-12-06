@@ -119,6 +119,7 @@ struct FDamageInfo
 	float Amount = 0.0f;
 	EDamageSource Source = EDamageSource::Zombie;
 	AActor* Instigator = nullptr;
+	bool bZombieMelee = false;
 };
 
 // ---------------- 튜닝 값 ----------------
