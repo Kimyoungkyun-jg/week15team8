@@ -43,7 +43,7 @@ private:
 	bool HasLineOfSightTo(const ACharacter* Candidate) const;
 	FVector GetTongueOrigin() const;
 	ACharacter* FindCharacterHitByTongue(const FVector& Origin, const FVector& Direction, float Length, float& OutHitDistance) const;
-	bool IsHoldingTargetPhase() const { return AbilityPhase == PhaseGrabbing || AbilityPhase == PhaseDragging; }
+	bool IsHoldingTargetPhase() const { return AbilityPhase == PhaseGrabbing || AbilityPhase == PhaseDragging || AbilityPhase == PhaseChoking; }
 
 	static constexpr int32 PhaseIdle = 0;
 	static constexpr int32 PhaseAntic = 1;
@@ -51,6 +51,7 @@ private:
 	static constexpr int32 PhaseDragging = 3;
 	static constexpr int32 PhaseExtending = 4;
 	static constexpr int32 PhaseRetracting = 5;
+	static constexpr int32 PhaseChoking = 6;     // 바로 앞까지 끌고 와서 혀로 조르며 할퀸다 (L4D2 tongue_attack_incap_survivor_idle)
 
 	UStaticMeshComponent* TongueBeamComponent = nullptr;
 	ACharacter* GrabbedTarget = nullptr;
@@ -83,4 +84,10 @@ private:
 	float TongueCooldown = 6.0f;
 	UPROPERTY(EditAnywhere)
 	float TongueMissCooldown = 2.5f;
+	UPROPERTY(EditAnywhere)
+	float ChokeStartDistance = 1.7f;    // 생존자가 이 거리(수평, m)까지 끌려오면 조르기로 바꾼다
+	UPROPERTY(EditAnywhere)
+	float DragDamageInterval = 1.0f;
+	UPROPERTY(EditAnywhere)
+	float ChokeDamageInterval = 0.5f;   // 조르며 할퀴는 동안은 더 빨리 피해를 준다
 };

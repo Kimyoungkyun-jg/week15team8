@@ -339,7 +339,7 @@ void ASmokerZombie::UpdateTonguePull(float DeltaTime)
 
 	// 혀에 감긴 동안 계속 숨이 막힌다. 동료가 스모커를 맞히기 전에는 풀리지 않는다
 	DragDamageTimer += DeltaTime;
-	if (DragDamageTimer >= 1.0f)
+	if (DragDamageTimer >= (AbilityPhase == PhaseChoking ? ChokeDamageInterval : DragDamageInterval))
 	{
 		DragDamageTimer = 0.0f;
 		GrabbedTarget->TakeZombieDamage(1, this);
@@ -357,6 +357,18 @@ void ASmokerZombie::UpdateTonguePull(float DeltaTime)
 	{
 		const FVector Step = (HorizontalPull / HorizontalDist) * FMath::Min(TonguePullSpeed * DeltaTime, HorizontalDist - 1.50f);
 		GrabbedTarget->GetRootComponent()->SetWorldLocation(VictimPos + Step, false);
+	}
+
+	// 다 끌고 왔으면 조르며 할퀸다. 동료가 생존자를 밀어 다시 멀어지면 다시 끌어당긴다
+	if (AbilityPhase == PhaseDragging && HorizontalDist <= ChokeStartDistance)
+	{
+		SetAbilityState(PhaseChoking, GrabbedTarget);
+		PlayAbilityMontage("Animations/Smoker_TongueChoke.animmontage", 1.0f);
+	}
+	else if (AbilityPhase == PhaseChoking && HorizontalDist > ChokeStartDistance + 1.0f)
+	{
+		SetAbilityState(PhaseDragging, GrabbedTarget);
+		PlayAbilityMontage("Animations/Smoker_TongueDrag.animmontage", 1.0f);
 	}
 
 	const FVector Origin = GetTongueOrigin();
@@ -447,14 +459,16 @@ void ASmokerZombie::UpdateTongueVisual()
 		return;
 	}
 
-	// 보이는 혀는 입(머리 뼈)에서 시작한다. 끌고 가는 동안 스모커가 웅크려 머리가 캡슐 기준 입 높이보다 낮아진다
+	// 보이는 혀는 입(혀뿌리 뼈 jiggle_tongue1)에서 시작한다. 끌고 가는 동안 스모커가 웅크려
+	// 입이 캡슐 기준 높이(GetTongueOrigin)보다 훨씬 낮아지므로 뼈 위치를 쓴다
 	FVector Start = GetTongueOrigin();
 	if (const USkeletalMeshComponent* Mesh = GetSkeletalMeshComponent())
 	{
-		const int32 HeadIndex = Mesh->FindBoneIndex("ValveBiped.Bip01_Head1");
-		if (HeadIndex >= 0)
+		int32 MouthIndex = Mesh->FindBoneIndex("ValveBiped.jiggle_tongue1");
+		if (MouthIndex < 0) MouthIndex = Mesh->FindBoneIndex("ValveBiped.Bip01_Head1");
+		if (MouthIndex >= 0)
 		{
-			Start = Mesh->GetBoneWorldMatrix(HeadIndex).TransformPosition(FVector(0.0f, 0.0f, 0.0f));
+			Start = Mesh->GetBoneWorldMatrix(MouthIndex).TransformPosition(FVector(0.0f, 0.0f, 0.0f));
 		}
 	}
 	FVector Dir = FVector::ZeroVector;
@@ -501,7 +515,8 @@ void ASmokerZombie::UpdateTongueVisual()
 	const USceneComponent* Parent = TongueBeamComponent->GetAttachParent();
 	const FVector ParentScale = Parent ? Parent->GetWorldScale3D() : FVector(1.0f, 1.0f, 1.0f);
 	const auto SafeDiv = [](float Value, float Divisor) { return std::fabs(Divisor) > SMALL_NUMBER ? Value / Divisor : Value; };
-	TongueBeamComponent->SetRelativeScale3D(FVector(SafeDiv(Length, ParentScale.X), SafeDiv(1.0f, ParentScale.Y), SafeDiv(1.0f, ParentScale.Z)));
+	constexpr float TongueThickness = 0.5f;   // 메시 기본 굵기(폭 0.2m)의 절반. 끌려가는 생존자 시점에서 화면을 덮지 않게 한다
+	TongueBeamComponent->SetRelativeScale3D(FVector(SafeDiv(Length, ParentScale.X), SafeDiv(TongueThickness, ParentScale.Y), SafeDiv(TongueThickness, ParentScale.Z)));
 }
 
 void ASmokerZombie::Tick(float DeltaTime)
@@ -546,6 +561,8 @@ void ASmokerZombie::Tick(float DeltaTime)
 const char* ASmokerZombie::GetVictimPoseMontage() const
 {
 	// 혀에 감기면 바닥에 누운 채 끌려간다 (L4D2 Idle_Tongued_Dragging_Ground)
+	// 바로 앞까지 끌려오면 바닥에서 목이 졸린다 (L4D2 Idle_Tongued_choking_ground)
+	if (AbilityPhase == PhaseChoking) return "Animations/Survivor/Victim_TongueChoke.animmontage";
 	return IsHoldingTargetPhase() ? "Animations/Survivor/Victim_TongueDrag.animmontage" : nullptr;
 }
 

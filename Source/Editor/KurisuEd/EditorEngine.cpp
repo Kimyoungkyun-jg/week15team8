@@ -562,12 +562,24 @@ namespace
 				// 혀끝은 생존자 가슴 뼈에 붙는다(뼈가 없으면 캡슐 중심 위 0.25m). 몸통 캡슐 안이면 닿은 것으로 본다
 				const float TipError = bTongueShown ? (TongueTip - Survivor->GetActorLocation()).Size() : -1.0f;
 				const bool bTongueReaches = bTongueShown && TipError < 1.0f;
+				// 바로 앞까지 끌고 오면 조르기(AbilityPhase 6)로 넘어가는가. 혀 클립 루트 모션 때문에 스모커가 뜨지 않는가
+				bool bChoked = false;
+				float MaxSmokerZ = Smoker->GetActorLocation().Z;
+				for (int32 Step = 0; Step < 160 && !bChoked; ++Step)
+				{
+					World->Tick(0.025f);
+					MaxSmokerZ = FMath::Max(MaxSmokerZ, Smoker->GetActorLocation().Z);
+					if (Smoker->GetAbilityPhase() == 6) bChoked = true;
+				}
+				const bool bGrounded = MaxSmokerZ < 1.2f;
 				const bool bDamaged = Survivor->GetHealth() < InitialHp;
 				Smoker->ApplyDamage(999, Survivor);
 				World->Tick(0.025f);
 				const bool bReleasedOnDeath = !Survivor->IsControlLocked() && Smoker->IsDead();
-				RecordCheck("Single_Smoker", bEverLocked && bPulledCloser && bDamaged && bReleasedOnDeath && bTongueReaches,
+				RecordCheck("Single_Smoker", bEverLocked && bPulledCloser && bDamaged && bReleasedOnDeath && bTongueReaches && bChoked && bGrounded,
 					FString("Locked=") + (bEverLocked ? "Y" : "N")
+						+ " Choke=" + (bChoked ? "Y" : "N")
+						+ " MaxZ=" + std::to_string(MaxSmokerZ)
 						+ " TongueShown=" + (bTongueShown ? "Y" : "N")
 						+ " TipError=" + std::to_string(TipError)
 						+ " Pulled=" + (bPulledCloser ? "Y" : "N")
@@ -876,7 +888,7 @@ namespace
 			for (int32 Step = 0; Step < 140; ++Step)
 			{
 				PumpNetStep(nullptr, nullptr);
-				if (ServerDriver && ServerDriver->GetConnectionCount() >= 2 && ServerSmoker->GetAbilityPhase() == 3)
+				if (ServerDriver && ServerDriver->GetConnectionCount() >= 2 && (ServerSmoker->GetAbilityPhase() == 3 || ServerSmoker->GetAbilityPhase() == 6))
 				{
 					// 상태 복제 전송을 위해 몇 프레임 더 진행한다
 					for (int32 Extra = 0; Extra < 15; ++Extra) PumpNetStep(nullptr, nullptr);
@@ -900,7 +912,7 @@ namespace
 			const bool bSmokerPhaseRep = ClientASmoker && ClientASmoker->GetAbilityPhase() == ServerSmoker->GetAbilityPhase()
 				&& ClientASmoker->GetPinnedTargetNetActorId() == ServerSmoker->GetPinnedTargetNetActorId()
 				&& ClientASmoker->GetPinnedTargetNetActorId() > 0
-				&& ServerSmoker->GetAbilityPhase() == 3;
+				&& (ServerSmoker->GetAbilityPhase() == 3 || ServerSmoker->GetAbilityPhase() == 6);
 			const bool bHunterDeadRep = ClientAHunter && ClientAHunter->IsDead();
 			const bool bPoolRep = ClientAPool && ClientAPool->IsPoolActive() && ClientAPool->GetPoolRadius() > 3.0f;
 

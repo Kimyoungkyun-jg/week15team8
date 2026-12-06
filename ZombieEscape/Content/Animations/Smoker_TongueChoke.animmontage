@@ -1,0 +1,11 @@
+{
+  "Version": 1,
+  "Sequence": "FBX/Smoker_All/Smoker_All_tongue_attack_incap_survivor_idle.anim.bin",
+  "Slot": "UpperBody",
+  "PlayRate": 1.0,
+  "BlendInTime": 0.25,
+  "BlendOutTime": 0.1,
+  "Loop": true,
+  "PreviewMesh": "FBX/Smoker_All/Smoker_All.fbx.bin",
+  "Notifies": []
+}
