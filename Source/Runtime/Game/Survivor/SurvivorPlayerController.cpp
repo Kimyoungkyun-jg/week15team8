@@ -3,6 +3,11 @@
 #include "Game/EscapeHUD.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Engine/World.h"
+#include "GameFramework/Actor/ChargerZombie.h"
+#include "GameFramework/Actor/HunterZombie.h"
+#include "GameFramework/Actor/SmokerZombie.h"
+#include "GameFramework/Actor/SpitterZombie.h"
+#include "GameFramework/Actor/TankZombie.h"
 #include "GameFramework/GameMode.h"
 #include <chrono>
 
@@ -52,6 +57,13 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 			Survivor && Survivor->IsInputLocked(), World && World->IsPaused());
 	}
 	if (bAugmentMenuOpen) return;
+
+	if (Key == KeyOf(EKeyCode::Tilde))
+	{
+		if (bDown && !bControlsGuideOpen) SetDeveloperOverlayOpen(!bDeveloperOverlayOpen);
+		return;
+	}
+	if (bDeveloperOverlayOpen) return;
 
 	if (Key == KeyOf(EKeyCode::Tab))
 	{
@@ -115,7 +127,7 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 
 void ASurvivorPlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 {
-	if (bAugmentMenuOpen) return;
+	if (bAugmentMenuOpen || bDeveloperOverlayOpen) return;
 	if (bControlsGuideOpen) return;
 
 	if (Axis == EGameInputAxis::MouseWheel)
@@ -162,19 +174,36 @@ void ASurvivorPlayerController::ClearInputState()
 void ASurvivorPlayerController::SetAugmentMenuOpen(bool bOpen)
 {
 	if (!IsLocalController() || bAugmentMenuOpen == bOpen) return;
-	ClearInputState();
+	if (bOpen) SetDeveloperOverlayOpen(false);
 	bAugmentMenuOpen = bOpen;
+	SetMenuCursor(bOpen);
+}
+
+void ASurvivorPlayerController::SetDeveloperOverlayOpen(bool bOpen)
+{
+	if (!IsLocalController() || bDeveloperOverlayOpen == bOpen) return;
+	auto* EscapeHUD = Cast<AEscapeHUD>(GetHUD());
+	if (bOpen && (!EscapeHUD || !EscapeHUD->SetDeveloperOverlayVisible(true))) return;
+	if (!bOpen && EscapeHUD) EscapeHUD->SetDeveloperOverlayVisible(false);
+
+	bDeveloperOverlayOpen = bOpen;
+	SetMenuCursor(bOpen);
+}
+
+void ASurvivorPlayerController::SetMenuCursor(bool bOpen)
+{
+	ClearInputState();
 	if (bOpen)
 	{
 		bPreviousFreeCursorInput = UsesFreeCursorInput();
-		PreviousAugmentCursorMode = GetCursorMode();
+		PreviousMenuCursorMode = GetCursorMode();
 		SetPlayerMouseMode(EPlayerMouseMode::RightDragLook);
 		SetCursorMode(ECursorMode::Free);
 	}
 	else
 	{
 		SetPlayerMouseMode(bPreviousFreeCursorInput ? EPlayerMouseMode::RightDragLook : EPlayerMouseMode::Default);
-		SetCursorMode(PreviousAugmentCursorMode);
+		SetCursorMode(PreviousMenuCursorMode);
 	}
 }
 
@@ -243,6 +272,13 @@ void ASurvivorPlayerController::HandleAction(EAction Action)
 	}
 
 	if (!IsInputAllowed()) return;
+	if (Action >= EAction::GrantAugmentFirst && Action < EAction::Count)
+	{
+		const int32 Id = static_cast<int32>(Action) - static_cast<int32>(EAction::GrantAugmentFirst) + 1;
+		Survivor->OnDebugGrantAugment(static_cast<EEscapeAugment>(Id));
+		return;
+	}
+
 	switch (Action)
 	{
 	case EAction::PrimaryOn: Survivor->OnPrimary(true); break;
@@ -259,7 +295,16 @@ void ASurvivorPlayerController::HandleAction(EAction Action)
 	case EAction::WheelNext: Survivor->OnWheel(1); break;
 	case EAction::WheelPrev: Survivor->OnWheel(-1); break;
 	case EAction::SpawnZombie: Survivor->OnDebugSpawnZombie(); break;
+	case EAction::SpawnAugmentPickup: Survivor->OnDebugSpawnAugmentPickup(); break;
 	case EAction::ToggleZombieFreeze: Survivor->OnDebugToggleZombieFreeze(); break;
+	case EAction::SpawnSmoker: Survivor->OnDebugSpawnZombie(ASmokerZombie::StaticClass()); break;
+	case EAction::SpawnHunter: Survivor->OnDebugSpawnZombie(AHunterZombie::StaticClass()); break;
+	case EAction::SpawnSpitter: Survivor->OnDebugSpawnZombie(ASpitterZombie::StaticClass()); break;
+	case EAction::SpawnCharger: Survivor->OnDebugSpawnZombie(AChargerZombie::StaticClass()); break;
+	case EAction::SpawnTank: Survivor->OnDebugSpawnZombie(ATankZombie::StaticClass()); break;
+	case EAction::SelectNick: case EAction::SelectCoach: case EAction::SelectRochelle: case EAction::SelectEllis:
+		Survivor->SetSurvivorCharacterIndex(static_cast<int32>(Action) - static_cast<int32>(EAction::SelectNick));
+		break;
 	default: break;
 	}
 }

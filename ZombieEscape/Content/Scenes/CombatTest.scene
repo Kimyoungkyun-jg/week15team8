@@ -33,6 +33,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -91,6 +92,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -136,6 +138,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -146,7 +149,7 @@
                             "Parent": "",
                             "Properties": {
                                 "AttachSocketName": "",
-                                "Intensity": 0.5,
+                                "Intensity": 0.3499999940395355,
                                 "LightColor": 4294967295,
                                 "ShadowBias": 0.5,
                                 "ShadowResolutionScale": 1.0,
@@ -173,6 +176,7 @@
                                 "bAutoActivate": true,
                                 "bCastShadows": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -229,6 +233,7 @@
                                 "bHiddenInGame": true,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -273,6 +278,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -288,7 +294,7 @@
                                 "CascadeTransitionFraction": 0.30000001192092896,
                                 "DynamicShadowCascades": 4,
                                 "DynamicShadowDistanceMovableLight": 300.0,
-                                "Intensity": 0.4000000059604645,
+                                "Intensity": 0.30000001192092896,
                                 "LightColor": 4294967295,
                                 "ShadowBias": 0.5,
                                 "ShadowDistanceFadeoutFraction": 0.10000000149011612,
@@ -316,6 +322,7 @@
                                 "bAutoActivate": true,
                                 "bCastShadows": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -372,6 +379,7 @@
                                 "bHiddenInGame": true,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -434,6 +442,7 @@
                                 "bHiddenInGame": true,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -479,6 +488,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -535,6 +545,7 @@
                                 "bHiddenInGame": true,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -597,6 +608,7 @@
                                 "bHiddenInGame": true,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -642,6 +654,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -700,6 +713,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -763,6 +777,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -773,6 +788,7 @@
                     "Properties": {
                         "PickupKey": "Pistol",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -809,6 +825,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -867,6 +884,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -911,6 +929,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -969,6 +988,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -1032,6 +1052,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -1042,6 +1063,7 @@
                     "Properties": {
                         "PickupKey": "SMG",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -1078,6 +1100,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -1136,6 +1159,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -1180,6 +1204,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -1238,6 +1263,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -1301,6 +1327,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -1311,6 +1338,7 @@
                     "Properties": {
                         "PickupKey": "AssaultRifle",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -1347,6 +1375,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -1405,6 +1434,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -1449,6 +1479,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -1507,6 +1538,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -1570,6 +1602,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -1580,6 +1613,7 @@
                     "Properties": {
                         "PickupKey": "Shotgun",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -1616,6 +1650,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -1674,6 +1709,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -1718,6 +1754,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -1776,6 +1813,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -1839,6 +1877,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -1849,6 +1888,7 @@
                     "Properties": {
                         "PickupKey": "Sniper",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -1885,6 +1925,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -1943,6 +1984,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -1987,6 +2029,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -2045,6 +2088,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -2108,6 +2152,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -2118,6 +2163,7 @@
                     "Properties": {
                         "PickupKey": "Axe",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -2154,6 +2200,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -2212,6 +2259,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -2256,6 +2304,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -2314,6 +2363,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -2377,6 +2427,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -2387,6 +2438,7 @@
                     "Properties": {
                         "PickupKey": "Katana",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -2423,6 +2475,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -2481,6 +2534,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -2525,6 +2579,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -2583,6 +2638,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -2646,6 +2702,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -2656,6 +2713,7 @@
                     "Properties": {
                         "PickupKey": "Machete",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -2692,6 +2750,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -2750,6 +2809,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -2794,6 +2854,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -2852,6 +2913,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -2915,6 +2977,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -2925,6 +2988,7 @@
                     "Properties": {
                         "PickupKey": "Medkit",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -2961,6 +3025,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -3019,6 +3084,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -3082,6 +3148,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -3092,6 +3159,7 @@
                     "Properties": {
                         "PickupKey": "Medkit",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -3128,6 +3196,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -3186,6 +3255,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -3249,6 +3319,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -3259,6 +3330,7 @@
                     "Properties": {
                         "PickupKey": "Medkit",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -3295,6 +3367,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -3353,6 +3426,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -3416,6 +3490,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -3426,6 +3501,7 @@
                     "Properties": {
                         "PickupKey": "Medkit",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -3462,6 +3538,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -3520,6 +3597,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -3564,6 +3642,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -3622,6 +3701,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -3685,6 +3765,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -3695,6 +3776,7 @@
                     "Properties": {
                         "PickupKey": "Pills",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -3731,6 +3813,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -3789,6 +3872,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -3852,6 +3936,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -3862,6 +3947,7 @@
                     "Properties": {
                         "PickupKey": "Pills",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -3898,6 +3984,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -3956,6 +4043,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -4019,6 +4107,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -4029,6 +4118,7 @@
                     "Properties": {
                         "PickupKey": "Pills",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -4065,6 +4155,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -4123,6 +4214,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -4186,6 +4278,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -4196,6 +4289,7 @@
                     "Properties": {
                         "PickupKey": "Pills",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -4232,6 +4326,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -4290,6 +4385,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -4334,6 +4430,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -4392,6 +4489,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -4455,6 +4553,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -4465,6 +4564,7 @@
                     "Properties": {
                         "PickupKey": "Adrenaline",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -4501,6 +4601,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -4559,6 +4660,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -4622,6 +4724,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -4632,6 +4735,7 @@
                     "Properties": {
                         "PickupKey": "Adrenaline",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -4668,6 +4772,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -4726,6 +4831,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -4789,6 +4895,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -4799,6 +4906,7 @@
                     "Properties": {
                         "PickupKey": "Adrenaline",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -4835,6 +4943,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -4893,6 +5002,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -4956,6 +5066,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -4966,6 +5077,7 @@
                     "Properties": {
                         "PickupKey": "Adrenaline",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -5002,6 +5114,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -5060,6 +5173,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -5104,6 +5218,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -5162,6 +5277,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -5225,6 +5341,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -5235,6 +5352,7 @@
                     "Properties": {
                         "PickupKey": "Ammo",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -5271,6 +5389,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -5308,7 +5427,7 @@
                                     "Location": {
                                         "X": 1.5,
                                         "Y": 0.0,
-                                        "Z": 1.7
+                                        "Z": 1.7000000476837158
                                     },
                                     "Rotation": {
                                         "W": 1.0,
@@ -5329,6 +5448,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": true,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bUseComplexAsSimpleCollision": false,
                                 "bVisible": true
                             }
@@ -5392,6 +5512,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -5402,6 +5523,7 @@
                     "Properties": {
                         "PickupKey": "Augment",
                         "ScriptPath": "",
+                        "TakenByMask": 0,
                         "bActorEnableCollision": true,
                         "bInfinite": false,
                         "bReplicates": true
@@ -5438,6 +5560,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -5496,6 +5619,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -5540,6 +5664,7 @@
                                 },
                                 "bAutoActivate": true,
                                 "bHiddenInGame": false,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         },
@@ -5602,6 +5727,7 @@
                                 "bHiddenInGame": false,
                                 "bReceiveShadow": false,
                                 "bReceivesDecals": true,
+                                "bReplicates": false,
                                 "bVisible": true
                             }
                         }
@@ -5623,6 +5749,7 @@
         },
         "Properties": {
             "GameModeClassName": "AEscapeGameMode",
+            "GameModeScriptPath": "",
             "GlobalTimeDilation": 1.0,
             "HUDClassName": "",
             "PlayerControllerClassName": "ASurvivorPlayerController",

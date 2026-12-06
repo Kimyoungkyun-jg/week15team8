@@ -548,10 +548,10 @@ void ASurvivorCharacter::OnDebugToggleZombieFreeze()
 	KRS_LOG(Info, "[Debug] Zombie freeze {}", AZombieActor::bDebugFreezeAI ? "ON" : "OFF");
 }
 
-void ASurvivorCharacter::OnDebugSpawnZombie()
+void ASurvivorCharacter::OnDebugSpawnZombie(UClass* ZombieClass)
 {
 	UWorld* World = GetWorld();
-	if (!World) return;
+	if (!World || !World->HasAuthority()) return;
 
 	// 조준한 곳(최대 15m)의 바닥·벽 바로 앞에 세운다. 아무것도 없으면 정면 8m, 발 높이
 	constexpr float MaxDistance = 15.0f;
@@ -576,7 +576,7 @@ void ASurvivorCharacter::OnDebugSpawnZombie()
 	ToPlayer.Z = 0.0f;
 	const float Yaw = FMath::RadiansToDegrees(std::atan2(ToPlayer.Y, ToPlayer.X));
 	const FTransform SpawnTransform(FRotator(0.0f, Yaw, 0.0f), Location);
-	AActor* Zombie = World->SpawnActor(AZombieActor::StaticClass(), NAME_None, &SpawnTransform);
+	AActor* Zombie = World->SpawnActor(ZombieClass ? ZombieClass : AZombieActor::StaticClass(), NAME_None, &SpawnTransform);
 	KRS_LOG(Info, "[Debug] Spawn zombie {} at ({:.1f}, {:.1f}, {:.1f})",
 		Zombie ? Zombie->GetName() : FString("FAILED"), Location.X, Location.Y, Location.Z);
 }

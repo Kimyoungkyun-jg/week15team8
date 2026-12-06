@@ -20,6 +20,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Math/MathUtility.h"
 #include "Network/LanProtocol.h"
+#include "UI/Button.h"
 #include "UI/Image.h"
 #include "UI/TextBlock.h"
 #include "UI/UserWidget.h"
@@ -39,6 +40,22 @@ namespace
 	constexpr float HitMarkerTime = 0.15f;
 	constexpr float RespawnVignetteIntensity = 0.65f;
 	constexpr float AimVignetteIntensity = 1.2f;   // 정조준: 스코프처럼 가장자리를 강하게 어둡게 한다
+
+	using EAction = ELanSurvivorAction;
+	struct FDeveloperChoice
+	{
+		const char* Label;
+		EAction Action;
+	};
+	constexpr FDeveloperChoice ZombieChoices[] = {
+		{ "일반 좀비", EAction::SpawnZombie }, { "스모커", EAction::SpawnSmoker },
+		{ "헌터", EAction::SpawnHunter }, { "스피터", EAction::SpawnSpitter },
+		{ "차저", EAction::SpawnCharger }, { "탱크", EAction::SpawnTank },
+	};
+	constexpr FDeveloperChoice CharacterChoices[] = {
+		{ "닉", EAction::SelectNick }, { "코치", EAction::SelectCoach },
+		{ "로셸", EAction::SelectRochelle }, { "엘리스", EAction::SelectEllis },
+	};
 
 	constexpr auto HealthFill = "Content/UI/HUD/Gauges/Fill_Green.png";
 	constexpr auto DangerFill = "Content/UI/HUD/Gauges/Fill_Red.png";
@@ -174,6 +191,15 @@ namespace
 
 			const ASurvivorCharacter* Teammate = Teammates[Index];
 			UpdateHealth(*Card, Teammate);
+
+			if (UImage* Background = FindChild<UImage>(*Card, "Background"))
+			{
+				const bool bDowned = Teammate && Teammate->GetLifeState() == ELifeState::Downed;
+				Background->ColorAndOpacity = bDowned
+					? FLinearColor(1.0f, 0.70f, 0.70f, 1.0f)
+					: FLinearColor(1.0f, 1.0f, 1.0f, 1.0f);
+			}
+
 			if (!Teammate) continue;
 
 			const UInventoryComponent* Inventory = Teammate->GetInventory();
@@ -457,7 +483,7 @@ namespace
 	void UpdateHUDState(const UPanelWidget& Root, const ASurvivorCharacter& Survivor)
 	{
 		FString State = Survivor.IsCrouching() ? "앉음" : "";
-		if (AZombieActor::bDebugFreezeAI) State += State.empty() ? "[F6] 좀비 정지 중" : "   [F6] 좀비 정지 중";
+		if (AZombieActor::bDebugFreezeAI) State += State.empty() ? "[F6] 좀비 AI 비활성화" : "   [F6] 좀비 AI 비활성화";
 		SetText(Root, "HUDState", State);
 	}
 }
@@ -481,6 +507,165 @@ bool AEscapeHUD::ToggleControlsGuide()
 	return bShowGuide;
 }
 
+void AEscapeHUD::BuildDeveloperOverlay(UPanelWidget& Root, ASurvivorPlayerController& Controller)
+{
+	const auto AddPanel = [&Root](float Width, float Height)
+	{
+		auto* Panel = NewObject<UPanelWidget>(nullptr);
+		Panel->Anchors = FVector4(0.0f, 0.5f, 0.0f, 0.5f);
+		Panel->AlignmentY = 0.5f;
+		Panel->Offsets = FVector4(32.0f, 0.0f, Width, Height);
+
+		auto* Background = NewObject<UImage>(nullptr);
+		Background->Anchors = FVector4(0.0f, 0.0f, 1.0f, 1.0f);
+		Background->Offsets = FVector4(0.0f, 0.0f, 0.0f, 0.0f);
+		Background->ColorAndOpacity = FLinearColor(0.045f, 0.055f, 0.075f, 0.97f);
+		Background->Visibility = static_cast<int32>(EUIVisibility::HitTestInvisible);
+		Panel->AddChild(Background);
+		Root.AddChild(Panel);
+		return Panel;
+	};
+
+	const auto AddText = [](UPanelWidget& Parent, const char* Text, float Size, const FVector4& Offsets)
+	{
+		auto* Label = NewObject<UTextBlock>(nullptr);
+		Label->SetText(Text);
+		Label->FontSize = Size;
+		Label->bAutoSize = false;
+		Label->Offsets = Offsets;
+		Label->Visibility = static_cast<int32>(EUIVisibility::HitTestInvisible);
+		Parent.AddChild(Label);
+		return Label;
+	};
+	const auto AddButton = [&](UPanelWidget& Parent, const char* Text, const FVector4& Rect, std::function<void()> OnClicked)
+	{
+		auto* Button = NewObject<UButton>(nullptr);
+		Button->Offsets = Rect;
+		Button->OnClicked = std::move(OnClicked);
+		Parent.AddChild(Button);
+
+		auto* Label = AddText(*Button, Text, 19.0f, FVector4(0.0f, 4.0f, Rect.Z, 30.0f));
+		Label->Justification = 1;
+		return Label;
+	};
+	auto* Panel = AddPanel(356.0f, 521.0f);
+	AddText(*Panel, "개발자 모드", 27.0f, FVector4(18.0f, 12.0f, 240.0f, 38.0f));
+	AddButton(*Panel, "닫기 (`)", FVector4(256.0f, 12.0f, 82.0f, 38.0f), [this]
+	{
+		if (auto* PC = Cast<ASurvivorPlayerController>(GetOwningPlayerController()))
+			PC->SetDeveloperOverlayOpen(false);
+	});
+	AddButton(*Panel, "좀비 AI 비활성화", FVector4(18.0f, 62.0f, 320.0f, 38.0f),
+		[&Controller] { Controller.QueueAction(EAction::ToggleZombieFreeze); })->WidgetName = "DeveloperZombieAI";
+
+	AddText(*Panel, "좀비 스폰 · 조준 위치", 18.0f, FVector4(18.0f, 110.0f, 320.0f, 28.0f));
+	for (int32 Index = 0; Index < static_cast<int32>(std::size(ZombieChoices)); ++Index)
+	{
+		const auto& Choice = ZombieChoices[Index];
+		AddButton(*Panel, Choice.Label, FVector4(18.0f + Index % 2 * 164.0f, 138.0f + Index / 2 * 40.0f, 156.0f, 36.0f),
+			[&Controller, Action = Choice.Action] { Controller.QueueAction(Action); });
+	}
+
+	AddText(*Panel, "캐릭터 변경", 18.0f, FVector4(18.0f, 262.0f, 320.0f, 28.0f));
+	for (int32 Index = 0; Index < static_cast<int32>(std::size(CharacterChoices)); ++Index)
+	{
+		const auto& Choice = CharacterChoices[Index];
+		auto* Label = AddButton(*Panel, Choice.Label, FVector4(18.0f + Index % 2 * 164.0f, 290.0f + Index / 2 * 40.0f, 156.0f, 36.0f),
+			[&Controller, Action = Choice.Action] { Controller.QueueAction(Action); });
+		Label->WidgetName = "DeveloperCharacter" + std::to_string(Index);
+	}
+
+	AddButton(*Panel, "픽업 판정 박스 표시", FVector4(18.0f, 377.0f, 320.0f, 38.0f),
+		[this] { bShowPickupBounds = !bShowPickupBounds; })->WidgetName = "DeveloperPickupBounds";
+
+	AddButton(*Panel, "증강 픽업 스폰 · 무작위 3택 1", FVector4(18.0f, 421.0f, 320.0f, 38.0f),
+		[&Controller] { Controller.QueueAction(EAction::SpawnAugmentPickup); });
+
+	constexpr int32 FirstAugment = 1;
+	constexpr int32 AugmentCount = static_cast<int32>(EEscapeAugment::Count) - FirstAugment;
+	const float CatalogY = 100.0f + ((AugmentCount + 1) / 2) * 41.0f;
+	auto* AugmentPanel = AddPanel(456.0f, CatalogY + 78.0f);
+	AugmentPanel->WidgetName = "DeveloperAugmentPanel";
+	AugmentPanel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
+	AddButton(*Panel, "전체 증강 · 직접 부여", FVector4(18.0f, 465.0f, 320.0f, 38.0f), [Panel, AugmentPanel]
+	{
+		Panel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
+		AugmentPanel->Visibility = static_cast<int32>(EUIVisibility::Visible);
+	});
+
+	AddText(*AugmentPanel, "증강 직접 부여", 27.0f, FVector4(18.0f, 12.0f, 290.0f, 38.0f));
+	AddButton(*AugmentPanel, "뒤로", FVector4(356.0f, 12.0f, 82.0f, 38.0f), [Panel, AugmentPanel]
+	{
+		AugmentPanel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
+		Panel->Visibility = static_cast<int32>(EUIVisibility::Visible);
+	});
+	AddText(*AugmentPanel, "선택한 증강을 내 캐릭터에 부여합니다.", 18.0f, FVector4(18.0f, 59.0f, 420.0f, 30.0f));
+	for (int32 Index = 0; Index < AugmentCount; ++Index)
+	{
+		const auto Augment = static_cast<EEscapeAugment>(Index + FirstAugment);
+		const auto Action = static_cast<EAction>(static_cast<int32>(EAction::GrantAugmentFirst) + Index);
+		const FVector4 Rect(18.0f + Index % 2 * 214.0f, 100.0f + Index / 2 * 41.0f, 206.0f, 36.0f);
+		auto* Label = AddButton(*AugmentPanel, GetEscapeAugmentName(Augment), Rect,
+			[&Controller, Action] { Controller.QueueAction(Action); });
+		Label->WidgetName = "DeveloperAugment" + std::to_string(Index + FirstAugment);
+	}
+
+	AddText(*AugmentPanel, "미구현 증강", 17.0f, FVector4(18.0f, CatalogY, 420.0f, 27.0f));
+	auto* CatalogOnly = AddText(*AugmentPanel, "수류탄 보급   ·   퓨즈", 17.0f, FVector4(18.0f, CatalogY + 29.0f, 420.0f, 27.0f));
+	CatalogOnly->RenderOpacity = 0.6f;
+}
+
+bool AEscapeHUD::SetDeveloperOverlayVisible(bool bVisible)
+{
+	if (!DeveloperOverlay && bVisible)
+	{
+		auto* Controller = Cast<ASurvivorPlayerController>(GetOwningPlayerController());
+		if (!Controller) return false;
+
+		DeveloperOverlay = NewObject<UUserWidget>(nullptr);
+		DeveloperOverlay->SetOwningWorld(GetWorld());
+		DeveloperOverlay->OnDestroyed = [this] { DeveloperOverlay = nullptr; };
+		auto* Root = NewObject<UCanvasPanel>(nullptr);
+		DeveloperOverlay->SetRootWidget(Root);
+		BuildDeveloperOverlay(*Root, *Controller);
+		DeveloperOverlay->AddToViewport(100);
+		if (!DeveloperOverlay->IsInViewport())
+		{
+			DeveloperOverlay->Destroy();
+			return false;
+		}
+	}
+	if (!DeveloperOverlay) return false;
+	DeveloperOverlay->Visibility = static_cast<int32>(bVisible ? EUIVisibility::Visible : EUIVisibility::Collapsed);
+	return true;
+}
+
+void AEscapeHUD::UpdateDeveloperOverlay(const ASurvivorCharacter& Survivor)
+{
+	if (!DeveloperOverlay || !DeveloperOverlay->IsVisible()) return;
+	const auto* Panel = DeveloperOverlay->GetRootWidget();
+
+	SetText(*Panel, "DeveloperZombieAI", AZombieActor::bDebugFreezeAI ? "좀비 AI 비활성화 [켜짐]" : "좀비 AI 비활성화 [꺼짐]");
+	SetText(*Panel, "DeveloperPickupBounds", bShowPickupBounds ? "픽업 판정 박스 표시 [켜짐]" : "픽업 판정 박스 표시 [꺼짐]");
+	for (int32 Index = 0; Index < static_cast<int32>(std::size(CharacterChoices)); ++Index)
+		SetText(*Panel, "DeveloperCharacter" + std::to_string(Index),
+			FString(Survivor.GetSurvivorCharacterIndex() == Index ? "✓ " : "") + CharacterChoices[Index].Label);
+
+	const auto* AugmentPanel = FindChild<UPanelWidget>(*Panel, "DeveloperAugmentPanel");
+	if (!AugmentPanel || !AugmentPanel->IsVisible()) return;
+	for (int32 Id = 1; Id < static_cast<int32>(EEscapeAugment::Count); ++Id)
+	{
+		auto* Label = FindChild<UTextBlock>(*AugmentPanel, "DeveloperAugment" + std::to_string(Id));
+		if (!Label) continue;
+
+		const auto Augment = static_cast<EEscapeAugment>(Id);
+		const bool bAvailable = Survivor.CanAcquireAugment(Augment);
+		Label->SetText(FString(Survivor.HasAugment(Augment) ? "✓ " : "") + GetEscapeAugmentName(Augment));
+		Label->GetParent()->Visibility = static_cast<int32>(bAvailable ? EUIVisibility::Visible : EUIVisibility::HitTestInvisible);
+		Label->GetParent()->RenderOpacity = bAvailable ? 1.0f : 0.5f;
+	}
+}
+
 void AEscapeHUD::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
@@ -489,6 +674,7 @@ void AEscapeHUD::Tick(float DeltaTime)
 
 	const APlayerController* PC = GetOwningPlayerController();
 	const auto* Survivor = PC ? Cast<ASurvivorCharacter>(PC->GetPawn()) : nullptr;
+	if (Survivor) UpdateDeveloperOverlay(*Survivor);
 	const AInteractableActor* Target = Survivor ? Survivor->FindAvailableInteractable() : nullptr;
 	if (Survivor) Survivor->GetWeaponFeel()->SetInteractionFocus(Target != nullptr);
 
@@ -552,7 +738,9 @@ void AEscapeHUD::EndPlay()
 		if (const auto* Survivor = Cast<ASurvivorCharacter>(Controller->GetPawn()))
 			Survivor->GetWeaponFeel()->SetInteractionFocus(false);
 		Controller->SetAugmentMenuOpen(false);
+		Controller->SetDeveloperOverlayOpen(false);
 	}
+	if (DeveloperOverlay) DeveloperOverlay->Destroy();
 	SetHudVignette(0.0f);
 	Super::EndPlay();
 }

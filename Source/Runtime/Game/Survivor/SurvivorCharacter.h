@@ -61,7 +61,7 @@ public:
 	bool IsPinnedBySpecialZombie() const;
 	void AddDebugOrbitInput(float DeltaYaw, float DeltaPitch);
 	void OnDebugToggleZombieFreeze();  // F6: 모든 좀비 이동·공격 정지 토글
-	void OnDebugSpawnZombie();         // F7: 조준한 곳에 좀비 한 마리 소환
+	void OnDebugSpawnZombie(UClass* ZombieClass = nullptr); // 조준한 곳에 좀비 한 마리 소환
 	void OnDebugCycleCharacter();      // C: 생존자 4인 메시 순환 전환 (애니메이션 공유 확인용)
 
 	// 생존자 캐릭터 외형 교체 (0=Nick, 1=Coach, 2=Rochelle, 3=Ellis)
@@ -130,6 +130,9 @@ public:
 	int32 GetMagazineCapacity(EItemId Item) const;
 	void OnMeleeKills(int32 Count);
 	bool CanStartAugmentOffer() const;
+	bool CanAcquireAugment(EEscapeAugment Augment) const;
+	void OnDebugSpawnAugmentPickup();
+	void OnDebugGrantAugment(EEscapeAugment Augment);
 	void BeginAugmentOffer(APickupActor& Pickup);
 	bool HasAugmentOffer() const { return AugmentOfferId != 0; }
 	// 증강 선택 중이거나 지역이 끝나 통계를 보는 중이면 이동·시점·행동 입력을 막는다
@@ -162,7 +165,6 @@ private:
 	UFUNCTION(Client, Reliable)
 	void ClientAugmentState(int32 OfferId, int32 First, int32 Second, int32 Third, int32 RerollFlags, int32 Selected, int32 Removed);
 
-	bool CanAcquireAugment(EEscapeAugment Augment) const;
 	TArray<EEscapeAugment> GetAvailableAugments() const;
 	void PublishAugmentOffer(EEscapeAugment Selected, EEscapeAugment Removed = EEscapeAugment::None);
 	void CloseAugmentOffer(EEscapeAugment Selected = EEscapeAugment::None);
