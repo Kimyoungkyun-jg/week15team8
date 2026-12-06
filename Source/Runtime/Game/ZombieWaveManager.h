@@ -5,6 +5,8 @@
 #include "Game/ZombieSplineSystem.h"
 #include "Game/ZombieHitQuery.h"
 #include "Game/ZombieCrowdMovement.h"
+#include <array>
+#include <functional>
 
 class AZombieSpawnPoint;
 class AZombieWaveWaypoint;
@@ -21,7 +23,8 @@ public:
 	bool StartWave(AZombieWaveTrigger& Trigger, const TArray<AZombieSpawnPoint*>& Points,
 		const TArray<AZombieWaveWaypoint*>& Waypoints,
 		const FVector& Goal, const FNavigationSystem& Navigation);
-	void Tick(float DeltaTime);
+	void Tick(float DeltaTime,
+		const std::function<bool(int32, const FVector&, const FVector&)>& SpawnSpecial);
 	void UpdateGoals(const TArray<FVector>& Players, const FNavigationSystem& Navigation, float DeltaTime);
 	const FZombieDataStore& GetZombieData() const { return Zombies; }
 	FZombieDataStore& GetZombieData() { return Zombies; }
@@ -40,10 +43,14 @@ private:
 		TArray<FZombieHandle> LastSpawned;
 		TArray<FVector> DropStarts;
 		TArray<float> DropSpawnCooldowns;
+		std::array<int32, 5> SpecialRemaining{};
 		uint32 Id = 0;
 		int32 Spawned = 0;
+		int32 SpecialSpawned = 0;
 		uint32 NextPoint = 0;
+		uint32 NextSpecialType = 0;
 		float SpawnCredit = 0.0f;
+		float SpecialSpawnCooldown = 0.0f;
 		float RepathTime = 0.0f;
 		FVector Goal = FVector::ZeroVector;
 	};

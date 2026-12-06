@@ -123,7 +123,11 @@ void AEscapeGameMode::Tick(float DeltaTime)
 				if (auto* Player = Cast<ASurvivorCharacter>(Actor); Player && !Player->IsSurvivorDead())
 					AlivePlayers.Add(Player->GetActorLocation());
 	WaveManager.UpdateGoals(AlivePlayers, GetWorld()->GetNavigationSystem(), DeltaTime);
-	WaveManager.Tick(DeltaTime);
+	WaveManager.Tick(DeltaTime, [this](int32 Type, const FVector& Position, const FVector& Direction)
+		{
+			const float Yaw = std::atan2(Direction.Y, Direction.X) * (180.0f / PI);
+			return AcquireZombie(Type, FTransform(FRotator(0.0f, Yaw, 0.0f), Position)) != nullptr;
+		});
 	int32 ActivePooledActors = 0;
 	for (ULevel* Level : GetWorld()->GetLevels())
 		if (Level)

@@ -15,7 +15,9 @@ bool FZombieWaveManager::StartWave(AZombieWaveTrigger& Trigger, const TArray<AZo
 	const TArray<AZombieWaveWaypoint*>& Waypoints,
 	const FVector& Goal, const FNavigationSystem& Navigation)
 {
-	if (Points.IsEmpty() || Trigger.TotalZombies <= 0 || !std::isfinite(Trigger.SpawnPerSecond) ||
+	if (Points.IsEmpty() || Trigger.TotalZombies < 0 ||
+		(Trigger.TotalZombies == 0 && !Trigger.HasSpecialSpawns()) ||
+		!std::isfinite(Trigger.SpawnPerSecond) ||
 		Trigger.SpawnPerSecond <= 0.0f)
 		return false;
 	for (const FActiveWave& Wave : Waves)
@@ -23,6 +25,8 @@ bool FZombieWaveManager::StartWave(AZombieWaveTrigger& Trigger, const TArray<AZo
 	FActiveWave Wave;
 	Wave.Trigger = &Trigger;
 	Wave.Goal = Goal;
+	Wave.SpecialRemaining = { std::max(0, Trigger.SmokerCount), std::max(0, Trigger.HunterCount),
+		std::max(0, Trigger.SpitterCount), std::max(0, Trigger.ChargerCount), std::max(0, Trigger.TankCount) };
 	const bool bLogPathFailures = PathFailureLogCooldown <= 0.0f;
 	bool bAnyPathFailure = false;
 	for (AZombieSpawnPoint* Point : Points)
@@ -155,7 +159,8 @@ void FZombieWaveManager::UpdateGoals(const TArray<FVector>& Players,
 	}
 }
 
-void FZombieWaveManager::Tick(float DeltaTime)
+void FZombieWaveManager::Tick(float DeltaTime,
+	const std::function<bool(int32, const FVector&, const FVector&)>& SpawnSpecial)
 {
 	if (!std::isfinite(DeltaTime) || DeltaTime <= 0.0f) return;
 	PathFailureLogCooldown = std::max(0.0f, PathFailureLogCooldown - DeltaTime);
@@ -203,18 +208,26 @@ void FZombieWaveManager::Tick(float DeltaTime)
 		if (FZombieData* Zombie = Zombies.Find(Snapshot.Handle))
 			Zombie->AnimationPhase = std::fmod(Zombie->AnimationPhase + DeltaTime * 1.5f, 1.0f);
 	}
+	const auto HasPendingSpecials = [](const FActiveWave& Wave)
+		{
+			return std::any_of(Wave.SpecialRemaining.begin(), Wave.SpecialRemaining.end(),
+				[](int32 Count) { return Count > 0; });
+		};
 	for (FActiveWave& Wave : Waves)
 	{
 		for (float& Cooldown : Wave.DropSpawnCooldowns)
 			Cooldown = std::max(0.0f, Cooldown - DeltaTime);
-		if (!Wave.Trigger || Wave.Points.IsEmpty() || Wave.Spawned >= Wave.Trigger->TotalZombies ||
-			Zombies.GetAliveCount() >= FZombieDataStore::MaxAliveZombies) continue;
+		Wave.SpecialSpawnCooldown = std::max(0.0f, Wave.SpecialSpawnCooldown - DeltaTime);
+		if (!Wave.Trigger || Wave.Points.IsEmpty() ||
+			(Wave.Spawned >= Wave.Trigger->TotalZombies && !HasPendingSpecials(Wave))) continue;
 		Wave.SpawnCredit = std::min(32.0f, Wave.SpawnCredit + DeltaTime * Wave.Trigger->SpawnPerSecond);
-		while (Wave.SpawnCredit >= 1.0f && Wave.Spawned < Wave.Trigger->TotalZombies &&
-			Zombies.GetAliveCount() < FZombieDataStore::MaxAliveZombies)
+		while (Wave.SpawnCredit >= 1.0f &&
+			(Wave.Spawned < Wave.Trigger->TotalZombies || HasPendingSpecials(Wave)))
 		{
+			const bool bPendingSpecial = HasPendingSpecials(Wave);
 			uint32 PathId = 0;
 			int32 SpawnPointIndex = -1;
+			bool bBlockedNormal = false;
 			FVector Position, Direction;
 			for (int32 Attempt = 0; Attempt < Wave.Points.Num(); ++Attempt)
 			{
@@ -225,13 +238,48 @@ void FZombieWaveManager::Tick(float DeltaTime)
 				const FZombieData* Previous = Zombies.Find(Wave.LastSpawned[PointIndex]);
 				const FVector PreviousStart = Position + FVector(-Direction.Y, Direction.X, 0.0f).GetSafeNormal() *
 					(Previous ? Previous->LaneOffset : 0.0f);
-				if (!Wave.Points[PointIndex]->bDropFromRoof && Previous &&
-					(Previous->Position - PreviousStart).SizeSquared() < 1.0f) continue;
+				const bool bBlocked = !Wave.Points[PointIndex]->bDropFromRoof && Previous &&
+					(Previous->Position - PreviousStart).SizeSquared() < 1.0f;
+				if (bBlocked && !bPendingSpecial) continue;
 				PathId = Wave.PathIds[PointIndex];
 				SpawnPointIndex = static_cast<int32>(PointIndex);
+				bBlockedNormal = bBlocked;
 				break;
 			}
 			if (PathId == 0)
+			{
+				Wave.SpawnCredit = std::min(Wave.SpawnCredit, 1.0f);
+				break;
+			}
+			if (bPendingSpecial && Wave.SpecialSpawnCooldown <= 0.0f && SpawnSpecial)
+			{
+				const FVector Right(-Direction.Y, Direction.X, 0.0f);
+				const FVector SpecialPosition = Position + Right.GetSafeNormal() *
+					(static_cast<float>(Wave.SpecialSpawned % 5 - 2) * 0.55f);
+				bool bSpawnedSpecial = false;
+				for (uint32 Attempt = 0; Attempt < 5; ++Attempt)
+				{
+					const uint32 TypeIndex = (Wave.NextSpecialType + Attempt) % 5;
+					if (Wave.SpecialRemaining[TypeIndex] <= 0 ||
+						!SpawnSpecial(static_cast<int32>(TypeIndex + 1), SpecialPosition, Direction)) continue;
+					--Wave.SpecialRemaining[TypeIndex];
+					Wave.NextSpecialType = (TypeIndex + 1) % 5;
+					++Wave.SpecialSpawned;
+					Wave.SpecialSpawnCooldown = 0.3f;
+					--Wave.SpawnCredit;
+					bSpawnedSpecial = true;
+					break;
+				}
+				if (bSpawnedSpecial)
+				{
+					if (Wave.Spawned == Wave.Trigger->TotalZombies && !HasPendingSpecials(Wave))
+						KRS_LOG(Info, "[ZombieWave] {} completed: {} common, {} special",
+							Wave.Trigger->WaveId, Wave.Spawned, Wave.SpecialSpawned);
+					continue;
+				}
+			}
+			if (Wave.Spawned >= Wave.Trigger->TotalZombies ||
+				Zombies.GetAliveCount() >= FZombieDataStore::MaxAliveZombies || bBlockedNormal)
 			{
 				Wave.SpawnCredit = std::min(Wave.SpawnCredit, 1.0f);
 				break;
@@ -269,8 +317,9 @@ void FZombieWaveManager::Tick(float DeltaTime)
 			Zombie->AnimationPhase = static_cast<float>((Handle.Index * 37u) % 100u) / 100.0f;
 			--Wave.SpawnCredit;
 			++Wave.Spawned;
-			if (Wave.Spawned == Wave.Trigger->TotalZombies)
-				KRS_LOG(Info, "[ZombieWave] {} completed spawning {} zombies", Wave.Trigger->WaveId, Wave.Spawned);
+			if (Wave.Spawned == Wave.Trigger->TotalZombies && !HasPendingSpecials(Wave))
+				KRS_LOG(Info, "[ZombieWave] {} completed: {} common, {} special",
+					Wave.Trigger->WaveId, Wave.Spawned, Wave.SpecialSpawned);
 		}
 	}
 }
