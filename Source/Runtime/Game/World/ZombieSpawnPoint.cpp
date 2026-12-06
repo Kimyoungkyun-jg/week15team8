@@ -9,6 +9,7 @@
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
+#include <algorithm>
 #include <cmath>
 
 AZombieSpawnPoint::AZombieSpawnPoint()
@@ -18,6 +19,15 @@ AZombieSpawnPoint::AZombieSpawnPoint()
 	Box->BoxExtent = FVector(4.0f, 4.0f, 2.0f);
 	Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Box->bGenerateOverlapEvents = false;
+}
+
+AZombieWaveWaypoint::AZombieWaveWaypoint()
+{
+	UBoxComponent* Marker = CreateDefaultSubobject<UBoxComponent>("Marker");
+	SetRootComponent(Marker);
+	Marker->BoxExtent = FVector(0.35f, 0.35f, 0.8f);
+	Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Marker->bGenerateOverlapEvents = false;
 }
 
 bool AZombieSpawnPoint::TryActivate(const FVector& PlayerLocation)
@@ -46,6 +56,16 @@ void AZombieSpawnPoint::RecordSpawn(bool bSpecial)
 FVector AZombieSpawnPoint::GetSpawnExtent() const
 {
 	return Box ? Box->GetScaledBoxExtent() : FVector::ZeroVector;
+}
+
+FVector AZombieSpawnPoint::GetDropStartLocation() const
+{
+	FVector Start = MakeSpawnTransform(0.0f, 0.0f, 0.0f).Location;
+	const FVector TowardLanding(DropLandingOffset.X, DropLandingOffset.Y, 0.0f);
+	const FVector Extent = GetSpawnExtent();
+	const float Approach = std::max(0.0f, std::max(Extent.X, Extent.Y) - 0.5f);
+	Start += TowardLanding.GetSafeNormal() * std::min(Approach, TowardLanding.Length());
+	return Start;
 }
 
 FTransform AZombieSpawnPoint::MakeSpawnTransform(float OffsetX, float OffsetY, float Yaw) const

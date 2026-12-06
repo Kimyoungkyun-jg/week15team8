@@ -481,6 +481,7 @@ void FViewportsPanel::DrawSpawnMenu(FEditorViewportClient& Client)
 	Spawn("Tank Zombie", ATankZombie::StaticClass());
     Spawn("Zombie Spawn Volume", AZombieSpawnVolume::StaticClass());
 	Spawn("Zombie Spawn Point", AZombieSpawnPoint::StaticClass());
+	Spawn("Zombie Wave Waypoint", AZombieWaveWaypoint::StaticClass());
 	Spawn("Zombie Wave Trigger", AZombieWaveTrigger::StaticClass());
 	Spawn("Stocking Actor", AStockingActor::StaticClass());
     Spawn("Text", ATextRenderActor::StaticClass());

@@ -290,6 +290,7 @@ void AEscapeGameMode::UpdateZombieSpawnPoints()
 	if (!World || !World->HasAuthority()) return;
 	TArray<ASurvivorCharacter*> Players;
 	TArray<AZombieSpawnPoint*> Points;
+	TArray<AZombieWaveWaypoint*> Waypoints;
 	TArray<AZombieWaveTrigger*> Triggers;
 	for (ULevel* Level : World->GetLevels())
 	{
@@ -298,6 +299,7 @@ void AEscapeGameMode::UpdateZombieSpawnPoints()
 		{
 			if (auto* Player = Cast<ASurvivorCharacter>(Actor); Player && !Player->IsSurvivorDead()) Players.Add(Player);
 			if (auto* Point = Cast<AZombieSpawnPoint>(Actor)) Points.Add(Point);
+			if (auto* Waypoint = Cast<AZombieWaveWaypoint>(Actor)) Waypoints.Add(Waypoint);
 			if (auto* Trigger = Cast<AZombieWaveTrigger>(Actor)) Triggers.Add(Trigger);
 		}
 	}
@@ -324,7 +326,8 @@ void AEscapeGameMode::UpdateZombieSpawnPoints()
 		for (ASurvivorCharacter* Player : Players)
 		{
 			if (Trigger->IsPlayerInside(Player->GetActorLocation()) &&
-				WaveManager.StartWave(*Trigger, WavePoints, Trigger->GetActorLocation(), World->GetNavigationSystem()))
+				WaveManager.StartWave(*Trigger, WavePoints, Waypoints,
+					Trigger->GetActorLocation(), World->GetNavigationSystem()))
 			{
 				Trigger->MarkActivated();
 				break;

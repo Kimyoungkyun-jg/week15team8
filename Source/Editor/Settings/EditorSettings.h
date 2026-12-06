@@ -75,6 +75,7 @@ struct FEditorSettings
 
 	bool bShowNavigation = false;
 	bool bShowNavigationPath = true;
+	bool bShowZombieWavePaths = true;
 	ENavDebugAgentSelection NavigationAgentSelection = ENavDebugAgentSelection::Default;
 	FGuid NavigationPresetId;
 	ENavMeshDrawMode NavigationDrawMode = ENavMeshDrawMode::FinalNavMesh;

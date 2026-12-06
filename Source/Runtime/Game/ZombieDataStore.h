@@ -36,6 +36,11 @@ struct FZombieData
 	float LaneOffset = 0.0f;
 	float AnimationPhase = 0.0f;
 	float StunRemaining = 0.0f;
+	FVector DropStart = FVector::ZeroVector;
+	FVector DropLanding = FVector::ZeroVector;
+	float DropElapsed = 0.0f;
+	float DropDuration = 0.0f;
+	bool bDropping = false;
 	EZombieLOD LOD = EZombieLOD::Spline;
 	AZombieActor* CombatActor = nullptr;
 	bool bAlive = false;

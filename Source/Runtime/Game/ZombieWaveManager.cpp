@@ -5,12 +5,14 @@
 #include "Game/GameTypes.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "Navigation/NavigationSystem.h"
+#include "Render/LineBatcher.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
 #include <limits>
 
 bool FZombieWaveManager::StartWave(AZombieWaveTrigger& Trigger, const TArray<AZombieSpawnPoint*>& Points,
+	const TArray<AZombieWaveWaypoint*>& Waypoints,
 	const FVector& Goal, const FNavigationSystem& Navigation)
 {
 	if (Points.IsEmpty() || Trigger.TotalZombies <= 0 || !std::isfinite(Trigger.SpawnPerSecond) ||
@@ -22,30 +24,93 @@ bool FZombieWaveManager::StartWave(AZombieWaveTrigger& Trigger, const TArray<AZo
 	Wave.Trigger = &Trigger;
 	Wave.Goal = Goal;
 	const bool bLogPathFailures = PathFailureLogCooldown <= 0.0f;
+	bool bAnyPathFailure = false;
 	for (AZombieSpawnPoint* Point : Points)
 	{
 		if (!Point || Point->WaveId != Trigger.WaveId) continue;
-		const uint32 PathId = Splines.AddNavPath(Navigation, Point->GetActorLocation(), Goal);
+		TArray<AZombieWaveWaypoint*> RouteActors;
+		if (!Point->RouteId.empty())
+		{
+			for (AZombieWaveWaypoint* Waypoint : Waypoints)
+				if (Waypoint && Waypoint->RouteId == Point->RouteId) RouteActors.Add(Waypoint);
+			std::sort(RouteActors.begin(), RouteActors.end(), [](const auto* A, const auto* B)
+				{ return A->Order < B->Order; });
+			if (RouteActors.IsEmpty())
+			{
+				bAnyPathFailure = true;
+				if (bLogPathFailures)
+					KRS_LOG(Warning, "[ZombieWave] {} has no waypoints for route {}", Point->GetName(), Point->RouteId);
+				continue;
+			}
+			bool bDuplicateOrder = false;
+			for (int32 Index = 1; Index < RouteActors.Num(); ++Index)
+				if (RouteActors[Index - 1]->Order == RouteActors[Index]->Order) bDuplicateOrder = true;
+			if (bDuplicateOrder)
+			{
+				bAnyPathFailure = true;
+				if (bLogPathFailures)
+					KRS_LOG(Warning, "[ZombieWave] {} route {} has duplicate waypoint orders", Point->GetName(), Point->RouteId);
+				continue;
+			}
+		}
+		TArray<FVector> Route;
+		for (const AZombieWaveWaypoint* Waypoint : RouteActors) Route.Add(Waypoint->GetActorLocation());
+		const FVector PathStart = Point->bDropFromRoof
+			? Point->GetDropLandingLocation() : Point->GetActorLocation();
+		FVector DropStart = FVector::ZeroVector;
+		if (Point->bDropFromRoof) DropStart = Point->GetDropStartLocation();
+		if (Point->bDropFromRoof && DropStart.Z - PathStart.Z < 2.0f)
+		{
+			bAnyPathFailure = true;
+			if (bLogPathFailures)
+				KRS_LOG(Warning, "[ZombieWave] {} roof spawn point {} needs a ground landing position", Trigger.WaveId, Point->GetName());
+			continue;
+		}
+		int32 FailedSegment = -1;
+		const uint32 PathId = Splines.AddNavPathVia(Navigation, PathStart, Route, Goal, &FailedSegment);
 		if (PathId == 0)
 		{
+			bAnyPathFailure = true;
 			// 경로 생성 실패 지점 기록
 			if (bLogPathFailures)
-				KRS_LOG(Warning, "[ZombieWave] {} spawn point {} has no nav path to goal", Trigger.WaveId, Point->GetName());
+			{
+				if (FailedSegment >= 0 && FailedSegment < RouteActors.Num())
+					KRS_LOG(Warning, "[ZombieWave] {} cannot reach waypoint {} (order {})", Point->GetName(),
+						RouteActors[FailedSegment]->GetName(), RouteActors[FailedSegment]->Order);
+				else
+					KRS_LOG(Warning, "[ZombieWave] {} spawn point {} has no nav path to goal", Trigger.WaveId, Point->GetName());
+			}
 			continue;
 		}
 		Wave.Points.Add(Point);
 		Wave.PathIds.Add(PathId);
+		Wave.Routes.Add(std::move(Route));
 		Wave.LastSpawned.Add(FZombieHandle{});
+		Wave.DropStarts.Add(DropStart);
+		Wave.DropSpawnCooldowns.Add(0.0f);
 	}
+	if (bLogPathFailures && bAnyPathFailure) PathFailureLogCooldown = 5.0f;
 	if (Wave.Points.IsEmpty())
 	{
-		if (bLogPathFailures) PathFailureLogCooldown = 5.0f;
 		return false;
 	}
 	Wave.Id = NextWaveId++;
 	if (NextWaveId == 0) ++NextWaveId;
 	Waves.Add(std::move(Wave));
 	return true;
+}
+
+void FZombieWaveManager::DrawDebug(FLineBatcher& Lines) const
+{
+	Splines.DrawDebug(Lines);
+	for (const FActiveWave& Wave : Waves)
+		for (int32 Index = 0; Index < Wave.Points.Num(); ++Index)
+		{
+			if (!Wave.Points[Index] || !Wave.Points[Index]->bDropFromRoof) continue;
+			FVector Landing, Direction;
+			if (Splines.Evaluate(Wave.PathIds[Index], 0.0f, Landing, Direction))
+				Lines.AddLine(Wave.DropStarts[Index], Landing, FVector4(1.0f, 0.3f, 0.2f, 1.0f));
+		}
 }
 
 void FZombieWaveManager::UpdateGoals(const TArray<FVector>& Players,
@@ -69,12 +134,15 @@ void FZombieWaveManager::UpdateGoals(const TArray<FVector>& Players,
 		bool bUpdated = false;
 		for (int32 Index = 0; Index < Wave.Points.Num(); ++Index)
 		{
-			if (!Wave.Points[Index] || !Splines.ReplaceNavPath(Wave.PathIds[Index], Navigation,
-				Wave.Points[Index]->GetActorLocation(), Goal)) continue;
+			if (!Wave.Points[Index]) continue;
+			const FVector PathStart = Wave.Points[Index]->bDropFromRoof
+				? Wave.Points[Index]->GetDropLandingLocation() : Wave.Points[Index]->GetActorLocation();
+			if (!Splines.ReplaceNavPathVia(Wave.PathIds[Index], Navigation, PathStart,
+				Wave.Routes[Index], Goal)) continue;
 			bUpdated = true;
 			for (const FZombieData& Snapshot : Zombies.GetAll())
 			{
-				if (!Snapshot.bAlive || Snapshot.PathId != Wave.PathIds[Index] ||
+				if (!Snapshot.bAlive || Snapshot.bDropping || Snapshot.PathId != Wave.PathIds[Index] ||
 					Snapshot.LOD == EZombieLOD::Combat) continue;
 				FZombieData* Zombie = Zombies.Find(Snapshot.Handle);
 				float Distance = 0.0f;
@@ -108,16 +176,37 @@ void FZombieWaveManager::Tick(float DeltaTime)
 		if (Snapshot.bAlive && Snapshot.StunRemaining > 0.0f)
 			if (FZombieData* Zombie = Zombies.Find(Snapshot.Handle))
 				Zombie->StunRemaining = std::max(0.0f, Zombie->StunRemaining - DeltaTime);
+	for (const FZombieData& Snapshot : Zombies.GetAll())
+	{
+		if (!Snapshot.bAlive || !Snapshot.bDropping) continue;
+		FZombieData* Zombie = Zombies.Find(Snapshot.Handle);
+		if (!Zombie) continue;
+		const FVector Previous = Zombie->Position;
+		Zombie->DropElapsed = std::min(Zombie->DropDuration, Zombie->DropElapsed + DeltaTime);
+		const float Alpha = Zombie->DropElapsed / Zombie->DropDuration;
+		Zombie->Position = Zombie->DropStart + (Zombie->DropLanding - Zombie->DropStart) * Alpha;
+		Zombie->Position.Z = Zombie->DropStart.Z +
+			(Zombie->DropLanding.Z - Zombie->DropStart.Z) * Alpha * Alpha;
+		Zombie->Velocity = (Zombie->Position - Previous) / DeltaTime;
+		if (Zombie->DropElapsed >= Zombie->DropDuration)
+		{
+			Zombie->Position = Zombie->DropLanding;
+			Zombie->bDropping = false;
+			Zombie->DistanceAlongPath = 0.0f;
+		}
+	}
 	Splines.Advance(Zombies, DeltaTime);
 	CrowdMovement.Tick(Zombies, Splines, DeltaTime);
 	for (const FZombieData& Snapshot : Zombies.GetAll())
 	{
-		if (!Snapshot.bAlive || Snapshot.LOD == EZombieLOD::Combat) continue;
+		if (!Snapshot.bAlive || Snapshot.bDropping || Snapshot.LOD == EZombieLOD::Combat) continue;
 		if (FZombieData* Zombie = Zombies.Find(Snapshot.Handle))
 			Zombie->AnimationPhase = std::fmod(Zombie->AnimationPhase + DeltaTime * 1.5f, 1.0f);
 	}
 	for (FActiveWave& Wave : Waves)
 	{
+		for (float& Cooldown : Wave.DropSpawnCooldowns)
+			Cooldown = std::max(0.0f, Cooldown - DeltaTime);
 		if (!Wave.Trigger || Wave.Points.IsEmpty() || Wave.Spawned >= Wave.Trigger->TotalZombies ||
 			Zombies.GetAliveCount() >= FZombieDataStore::MaxAliveZombies) continue;
 		Wave.SpawnCredit = std::min(32.0f, Wave.SpawnCredit + DeltaTime * Wave.Trigger->SpawnPerSecond);
@@ -132,10 +221,12 @@ void FZombieWaveManager::Tick(float DeltaTime)
 				const uint32 PointIndex = Wave.NextPoint % static_cast<uint32>(Wave.Points.Num());
 				++Wave.NextPoint;
 				if (!Wave.Points[PointIndex] || !Splines.Evaluate(Wave.PathIds[PointIndex], 0.0f, Position, Direction)) continue;
+				if (Wave.Points[PointIndex]->bDropFromRoof && Wave.DropSpawnCooldowns[PointIndex] > 0.0f) continue;
 				const FZombieData* Previous = Zombies.Find(Wave.LastSpawned[PointIndex]);
 				const FVector PreviousStart = Position + FVector(-Direction.Y, Direction.X, 0.0f).GetSafeNormal() *
 					(Previous ? Previous->LaneOffset : 0.0f);
-				if (Previous && (Previous->Position - PreviousStart).SizeSquared() < 1.0f) continue;
+				if (!Wave.Points[PointIndex]->bDropFromRoof && Previous &&
+					(Previous->Position - PreviousStart).SizeSquared() < 1.0f) continue;
 				PathId = Wave.PathIds[PointIndex];
 				SpawnPointIndex = static_cast<int32>(PointIndex);
 				break;
@@ -163,6 +254,17 @@ void FZombieWaveManager::Tick(float DeltaTime)
 			Zombie->LaneOffset = static_cast<float>(static_cast<int32>(Handle.Index % 5u) - 2) * 0.55f;
 			Zombie->Position += FVector(-Direction.Y, Direction.X, 0.0f).GetSafeNormal() * Zombie->LaneOffset;
 			Zombie->Velocity = Direction * Zombie->MoveSpeed;
+			if (Wave.Points[SpawnPointIndex]->bDropFromRoof)
+			{
+				Zombie->DropLanding = Zombie->Position;
+				Zombie->DropStart = Wave.DropStarts[SpawnPointIndex];
+				Zombie->DropStart += FVector(-Direction.Y, Direction.X, 0.0f).GetSafeNormal() * Zombie->LaneOffset;
+				Zombie->Position = Zombie->DropStart;
+				Zombie->Velocity = FVector::ZeroVector;
+				Zombie->DropDuration = std::sqrt(2.0f * (Zombie->DropStart.Z - Zombie->DropLanding.Z) / 9.81f);
+				Zombie->bDropping = true;
+				Wave.DropSpawnCooldowns[SpawnPointIndex] = 0.35f;
+			}
 			Wave.LastSpawned[SpawnPointIndex] = Handle;
 			Zombie->AnimationPhase = static_cast<float>((Handle.Index * 37u) % 100u) / 100.0f;
 			--Wave.SpawnCredit;

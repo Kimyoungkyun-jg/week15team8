@@ -18,9 +18,105 @@
 #include "GameFramework/Actor/SpotLightActor.h"
 #include "Engine/World.h"
 #include "Engine/Level.h"
+#include "Game/World/ZombieSpawnPoint.h"
+#include "Game/World/ZombieWaveTrigger.h"
+#include "Game/ZombieSplineSystem.h"
 #include "GameFramework/Actor.h"
 #include "Asset/AssetManager.h"
 #include "Editor/LandscapeEditor/LandscapeEdMode.h"
+#include <algorithm>
+#include <chrono>
+
+namespace
+{
+	void DrawZombieWaveRoutePreview(UWorld* World, FLineBatcher& Lines)
+	{
+		TArray<AZombieWaveWaypoint*> Waypoints;
+		TArray<AZombieSpawnPoint*> SpawnPoints;
+		TArray<AZombieWaveTrigger*> Triggers;
+		for (ULevel* Level : World->GetLevels())
+			if (Level)
+				for (AActor* Actor : Level->GetActors())
+				{
+					if (auto* Point = Cast<AZombieSpawnPoint>(Actor)) SpawnPoints.Add(Point);
+					if (auto* Waypoint = Cast<AZombieWaveWaypoint>(Actor)) Waypoints.Add(Waypoint);
+					if (auto* Trigger = Cast<AZombieWaveTrigger>(Actor)) Triggers.Add(Trigger);
+				}
+		static UWorld* CachedWorld = nullptr;
+		static std::chrono::steady_clock::time_point NextRefresh;
+		static FZombieSplineSystem CachedPaths;
+		static TArray<FVector> FailedStarts;
+		static TArray<FVector> DropStarts;
+		static TArray<FVector> DropLandings;
+		const auto Now = std::chrono::steady_clock::now();
+		if (CachedWorld != World || Now >= NextRefresh)
+		{
+			CachedWorld = World;
+			NextRefresh = Now + std::chrono::milliseconds(500);
+			CachedPaths = FZombieSplineSystem{};
+			FailedStarts.Reset();
+			DropStarts.Reset();
+			DropLandings.Reset();
+			for (const AZombieSpawnPoint* Point : SpawnPoints)
+			{
+				if (Point->WaveId.empty()) continue;
+				if (Point->bDropFromRoof)
+				{
+					DropStarts.Add(Point->GetDropStartLocation());
+					DropLandings.Add(Point->GetDropLandingLocation());
+				}
+				TArray<AZombieWaveWaypoint*> Route;
+				for (AZombieWaveWaypoint* Waypoint : Waypoints)
+					if (!Point->RouteId.empty() && Waypoint->RouteId == Point->RouteId) Route.Add(Waypoint);
+				std::sort(Route.begin(), Route.end(), [](const auto* A, const auto* B)
+					{ return A->Order < B->Order; });
+				TArray<FVector> Stops;
+				for (const AZombieWaveWaypoint* Waypoint : Route) Stops.Add(Waypoint->GetActorLocation());
+				const FVector Start = Point->bDropFromRoof
+					? Point->GetDropLandingLocation() : Point->GetActorLocation();
+				bool bInvalidRoute = !Point->RouteId.empty() && Stops.IsEmpty();
+				for (int32 Index = 1; Index < Route.Num(); ++Index)
+					if (Route[Index - 1]->Order == Route[Index]->Order) bInvalidRoute = true;
+				if (bInvalidRoute)
+				{
+					FailedStarts.Add(Start);
+					continue;
+				}
+				for (const AZombieWaveTrigger* Trigger : Triggers)
+					if (Trigger->WaveId == Point->WaveId &&
+						CachedPaths.AddNavPathVia(World->GetNavigationSystem(), Start, Stops,
+							Trigger->GetActorLocation()) == 0)
+						FailedStarts.Add(Start);
+			}
+		}
+		CachedPaths.DrawDebug(Lines);
+		for (int32 Index = 0; Index < DropStarts.Num(); ++Index)
+		{
+			Lines.AddLine(DropStarts[Index], DropLandings[Index], FVector4(1.0f, 0.3f, 0.2f, 1.0f));
+			Lines.AddSphere(DropLandings[Index], 0.25f, FVector4(1.0f, 0.3f, 0.2f, 1.0f), 8);
+		}
+		for (const FVector& Start : FailedStarts)
+			Lines.AddSphere(Start, 0.4f, FVector4(1.0f, 0.15f, 0.15f, 1.0f), 8);
+		for (const AZombieSpawnPoint* Point : SpawnPoints)
+		{
+			if (Point->RouteId.empty()) continue;
+			TArray<AZombieWaveWaypoint*> Route;
+			for (AZombieWaveWaypoint* Waypoint : Waypoints)
+				if (Waypoint->RouteId == Point->RouteId) Route.Add(Waypoint);
+			std::sort(Route.begin(), Route.end(), [](const auto* A, const auto* B)
+				{ return A->Order < B->Order; });
+			FVector From = Point->GetActorLocation();
+			if (Point->bDropFromRoof) From = Point->GetDropLandingLocation();
+			for (const AZombieWaveWaypoint* Waypoint : Route)
+			{
+				const FVector Next = Waypoint->GetActorLocation();
+				Lines.AddLine(From, Next, FVector4(1.0f, 0.65f, 0.15f, 1.0f));
+				Lines.AddSphere(Next, 0.25f, FVector4(1.0f, 0.65f, 0.15f, 1.0f), 8);
+				From = Next;
+			}
+		}
+	}
+}
 
 FLevelEditorViewportClient* GCurrentLevelEditingViewportClient = nullptr;
 
@@ -211,6 +307,8 @@ void FLevelEditorViewportClient::Draw(const FSceneView* View, FScenePassCallback
 					}
 				}
 				DrawSpringArms(GetWorld(), LineBatcher, SelectedActor);
+				if (Settings.bShowZombieWavePaths && !GEditor->IsPlaying())
+					DrawZombieWaveRoutePreview(GetWorld(), *LineBatcher);
 				if (Settings.bShowPhysicsBodies)
 				{
 					DrawPhysicsAssetBodies(GetWorld(), LineBatcher);

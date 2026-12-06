@@ -7,9 +7,11 @@
 #include "Game/ZombieCrowdMovement.h"
 
 class AZombieSpawnPoint;
+class AZombieWaveWaypoint;
 class AZombieWaveTrigger;
 class AZombieActor;
 class FNavigationSystem;
+class FLineBatcher;
 
 // 서버에서 웨이브별 생성 예산을 관리한다. 실제 좀비 표현은 Spawn 콜백이 결정한다.
 // 현재 웨이브는 경량 데이터로 생성하고 LOD 전환 시에만 Actor를 획득한다.
@@ -17,6 +19,7 @@ class FZombieWaveManager
 {
 public:
 	bool StartWave(AZombieWaveTrigger& Trigger, const TArray<AZombieSpawnPoint*>& Points,
+		const TArray<AZombieWaveWaypoint*>& Waypoints,
 		const FVector& Goal, const FNavigationSystem& Navigation);
 	void Tick(float DeltaTime);
 	void UpdateGoals(const TArray<FVector>& Players, const FNavigationSystem& Navigation, float DeltaTime);
@@ -25,6 +28,7 @@ public:
 	const FZombieHitQuery& GetHitQuery() const { return HitQuery; }
 	const FZombieSplineSystem& GetSplines() const { return Splines; }
 	void RefreshHitQuery() { HitQuery.Rebuild(Zombies); }
+	void DrawDebug(FLineBatcher& Lines) const;
 
 private:
 	struct FActiveWave
@@ -32,7 +36,10 @@ private:
 		AZombieWaveTrigger* Trigger = nullptr;
 		TArray<AZombieSpawnPoint*> Points;
 		TArray<uint32> PathIds;
+		TArray<TArray<FVector>> Routes;
 		TArray<FZombieHandle> LastSpawned;
+		TArray<FVector> DropStarts;
+		TArray<float> DropSpawnCooldowns;
 		uint32 Id = 0;
 		int32 Spawned = 0;
 		uint32 NextPoint = 0;

@@ -42,7 +42,7 @@ void FZombieLODManager::Tick(float DeltaTime, FZombieDataStore& Zombies, const F
 		};
 	for (const FZombieData& Snapshot : Zombies.GetAll())
 	{
-		if (!Snapshot.bAlive) continue;
+		if (!Snapshot.bAlive || Snapshot.bDropping) continue;
 		FZombieData* Zombie = Zombies.Find(Snapshot.Handle);
 		if (!Zombie) continue;
 		const float DistanceSquared = NearestDistanceSquared(Zombie->Position, Players);
