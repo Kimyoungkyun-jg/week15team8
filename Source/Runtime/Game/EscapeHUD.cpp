@@ -211,6 +211,11 @@ namespace
 				if (Count == TeamCardCount) break;
 			}
 		}
+		std::sort(Teammates.begin(), Teammates.begin() + Count,
+			[](const ASurvivorCharacter* A, const ASurvivorCharacter* B)
+			{
+				return A->GetNetOwnerPlayerId() < B->GetNetOwnerPlayerId();
+			});
 
 		for (int32 Index = 0; Index < TeamCardCount; ++Index)
 		{
@@ -219,6 +224,9 @@ namespace
 
 			const ASurvivorCharacter* Teammate = Teammates[Index];
 			UpdateHealth(*Card, Teammate);
+			if (Teammate)
+				SetText(*Card, "HealthLabel", Teammate->GetPlayerName().empty()
+					? std::format("팀원 {}", Index + 1) : Teammate->GetPlayerName());
 
 			if (UImage* Background = FindChild<UImage>(*Card, "Background"))
 			{

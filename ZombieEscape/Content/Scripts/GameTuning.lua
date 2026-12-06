@@ -69,7 +69,7 @@ Tuning = {
 -- 서버가 적용하고 액터 상태를 클라이언트에 복제한다. 게임 중 저장하면 살아 있는 특수 좀비에도 다시 적용된다.
 SpecialZombies = {
     Smoker = {
-        MaxHealth = 12, DetectionRadius = 22, AttackRadius = 2.0, AttackCooldown = 1.6, WalkSpeed = 3.8,
+        MaxHealth = 40, DetectionRadius = 22, AttackRadius = 2.0, AttackCooldown = 1.6, WalkSpeed = 3.8,
         BulletHitLaunchStrength = 10, RagdollBulletImpulseStrength = 3,
         StalkMinRange = 10, StalkMaxRange = 15, StalkTimeMin = 1.5, StalkTimeMax = 3.5,
         StalkGiveUpTime = 7, StalkOpportunityDot = 0.5, EngageTimeout = 3, RetreatTime = 1.5, RetreatMaxTime = 5,
@@ -80,7 +80,7 @@ SpecialZombies = {
         DragDamage = 1, MeleeDamage = 1, GrabDamage = 1, GrabDamageInterval = 1.2,
     },
     Hunter = {
-        MaxHealth = 12, DetectionRadius = 20, AttackRadius = 2.0, AttackCooldown = 1.4, WalkSpeed = 5.0,
+        MaxHealth = 120, DetectionRadius = 20, AttackRadius = 2.0, AttackCooldown = 1.4, WalkSpeed = 5.0,
         BulletHitLaunchStrength = 10, RagdollBulletImpulseStrength = 3,
         StalkMinRange = 7, StalkMaxRange = 11, StalkTimeMin = 1.5, StalkTimeMax = 3.5,
         StalkGiveUpTime = 7, StalkOpportunityDot = 0.5, EngageTimeout = 3, RetreatTime = 1.5, RetreatMaxTime = 5,
@@ -89,7 +89,7 @@ SpecialZombies = {
         PinDamage = 1, PinDamageInterval = 1.1, MeleeDamage = 1,
     },
     Spitter = {
-        MaxHealth = 10, DetectionRadius = 22, AttackRadius = 2.0, AttackCooldown = 1.5, WalkSpeed = 4.2,
+        MaxHealth = 100, DetectionRadius = 22, AttackRadius = 2.0, AttackCooldown = 1.5, WalkSpeed = 4.2,
         BulletHitLaunchStrength = 10, RagdollBulletImpulseStrength = 3,
         StalkMinRange = 9, StalkMaxRange = 14, StalkTimeMin = 1.5, StalkTimeMax = 3.5,
         StalkGiveUpTime = 7, StalkOpportunityDot = 0.5, EngageTimeout = 3, RetreatTime = 1.5, RetreatMaxTime = 5,
@@ -100,7 +100,7 @@ SpecialZombies = {
         PoolDamagePerTick = 1, PoolDamageInterval = 0.65, MeleeDamage = 1,
     },
     Charger = {
-        MaxHealth = 20, DetectionRadius = 22, AttackRadius = 2.2, AttackCooldown = 1.6, WalkSpeed = 4.4,
+        MaxHealth = 500, DetectionRadius = 22, AttackRadius = 2.2, AttackCooldown = 1.6, WalkSpeed = 4.4,
         BulletHitLaunchStrength = 2,
         RagdollBulletImpulseStrength = 3,
         StalkMinRange = 9, StalkMaxRange = 13, StalkTimeMin = 1.5, StalkTimeMax = 3.5,
@@ -112,15 +112,15 @@ SpecialZombies = {
         CarryDamage = 1, PummelDamage = 1, HeavyMeleeDamage = 2, PummelFallbackInterval = 2,
     },
     Tank = {
-        MaxHealth = 40, DetectionRadius = 26, AttackRadius = 2.8, AttackCooldown = 1.6, WalkSpeed = 5.2,
-        BulletHitLaunchStrength = 0,
-        RagdollBulletImpulseStrength = 3,
-        RockMinRange = 5.5, RockMaxRange = 22, RockThrowSpeed = 20, RockCooldown = 6.5,
-        MeleeHitRange = 3.4, MeleeKnockbackStrength = 14,
-        MeleeDamage = 2, RockImpactDamage = 2, RockSplashRadius = 2.4, RockKnockbackStrength = 12,
+        MaxHealth = 2000, DetectionRadius = 26, AttackRadius = 2.8, AttackCooldown = 1.6, WalkSpeed = 5.2,
+        BulletHitLaunchStrength = 500,
+        RagdollBulletImpulseStrength = 50,
+        RockMinRange = 10, RockMaxRange = 22, RockThrowSpeed = 20, RockCooldown = 6.5,
+        MeleeHitRange = 5.4, MeleeKnockbackStrength = 30,
+        MeleeDamage = 20, RockImpactDamage = 50, RockSplashRadius = 2.4, RockKnockbackStrength = 12,
     },
     Jockey = {
-        MaxHealth = 10, DetectionRadius = 20, AttackRadius = 1.8, AttackCooldown = 1.2, WalkSpeed = 5.2,
+        MaxHealth = 700, DetectionRadius = 20, AttackRadius = 1.8, AttackCooldown = 1.2, WalkSpeed = 5.2,
         BulletHitLaunchStrength = 10, RagdollBulletImpulseStrength = 3,
         StalkMinRange = 5, StalkMaxRange = 8, StalkTimeMin = 1.5, StalkTimeMax = 3.5,
         StalkGiveUpTime = 7, StalkOpportunityDot = 0.5, EngageTimeout = 3, RetreatTime = 1.5, RetreatMaxTime = 5,
@@ -164,8 +164,8 @@ ZombieTriggers = {
 		AZombieWaveTrigger_0 = { WaveId = "Wave4",     TotalZombies = 200, SpawnPerSecond = 30.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
 	},
 	L4DCity2 = {
-		AZombieWaveTrigger_0 = { WaveId = "Finale", TotalZombies = 500, SpawnPerSecond = 5.0, Radius = 18.0, SmokerCount = 3, HunterCount = 3, SpitterCount = 5, ChargerCount = 5, TankCount = 10, JockeyCount = 3 },
-		AZombieWaveTrigger_1 = { WaveId = "Wave1",  TotalZombies = 100,  SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
+		AZombieWaveTrigger_0 = { WaveId = "Finale", TotalZombies = 1000, SpawnPerSecond = 10.0, Radius = 18.0, SmokerCount = 3, HunterCount = 3, SpitterCount = 5, ChargerCount = 5, TankCount = 10, JockeyCount = 3 },
+		AZombieWaveTrigger_1 = { WaveId = "Wave1",  TotalZombies = 100,  SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 5, JockeyCount = 0 },
 	},
 }
 

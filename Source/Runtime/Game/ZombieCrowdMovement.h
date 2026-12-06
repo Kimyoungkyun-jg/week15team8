@@ -8,7 +8,8 @@ class FZombieSplineSystem;
 class FZombieCrowdMovement
 {
 public:
-	void Tick(FZombieDataStore& Zombies, const FZombieSplineSystem& Splines, float DeltaTime);
+	void Tick(FZombieDataStore& Zombies, const FZombieSplineSystem& Splines,
+		const TArray<FVector>& Players, float DeltaTime);
 private:
 	float SteeringTime = 0.0f;
 };

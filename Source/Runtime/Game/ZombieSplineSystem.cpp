@@ -152,6 +152,9 @@ void FZombieSplineSystem::Advance(FZombieDataStore& Zombies, float DeltaTime) co
 		Zombie->Position += Right.GetSafeNormal() * Zombie->LaneOffset;
 		Zombie->Velocity = NextDistance < GetLength(Zombie->PathId)
 			? Direction * Zombie->MoveSpeed : FVector::ZeroVector;
+		const FVector PlanarDirection(Direction.X, Direction.Y, 0.0f);
+		if (PlanarDirection.SizeSquared() > 0.0001f)
+			Zombie->FacingDirection = PlanarDirection.GetSafeNormal();
 		Zombie->DistanceAlongPath = NextDistance;
 	}
 }

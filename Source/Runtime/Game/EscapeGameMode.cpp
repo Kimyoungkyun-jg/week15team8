@@ -337,8 +337,10 @@ void AEscapeGameMode::Tick(float DeltaTime)
 	ZombieLODManager.Tick(DeltaTime, WaveManager.GetZombieData(), WaveManager.GetSplines(),
 		AlivePlayers, AvailableWaveSlots, [this](const FZombieData& Zombie)
 		{
-			const float Yaw = Zombie.Velocity.SizeSquared() > 0.001f
-				? std::atan2(Zombie.Velocity.Y, Zombie.Velocity.X) * (180.0f / PI) : 0.0f;
+			const FVector LookDir = Zombie.FacingDirection.SizeSquared() > 0.001f
+				? Zombie.FacingDirection : Zombie.Velocity;
+			const float Yaw = LookDir.SizeSquared() > 0.001f
+				? std::atan2(LookDir.Y, LookDir.X) * (180.0f / PI) : 0.0f;
 			const FTransform Transform(FRotator(0.0f, Yaw, 0.0f), Zombie.Position);
 			return AcquireZombie(0, Transform,
 				CommonZombieAppearance::FromZombieSlot(Zombie.Handle.Index, Zombie.Handle.Generation));

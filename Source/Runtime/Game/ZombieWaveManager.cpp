@@ -130,6 +130,7 @@ int32 FZombieWaveManager::GetPendingSpecialCount() const
 void FZombieWaveManager::UpdateGoals(const TArray<FVector>& Players,
 	const FNavigationSystem& Navigation, float DeltaTime)
 {
+	LastPlayers = Players;
 	if (Players.IsEmpty() || !std::isfinite(DeltaTime)) return;
 	for (FActiveWave& Wave : Waves)
 	{
@@ -211,15 +212,17 @@ void FZombieWaveManager::Tick(float DeltaTime,
 		}
 	}
 	Splines.Advance(Zombies, DeltaTime);
-	CrowdMovement.Tick(Zombies, Splines, DeltaTime);
+	CrowdMovement.Tick(Zombies, Splines, LastPlayers, DeltaTime);
 	for (const FZombieData& Snapshot : Zombies.GetAll())
 	{
 		if (!Snapshot.bAlive || Snapshot.bDropping || Snapshot.LOD == EZombieLOD::Combat) continue;
 		if (FZombieData* Zombie = Zombies.Find(Snapshot.Handle))
 		{
 			// 핸들마다 0.9~1.1배로 박자를 달리해 군중이 같이 움직이지 않게 한다
+			const float SpeedRatio = Zombie->MoveSpeed > 0.01f
+				? std::clamp(Zombie->Velocity.Size() / Zombie->MoveSpeed, 0.25f, 1.15f) : 0.25f;
 			const float RateScale = 0.9f + static_cast<float>((Snapshot.Handle.Index * 13u) % 21u) * 0.01f;
-			Zombie->AnimationPhase = std::fmod(Zombie->AnimationPhase + DeltaTime * 1.5f * RateScale, 1.0f);
+			Zombie->AnimationPhase = std::fmod(Zombie->AnimationPhase + DeltaTime * 1.5f * RateScale * SpeedRatio, 1.0f);
 		}
 	}
 	const auto HasPendingSpecials = [](const FActiveWave& Wave)
@@ -316,6 +319,9 @@ void FZombieWaveManager::Tick(float DeltaTime,
 			Zombie->LaneOffset = static_cast<float>(static_cast<int32>(Handle.Index % 5u) - 2) * 0.55f;
 			Zombie->Position += FVector(-Direction.Y, Direction.X, 0.0f).GetSafeNormal() * Zombie->LaneOffset;
 			Zombie->Velocity = Direction * Zombie->MoveSpeed;
+			const FVector PlanarDirection(Direction.X, Direction.Y, 0.0f);
+			if (PlanarDirection.SizeSquared() > 0.0001f)
+				Zombie->FacingDirection = PlanarDirection.GetSafeNormal();
 			if (Wave.Points[SpawnPointIndex]->bDropFromRoof)
 			{
 				Zombie->DropLanding = Zombie->Position;

@@ -56,6 +56,7 @@ private:
 		FVector Goal = FVector::ZeroVector;
 	};
 	TArray<FActiveWave> Waves;
+	TArray<FVector> LastPlayers;
 	uint32 NextWaveId = 1;
 	float PathFailureLogCooldown = 0.0f;
 	FZombieDataStore Zombies;

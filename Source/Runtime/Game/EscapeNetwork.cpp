@@ -67,7 +67,10 @@ namespace
 				{
 					Payload.WriteVector(Zombie.Position);
 					Payload.WriteVector(Zombie.Velocity);
-					const float Yaw = std::atan2(Zombie.Velocity.Y, Zombie.Velocity.X);
+					const FVector LookDir = Zombie.FacingDirection.SizeSquared() > 0.001f
+						? Zombie.FacingDirection : Zombie.Velocity;
+					const float Yaw = LookDir.SizeSquared() > 0.001f
+						? std::atan2(LookDir.Y, LookDir.X) : 0.0f;
 					Payload.WriteUInt16(static_cast<uint16>(std::lround((Yaw + PI) * (65535.0f / (2.0f * PI)))));
 					Payload.WriteUInt8(static_cast<uint8>(std::clamp(Zombie.AnimationPhase, 0.0f, 1.0f) * 255.0f));
 				}

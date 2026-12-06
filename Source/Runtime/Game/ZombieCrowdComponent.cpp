@@ -192,8 +192,10 @@ void UZombieCrowdComponent::SetZombies(const FZombieDataStore& Zombies)
 	for (const FZombieData& Zombie : Zombies.GetAll())
 	{
 		if (!Zombie.bAlive || Zombie.LOD == EZombieLOD::Combat) continue;
-		const float Yaw = Zombie.Velocity.SizeSquared() > 0.001f
-			? std::atan2(Zombie.Velocity.Y, Zombie.Velocity.X) * (180.0f / PI) : 0.0f;
+		const FVector LookDir = Zombie.FacingDirection.SizeSquared() > 0.001f
+			? Zombie.FacingDirection : Zombie.Velocity;
+		const float Yaw = LookDir.SizeSquared() > 0.001f
+			? std::atan2(LookDir.Y, LookDir.X) * (180.0f / PI) : 0.0f;
 		const float Scale = 0.81f + static_cast<float>((Zombie.Handle.Index * 17u) % 9u) * 0.01f;
 		Instances.Add({ Zombie.Position, Yaw, Zombie.AnimationPhase, Scale,
 			CommonZombieAppearance::FromZombieSlot(Zombie.Handle.Index, Zombie.Handle.Generation) });

@@ -273,7 +273,7 @@
                 "Properties": {
                   "WidgetName": "HealthLabel",
                   "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
-                  "Offsets": { "X": 24, "Y": 7, "Z": 115, "W": 23 },
+                  "Offsets": { "X": 24, "Y": 7, "Z": 260, "W": 23 },
                   "Visibility": 3,
                   "bAutoSize": false,
                   "Text": "팀원 1",
@@ -422,7 +422,7 @@
                 "Properties": {
                   "WidgetName": "HealthLabel",
                   "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
-                  "Offsets": { "X": 24, "Y": 7, "Z": 115, "W": 23 },
+                  "Offsets": { "X": 24, "Y": 7, "Z": 260, "W": 23 },
                   "Visibility": 3,
                   "bAutoSize": false,
                   "Text": "팀원 2",
@@ -571,7 +571,7 @@
                 "Properties": {
                   "WidgetName": "HealthLabel",
                   "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
-                  "Offsets": { "X": 24, "Y": 7, "Z": 115, "W": 23 },
+                  "Offsets": { "X": 24, "Y": 7, "Z": 260, "W": 23 },
                   "Visibility": 3,
                   "bAutoSize": false,
                   "Text": "팀원 3",
