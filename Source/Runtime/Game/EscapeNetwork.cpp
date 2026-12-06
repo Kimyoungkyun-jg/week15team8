@@ -347,6 +347,7 @@ namespace
 		case EEscapeEffect::ShoveHit: Feel->OnShoveHit(Location); break;
 		case EEscapeEffect::Shove: Feel->OnShove(); break;
 		case EEscapeEffect::UseItem: Feel->OnItemUsed(static_cast<EItemId>(Item)); break;
+		case EEscapeEffect::Pickup: Feel->OnItemPickedUp(static_cast<EItemId>(Item)); break;
 		case EEscapeEffect::ZombieHit:
 			if (World.GetPlayerPawn() == &Survivor) Survivor.PlayZombieHitShake();
 			break;

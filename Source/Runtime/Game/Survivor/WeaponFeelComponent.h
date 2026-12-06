@@ -54,6 +54,7 @@ public:
 	void OnDryFire(EItemId Id);            // 탄약이 하나도 없을 때 방아쇠 소리
 	void OnShove();                        // 우클릭 밀치기 뷰모델 모션 (재장전 위에 겹쳐 재생), 휘두르는 소리
 	void OnShoveHit(const FVector& Location);   // 밀치기에 좀비가 맞은 소리
+	void OnItemPickedUp(EItemId Id);       // 아이템을 주웠을 때 픽업 소리 (서버면 클라이언트에도 전달)
 	void OnItemUsed(EItemId Id);           // 진통제·아드레날린 즉시 사용 뷰모델 모션
 	void SetInteractionFocus(bool bAvailable) { bHasInteractionFocus = bAvailable; }
 

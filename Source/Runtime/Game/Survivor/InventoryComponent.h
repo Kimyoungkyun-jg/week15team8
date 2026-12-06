@@ -19,6 +19,7 @@ public:
 	//       일회용 픽업: 픽업의 장탄 + 탄약만큼 탄약 보충 (최대치까지)
 	//       무한 픽업:   FillAmmo와 같다
 	//   - 아니면 해당 슬롯에 넣고, 원래 있던 물건을 돌려준다.
+	//       무기(총·근접)는 그 슬롯으로 바로 전환한다 (전환 시간 포함). 그 외 물건은 빈 손일 때만 든다
 	FInventorySlot Give(const FInventorySlot& Item, bool bFromInfinitePickup);
 
 	void FillAmmo();                       // 탄약 더미: 주무기 탄약을 최대치로

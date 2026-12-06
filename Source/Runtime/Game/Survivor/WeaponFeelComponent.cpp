@@ -1372,6 +1372,13 @@ void UWeaponFeelComponent::OnShoveHit(const FVector& Location)
 	PlayCueAt(GetShoveSounds().Hit, ESoundRange::Foley, Location);
 }
 
+void UWeaponFeelComponent::OnItemPickedUp(EItemId Id)
+{
+	if (ASurvivorCharacter* Survivor = GetSurvivor())
+		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::Pickup, Id);
+	PlayCue(GetPickupSound(), ESoundRange::Foley);
+}
+
 void UWeaponFeelComponent::OnItemUsed(EItemId Id)
 {
 	if (Id != EItemId::Pills && Id != EItemId::Adrenaline) return;
