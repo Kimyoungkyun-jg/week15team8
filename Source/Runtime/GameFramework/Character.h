@@ -49,7 +49,7 @@ public:
 	virtual void StopJumping();
 	virtual bool CanJump() const;
 	bool IsFalling() const;
-	void LaunchCharacter(const FVector& Direction, float Strength);
+	virtual void LaunchCharacter(const FVector& Direction, float Strength);
 	bool StartRagdoll();
 	void StopRagdoll();
 	virtual void Attack() {}

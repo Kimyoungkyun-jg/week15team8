@@ -230,10 +230,32 @@ void AChargerZombie::BowlSurvivor(ACharacter* Survivor)
 
 const char* AChargerZombie::GetVictimPoseMontage() const
 {
-	// 돌진 중 들린 자세 → 내려찍기·짓누르기 중에는 바닥에 깔린 자세 (L4D2 Charger_Carried, Charger_pounded)
-	if (AbilityPhase == PhaseCharging) return "Animations/Survivor/Victim_ChargerCarried.animmontage";
-	if (AbilityPhase == PhaseSlamming || AbilityPhase == PhasePummeling) return "Animations/Survivor/Victim_ChargerPounded.animmontage";
+	// 돌진·내리꽂기 동안은 팔에 들린 자세, 짓찧기(Charger_pound)가 시작되면 같은 순간에 짝 자세(Charger_pounded)를 시작한다.
+	// 두 클립은 길이(51프레임)와 원점이 같은 짝 애니메이션이라 함께 시작해야 손과 몸이 맞는다
+	if (AbilityPhase == PhaseCharging || AbilityPhase == PhaseSlamming) return "Animations/Survivor/Victim_ChargerCarried.animmontage";
+	if (AbilityPhase == PhasePummeling) return "Animations/Survivor/Victim_ChargerPounded.animmontage";
 	return nullptr;
+}
+
+void AChargerZombie::LaunchCharacter(const FVector& Direction, float Strength)
+{
+	if (AbilityPhase != PhaseIdle) return;
+	AZombieActor::LaunchCharacter(Direction, Strength);
+}
+
+void AChargerZombie::HoldSlamPose()
+{
+	// 내리찍는 동안 차저와 생존자를 시작 자리에 고정한다. 총알 반동·다른 좀비의 밀기로 위치·방향이 바뀌면
+	// 생존자 메시(차저 원점 기준 짝 애니메이션)가 엉뚱한 곳에 그려진다
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement()) Movement->StopMovementImmediately();
+	if (GetRootComponent())
+		GetRootComponent()->SetWorldLocationAndRotation(SlamAnchorLocation, FRotator(0.0f, SlamAnchorYaw, 0.0f), false);
+	if (IsActorAliveInWorld(CarriedTarget) && CarriedTarget->GetRootComponent())
+	{
+		CarriedTarget->GetRootComponent()->SetWorldLocation(SlamVictimLocation, false);
+		if (UCharacterMovementComponent* VictimMovement = CarriedTarget->GetCharacterMovement())
+			VictimMovement->StopMovementImmediately();
+	}
 }
 
 void AChargerZombie::FinishCharge(bool bSlamVictim)
@@ -253,6 +275,9 @@ void AChargerZombie::FinishCharge(bool bSlamVictim)
 	if (bSlamVictim && IsActorAliveInWorld(CarriedTarget) && !CarriedTarget->IsSurvivorDead())
 	{
 		SlamElapsed = 0.0f;
+		SlamAnchorLocation = GetActorLocation();
+		SlamAnchorYaw = GetActorRotation().Yaw;
+		SlamVictimLocation = CarriedTarget->GetActorLocation();
 		SetAbilityState(PhaseSlamming, CarriedTarget);
 		PlayAbilityMontage("Animations/Charger_Slam.animmontage", 1.0f);
 		return;
@@ -296,7 +321,7 @@ void AChargerZombie::Tick(float DeltaTime)
 	}
 	else if (AbilityPhase == PhaseSlamming)
 	{
-		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
+		HoldSlamPose();
 		SlamElapsed += DeltaTime;
 		if (!IsActorAliveInWorld(CarriedTarget) || CarriedTarget->IsSurvivorDead())
 		{
@@ -314,7 +339,7 @@ void AChargerZombie::Tick(float DeltaTime)
 	}
 	else if (AbilityPhase == PhasePummeling)
 	{
-		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
+		HoldSlamPose();
 		if (!IsActorAliveInWorld(CarriedTarget) || CarriedTarget->IsSurvivorDead())
 		{
 			ReleaseCarriedVictim();
@@ -324,7 +349,8 @@ void AChargerZombie::Tick(float DeltaTime)
 			return;
 		}
 		PummelTimer += DeltaTime;
-		if (PummelTimer >= 1.2f)
+		// 피해는 클립의 PummelHit(1.67초 주기)이 낸다. 이 타이머는 알림이 빠졌을 때의 안전장치라 주기보다 길게 둔다
+		if (PummelTimer >= 2.0f)
 		{
 			PummelTimer = 0.0f;
 			CarriedTarget->TakeZombieDamage(1, this);

@@ -597,6 +597,42 @@ void ASurvivorCharacter::RecordZombieKill(bool bSpecial, bool bMelee)
 	if (bMelee) ++StatMeleeKills;
 }
 
+void ASurvivorCharacter::LaunchCharacter(const FVector& Direction, float Strength)
+{
+	if (bHeldBySpecial || IsPinnedBySpecialZombie()) return;
+	Super::LaunchCharacter(Direction, Strength);
+}
+
+void ASurvivorCharacter::UpdateHeldMeshAlignment(const AZombieActor* Holder)
+{
+	USkeletalMeshComponent* MyMesh = GetSkeletalMeshComponent();
+	if (!MyMesh) return;
+	const USkeletalMeshComponent* HolderMesh = (Holder && Holder->AlignsVictimMeshToSelf()) ? Holder->GetSkeletalMeshComponent() : nullptr;
+	if (!HolderMesh)
+	{
+		if (bMeshAlignedToHolder)
+		{
+			MyMesh->SetRelativeLocation(MeshRelativeLocationBeforeHold);
+			MyMesh->SetRelativeRotation(MeshRelativeRotationBeforeHold);
+			bMeshAlignedToHolder = false;
+		}
+		return;
+	}
+	if (!bMeshAlignedToHolder)
+	{
+		MeshRelativeLocationBeforeHold = MyMesh->GetRelativeLocation();
+		MeshRelativeRotationBeforeHold = MyMesh->GetRelativeRotation();
+		bMeshAlignedToHolder = true;
+	}
+	// L4D2 차저 짝 애니메이션(Charger_Carried·Charger_pounded)은 차저 원점을 기준으로 만들어졌다.
+	// 캡슐은 그대로 두고 메시만 차저 메시의 원점(발밑)과 방향에 겹쳐 그리면 팔에 들린 위치가 맞는다
+	const float ActorYaw = GetActorRotation().Yaw;
+	const FQuat ActorYawQuat = FRotator(0.0f, ActorYaw, 0.0f).Quaternion();
+	const FVector Local = ActorYawQuat.Inverse().RotateVector(HolderMesh->GetWorldLocation() - GetActorLocation());
+	MyMesh->SetRelativeLocation(Local);
+	MyMesh->SetRelativeRotation(FRotator(0.0f, HolderMesh->GetWorldRotation().Yaw - ActorYaw + MeshRelativeRotationBeforeHold.Yaw, 0.0f));
+}
+
 void ASurvivorCharacter::ApplyStagger(float Duration)
 {
 	if (!GetWorld() || !GetWorld()->HasAuthority()) return;
@@ -616,6 +652,7 @@ void ASurvivorCharacter::UpdateSpecialHold()
 		}
 	}
 	bHeldBySpecial = Holder != nullptr && GetLifeState() != ELifeState::Dead;
+	UpdateHeldMeshAlignment(bHeldBySpecial ? Holder : nullptr);
 
 	// 붙잡힌 자세(헌터에게 깔림, 혀에 끌려감, 차저에게 들림, 자키에게 올라타짐)는 서버가 전신 몽타주로 재생한다.
 	// 몽타주 상태가 복제되므로 모든 클라이언트에 같은 자세가 보인다

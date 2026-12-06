@@ -21,6 +21,9 @@ public:
 	void OnChargeCollision(AActor* HitActor);
 	void FinishCharge(bool bSlamVictim);
 	const char* GetVictimPoseMontage() const override;
+	bool AlignsVictimMeshToSelf() const override { return true; }
+	// 돌진·내리찍기 중에는 총알·다른 충격에 밀리지 않는다 (밀리면 붙잡은 생존자와 자세가 어긋난다)
+	void LaunchCharacter(const FVector& Direction, float Strength) override;
 	// 옆으로 날려 보낸 생존자가 가는 방향에 벽이 가까우면 벽에 부딪힌 큰 피해를 준다
 	void BowlSurvivor(ACharacter* Survivor);
 
@@ -45,6 +48,10 @@ private:
 	float ChargeCooldownTimer = 0.0f;
 	float ChargeElapsed = 0.0f;
 	float SlamElapsed = 0.0f;
+	FVector SlamAnchorLocation = FVector::ZeroVector;   // 내리찍기 시작 때 차저 위치 (끝날 때까지 고정)
+	float SlamAnchorYaw = 0.0f;
+	FVector SlamVictimLocation = FVector::ZeroVector;   // 내리찍기 시작 때 생존자 위치 (다른 좀비에게 밀리지 않게 고정)
+	void HoldSlamPose();
 	float PummelTimer = 0.0f;
 	float NormalWalkSpeed = 440.0f;
 

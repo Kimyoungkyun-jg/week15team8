@@ -46,6 +46,9 @@ public:
 	virtual const char* GetVictimPoseMontage() const { return nullptr; }
 	// 붙잡은 생존자와 몸이 겹치는 좀비(헌터·자키)는 그 생존자에게 들어온 공격을 대신 맞는다 (L4D2처럼 올라탄 좀비를 쏴서 떼어 낸다)
 	virtual bool TakesHitsForPinnedVictim() const { return false; }
+	// 붙잡은 생존자의 자세 클립이 이 좀비 원점 기준으로 만들어졌는가 (L4D2 차저 들기·내리찍기 짝 애니메이션).
+	// true면 생존자는 메시만 이 좀비 메시 위치·방향에 맞춰 그린다
+	virtual bool AlignsVictimMeshToSelf() const { return false; }
 
 	// 디버그(F6): 추적·이동·공격을 멈춘다. 맞기·밀치기·죽기는 그대로 처리한다.
 	static bool bDebugFreezeAI;

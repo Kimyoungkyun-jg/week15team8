@@ -142,6 +142,8 @@ public:
 	bool IsHeldBySpecial() const { return bHeldBySpecial; }
 	// 차저에게 치이는 등으로 잠깐 넘어져 조작하지 못한다 (서버)
 	void ApplyStagger(float Duration) override;
+	// 특수 좀비에게 잡힌 동안은 충격(탱크 주먹·돌·차저 볼링)에 날아가지 않는다
+	void LaunchCharacter(const FVector& Direction, float Strength) override;
 	void SetRoundEndLocked(bool bLocked) { bRoundEndLocked = bLocked; }
 	// 맵 이동으로 넘어온 증강을 다시 적용한다 (서버). 클라이언트 표시는 폰이 생긴 뒤 조금 있다 보낸다
 	void RestoreAugments(const TArray<int32>& Augments);
@@ -252,6 +254,10 @@ private:
 	bool bHeldBySpecial = false;   // 이번 프레임에 특수 좀비가 붙잡고 있는지 (서버·클라이언트 모두 좀비 복제 상태로 계산)
 	float StaggerTimeLeft = 0.0f;  // 넘어져 조작하지 못하는 남은 시간 (서버)
 	FString VictimPoseMontage;     // 지금 재생 중인 붙잡힘 자세 몽타주 (서버)
+	bool bMeshAlignedToHolder = false;   // 메시를 붙잡은 좀비 원점에 맞춰 옮겨 두었는가
+	FVector MeshRelativeLocationBeforeHold = FVector::ZeroVector;
+	FRotator MeshRelativeRotationBeforeHold = FRotator(0.0f, 0.0f, 0.0f);
+	void UpdateHeldMeshAlignment(const AZombieActor* Holder);
 	void UpdateSpecialHold();
 	float DebugOrbitYaw = 180.0f;
 	float DebugOrbitPitch = -10.0f;
