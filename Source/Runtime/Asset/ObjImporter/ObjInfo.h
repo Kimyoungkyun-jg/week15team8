@@ -51,6 +51,8 @@ struct FObjMaterialInfo
 	FString MapKd; // 저장소 루트 기준
 	FString MapBump; // 저장소 루트 기준
 	float D = 1.0f;
+	float SpecularFactor = 1.0f;
+	float Shininess = 32.0f;
 	bool bHasAlphaMap = false;
 };
 
