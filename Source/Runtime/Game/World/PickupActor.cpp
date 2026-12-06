@@ -114,9 +114,11 @@ void APickupActor::ApplyAugmentVisual()
 	bAugmentVisualApplied = true;
 	const bool bClient = IsReplicatedClientActor();
 
-	// 루트(임시 큐브)는 조준 박스의 기준으로만 남기고 숨긴다. 클라이언트 루트 스케일은 서버 값이 덮어쓴다
+	// 루트(임시 큐브)는 조준 박스·자식의 기준으로만 남기고 메시를 뺀다.
+	// 숨기면(SetHiddenInGame) 자식인 번개·파티클까지 함께 안 보이므로 숨기지 않는다.
+	// 클라이언트 루트 스케일은 서버 값이 덮어쓴다
 	if (!bClient) MeshComponent->SetRelativeScale3D(FVector(1.0f, 1.0f, 1.0f));
-	MeshComponent->SetHiddenInGame(true);
+	MeshComponent->SetStaticMesh(nullptr);
 
 	UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(AugmentMeshPath);
 	if (!Mesh) KRS_LOG(Error, "APickupActor: failed to load mesh {}", AugmentMeshPath);
