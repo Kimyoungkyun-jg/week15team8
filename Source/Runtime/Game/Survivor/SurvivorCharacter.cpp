@@ -1706,6 +1706,7 @@ void ASurvivorCharacter::UpdateMovementSpeed()
 
 	float Speed = bCrouching ? BaseCrouchMoveSpeed : BaseMoveSpeed;
 	Speed *= Stats->Get(EStat::MoveSpeed);
+	if (HasAugment(EEscapeAugment::FleetFoot)) Speed *= 2.0f;   // 빠른발: 이동 속도 2배
 	if (IsLowHealth())
 		Speed *= GameTuning::LowHealthSpeedScale;
 	if (HitSlowTimeLeft > 0.0f)

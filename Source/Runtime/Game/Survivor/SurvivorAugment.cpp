@@ -54,6 +54,9 @@ namespace
 		{ EAugment::PushAway, "push_away", "저리가!" },
 		{ EAugment::QuickReflexes, "quick_reflexes", "순발력" },
 		{ EAugment::BigMagazine, "big_magazine", "큰 탄알집" },
+		{ EAugment::RapidFire, "rapid_fire", "속사" },
+		{ EAugment::FleetFoot, "fleet_foot", "빠른발" },
+		{ EAugment::VampireMag, "vampire_mag", "흡혈 탄창" },
 	};
 	constexpr float OfferTimeout = 45.0f;
 	constexpr float HealingInterval = 1.0f;

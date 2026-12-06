@@ -66,6 +66,9 @@ private:
 	void SeatShotgunShells(int32 UpToShell);
 	// 순발력 증강: 샷건 장전 중 한 발 이상 들어갔으면 장전을 멈추고 쏠 수 있게 한다
 	bool TryInterruptReloadToFire();
+	void RefillClipOnKill(bool bSpecial);
+	static constexpr int32 VampireMagCommonRefill = 1;   // 일반 좀비 한 마리당 돌아오는 탄
+	static constexpr int32 VampireMagSpecialRefill = 5;  // 특수 좀비 한 마리당 돌아오는 탄
 	float GetSpreadDeg(const FItemDef& Def) const;            // Def.SpreadDeg에 Spread 스탯(앉기 포함) 적용
 
 	// 피해를 적용하고 이번 타격으로 좀비를 처치했으면 true.
