@@ -691,8 +691,8 @@ void AEscapeHUD::Tick(float DeltaTime)
 	const float RespawnTime = bDead ? Survivor->GetRespawnTimeLeft() : 0.0f;
 	const UWeaponComponent* AimWeapon = Survivor ? Survivor->GetWeapon() : nullptr;
 	const bool bAimingScope = !bDead && AimWeapon && AimWeapon->IsAiming();
-	const bool bLowHealth = Survivor && Survivor->IsLowHealth();
-	float VignetteIntensity = bLowHealth ? LowHealthVignetteIntensity : 0.0f;
+	const bool bShowHealthEffects = Survivor && Survivor->ShouldShowHealthEffects();
+	float VignetteIntensity = bShowHealthEffects ? LowHealthVignetteIntensity : 0.0f;
 	if (bAimingScope) VignetteIntensity = AimVignetteIntensity;
 	else if (RespawnTime > 0.0f) VignetteIntensity = RespawnVignetteIntensity;
 	SetHudVignette(VignetteIntensity);

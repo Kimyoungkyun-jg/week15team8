@@ -100,6 +100,7 @@ public:
 	bool IsCrouching() const { return bCrouching; }
 	ELifeState GetLifeState() const;
 	bool IsLowHealth() const;
+	bool ShouldShowHealthEffects() const;
 	bool IsSurvivorDead() const override;
 	void TakeZombieDamage(int32 DamageAmount, AActor* DamageInstigator) override;
 

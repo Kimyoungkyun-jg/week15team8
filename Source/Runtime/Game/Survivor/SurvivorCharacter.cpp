@@ -941,6 +941,11 @@ bool ASurvivorCharacter::IsLowHealth() const
 		Health->GetTotalHealth() < GameTuning::LowHealthThreshold;
 }
 
+bool ASurvivorCharacter::ShouldShowHealthEffects() const
+{
+	return GetLifeState() == ELifeState::Downed || IsLowHealth();
+}
+
 bool ASurvivorCharacter::IsSurvivorDead() const
 {
 	return GetLifeState() == ELifeState::Dead;
@@ -1363,7 +1368,7 @@ void ASurvivorCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutPOV)
 
 	const APlayerController* PC = GetController();
 	FDepthOfFieldSettings& DOF = OutPOV.DepthOfField;
-	if (!PC || !PC->IsLocalController() || !IsLowHealth() || DOF.bEnabled) return;
+	if (!PC || !PC->IsLocalController() || !ShouldShowHealthEffects() || DOF.bEnabled) return;
 
 	// 카메라 설정에 직접 쓰지 않아 회복 시 원래 값으로 돌아간다.
 	DOF.bEnabled = true;
