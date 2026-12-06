@@ -165742,6 +165742,80 @@
                         "bReplicates": false
                     },
                     "RootComponentName": "Box"
+                },
+                {
+                    "Class": "ASkySphere",
+                    "Components": [
+                        {
+                            "Class": "USkySphereComponent",
+                            "DefaultSubobjectName": "USkySphereComponent",
+                            "Name": "USkySphereComponent",
+                            "Parent": "",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "SkyTexture": "Textures/Sky/sunset.png",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bHiddenInGame": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UBillboardComponent",
+                            "DefaultSubobjectName": "UBillboardComponent",
+                            "Name": "UBillboardComponent",
+                            "Parent": "USkySphereComponent",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bHiddenInGame": true,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "SkySphere",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "ScriptPath": "",
+                        "bActorEnableCollision": false
+                    },
+                    "RootComponentName": "USkySphereComponent"
                 }
             ],
             "Properties": {}
