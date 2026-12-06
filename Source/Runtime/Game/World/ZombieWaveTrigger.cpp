@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "Game/World/ZombieWaveTrigger.h"
+#include "Game/GameTuningLua.h"
 #include "Components/SphereComponent.h"
 #include "Engine/World.h"
 #include <cmath>
@@ -11,6 +12,27 @@ AZombieWaveTrigger::AZombieWaveTrigger()
 	TriggerSphere->SphereRadius = 18.0f;
 	TriggerSphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	TriggerSphere->bGenerateOverlapEvents = false;
+}
+
+void AZombieWaveTrigger::BeginPlay()
+{
+	Super::BeginPlay();
+	if (GetWorld() && GetWorld()->IsGameWorld() && GetWorld()->HasAuthority())
+	{
+		GameTuningLua::Update();
+		GameTuningLua::ApplyToWaveTrigger(*this);
+	}
+}
+
+void AZombieWaveTrigger::SetTriggerRadius(float InRadius)
+{
+	if (TriggerSphere && std::isfinite(InRadius) && InRadius > 0.0f)
+		TriggerSphere->SphereRadius = InRadius;
+}
+
+float AZombieWaveTrigger::GetTriggerRadius() const
+{
+	return TriggerSphere ? TriggerSphere->SphereRadius : 0.0f;
 }
 
 bool AZombieWaveTrigger::IsPlayerInside(const FVector& PlayerLocation) const

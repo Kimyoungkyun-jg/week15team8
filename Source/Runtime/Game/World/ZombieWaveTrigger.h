@@ -12,7 +12,10 @@ class AZombieWaveTrigger : public AActor
 	GENERATED_BODY()
 public:
 	AZombieWaveTrigger();
+	void BeginPlay() override;
 	bool IsPlayerInside(const FVector& PlayerLocation) const;
+	void SetTriggerRadius(float InRadius);
+	float GetTriggerRadius() const;
 	void MarkActivated();
 	bool IsActivated() const { return bActivated; }
 	bool HasSpecialSpawns() const

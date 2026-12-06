@@ -2,8 +2,16 @@
 #include "Game/GameTuningLua.h"
 #include "Game/GameTypes.h"
 #include "Game/ItemTable.h"
+#include "Game/World/ZombieWaveTrigger.h"
+#include "Game/World/ZombieSpawnVolume.h"
+#include "Engine/GameInstance.h"
+#include "Engine/GameplayStatics.h"
+#include "Engine/World.h"
+#include "Core/Misc/Paths.h"
 #include "Script/LuaScriptManager.h"
 #include <sol/sol.hpp>
+#include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <fstream>
@@ -18,6 +26,59 @@ namespace
 	fs::file_time_type LastWriteTime;
 	FClock::time_point NextCheck;
 	uint32_t Version = 0;
+
+	struct FWaveTriggerOverride
+	{
+		bool bHasWaveId = false;
+		FString WaveId;
+		bool bHasTotalZombies = false;
+		int32 TotalZombies = 0;
+		bool bHasSpawnPerSecond = false;
+		float SpawnPerSecond = 0.0f;
+		bool bHasRadius = false;
+		float Radius = 0.0f;
+		bool bHasSmokerCount = false;
+		int32 SmokerCount = 0;
+		bool bHasHunterCount = false;
+		int32 HunterCount = 0;
+		bool bHasSpitterCount = false;
+		int32 SpitterCount = 0;
+		bool bHasChargerCount = false;
+		int32 ChargerCount = 0;
+		bool bHasTankCount = false;
+		int32 TankCount = 0;
+		bool bHasJockeyCount = false;
+		int32 JockeyCount = 0;
+	};
+
+	struct FSpawnVolumeOverride
+	{
+		bool bHasZombieCount = false;
+		int32 ZombieCount = 0;
+		bool bHasMinSpacing = false;
+		float MinSpacing = 0.0f;
+	};
+
+	// 씬 이름 소문자 키별 트리거 및 스폰 볼륨 설정표
+	TMap<FString, TMap<FString, FWaveTriggerOverride>> SceneWaveTriggers;
+	TMap<FString, TMap<FString, FSpawnVolumeOverride>> SceneSpawnVolumes;
+
+	FString NormalizeSceneKey(const FString& RawScene)
+	{
+		if (RawScene.empty()) return FString();
+		FString Stem = FPaths::ToUtf8(FPaths::FromUtf8(RawScene).stem());
+		if (Stem.empty()) Stem = RawScene;
+		for (char& Ch : Stem)
+			Ch = static_cast<char>(std::tolower(static_cast<unsigned char>(Ch)));
+		return Stem;
+	}
+
+	FString ResolveWorldSceneKey(UWorld* World)
+	{
+		if (!World) return FString();
+		UGameInstance* Instance = UGameplayStatics::GetGameInstance(World);
+		return Instance ? NormalizeSceneKey(Instance->GetMapIdentifier()) : FString();
+	}
 
 	// Lua 이름 → C++ 값. 이름은 GameTypes.h의 GameTuning 이름과 같다
 	struct FFloatField { const char* Name; float* Value; };
@@ -134,6 +195,141 @@ namespace
 		}
 	}
 
+	bool ApplyWaveTriggerField(FWaveTriggerOverride& Out, const FString& Name, const sol::object& Value, const FString& Where)
+	{
+		if (Name == "WaveId")
+		{
+			if (Value.get_type() == sol::type::string)
+			{
+				Out.WaveId = Value.as<FString>();
+				Out.bHasWaveId = true;
+			}
+			else
+			{
+				KRS_LOG(Warning, "[GameTuning] {} : 문자열이 아니어서 무시한다", Where);
+			}
+			return true;
+		}
+		if (Name == "SpawnPerSecond" || Name == "Radius")
+		{
+			double Number = 0.0;
+			if (ReadNumber(Value, Where, Number))
+			{
+				const float FloatValue = static_cast<float>(Number);
+				if (Name == "SpawnPerSecond") { Out.SpawnPerSecond = FloatValue; Out.bHasSpawnPerSecond = true; }
+				else { Out.Radius = FloatValue; Out.bHasRadius = true; }
+			}
+			return true;
+		}
+		int32* IntTarget = nullptr;
+		bool* IntFlag = nullptr;
+		if (Name == "TotalZombies")      { IntTarget = &Out.TotalZombies; IntFlag = &Out.bHasTotalZombies; }
+		else if (Name == "SmokerCount")  { IntTarget = &Out.SmokerCount;  IntFlag = &Out.bHasSmokerCount; }
+		else if (Name == "HunterCount")  { IntTarget = &Out.HunterCount;  IntFlag = &Out.bHasHunterCount; }
+		else if (Name == "SpitterCount") { IntTarget = &Out.SpitterCount; IntFlag = &Out.bHasSpitterCount; }
+		else if (Name == "ChargerCount") { IntTarget = &Out.ChargerCount; IntFlag = &Out.bHasChargerCount; }
+		else if (Name == "TankCount")    { IntTarget = &Out.TankCount;    IntFlag = &Out.bHasTankCount; }
+		else if (Name == "JockeyCount")  { IntTarget = &Out.JockeyCount;  IntFlag = &Out.bHasJockeyCount; }
+		if (IntTarget && IntFlag)
+		{
+			double Number = 0.0;
+			if (ReadNumber(Value, Where, Number))
+			{
+				*IntTarget = std::max(0, static_cast<int32>(std::lround(Number)));
+				*IntFlag = true;
+			}
+			return true;
+		}
+		return false;
+	}
+
+	void ApplyZombieTriggers(const sol::table& Table)
+	{
+		SceneWaveTriggers.Empty();
+		for (const auto& [SceneKeyObj, SceneValue] : Table)
+		{
+			if (SceneKeyObj.get_type() != sol::type::string || SceneValue.get_type() != sol::type::table) continue;
+			const FString RawSceneName = SceneKeyObj.as<FString>();
+			const FString SceneKey = NormalizeSceneKey(RawSceneName);
+			if (SceneKey.empty()) continue;
+
+			TMap<FString, FWaveTriggerOverride>& TriggerMap = SceneWaveTriggers.FindOrAdd(SceneKey);
+			for (const auto& [TriggerKeyObj, TriggerValue] : SceneValue.as<sol::table>())
+			{
+				if (TriggerKeyObj.get_type() != sol::type::string) continue;
+				const FString TriggerKey = TriggerKeyObj.as<FString>();
+				if (TriggerValue.get_type() != sol::type::table)
+				{
+					KRS_LOG(Warning, "[GameTuning] ZombieTriggers.{}.{} : 표가 아니어서 무시한다", RawSceneName, TriggerKey);
+					continue;
+				}
+				FWaveTriggerOverride Override;
+				for (const auto& [FieldKey, FieldValue] : TriggerValue.as<sol::table>())
+				{
+					if (FieldKey.get_type() != sol::type::string) continue;
+					const FString FieldName = FieldKey.as<FString>();
+					const FString Where = "ZombieTriggers." + RawSceneName + "." + TriggerKey + "." + FieldName;
+					if (!ApplyWaveTriggerField(Override, FieldName, FieldValue, Where))
+						KRS_LOG(Warning, "[GameTuning] {} : 모르는 이름이다 (오타?)", Where);
+				}
+				TriggerMap.FindOrAdd(TriggerKey) = Override;
+			}
+		}
+	}
+
+	void ApplyZombieSpawnVolumes(const sol::table& Table)
+	{
+		SceneSpawnVolumes.Empty();
+		for (const auto& [SceneKeyObj, SceneValue] : Table)
+		{
+			if (SceneKeyObj.get_type() != sol::type::string || SceneValue.get_type() != sol::type::table) continue;
+			const FString RawSceneName = SceneKeyObj.as<FString>();
+			const FString SceneKey = NormalizeSceneKey(RawSceneName);
+			if (SceneKey.empty()) continue;
+
+			TMap<FString, FSpawnVolumeOverride>& VolumeMap = SceneSpawnVolumes.FindOrAdd(SceneKey);
+			for (const auto& [VolumeKeyObj, VolumeValue] : SceneValue.as<sol::table>())
+			{
+				if (VolumeKeyObj.get_type() != sol::type::string) continue;
+				const FString VolumeKey = VolumeKeyObj.as<FString>();
+				if (VolumeValue.get_type() != sol::type::table)
+				{
+					KRS_LOG(Warning, "[GameTuning] ZombieSpawnVolumes.{}.{} : 표가 아니어서 무시한다", RawSceneName, VolumeKey);
+					continue;
+				}
+				FSpawnVolumeOverride Override;
+				for (const auto& [FieldKey, FieldValue] : VolumeValue.as<sol::table>())
+				{
+					if (FieldKey.get_type() != sol::type::string) continue;
+					const FString FieldName = FieldKey.as<FString>();
+					const FString Where = "ZombieSpawnVolumes." + RawSceneName + "." + VolumeKey + "." + FieldName;
+					double Number = 0.0;
+					if (FieldName == "ZombieCount")
+					{
+						if (ReadNumber(FieldValue, Where, Number))
+						{
+							Override.ZombieCount = std::max(0, static_cast<int32>(std::lround(Number)));
+							Override.bHasZombieCount = true;
+						}
+					}
+					else if (FieldName == "MinSpacing")
+					{
+						if (ReadNumber(FieldValue, Where, Number))
+						{
+							Override.MinSpacing = std::max(0.0f, static_cast<float>(Number));
+							Override.bHasMinSpacing = true;
+						}
+					}
+					else
+					{
+						KRS_LOG(Warning, "[GameTuning] {} : 모르는 이름이다 (오타?)", Where);
+					}
+				}
+				VolumeMap.FindOrAdd(VolumeKey) = Override;
+			}
+		}
+	}
+
 	void Load()
 	{
 		std::ifstream File(FLuaScriptManager::ToPath(GameTuningLua::ScriptPath), std::ios::binary);
@@ -157,6 +353,10 @@ namespace
 
 		if (sol::optional<sol::table> Tuning = Env["Tuning"]) ApplyTuning(*Tuning);
 		if (sol::optional<sol::table> Items = Env["Items"]) ApplyItems(*Items);
+		if (sol::optional<sol::table> Triggers = Env["ZombieTriggers"]) ApplyZombieTriggers(*Triggers);
+		else SceneWaveTriggers.Empty();
+		if (sol::optional<sol::table> Volumes = Env["ZombieSpawnVolumes"]) ApplyZombieSpawnVolumes(*Volumes);
+		else SceneSpawnVolumes.Empty();
 		++Version;
 		KRS_LOG(Info, "[GameTuning] {} 적용 (버전 {})", GameTuningLua::ScriptPath, Version);
 	}
@@ -190,5 +390,45 @@ namespace GameTuningLua
 	uint32_t GetVersion()
 	{
 		return Version;
+	}
+
+	bool ApplyToWaveTrigger(AZombieWaveTrigger& Trigger)
+	{
+		const FString SceneKey = ResolveWorldSceneKey(Trigger.GetWorld());
+		if (SceneKey.empty()) return false;
+		const TMap<FString, FWaveTriggerOverride>* TriggerMap = SceneWaveTriggers.Find(SceneKey);
+		if (!TriggerMap) return false;
+
+		const FWaveTriggerOverride* Override = TriggerMap->Find(Trigger.GetName());
+		if (!Override && !Trigger.WaveId.empty())
+			Override = TriggerMap->Find(Trigger.WaveId);
+		if (!Override) return false;
+
+		if (Override->bHasWaveId)         Trigger.WaveId = Override->WaveId;
+		if (Override->bHasTotalZombies)   Trigger.TotalZombies = Override->TotalZombies;
+		if (Override->bHasSpawnPerSecond) Trigger.SpawnPerSecond = Override->SpawnPerSecond;
+		if (Override->bHasRadius)         Trigger.SetTriggerRadius(Override->Radius);
+		if (Override->bHasSmokerCount)    Trigger.SmokerCount = Override->SmokerCount;
+		if (Override->bHasHunterCount)    Trigger.HunterCount = Override->HunterCount;
+		if (Override->bHasSpitterCount)   Trigger.SpitterCount = Override->SpitterCount;
+		if (Override->bHasChargerCount)   Trigger.ChargerCount = Override->ChargerCount;
+		if (Override->bHasTankCount)      Trigger.TankCount = Override->TankCount;
+		if (Override->bHasJockeyCount)    Trigger.JockeyCount = Override->JockeyCount;
+		return true;
+	}
+
+	bool ApplyToSpawnVolume(AZombieSpawnVolume& Volume)
+	{
+		const FString SceneKey = ResolveWorldSceneKey(Volume.GetWorld());
+		if (SceneKey.empty()) return false;
+		const TMap<FString, FSpawnVolumeOverride>* VolumeMap = SceneSpawnVolumes.Find(SceneKey);
+		if (!VolumeMap) return false;
+
+		const FSpawnVolumeOverride* Override = VolumeMap->Find(Volume.GetName());
+		if (!Override) return false;
+
+		if (Override->bHasZombieCount) Volume.ZombieCount = Override->ZombieCount;
+		if (Override->bHasMinSpacing)  Volume.MinSpacing = Override->MinSpacing;
+		return true;
 	}
 }

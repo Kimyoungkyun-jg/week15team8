@@ -85,3 +85,35 @@ Items = {
     Pills      = { TempHeal = 80, UseTime = 0 },
     Adrenaline = { TempHeal = 30, UseTime = 0 },
 }
+
+-- 씬별 좀비 웨이브 트리거 설정 (AZombieWaveTrigger).
+-- 바깥 키는 씬 이름(확장자 제외, 대소문자 무시), 안쪽 키는 액터 이름 또는 WaveId.
+-- 항목: WaveId, TotalZombies, SpawnPerSecond, Radius(m), SmokerCount, HunterCount, SpitterCount, ChargerCount, TankCount, JockeyCount
+ZombieTriggers = {
+	L4DCity = {
+		WaveTrigger_CityHorde = { WaveId = "CityHorde", TotalZombies = 50, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 1, HunterCount = 1, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
+		WaveTrigger_Wave2     = { WaveId = "Wave2",     TotalZombies = 50, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
+		WaveTrigger_Wave2_1   = { WaveId = "Wave3",     TotalZombies = 50, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
+	},
+}
+
+-- 씬별 좀비 스폰 볼륨 설정 (AZombieSpawnVolume).
+-- 바깥 키는 씬 이름(확장자 제외, 대소문자 무시), 안쪽 키는 액터 이름.
+-- 항목: ZombieCount, MinSpacing(m)
+ZombieSpawnVolumes = {
+	L4DCity2 = {
+		ZombieSpawn_00 = { ZombieCount = 4, MinSpacing = 3.0 },
+		ZombieSpawn_01 = { ZombieCount = 5, MinSpacing = 3.0 },
+		ZombieSpawn_02 = { ZombieCount = 5, MinSpacing = 3.0 },
+		ZombieSpawn_03 = { ZombieCount = 5, MinSpacing = 3.0 },
+		ZombieSpawn_04 = { ZombieCount = 3, MinSpacing = 3.0 },
+		ZombieSpawn_05 = { ZombieCount = 2, MinSpacing = 3.0 },
+		ZombieSpawn_06 = { ZombieCount = 3, MinSpacing = 3.0 },
+		ZombieSpawn_07 = { ZombieCount = 5, MinSpacing = 3.0 },
+		ZombieSpawn_08 = { ZombieCount = 5, MinSpacing = 3.0 },
+		ZombieSpawn_09 = { ZombieCount = 5, MinSpacing = 3.0 },
+	},
+	CombatTest = {
+		AZombieSpawnVolume_0 = { ZombieCount = 200, MinSpacing = 0.8 },
+	},
+}

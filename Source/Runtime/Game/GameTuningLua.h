@@ -2,6 +2,9 @@
 
 #include <cstdint>
 
+class AZombieWaveTrigger;
+class AZombieSpawnVolume;
+
 // 밸런스 수치를 Content/Scripts/GameTuning.lua에서 읽는다.
 //   Tuning 표 → GameTuning:: 값 (GameTypes.h)
 //   Items 표  → 무기·회복 아이템 수치 (ItemTable)
@@ -17,4 +20,8 @@ namespace GameTuningLua
 
 	// 읽을 때마다 1씩 오른다. 값을 한 번만 복사해 두는 쪽(좀비 이동 속도 등)이 바뀌었는지 볼 때 쓴다
 	uint32_t GetVersion();
+
+	// 현재 씬에 해당하는 Lua 트리거 볼륨 설정을 액터에 적용한다
+	bool ApplyToWaveTrigger(AZombieWaveTrigger& Trigger);
+	bool ApplyToSpawnVolume(AZombieSpawnVolume& Volume);
 }
