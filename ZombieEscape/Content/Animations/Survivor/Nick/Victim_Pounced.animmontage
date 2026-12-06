@@ -1,0 +1,10 @@
+{
+  "Version": 1,
+  "Sequence": "FBX/Survivor_Nick/Survivor_Nick_Victim_Pounced.anim.bin",
+  "Slot": "FullBody",
+  "PlayRate": 1.0,
+  "BlendInTime": 0.2,
+  "BlendOutTime": 0.3,
+  "Loop": true,
+  "PreviewMesh": "FBX/Survivor_Nick/Survivor_Nick.fbx.bin"
+}

@@ -59,6 +59,7 @@ public:
 	bool IsDebugOrbitCamera() const { return DebugViewMode == 2; }
 	// 특수 좀비(Smoker·Hunter·Charger)에게 붙잡혀 있는가. 복제된 좀비 상태로 판정하므로 클라이언트에서도 맞다
 	bool IsPinnedBySpecialZombie() const;
+	class AZombieActor* FindSpecialHolder() const;   // 나를 붙잡고 있는 특수 좀비 (없으면 nullptr)
 	void AddDebugOrbitInput(float DeltaYaw, float DeltaPitch);
 	void OnDebugToggleZombieFreeze();  // F6: 모든 좀비 이동·공격 정지 토글
 	void OnDebugSpawnZombie(UClass* ZombieClass = nullptr); // 조준한 곳에 좀비 한 마리 소환

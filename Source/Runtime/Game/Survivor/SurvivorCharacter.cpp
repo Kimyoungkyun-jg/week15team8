@@ -621,7 +621,13 @@ void ASurvivorCharacter::UpdateSpecialHold()
 	// 몽타주 상태가 복제되므로 모든 클라이언트에 같은 자세가 보인다
 	if (!GetWorld() || !GetWorld()->HasAuthority()) return;
 	const char* Pose = bHeldBySpecial ? Holder->GetVictimPoseMontage() : nullptr;
-	const FString Wanted = Pose ? FString(Pose) : FString();
+	FString Wanted = Pose ? FString(Pose) : FString();
+	// 좀비는 공용 경로(Animations/Survivor/Victim_*.animmontage)를 준다. 캐릭터마다 뼈대 루트 스케일이 달라
+	// (닉 1, 코치·엘리스·로셸 100) 자기 뼈대로 변환한 캐릭터 폴더의 몽타주를 쓴다
+	constexpr const char* SurvivorAnimRoot = "Animations/Survivor/";
+	constexpr const char* CharacterNames[] = { "Nick", "Coach", "Rochelle", "Ellis" };
+	if (!Wanted.empty() && SurvivorCharacterIndex >= 0 && SurvivorCharacterIndex < 4 && Wanted.rfind(SurvivorAnimRoot, 0) == 0)
+		Wanted.insert(std::char_traits<char>::length(SurvivorAnimRoot), FString(CharacterNames[SurvivorCharacterIndex]) + "/");
 	if (Wanted == VictimPoseMontage) return;
 	auto* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent() ? GetSkeletalMeshComponent()->GetAnimInstance() : nullptr);
 	if (Anim)
@@ -638,16 +644,21 @@ void ASurvivorCharacter::UpdateSpecialHold()
 	VictimPoseMontage = Wanted;
 }
 
-bool ASurvivorCharacter::IsPinnedBySpecialZombie() const
+AZombieActor* ASurvivorCharacter::FindSpecialHolder() const
 {
 	UWorld* World = GetWorld();
-	if (!World || !World->GetPersistentLevel()) return false;
+	if (!World || !World->GetPersistentLevel()) return nullptr;
 	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
 	{
-		const AZombieActor* Zombie = Cast<AZombieActor>(Actor);
-		if (Zombie && Zombie->IsPinning(this)) return true;
+		AZombieActor* Zombie = Cast<AZombieActor>(Actor);
+		if (Zombie && Zombie->IsPinning(this)) return Zombie;
 	}
-	return false;
+	return nullptr;
+}
+
+bool ASurvivorCharacter::IsPinnedBySpecialZombie() const
+{
+	return FindSpecialHolder() != nullptr;
 }
 
 void ASurvivorCharacter::UpdateCameraLocation()

@@ -18,6 +18,7 @@ public:
 	void Landed(const FHitResult& Hit) override;
 	void ApplyDamage(int32 DamageAmount, AActor* DamageInstigator) override;
 	const char* GetVictimPoseMontage() const override;
+	bool TakesHitsForPinnedVictim() const override { return true; }
 
 	bool CanLeap() const;
 	void StartLeap();

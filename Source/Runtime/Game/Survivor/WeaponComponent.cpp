@@ -579,6 +579,14 @@ bool UWeaponComponent::DealDamage(AActor* Target, float Amount)
 	if (!GetWorld() || !GetWorld()->HasAuthority()) return false;
 	if (!IsValid(Target) || !std::isfinite(Amount) || Amount <= 0.0f) return false;
 
+	// 헌터·자키에게 깔리거나 올라타인 동료를 맞히면 그 좀비가 대신 맞는다.
+	// 두 몸이 겹쳐 있어(자키는 올라탄 동안 충돌도 꺼 둔다) 총알·근접 판정이 아래 생존자에게 먼저 닿기 때문이다
+	if (ASurvivorCharacter* Victim = Cast<ASurvivorCharacter>(Target); Victim && Victim != GetOwner())
+	{
+		AZombieActor* Holder = Victim->FindSpecialHolder();
+		if (Holder && !Holder->IsDead() && Holder->TakesHitsForPinnedVictim()) Target = Holder;
+	}
+
 	int32 RemainingHealth;
 	bool bZombieKilled = false;
 	if (AZombieActor* Zombie = Cast<AZombieActor>(Target))

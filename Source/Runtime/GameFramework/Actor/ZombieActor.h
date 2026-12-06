@@ -44,6 +44,8 @@ public:
 	bool IsPinning(const AActor* Actor) const;
 	// 붙잡힌 생존자가 취할 전신 자세 몽타주. 붙잡지 않은 단계면 nullptr (서버가 생존자 쪽에서 재생한다)
 	virtual const char* GetVictimPoseMontage() const { return nullptr; }
+	// 붙잡은 생존자와 몸이 겹치는 좀비(헌터·자키)는 그 생존자에게 들어온 공격을 대신 맞는다 (L4D2처럼 올라탄 좀비를 쏴서 떼어 낸다)
+	virtual bool TakesHitsForPinnedVictim() const { return false; }
 
 	// 디버그(F6): 추적·이동·공격을 멈춘다. 맞기·밀치기·죽기는 그대로 처리한다.
 	static bool bDebugFreezeAI;
