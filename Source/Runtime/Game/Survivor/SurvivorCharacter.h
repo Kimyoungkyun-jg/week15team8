@@ -59,11 +59,11 @@ public:
 	void OnLastSlot();                 // Q
 	void OnToggleFlashlight();         // F
 	void OnToggleDebugView();          // F5: 1인칭 → 3인칭 → 3인칭 Orbit 순환 전환
-	bool IsDebugOrbitCamera() const { return DebugViewMode == 2; }
+	bool IsOrbitCamera() const { return IsSurvivorDead() || DebugViewMode == 2; }
 	// 특수 좀비(Smoker·Hunter·Charger)에게 붙잡혀 있는가. 복제된 좀비 상태로 판정하므로 클라이언트에서도 맞다
 	bool IsPinnedBySpecialZombie() const;
 	class AZombieActor* FindSpecialHolder() const;   // 나를 붙잡고 있는 특수 좀비 (없으면 nullptr)
-	void AddDebugOrbitInput(float DeltaYaw, float DeltaPitch);
+	void AddOrbitInput(float DeltaYaw, float DeltaPitch);
 	void OnDebugToggleZombieFreeze();  // F6: 모든 좀비 이동·공격 정지 토글
 	void OnDebugSpawnZombie(UClass* ZombieClass = nullptr); // 조준한 곳에 좀비 한 마리 소환
 	void OnDebugCycleCharacter();      // C: 생존자 4인 메시 순환 전환 (애니메이션 공유 확인용)
@@ -147,7 +147,10 @@ public:
 	bool HasAugmentOffer() const { return AugmentOfferId != 0; }
 	// 증강 선택 중, 지역이 끝나 통계를 보는 중, 특수 좀비에게 붙잡힌 중, 차저에게 치여 넘어진 중이면
 	// 이동·시점·행동 입력을 막는다 (L4D2처럼 동료가 구해 주기 전에는 스스로 빠져나가지 못한다)
-	bool IsInputLocked() const { return HasAugmentOffer() || bRoundEndLocked || bHeldBySpecial || StaggerTimeLeft > 0.0f; }
+	bool IsInputLocked() const
+	{
+		return IsSurvivorDead() || HasAugmentOffer() || bRoundEndLocked || bHeldBySpecial || StaggerTimeLeft > 0.0f;
+	}
 	bool IsHeldBySpecial() const { return bHeldBySpecial; }
 	// 차저에게 치이는 등으로 잠깐 넘어져 조작하지 못한다 (서버)
 	void ApplyStagger(float Duration) override;
@@ -280,6 +283,7 @@ private:
 	void UpdateSpecialHold();
 	float DebugOrbitYaw = 180.0f;
 	float DebugOrbitPitch = -10.0f;
+	FRotator DeathOrbitRotation;
 	float LastFallSpeed = 0.0f;   // 공중에 있는 동안의 아래 방향 속도 (낙하 피해용)
 	FVector RespawnLocation = FVector(0.0f, 0.0f, 0.0f);
 	FRotator RespawnRotation = FRotator(0.0f, 0.0f, 0.0f);

@@ -46,7 +46,10 @@ namespace
 	const FVector PinnedThirdPersonOffset(-3.0f, 0.0f, 0.8f);  // 붙잡혔을 때: 뒤로 3m, 위로 0.8m (L4D처럼 자기 몸이 보이게)
 	constexpr float DebugOrbitDistance = 3.0f;                 // F5 3인칭 Orbit: 캐릭터 중심으로부터 거리(m)
 	constexpr float DebugOrbitFocusZOffset = -0.35f;           // 눈 높이보다 살짝 아래(가슴 높이)를 중심으로 회전
-	constexpr float DebugOrbitSensitivity = 0.2f;
+	constexpr float OrbitSensitivity = 0.2f;
+	constexpr float DeathOrbitDistance = 3.0f;
+	constexpr float DeathOrbitProbeRadius = 0.12f;
+	const FRotator DeathOrbitStartRotation(25.0f, 180.0f, 0.0f);
 	constexpr float Gravity = 9.81f;
 	constexpr const char* SurvivorMeshPaths[] = {
 		"FBX/Survivor_Nick/Survivor_Nick.fbx.bin",
@@ -290,7 +293,7 @@ void ASurvivorCharacter::InitializeReplicatedPresentation()
 
 void ASurvivorCharacter::UpdateLocalPresentation(bool bLocalPlayer)
 {
-	const bool bFirstPerson = bLocalPlayer && (DebugViewMode == 0) && !bPinnedView;
+	const bool bFirstPerson = bLocalPlayer && DebugViewMode == 0 && !bPinnedView && !IsSurvivorDead();
 	if (USkeletalMeshComponent* Mesh = GetSkeletalMeshComponent())
 	{
 		if (Mesh->IsHiddenInGame() != bFirstPerson) Mesh->SetHiddenInGame(bFirstPerson);
@@ -589,12 +592,18 @@ void ASurvivorCharacter::OnToggleDebugView()
 	UpdateCameraLocation();
 }
 
-void ASurvivorCharacter::AddDebugOrbitInput(float DeltaYaw, float DeltaPitch)
+void ASurvivorCharacter::AddOrbitInput(float DeltaYaw, float DeltaPitch)
 {
-	if (DebugViewMode != 2) return;
+	if (IsSurvivorDead())
+	{
+		DeathOrbitRotation.Yaw = FMath::NormalizeAxis(DeathOrbitRotation.Yaw + DeltaYaw * OrbitSensitivity);
+		DeathOrbitRotation.Pitch = std::clamp(DeathOrbitRotation.Pitch + DeltaPitch * OrbitSensitivity, -75.0f, 80.0f);
+		return;
+	}
 
-	DebugOrbitYaw += DeltaYaw * DebugOrbitSensitivity;
-	DebugOrbitPitch = std::clamp(DebugOrbitPitch + DeltaPitch * DebugOrbitSensitivity, -75.0f, 65.0f);
+	if (DebugViewMode != 2) return;
+	DebugOrbitYaw += DeltaYaw * OrbitSensitivity;
+	DebugOrbitPitch = std::clamp(DebugOrbitPitch + DeltaPitch * OrbitSensitivity, -75.0f, 65.0f);
 	UpdateCameraLocation();
 }
 
@@ -1111,6 +1120,8 @@ void ASurvivorCharacter::HandleDied()
 	StartRagdoll();
 	if (auto* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance()))
 		Anim->StopMontage("", 0.0f);
+	DeathOrbitRotation = DeathOrbitStartRotation;
+
 	Inventory->Clear();
 	Stats->ClearAll();
 	RespawnTimeLeft = GameTuning::RespawnDelay;
@@ -1224,6 +1235,7 @@ void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 
 void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 {
+	const bool bWasDead = IsSurvivorDead();
 	Inventory->ApplyPresentation(State.Slots, State.CurrentSlot, (State.Flags & FEscapeSurvivorState::Switching) != 0);
 	Health->ApplyPresentation(State.Life, State.Health, State.MaxHealth, State.TempHealth, State.DownedHealth,
 		(State.Flags & FEscapeSurvivorState::BeingRevived) != 0);
@@ -1240,6 +1252,11 @@ void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 	NetworkAimInteractableId = State.AimInteractableId;
 	AZombieActor::bDebugFreezeAI = (State.Flags & FEscapeSurvivorState::ZombieFrozen) != 0;
 	if (!(State.Flags & FEscapeSurvivorState::Ragdoll)) GetSkeletalMeshComponent()->ClearReplicatedRagdollPose();
+	if (bWasDead != IsSurvivorDead())
+	{
+		if (IsSurvivorDead()) DeathOrbitRotation = DeathOrbitStartRotation;
+		UpdateLocalPresentation(GetController() && GetController()->IsLocalController());
+	}
 
 	const EItemId Held = !State.DownedPistol.IsEmpty() ? State.DownedPistol.Id : Inventory->GetCurrent().Id;
 	if (Held != PresentedItem) ApplyHeldItem(Held);
@@ -1445,6 +1462,32 @@ void ASurvivorCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutPOV)
 	Super::CalcCamera(DeltaTime, OutPOV);
 
 	const APlayerController* PC = GetController();
+	if (PC && PC->IsLocalController() && IsSurvivorDead())
+	{
+		// 캡슐이 멈춘 뒤에도 래그돌의 골반 본을 따라간다.
+		FVector Focus = GetActorLocation() + FVector(0.0f, 0.0f, DownedEyeHeight);
+		if (const USkeletalMeshComponent* Mesh = GetSkeletalMeshComponent())
+		{
+			const int32 Pelvis = Mesh->FindBoneIndex("ValveBiped.Bip01_Pelvis");
+			if (Pelvis >= 0)
+				Focus = Mesh->GetBoneWorldMatrix(Pelvis).TransformPosition(FVector::ZeroVector) + FVector(0.0f, 0.0f, 0.15f);
+		}
+
+		OutPOV.Rotation = DeathOrbitRotation;
+		OutPOV.Rotation.Yaw += GetActorRotation().Yaw;
+		const FVector ToCamera = -OutPOV.Rotation.Quaternion().GetForwardVector();
+		OutPOV.Location = Focus + ToCamera * DeathOrbitDistance;
+		if (UWorld* World = GetWorld())
+		{
+			FHitResult Hit;
+			if (World->SweepSingle(FRay(Focus, ToCamera), DeathOrbitDistance, DeathOrbitProbeRadius, Hit,
+				ECollisionChannel::Camera, FCollisionQueryParams(this)))
+				OutPOV.Location = Hit.Location;
+		}
+		FirstPersonFocusDistance = 0.0f;
+		return;
+	}
+
 	FDepthOfFieldSettings& DOF = OutPOV.DepthOfField;
 	if (!PC || !PC->IsLocalController() || !ShouldShowHealthEffects() || DOF.bEnabled)
 	{

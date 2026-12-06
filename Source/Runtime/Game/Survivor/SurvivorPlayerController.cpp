@@ -161,16 +161,17 @@ void ASurvivorPlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 
 	if (ASurvivorCharacter* Survivor = GetSurvivor())
 	{
-		if (Survivor->IsDebugOrbitCamera())
+		if (Survivor->IsOrbitCamera())
 		{
+			if (!IsLocalController() || (UsesFreeCursorInput() && !IsRightDragLookActive())) return;
 			if (Axis == EGameInputAxis::MouseX)
 			{
-				Survivor->AddDebugOrbitInput(Delta, 0.0f);
+				Survivor->AddOrbitInput(Delta, 0.0f);
 				return;
 			}
 			if (Axis == EGameInputAxis::MouseY)
 			{
-				Survivor->AddDebugOrbitInput(0.0f, Delta);
+				Survivor->AddOrbitInput(0.0f, Delta);
 				return;
 			}
 		}
