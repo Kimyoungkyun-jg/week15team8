@@ -1362,20 +1362,61 @@ void ASurvivorCharacter::StopHealMontage()
 
 // ---------------- 매 프레임 ----------------
 
+float ASurvivorCharacter::UpdateFirstPersonFocus(float DeltaTime, const FMinimalViewInfo& POV, const FVector& Forward)
+{
+	constexpr float MaxFocusDistance = 20.0f;
+	constexpr float FocusSpeed = 8.0f;
+	float TargetDistance = MaxFocusDistance;
+	if (UWorld* World = GetWorld())
+	{
+		const FRay Ray{ POV.Location, Forward };
+		const FCollisionQueryParams Params(this);
+		// 월드 지형과 캐릭터 캡슐을 모두 검사해 조준점에서 가장 가까운 표면을 찾는다.
+		for (ECollisionChannel Channel : { ECollisionChannel::Visibility, ECollisionChannel::Pawn })
+		{
+			FHitResult Hit;
+			if (World->RaycastSingle(Ray, Hit, TargetDistance, Channel, Params))
+				TargetDistance = std::max(Hit.Distance, POV.NearClip);
+		}
+	}
+
+	if (FirstPersonFocusDistance <= 0.0f)
+		FirstPersonFocusDistance = TargetDistance;
+	else
+		FirstPersonFocusDistance = FMath::Lerp(FirstPersonFocusDistance, TargetDistance, 1.0f - std::exp(-FocusSpeed * DeltaTime));
+	return FirstPersonFocusDistance;
+}
+
 void ASurvivorCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutPOV)
 {
 	Super::CalcCamera(DeltaTime, OutPOV);
 
 	const APlayerController* PC = GetController();
 	FDepthOfFieldSettings& DOF = OutPOV.DepthOfField;
-	if (!PC || !PC->IsLocalController() || !ShouldShowHealthEffects() || DOF.bEnabled) return;
+	if (!PC || !PC->IsLocalController() || !ShouldShowHealthEffects() || DOF.bEnabled)
+	{
+		FirstPersonFocusDistance = 0.0f;
+		return;
+	}
 
-	// 카메라 설정에 직접 쓰지 않아 회복 시 원래 값으로 돌아간다.
+	const FVector Forward = OutPOV.Rotation.Quaternion().GetForwardVector();
+	const bool bThirdPerson = DebugViewMode != 0 || bPinnedView;
+	if (bThirdPerson)
+	{
+		const FVector Chest = GetActorLocation() + FVector(0.0f, 0.0f, GetEyeHeight() + DebugOrbitFocusZOffset);
+		DOF.FocalDistance = std::max(Forward.Dot(Chest - OutPOV.Location), OutPOV.NearClip);
+		FirstPersonFocusDistance = 0.0f;
+	}
+	else
+	{
+		DOF.FocalDistance = UpdateFirstPersonFocus(DeltaTime, OutPOV, Forward);
+	}
+
 	DOF.bEnabled = true;
-	DOF.FocalDistance = 3.0f;
-	DOF.ApertureFStop = 1.2f;
-	DOF.NearMaxBlurRadius = 4.0f;
-	DOF.FarMaxBlurRadius = 5.0f;
+	DOF.FocusRange = 0.85f;
+	DOF.FocusFalloffDistance = 5.0f;
+	DOF.NearMaxBlurRadius = bThirdPerson ? 3.0f : 0.0f; // 1인칭 손과 무기는 선명하게 유지한다.
+	DOF.FarMaxBlurRadius = 4.0f;
 }
 
 void ASurvivorCharacter::UpdateMovementSpeed()

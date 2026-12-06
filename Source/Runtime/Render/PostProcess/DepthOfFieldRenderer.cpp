@@ -20,8 +20,7 @@ namespace
 		Data.InvHeight = 1.0f / Height;
 		Data.ProjectionA = View.ProjectionMatrix.M[0][2];
 		Data.ProjectionB = View.ProjectionMatrix.M[3][2];
-		Data.FocusDistanceMM = Settings.FocalDistance > 0.0f
-			? std::max(Settings.FocalDistance * 10.0f, FocalLength + 0.01f) : 0.0f;
+		Data.FocusDistance = Settings.FocalDistance;
 		Data.FocalLengthMM = FocalLength;
 		Data.SensorHeightMM = SensorHeight;
 		Data.ApertureFStop = std::max(Settings.ApertureFStop, 1.0f);
@@ -37,6 +36,8 @@ namespace
 		Data.MinimumFStop = std::max(Settings.MinimumFStop, 0.0f);
 		Data.DiaphragmBladeCount = static_cast<float>(FMath::Clamp(Settings.DiaphragmBladeCount, 4, 16));
 		Data.SkyDepthCM = std::max(View.FarClip, 1.0f);
+		Data.FocusRange = std::max(Settings.FocusRange, 0.0f);
+		Data.FocusFalloffDistance = std::max(Settings.FocusFalloffDistance, 0.0f);
 		return Data;
 	}
 }

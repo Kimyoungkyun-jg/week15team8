@@ -220,6 +220,7 @@ private:
 	void UpdateMovementSpeed();
 	float GetEyeHeight() const;    // 캡슐 중심 기준 눈 높이 (서기·앉기·빈사)
 	void UpdateCameraLocation();   // 눈 높이 + F5 확인용 3인칭
+	float UpdateFirstPersonFocus(float DeltaTime, const FMinimalViewInfo& POV, const FVector& Forward);
 	void UpdateAnimationVariables(float DeltaTime);
 
 	UCameraComponent* Camera = nullptr;           // 머리 위치. 1인칭
@@ -258,6 +259,7 @@ private:
 	EItemId PresentedItem = EItemId::None;
 	bool bCrouching = false;
 	int32 DebugViewMode = 0;   // F5: 0=1인칭, 1=3인칭, 2=3인칭 Orbit
+	float FirstPersonFocusDistance = 0.0f;
 	bool bPinnedView = false;  // 특수 좀비에게 붙잡혀 3인칭으로 본다 (로컬 표시 전용)
 	bool bHeldBySpecial = false;   // 이번 프레임에 특수 좀비가 붙잡고 있는지 (서버·클라이언트 모두 좀비 복제 상태로 계산)
 	float StaggerTimeLeft = 0.0f;  // 넘어져 조작하지 못하는 남은 시간 (서버)
