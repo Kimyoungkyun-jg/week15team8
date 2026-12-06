@@ -57,7 +57,7 @@ bool AJockeyZombie::CanLeap() const
 	{
 		return false;
 	}
-	if (LeapCooldownTimer > 0.0f || !CanJump() || !IsValidTarget(Target))
+	if (LeapCooldownTimer > 0.0f || !CanJump() || !IsValidTarget(Target) || IsHeldByOtherSpecial(Target))
 	{
 		return false;
 	}
@@ -104,13 +104,7 @@ ACharacter* AJockeyZombie::FindLeapImpactSurvivor() const
 			continue;
 		}
 		// 이미 다른 특수 좀비에게 붙잡힌 생존자에게는 올라타지 않는다
-		bool bAlreadyHeld = false;
-		for (AActor* Other : World->GetPersistentLevel()->GetActors())
-		{
-			const AZombieActor* Zombie = Cast<AZombieActor>(Other);
-			if (Zombie && Zombie != this && Zombie->IsPinning(Candidate)) { bAlreadyHeld = true; break; }
-		}
-		if (bAlreadyHeld)
+		if (IsHeldByOtherSpecial(Candidate))
 		{
 			continue;
 		}
@@ -180,7 +174,7 @@ void AJockeyZombie::SetRideCollision(bool bRiding)
 
 void AJockeyZombie::BeginRide(ACharacter* Victim)
 {
-	if (!HasServerAuthority() || !IsValidTarget(Victim))
+	if (!HasServerAuthority() || !IsValidTarget(Victim) || IsHeldByOtherSpecial(Victim))
 	{
 		return;
 	}

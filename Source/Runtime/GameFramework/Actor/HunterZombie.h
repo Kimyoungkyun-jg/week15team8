@@ -26,6 +26,7 @@ public:
 	void HoldPounceAirPose();
 	const char* GetVictimPoseMontage() const override;
 	bool TakesHitsForPinnedVictim() const override { return true; }
+	bool AlignsVictimMeshToSelf() const override { return true; }
 
 protected:
 	void UpdateMovement(float DeltaTime) override;

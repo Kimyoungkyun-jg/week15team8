@@ -40,7 +40,7 @@ bool AHunterZombie::CanPounce() const
 	{
 		return false;
 	}
-	if (PounceCooldownTimer > 0.0f || !CanJump() || !IsValidTarget(Target))
+	if (PounceCooldownTimer > 0.0f || !CanJump() || !IsValidTarget(Target) || IsHeldByOtherSpecial(Target))
 	{
 		return false;
 	}
@@ -84,7 +84,7 @@ ACharacter* AHunterZombie::FindPounceImpactSurvivor() const
 	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
 	{
 		ACharacter* Candidate = Cast<ACharacter>(Actor);
-		if (!IsValidTarget(Candidate))
+		if (!IsValidTarget(Candidate) || IsHeldByOtherSpecial(Candidate))
 		{
 			continue;
 		}
@@ -120,7 +120,7 @@ void AHunterZombie::Landed(const FHitResult& Hit)
 
 void AHunterZombie::BeginPin(ACharacter* Victim)
 {
-	if (!HasServerAuthority() || !IsValidTarget(Victim))
+	if (!HasServerAuthority() || !IsValidTarget(Victim) || IsHeldByOtherSpecial(Victim))
 	{
 		return;
 	}
@@ -138,7 +138,7 @@ void AHunterZombie::BeginPin(ACharacter* Victim)
 
 	if (GetRootComponent())
 	{
-		const FVector PinPos = PinnedTarget->GetActorLocation() + FVector(0.0f, 0.0f, 0.1f);
+		const FVector PinPos = PinnedTarget->GetActorLocation();
 		GetRootComponent()->SetWorldLocation(PinPos, false);
 	}
 	FaceTargetHorizontal(PinnedTarget->GetActorLocation());

@@ -375,6 +375,18 @@ void AZombieActor::SetAbilityState(int32 NewPhase, AActor* PinnedTarget)
 		: 0;
 }
 
+bool AZombieActor::IsHeldByOtherSpecial(const AActor* Victim) const
+{
+	UWorld* World = GetWorld();
+	if (!Victim || !World || !World->GetPersistentLevel()) return false;
+	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
+	{
+		const AZombieActor* Zombie = Cast<AZombieActor>(Actor);
+		if (Zombie && Zombie != this && Zombie->IsPinning(Victim)) return true;
+	}
+	return false;
+}
+
 bool AZombieActor::IsPinning(const AActor* Actor) const
 {
 	if (!Actor || IsDead() || !IsPooledActive())

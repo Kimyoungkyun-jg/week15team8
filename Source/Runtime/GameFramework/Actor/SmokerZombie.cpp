@@ -112,7 +112,7 @@ bool ASmokerZombie::CanFireTongue() const
 	{
 		return false;
 	}
-	if (TongueCooldownTimer > 0.0f || !IsValidTarget(Target))
+	if (TongueCooldownTimer > 0.0f || !IsValidTarget(Target) || IsHeldByOtherSpecial(Target))
 	{
 		return false;
 	}
@@ -252,7 +252,10 @@ void ASmokerZombie::UpdateTongueExtension(float DeltaTime)
 
 	// 혀 메시가 닿은 생존자가 있으면 즉시 속박하고 끌어당기기 단계로 전환한다
 	float HitDistance = NextLength;
-	if (ACharacter* HitSurvivor = FindCharacterHitByTongue(Origin, TongueLaunchDirection, NextLength, HitDistance))
+	ACharacter* TongueHit = FindCharacterHitByTongue(Origin, TongueLaunchDirection, NextLength, HitDistance);
+	// 날아가는 사이 다른 특수 좀비가 먼저 잡았으면 붙잡지 않는다
+	if (TongueHit && IsHeldByOtherSpecial(TongueHit)) TongueHit = nullptr;
+	if (ACharacter* HitSurvivor = TongueHit)
 	{
 		CurrentTongueLength = HitDistance;
 		ReplicatedTongueLength = CurrentTongueLength;

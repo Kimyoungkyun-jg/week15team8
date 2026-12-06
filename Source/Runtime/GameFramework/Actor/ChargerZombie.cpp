@@ -39,7 +39,7 @@ bool AChargerZombie::CanCharge() const
 	{
 		return false;
 	}
-	if (ChargeCooldownTimer > 0.0f || !IsValidTarget(Target))
+	if (ChargeCooldownTimer > 0.0f || !IsValidTarget(Target) || IsHeldByOtherSpecial(Target))
 	{
 		return false;
 	}
@@ -165,7 +165,8 @@ void AChargerZombie::OnChargeCollision(AActor* HitActor)
 
 	if (ACharacter* Survivor = Cast<ACharacter>(HitActor))
 	{
-		if (!IsValidTarget(Survivor))
+		// 다른 특수 좀비에게 붙잡힌 생존자는 들어 올리지도, 쳐 내지도 않는다
+		if (!IsValidTarget(Survivor) || IsHeldByOtherSpecial(Survivor))
 		{
 			return;
 		}

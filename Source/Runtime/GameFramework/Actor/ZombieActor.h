@@ -42,6 +42,8 @@ public:
 	int32 GetPinnedTargetNetActorId() const { return PinnedTargetNetActorId; }
 	// Actor를 붙잡고(끌기·덮치기·들이받아 누르기) 있는가. 서버는 포인터로, 클라이언트는 복제된 NetActorId로 판정한다
 	bool IsPinning(const AActor* Actor) const;
+	// 다른 특수 좀비가 이미 붙잡고 있는 생존자인가. 한 생존자를 둘이 동시에 잡지 않게 능력 시작·붙잡는 순간에 확인한다
+	bool IsHeldByOtherSpecial(const AActor* Victim) const;
 	// 붙잡힌 생존자가 취할 전신 자세 몽타주. 붙잡지 않은 단계면 nullptr (서버가 생존자 쪽에서 재생한다)
 	virtual const char* GetVictimPoseMontage() const { return nullptr; }
 	// 붙잡은 생존자와 몸이 겹치는 좀비(헌터·자키)는 그 생존자에게 들어온 공격을 대신 맞는다 (L4D2처럼 올라탄 좀비를 쏴서 떼어 낸다)

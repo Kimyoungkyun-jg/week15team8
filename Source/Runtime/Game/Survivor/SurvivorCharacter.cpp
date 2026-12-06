@@ -628,7 +628,8 @@ void ASurvivorCharacter::UpdateHeldMeshAlignment(const AZombieActor* Holder)
 	// 캡슐은 그대로 두고 메시만 차저 메시의 원점(발밑)과 방향에 겹쳐 그리면 팔에 들린 위치가 맞는다
 	const float ActorYaw = GetActorRotation().Yaw;
 	const FQuat ActorYawQuat = FRotator(0.0f, ActorYaw, 0.0f).Quaternion();
-	const FVector Local = ActorYawQuat.Inverse().RotateVector(HolderMesh->GetWorldLocation() - GetActorLocation());
+	FVector Local = ActorYawQuat.Inverse().RotateVector(HolderMesh->GetWorldLocation() - GetActorLocation());
+	Local.Z = MeshRelativeLocationBeforeHold.Z;   // 높이는 자기 캡슐 바닥에 둔다 (좀비마다 메시 높이 보정이 조금씩 다르다)
 	MyMesh->SetRelativeLocation(Local);
 	MyMesh->SetRelativeRotation(FRotator(0.0f, HolderMesh->GetWorldRotation().Yaw - ActorYaw + MeshRelativeRotationBeforeHold.Yaw, 0.0f));
 }
