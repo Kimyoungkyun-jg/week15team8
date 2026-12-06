@@ -139,7 +139,7 @@ SpecialZombies = {
 --   회복: Heal(체력), TempHeal(임시 체력), UseTime(꾹 누르는 시간, 0 = 즉시)
 Items = {
     Pistol       = { Damage = 34,  FireRate = 4,   Auto = false, MagSize = 15, MaxReserve = -1,  ReloadTime = 1.2, SpreadDeg = 1.5, Pellets = 1 },
-    SMG          = { Damage = 25,  FireRate = 12,  Auto = true,  MagSize = 50, MaxReserve = 300, ReloadTime = 1.6, SpreadDeg = 2.5, Pellets = 1 },
+    SMG          = { Damage = 25,  FireRate = 12,  Auto = true,  MagSize = 50, MaxReserve = 500, ReloadTime = 1.6, SpreadDeg = 2.5, Pellets = 1 },
     AssaultRifle = { Damage = 34,  FireRate = 10,  Auto = true,  MagSize = 40, MaxReserve = 240, ReloadTime = 1.8, SpreadDeg = 2.0, Pellets = 1 },
     Shotgun      = { Damage = 20,  FireRate = 1.2, Auto = false, MagSize = 8,  MaxReserve = 64,  ReloadTime = 2.4, SpreadDeg = 7.0, Pellets = 8 },
     Sniper       = { Damage = 100, FireRate = 1,   Auto = false, MagSize = 10, MaxReserve = 60,  ReloadTime = 2.4, SpreadDeg = 0.5, Pellets = 1, CanAim = true },

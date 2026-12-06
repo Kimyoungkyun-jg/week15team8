@@ -184,7 +184,7 @@ void UWeaponComponent::TryShove()
 	const FVector Origin = Survivor->GetActorLocation();
 	const FVector Forward = Flatten(Survivor->GetAimDirection());
 	if (Forward.SizeSquared() <= SMALL_NUMBER) return;
-	const float PushDistance = GameTuning::ShovePushDistance * (Survivor->HasAugment(EEscapeAugment::StrongStrong) ? 2.0f : 1.0f);
+	const float PushDistance = GameTuning::ShovePushDistance * (Survivor->HasAugment(EEscapeAugment::StrongStrong) ? 4.0f : 1.0f);
 
 	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
 	{
@@ -337,8 +337,11 @@ void UWeaponComponent::TickComponent(float DeltaTime)
 		return;
 	}
 	ResetMeleeCombo();
-	// 자동 무기와 다른 근접무기는 누르고 있는 동안 반복한다.
-	if (bTriggerDown && Def && FireCooldown <= 0.0f && ((Def->IsGun() && Def->bAuto) || Def->IsMelee()))
+	// 자동 무기와 다른 근접무기는 누르고 있는 동안 반복한다. 존윅은 권총도 누르고 있으면 연사한다
+	const ASurvivorCharacter* Shooter = GetSurvivor();
+	const bool bAutoGun = Def && Def->IsGun() && (Def->bAuto ||
+		(Def->Id == EItemId::Pistol && Shooter && Shooter->HasAugment(EEscapeAugment::JohnWick)));
+	if (bTriggerDown && Def && FireCooldown <= 0.0f && (bAutoGun || Def->IsMelee()))
 		TryFireOnce();
 }
 

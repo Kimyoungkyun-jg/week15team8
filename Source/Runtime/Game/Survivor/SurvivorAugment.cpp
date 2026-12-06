@@ -63,7 +63,7 @@ namespace
 	constexpr float HealingPerTick = 10.0f;
 	constexpr float AmmoSupplyInterval = 2.0f;
 	constexpr int32 AmmoSupplyPerTick = 30;
-	constexpr int32 JohnWickMagazineBonus = 10;
+	constexpr int32 JohnWickMagazineBonus = 20;
 	constexpr int32 MaxGenjiStacks = 100;
 
 	const FAugmentCard* FindAugment(EAugment Augment)
@@ -380,8 +380,8 @@ int32 ASurvivorCharacter::GetMagazineCapacity(EItemId Item) const
 {
 	const int32 Bonus = Item == EItemId::Pistol && HasAugment(EAugment::JohnWick) ? JohnWickMagazineBonus : 0;
 	const int32 Capacity = GetItemDef(Item).MagSize + Bonus;
-	// 큰 탄알집: 1.5배, 소수점은 올린다 (샷건 8 → 12, 권총 15 → 23)
-	return HasAugment(EAugment::BigMagazine) ? (Capacity * 3 + 1) / 2 : Capacity;
+	// 큰 탄알집: 2배 (샷건 8 → 16, 권총 15 → 30)
+	return HasAugment(EAugment::BigMagazine) ? Capacity * 2 : Capacity;
 }
 
 void ASurvivorCharacter::OnMeleeKills(int32 Count)
