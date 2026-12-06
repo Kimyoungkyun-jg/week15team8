@@ -32,13 +32,14 @@ public:
 	void ApplyPresentation(const FInventorySlot (&InSlots)[static_cast<int32>(ESlot::Count)],
 		ESlot Slot, bool bSwitching);
 	void Clear();                          // 사망
-	// 맵 이동: 슬롯을 통째로 바꾸고 들고 있던 슬롯을 든다 (비었으면 보조 무기)
-	void RestoreSlots(const FInventorySlot (&InSlots)[static_cast<int32>(ESlot::Count)], ESlot InCurrent);
+	// 맵 이동: 장비와 현재·직전 슬롯을 복원한다.
+	void RestoreSlots(const FInventorySlot (&InSlots)[static_cast<int32>(ESlot::Count)], ESlot InCurrent, ESlot InLast);
 
 	FInventorySlot& GetSlot(ESlot Slot);
 	const FInventorySlot& GetSlot(ESlot Slot) const;
 	FInventorySlot& GetCurrent() { return GetSlot(CurrentSlot); }
 	ESlot GetCurrentSlot() const { return CurrentSlot; }
+	ESlot GetLastSlot() const { return LastSlot; }
 	bool IsSwitching() const { return SwitchTimeLeft > 0.0f; }   // 전환 0.5초 동안 아무것도 못 쓴다
 
 	// 현재 슬롯이 바뀌었거나 들고 있는 물건이 바뀌었을 때.

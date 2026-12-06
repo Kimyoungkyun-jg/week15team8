@@ -63,6 +63,9 @@ public:
 
 	virtual void TickComponent(float DeltaTime) override;  // 임시 체력 −1/초, 빈사 체력 −2/초
 
+protected:
+	void BeginPlay() override;
+
 private:
 	void EnterDowned();
 	UStatComponent* GetStats() const;   // 같은 액터의 UStatComponent
@@ -72,4 +75,5 @@ private:
 	float DownedHealth = 0.0f;
 	bool bBeingRevived = false;
 	bool bGodMode = false;
+	bool bRestoredForTravel = false;
 };

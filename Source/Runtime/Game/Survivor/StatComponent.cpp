@@ -55,6 +55,13 @@ void UStatComponent::AddModifier(uint32 SourceId, EStat Stat, float Bonus, float
 	RecalculateBonus();
 }
 
+float UStatComponent::GetModifierTimeLeft(uint32 SourceId, EStat Stat) const
+{
+	for (const FStatModifier& Modifier : Modifiers)
+		if (Modifier.SourceId == SourceId && Modifier.Stat == Stat) return Modifier.TimeLeft;
+	return 0.0f;
+}
+
 void UStatComponent::RemoveSource(uint32 SourceId)
 {
 	bool bChanged = false;

@@ -173,9 +173,7 @@ public:
 	void SetRoundEndLocked(bool bLocked) { bRoundEndLocked = bLocked; }
 	// 탈출 컷씬 동안 몸·무기·1인칭 모델을 모두 숨긴다 (각 머신이 직접 부른다. 복제 안 함)
 	void SetCinematicHidden(bool bHidden);
-	// 맵 이동으로 넘어온 증강을 다시 적용한다 (서버). 클라이언트 표시는 폰이 생긴 뒤 조금 있다 보낸다
-	void RestoreAugments(const TArray<int32>& Augments);
-	// 맵 이동 때 넘길 체력·인벤토리. 서버만 쓴다. RestoreAugments 뒤에 불러야 최대 체력 증강이 반영된다
+	// 서버가 맵 이동 중에 넘기는 생존자 상태.
 	FSurvivorTravelState MakeTravelState() const;
 	void RestoreTravelState(const FSurvivorTravelState& State);
 	int32 GetAugmentOfferId() const { return AugmentOfferId; }
@@ -233,6 +231,7 @@ private:
 	void HandleCurrentSlotChanged(ESlot Slot);     // 무기 메시·자세 교체, 재장전 취소
 	void ApplyHeldItem(EItemId Id);                // 손 소켓 무기(3인칭) + 1인칭 뷰모델 모양
 
+	void ApplyAdrenaline(float Duration);
 	void UseHealItemOnSelf();
 	bool UseHealItemOnTarget(ASurvivorCharacter* Target);   // 키트: 치료, 진통제·아드레날린: 건네주기
 	// 키트 치료 동작을 상호작용 시간에 맞춰 재생한다. 서버에서 재생한 몽타주는 다른 사람에게 복제된다

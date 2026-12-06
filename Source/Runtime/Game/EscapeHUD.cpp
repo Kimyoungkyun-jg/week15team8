@@ -64,6 +64,7 @@ namespace
 		{ "일반 좀비", EAction::SpawnZombie }, { "스모커", EAction::SpawnSmoker },
 		{ "헌터", EAction::SpawnHunter }, { "스피터", EAction::SpawnSpitter },
 		{ "차저", EAction::SpawnCharger }, { "탱크", EAction::SpawnTank },
+		{ "자키", EAction::SpawnJockey },
 	};
 	constexpr FDeveloperChoice CharacterChoices[] = {
 		{ "닉", EAction::SelectNick }, { "코치", EAction::SelectCoach },

@@ -42,6 +42,15 @@ USurvivorHealthComponent::USurvivorHealthComponent()
 	PrimaryComponentTick.bCanEverTick = true;
 }
 
+void USurvivorHealthComponent::BeginPlay()
+{
+	const float RestoredHealth = Health;
+	Super::BeginPlay();
+	// 서버는 새 폰의 첫 복제 전에 상태를 복원하므로 기본 체력으로 덮지 않는다.
+	if (bRestoredForTravel) Health = RestoredHealth;
+	bRestoredForTravel = false;
+}
+
 void USurvivorHealthComponent::ApplyDamage(const FDamageInfo& Info)
 {
 	if (State == ELifeState::Dead) return;
@@ -172,9 +181,10 @@ void USurvivorHealthComponent::Kill()
 void USurvivorHealthComponent::RestoreForTravel(float InHealth, float InTempHealth)
 {
 	ResetForRespawn();
-	const float Max = GetMaxHealth();
-	Health = std::clamp(InHealth, 1.0f, Max);
+	const float Max = std::max(0.0f, GetMaxHealth());
+	Health = std::clamp(InHealth, 0.0f, Max);
 	TempHealth = std::clamp(InTempHealth, 0.0f, Max - Health);
+	bRestoredForTravel = !HasBegunPlay();
 }
 
 void USurvivorHealthComponent::ResetForRespawn()

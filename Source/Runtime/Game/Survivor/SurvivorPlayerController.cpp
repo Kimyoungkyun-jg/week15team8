@@ -7,6 +7,7 @@
 #include "Game/Lobby/CoopGameInstance.h"
 #include "GameFramework/Actor/ChargerZombie.h"
 #include "GameFramework/Actor/HunterZombie.h"
+#include "GameFramework/Actor/JockeyZombie.h"
 #include "GameFramework/Actor/SmokerZombie.h"
 #include "GameFramework/Actor/SpitterZombie.h"
 #include "GameFramework/Actor/TankZombie.h"
@@ -401,6 +402,7 @@ void ASurvivorPlayerController::HandleAction(EAction Action)
 	case EAction::SpawnSpitter: Survivor->OnDebugSpawnZombie(ASpitterZombie::StaticClass()); break;
 	case EAction::SpawnCharger: Survivor->OnDebugSpawnZombie(AChargerZombie::StaticClass()); break;
 	case EAction::SpawnTank: Survivor->OnDebugSpawnZombie(ATankZombie::StaticClass()); break;
+	case EAction::SpawnJockey: Survivor->OnDebugSpawnZombie(AJockeyZombie::StaticClass()); break;
 	case EAction::SelectNick: case EAction::SelectCoach: case EAction::SelectRochelle: case EAction::SelectEllis:
 		Survivor->SetSurvivorCharacterIndex(static_cast<int32>(Action) - static_cast<int32>(EAction::SelectNick));
 		break;
