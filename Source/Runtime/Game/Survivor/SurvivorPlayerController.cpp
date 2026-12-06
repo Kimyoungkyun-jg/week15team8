@@ -57,6 +57,7 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 			Survivor && Survivor->IsInputLocked(), World && World->IsPaused());
 	}
 	if (bAugmentMenuOpen) return;
+	if (const ASurvivorCharacter* Survivor = GetSurvivor(); bDown && Survivor && Survivor->IsSurvivorDead()) return;
 
 	if (Key == KeyOf(EKeyCode::Tilde))
 	{

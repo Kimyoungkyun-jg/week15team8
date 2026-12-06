@@ -715,6 +715,23 @@ function Tick(dt)
     if not modal then
         return
     end
+    local dead = IsEscapeHudPlayerDead()
+    local screen = script_state.screen
+    if dead and screen.Visible then
+        if acquisition then
+            tickAcquisition(ACQUIRE_DURATION)
+        elseif isOpen then
+            closeSelection()
+        end
+    end
+    if screen.Visible == dead then
+        screen.Visible = not dead
+        for _, icon in pairs(iconScreens) do
+            icon.Visible = not dead
+        end
+    end
+    if dead then return end
+
     if rerollShakeElapsed then
         rerollShakeElapsed = rerollShakeElapsed + dt
         if rerollShakeElapsed >= REROLL_SHAKE_DURATION then

@@ -40,6 +40,7 @@ namespace
 	constexpr float HitMarkerTime = 0.15f;
 	constexpr float LowHealthVignetteIntensity = 0.5f;
 	constexpr float RespawnVignetteIntensity = 0.65f;
+	constexpr float DeathLetterboxHeight = 0.125f;
 	constexpr float AimVignetteIntensity = 1.2f;   // 정조준: 스코프처럼 가장자리를 강하게 어둡게 한다
 
 	using EAction = ELanSurvivorAction;
@@ -70,6 +71,21 @@ namespace
 	void SetShown(UWidget& Widget, bool bShown)
 	{
 		Widget.Visibility = static_cast<int32>(bShown ? EUIVisibility::HitTestInvisible : EUIVisibility::Collapsed);
+	}
+
+	void SetDeathLetterboxBar(UPanelWidget& Root, const char* Name, float Top, float Bottom, bool bShown)
+	{
+		UImage* Bar = FindChild<UImage>(Root, Name);
+		if (!Bar && bShown)
+		{
+			Bar = NewObject<UImage>(nullptr);
+			Bar->WidgetName = Name;
+			Bar->Anchors = FVector4(0.0f, Top, 1.0f, Bottom);
+			Bar->Offsets = FVector4(0.0f, 0.0f, 0.0f, 0.0f);
+			Bar->ColorAndOpacity = FLinearColor(0.0f, 0.0f, 0.0f, 1.0f);
+			Root.AddChild(Bar);
+		}
+		if (Bar) SetShown(*Bar, bShown);
 	}
 
 	void SetText(const UPanelWidget& Panel, const FString& Name, const FString& Text)
@@ -160,7 +176,7 @@ namespace
 		}
 	}
 
-	void UpdateTeam(const UPanelWidget& Root, const ASurvivorCharacter& Local)
+	void UpdateTeam(const UPanelWidget& Root, const ASurvivorCharacter& Local, bool bShowItems)
 	{
 		std::array<const ASurvivorCharacter*, TeamCardCount> Teammates{};
 		int32 Count = 0;
@@ -203,7 +219,7 @@ namespace
 
 			if (!Teammate) continue;
 
-			const UInventoryComponent* Inventory = Teammate->GetInventory();
+			const UInventoryComponent* Inventory = bShowItems ? Teammate->GetInventory() : nullptr;
 			for (int32 Slot = 0; Slot < SlotCount; ++Slot)
 			{
 				const EItemId Id = Inventory ? Inventory->GetSlot(static_cast<ESlot>(Slot)).Id : EItemId::None;
@@ -673,9 +689,17 @@ void AEscapeHUD::Tick(float DeltaTime)
 	// LAN 클라이언트는 HUD만 직접 틱하고 컴포넌트의 자동 틱은 해제한다.
 	if (GetWorld() && GetWorld()->IsNetClient()) AugmentUI->TickComponent(DeltaTime);
 
-	const APlayerController* PC = GetOwningPlayerController();
+	APlayerController* PC = GetOwningPlayerController();
 	const auto* Survivor = PC ? Cast<ASurvivorCharacter>(PC->GetPawn()) : nullptr;
-	if (Survivor) UpdateDeveloperOverlay(*Survivor);
+	const bool bDead = Survivor && Survivor->IsSurvivorDead();
+	if (bDead)
+	{
+		if (auto* Controller = Cast<ASurvivorPlayerController>(PC)) Controller->SetDeveloperOverlayOpen(false);
+	}
+	else if (Survivor)
+	{
+		UpdateDeveloperOverlay(*Survivor);
+	}
 	const AInteractableActor* Target = Survivor ? Survivor->FindAvailableInteractable() : nullptr;
 	if (Survivor) Survivor->GetWeaponFeel()->SetInteractionFocus(Target != nullptr);
 
@@ -687,7 +711,6 @@ void AEscapeHUD::Tick(float DeltaTime)
 		return;
 	}
 
-	const bool bDead = Survivor && Survivor->GetLifeState() == ELifeState::Dead;
 	const float RespawnTime = bDead ? Survivor->GetRespawnTimeLeft() : 0.0f;
 	const UWeaponComponent* AimWeapon = Survivor ? Survivor->GetWeapon() : nullptr;
 	const bool bAimingScope = !bDead && AimWeapon && AimWeapon->IsAiming();
@@ -698,6 +721,7 @@ void AEscapeHUD::Tick(float DeltaTime)
 	SetHudVignette(VignetteIntensity);
 
 	SetShown(*Root, Survivor != nullptr);
+	SetDeathLayout(*Root, bDead);
 	if (!Survivor) return;
 
 	// 끝 세이프룸에 도착했으면 배경을 흐리고 통계를 차례로 보여 준다
@@ -707,11 +731,13 @@ void AEscapeHUD::Tick(float DeltaTime)
 		StatsElapsed += DeltaTime;
 		SetStatsBlur(Survivor->GetCamera(), true);
 	}
-	UpdateStatsScreen(*Root, *GetWorld(), EndedSaferoom, StatsElapsed);
-
 	if (UPanelWidget* Health = FindChild<UPanelWidget>(*Root, "LocalHealth"))
 		UpdateHealth(*Health, Survivor);
-	UpdateTeam(*Root, *Survivor);
+	UpdateTeam(*Root, *Survivor, !bDead);
+	UpdateRespawnCountdown(*Root, RespawnTime);
+	if (bDead) return;
+
+	UpdateStatsScreen(*Root, *GetWorld(), EndedSaferoom, StatsElapsed);
 	UpdateInventory(*Root, *Survivor);
 	// 일으켜지는 쪽·치료받는 쪽도 진행 바를 본다 (L4D처럼)
 	const UInteractionComponent* ShownInteraction = Survivor->GetInteraction();
@@ -730,10 +756,45 @@ void AEscapeHUD::Tick(float DeltaTime)
 			}
 	}
 	UpdateInteraction(*Root, ShownInteraction, InteractionLabel);
-	UpdateRespawnCountdown(*Root, RespawnTime);
 	UpdateCrosshair(*Root, *Survivor, bDead);
 	UpdateAimInfo(*Root, *Survivor, bDead, Cast<APickupActor>(Target));
 	UpdateHUDState(*Root, *Survivor);
+}
+
+void AEscapeHUD::SetDeathLayout(UPanelWidget& Root, bool bDead)
+{
+	constexpr auto TopName = "DeathLetterboxTop";
+	constexpr auto BottomName = "DeathLetterboxBottom";
+	const UWidget* TopBar = Root.FindWidget(TopName);
+	if (bDead == (TopBar && TopBar->IsVisible())) return;
+
+	if (bDead) VisibilityBeforeDeath.Reset();
+	for (UWidget* Child : Root.GetChildren())
+	{
+		const FString& Name = Child->WidgetName;
+		if (Name == "Squad" || Name == "Respawn" || Name == TopName || Name == BottomName) continue;
+
+		if (bDead)
+		{
+			VisibilityBeforeDeath.Add(Name, Child->Visibility);
+			SetShown(*Child, false);
+		}
+		else if (const int32* Previous = VisibilityBeforeDeath.Find(Name))
+		{
+			Child->Visibility = *Previous;
+		}
+	}
+	if (!bDead) VisibilityBeforeDeath.Reset();
+
+	// 같은 화면 높이 비율을 써서 체력 카드와 하단 레터박스가 함께 움직인다.
+	if (UWidget* Squad = Root.FindWidget("Squad"))
+	{
+		const float Shift = bDead ? -DeathLetterboxHeight : DeathLetterboxHeight;
+		Squad->Anchors.Y += Shift;
+		Squad->Anchors.W += Shift;
+	}
+	SetDeathLetterboxBar(Root, TopName, 0.0f, DeathLetterboxHeight, bDead);
+	SetDeathLetterboxBar(Root, BottomName, 1.0f - DeathLetterboxHeight, 1.0f, bDead);
 }
 
 void AEscapeHUD::EndPlay()
