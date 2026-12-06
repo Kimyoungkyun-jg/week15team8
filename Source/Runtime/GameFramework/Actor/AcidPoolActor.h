@@ -40,7 +40,7 @@ private:
 	UPROPERTY(ReplicatedUsing=OnRep_PoolState)
 	bool bPoolActive = false;
 	UPROPERTY(ReplicatedUsing=OnRep_PoolState)
-	float PoolRadius = 2.0f;
+	float PoolRadius = 6.0f;   // SpitterAcidPool.particle 스프라이트 크기가 이 반지름에 맞춰져 있다
 
 	float RemainingDuration = 8.0f;
 	float VisualElapsed = 0.0f;
