@@ -10,7 +10,7 @@ void DispatchGameKeyboardInput(TReceiver&& Receive)
 {
 	constexpr EKeyCode Keys[] = {
 		EKeyCode::W, EKeyCode::A, EKeyCode::S, EKeyCode::D,
-		EKeyCode::Q, EKeyCode::E, EKeyCode::F, EKeyCode::Space, EKeyCode::Shift,
+		EKeyCode::Q, EKeyCode::E, EKeyCode::Space, EKeyCode::Shift,
 		EKeyCode::C, EKeyCode::R, EKeyCode::K, EKeyCode::L,
 		EKeyCode::Control,
 		EKeyCode::Num1, EKeyCode::Num2, EKeyCode::Num3, EKeyCode::Num4, EKeyCode::Num5,
@@ -24,15 +24,18 @@ void DispatchGameKeyboardInput(TReceiver&& Receive)
 		if (FInputSystem::IsKeyReleased(Key)) Receive(static_cast<int32>(Key), false);
 	}
 
-	// 안내와 개발자 오버레이는 프레임 사이의 짧은 입력도 받는다.
+	// 안내, 손전등, 개발자 오버레이는 프레임 사이의 짧은 입력도 받는다.
 	if (FInputSystem::WasKeyPressedThisFrame(EKeyCode::Tilde))
 		Receive(static_cast<int32>(EKeyCode::Tilde), true);
 
-	constexpr EKeyCode Tab = EKeyCode::Tab;
-	const bool bTabPressed = FInputSystem::WasKeyPressedThisFrame(Tab);
-	if (bTabPressed) Receive(static_cast<int32>(Tab), true);
-	if (FInputSystem::IsKeyReleased(Tab) || (bTabPressed && !FInputSystem::IsKeyDown(Tab)))
-		Receive(static_cast<int32>(Tab), false);
+	constexpr EKeyCode ToggleKeys[] = { EKeyCode::Tab, EKeyCode::F };
+	for (EKeyCode Key : ToggleKeys)
+	{
+		const bool bPressed = FInputSystem::WasKeyPressedThisFrame(Key);
+		if (bPressed) Receive(static_cast<int32>(Key), true);
+		if (FInputSystem::IsKeyReleased(Key) || (bPressed && !FInputSystem::IsKeyDown(Key)))
+			Receive(static_cast<int32>(Key), false);
+	}
 }
 
 // 게임에 넘기는 마우스 버튼과 그 키 코드. PIE와 독립 실행이 같은 목록을 쓴다.

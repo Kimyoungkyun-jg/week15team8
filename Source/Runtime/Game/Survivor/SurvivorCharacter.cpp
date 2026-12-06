@@ -22,6 +22,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/CharacterMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
@@ -133,6 +134,13 @@ ASurvivorCharacter::ASurvivorCharacter()
 	Camera->SetRelativeLocation(FVector(0.0f, 0.0f, StandEyeHeight));
 	Camera->bUsePawnControlRotation = true;
 	Camera->SetExternalInputManaged(true);   // 에디터식 카메라 자체 입력 끄기
+
+	Flashlight = CreateDefaultSubobject<USpotLightComponent>("Flashlight");
+	Flashlight->SetupAttachment(GetCapsuleComponent());
+	Flashlight->SetIntensity(0.0f);
+	Flashlight->SetAttenuationRadius(18.0f);
+	Flashlight->SetInnerConeAngle(12.0f);
+	Flashlight->SetOuterConeAngle(24.0f);
 
 	WeaponMesh = CreateDefaultSubobject<UStaticMeshComponent>("WeaponMesh");
 	WeaponMesh->SetupAttachmentToSocket(GetSkeletalMeshComponent(), HandSocketName, EAttachmentRule::KeepRelative);
@@ -293,7 +301,13 @@ void ASurvivorCharacter::UpdateLocalPresentation(bool bLocalPlayer)
 
 void ASurvivorCharacter::TickClientPresentation(float DeltaTime)
 {
-	if (GetController()) UpdateCameraLocation();
+	FRotator AimRotation(NetworkFlashlightPitch, GetActorRotation().Yaw, 0.0f);
+	if (const APlayerController* PC = GetController())
+	{
+		UpdateCameraLocation();
+		if (PC->IsLocalController()) AimRotation = PC->ControlRotation;
+	}
+	UpdateFlashlight(DeltaTime, NetworkFlashlightMoveSpeed, AimRotation);
 	WeaponFeel->TickClientPresentation(DeltaTime);
 }
 
@@ -369,6 +383,10 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 
 	UpdateMovementSpeed();
 	UpdateCameraLocation();
+	const APlayerController* PC = GetController();
+	const FVector Velocity = GetVelocity();
+	UpdateFlashlight(DeltaTime, FVector(Velocity.X, Velocity.Y, 0.0f).Size(),
+		PC ? PC->ControlRotation : GetActorRotation());
 	UpdateAnimationVariables(DeltaTime);
 }
 
@@ -818,6 +836,33 @@ void ASurvivorCharacter::OnLastSlot()
 	Inventory->SelectLast();
 }
 
+void ASurvivorCharacter::OnToggleFlashlight()
+{
+	if (GetLifeState() != ELifeState::Dead) bFlashlightOn = !bFlashlightOn;
+}
+
+void ASurvivorCharacter::UpdateFlashlight(float DeltaTime, float HorizontalSpeed, const FRotator& AimRotation)
+{
+	const bool bActive = bFlashlightOn && GetLifeState() != ELifeState::Dead;
+	Flashlight->SetIntensity(bActive ? 3.0f : 0.0f);
+	if (!bActive)
+	{
+		FlashlightSway = 0.0f;
+		FlashlightPhase = 0.0f;
+		return;
+	}
+
+	// 실제 수평 이동 속도에 비례해 빛이 흔들리고, 멈추면 조준 방향으로 부드럽게 돌아온다.
+	const float TargetSway = std::clamp(HorizontalSpeed / 3.0f, 0.0f, 1.0f);
+	FlashlightSway += (TargetSway - FlashlightSway) * (1.0f - std::exp(-12.0f * DeltaTime));
+	FlashlightPhase = std::fmod(FlashlightPhase + 6.0f * DeltaTime, 2.0f * PI);
+	const float SwayPitch = std::cos(2.0f * FlashlightPhase) * FlashlightSway * 1.5f;
+	const float SwayYaw = std::sin(FlashlightPhase) * FlashlightSway * 2.0f;
+	const FVector Origin = GetActorLocation() + FVector(0.0f, 0.0f, GetEyeHeight());
+	const FRotator BeamRotation(AimRotation.Pitch + SwayPitch, AimRotation.Yaw + SwayYaw, AimRotation.Roll);
+	Flashlight->SetWorldLocationAndRotation(Origin, BeamRotation, false);
+}
+
 // ---------------- 조회 ----------------
 
 FVector ASurvivorCharacter::GetAimOrigin() const
@@ -1053,6 +1098,7 @@ void ASurvivorCharacter::HandleRevived()
 
 void ASurvivorCharacter::HandleDied()
 {
+	bFlashlightOn = false;
 	CloseAugmentOffer();
 	Interaction->Cancel();
 	Weapon->SetTrigger(false);
@@ -1165,6 +1211,7 @@ void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 	if (GetSkeletalMeshComponent()->IsRagdollActive()) State.Flags |= FEscapeSurvivorState::Ragdoll;
 	if (IsFalling()) State.Flags |= FEscapeSurvivorState::Falling;
 	if (Health->IsBeingRevived()) State.Flags |= FEscapeSurvivorState::BeingRevived;
+	if (bFlashlightOn) State.Flags |= FEscapeSurvivorState::FlashlightOn;
 	if (GetController() && !GetController()->IsLocalController())
 	{
 		if (const AInteractableActor* Target = FindAvailableInteractable())
@@ -1183,6 +1230,9 @@ void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 	WeaponFeel->SetReplicatedMoveSpeed(State.MoveSpeed);
 	Interaction->ApplyPresentation(State.InteractionProgress, State.InteractionText);
 	bCrouching = (State.Flags & FEscapeSurvivorState::Crouching) != 0;
+	bFlashlightOn = (State.Flags & FEscapeSurvivorState::FlashlightOn) != 0;
+	NetworkFlashlightMoveSpeed = State.MoveSpeed;
+	NetworkFlashlightPitch = -State.AimPitch;
 	RespawnTimeLeft = State.RespawnTime;
 	NetworkAimInteractableId = State.AimInteractableId;
 	AZombieActor::bDebugFreezeAI = (State.Flags & FEscapeSurvivorState::ZombieFrozen) != 0;

@@ -10,6 +10,7 @@ class ASurvivorCharacter;
 //
 //   WASD 이동 / 마우스 시점          기본 APlayerController 처리
 //   Space 점프   Ctrl 앉기            R 재장전   E 상호작용   Q 이전 슬롯
+//   F 손전등 켜기·끄기
 //   좌클릭 OnPrimary   우클릭 OnSecondary   휠 클릭 OnAim
 //   1~5 슬롯 선택   휠 슬롯 변경
 //
@@ -49,5 +50,6 @@ private:
 
 	bool bControlsGuideOpen = false;
 	bool bDeveloperOverlayOpen = false;
+	bool bFlashlightKeyDown = false;
 	bool bFreezeKeyDown = false;   // F6은 Super로 넘기지 않으므로 눌림 상태를 따로 기억한다
 };

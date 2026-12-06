@@ -78,6 +78,15 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 	}
 	if (bControlsGuideOpen) return;
 
+	// 기본 컨트롤러에서는 F가 공격 키이므로 여기서 처리한다.
+	if (Key == KeyOf(EKeyCode::F))
+	{
+		const bool bPressed = bDown && !bFlashlightKeyDown;
+		bFlashlightKeyDown = bDown;
+		if (bPressed && IsInputAllowed()) QueueAction(EAction::ToggleFlashlight);
+		return;
+	}
+
 	if (Key == KeyOf(EKeyCode::F6))
 	{
 		const bool bPressed = bDown && !bFreezeKeyDown;
@@ -180,6 +189,7 @@ void ASurvivorPlayerController::ClearInputState()
 		IsKeyDown(KeyOf(EKeyCode::RControl)))
 		QueueAction(EAction::CrouchOff);
 
+	bFlashlightKeyDown = false;
 	bFreezeKeyDown = false;
 	Super::ClearInputState();
 }
@@ -285,7 +295,7 @@ void ASurvivorPlayerController::HandleAction(EAction Action)
 	}
 
 	if (!IsInputAllowed()) return;
-	if (Action >= EAction::GrantAugmentFirst && Action < EAction::Count)
+	if (Action >= EAction::GrantAugmentFirst && Action < EAction::ToggleFlashlight)
 	{
 		const int32 Id = static_cast<int32>(Action) - static_cast<int32>(EAction::GrantAugmentFirst) + 1;
 		Survivor->OnDebugGrantAugment(static_cast<EEscapeAugment>(Id));
@@ -301,6 +311,7 @@ void ASurvivorPlayerController::HandleAction(EAction Action)
 	case EAction::CrouchOn: Survivor->OnCrouch(true); break;
 	case EAction::JumpOn: Survivor->Jump(); break;
 	case EAction::Reload: Survivor->OnReload(); break;
+	case EAction::ToggleFlashlight: Survivor->OnToggleFlashlight(); break;
 	case EAction::LastSlot: Survivor->OnLastSlot(); break;
 	case EAction::Slot1: case EAction::Slot2: case EAction::Slot3: case EAction::Slot4: case EAction::Slot5:
 		Survivor->OnSelectSlot(static_cast<int32>(Action) - static_cast<int32>(EAction::Slot1));

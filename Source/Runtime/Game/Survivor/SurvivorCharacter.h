@@ -6,6 +6,7 @@
 #include "SurvivorCharacter.generated.h"
 
 class UCameraComponent;
+class USpotLightComponent;
 class UStaticMeshComponent;
 class USurvivorHealthComponent;
 class UStatComponent;
@@ -56,6 +57,7 @@ public:
 	void OnSelectSlot(int32 Index);    // 1~5 (0부터)
 	void OnWheel(int32 Direction);     // 휠: 다음·이전 슬롯
 	void OnLastSlot();                 // Q
+	void OnToggleFlashlight();         // F
 	void OnToggleDebugView();          // F5: 1인칭 → 3인칭 → 3인칭 Orbit 순환 전환
 	bool IsDebugOrbitCamera() const { return DebugViewMode == 2; }
 	// 특수 좀비(Smoker·Hunter·Charger)에게 붙잡혀 있는가. 복제된 좀비 상태로 판정하므로 클라이언트에서도 맞다
@@ -221,9 +223,16 @@ private:
 	float GetEyeHeight() const;    // 캡슐 중심 기준 눈 높이 (서기·앉기·빈사)
 	void UpdateCameraLocation();   // 눈 높이 + F5 확인용 3인칭
 	float UpdateFirstPersonFocus(float DeltaTime, const FMinimalViewInfo& POV, const FVector& Forward);
+	void UpdateFlashlight(float DeltaTime, float HorizontalSpeed, const FRotator& AimRotation);
 	void UpdateAnimationVariables(float DeltaTime);
 
 	UCameraComponent* Camera = nullptr;           // 머리 위치. 1인칭
+	USpotLightComponent* Flashlight = nullptr;
+	bool bFlashlightOn = false;
+	float FlashlightSway = 0.0f;
+	float FlashlightPhase = 0.0f;
+	float NetworkFlashlightMoveSpeed = 0.0f;
+	float NetworkFlashlightPitch = 0.0f;
 	UStaticMeshComponent* WeaponMesh = nullptr;   // 손 소켓에 붙는 들고 있는 물건
 	USurvivorHealthComponent* Health = nullptr;
 	UStatComponent* Stats = nullptr;
