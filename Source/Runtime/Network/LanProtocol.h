@@ -47,6 +47,7 @@ enum class ELanMessageType : uint8
 	RagdollPose = 18,
 	EscapeState = 19,
 	EscapeEffect = 20,
+	ClientWorldReady = 21,
 };
 
 struct FLanActorRpc
@@ -351,4 +352,7 @@ namespace LanProtocol
 
 	bool BuildActorClothChunkPacket(const FLanClothChunk& Chunk, TArray<uint8>& OutPacket);
 	bool ParseActorClothChunkPayload(FLanPacketReader& Reader, const FLanPacketHeader& Header, FLanClothChunk& OutChunk);
+
+	bool BuildClientWorldReadyPacket(uint32 PlayerId, const FString& MapId, TArray<uint8>& OutPacket);
+	bool ParseClientWorldReadyPayload(FLanPacketReader& Reader, const FLanPacketHeader& Header, uint32& OutPlayerId, FString& OutMapId);
 }

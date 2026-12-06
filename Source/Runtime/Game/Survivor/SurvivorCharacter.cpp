@@ -14,6 +14,8 @@
 #include "Animation/AnimGraphInstance.h"
 #include "Asset/AssetManager.h"
 #include "Camera/CameraComponent.h"
+#include "Game/Lobby/CoopGameInstance.h"
+#include "Engine/GameplayStatics.h"
 #include "Camera/CameraShakeBase.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Collision/CollisionQueryParams.h"
@@ -174,6 +176,15 @@ void ASurvivorCharacter::BeginPlay()
 	Inventory->Give(MakeFullSlot(EItemId::Pistol), false);
 	if (!Inventory->Select(ESlot::Secondary))
 		HandleCurrentSlotChanged(Inventory->GetCurrentSlot());   // 이미 보조 슬롯이면 Select가 false라 직접 갱신
+}
+
+void ASurvivorCharacter::OnRep_IntroLocked()
+{
+	if (!bIntroLocked)
+	{
+		if (UCoopGameInstance* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
+			if (Instance->IsIntroPending()) Instance->FinishIntro();
+	}
 }
 
 void ASurvivorCharacter::ApplySurvivorMaterialTuning()

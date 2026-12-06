@@ -5,6 +5,7 @@
 #include "Components/SceneComponent.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "UObject/Class.h"
 #include "UObject/Property.h"
 
@@ -103,5 +104,14 @@ UCameraComponent* MovieSceneHelpers::CameraComponentFromRuntimeObject(UObject* R
 	if (AActor* Actor = Cast<AActor>(RuntimeObject))
 		for (UActorComponent* Component : Actor->GetComponents())
 			if (UCameraComponent* Camera = Cast<UCameraComponent>(Component)) return Camera;
+	return nullptr;
+}
+
+USkeletalMeshComponent* MovieSceneHelpers::SkeletalMeshComponentFromRuntimeObject(UObject* RuntimeObject)
+{
+	if (USkeletalMeshComponent* Skel = Cast<USkeletalMeshComponent>(RuntimeObject)) return Skel;
+	if (AActor* Actor = Cast<AActor>(RuntimeObject))
+		for (UActorComponent* Component : Actor->GetComponents())
+			if (USkeletalMeshComponent* Skel = Cast<USkeletalMeshComponent>(Component)) return Skel;
 	return nullptr;
 }

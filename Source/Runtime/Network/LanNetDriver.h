@@ -33,8 +33,10 @@ public:
 	void PrepareWorldTravel();
 	void RestoreConnectionsAfterWorldTravel();
 	bool SendClientInputCommand(const FLanPlayerInputCommand& Command, bool bReliable);
+	bool SendClientWorldReady();
 	bool SendActorRpc(AActor* Actor, const FFunction& Function, const TArray<FScriptValue>& Args);
 	void HandleServerActorRpc(FLanNetConnection* Connection, const FLanActorRpc& Rpc);
+	void HandleClientWorldReady(FLanNetConnection* Connection, const FString& ClientMapId);
 	void FlushPendingActorRpcs();
 
 	void SetWorld(UWorld* InWorld) { World = InWorld; }

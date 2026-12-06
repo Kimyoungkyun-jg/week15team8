@@ -139,9 +139,12 @@ public:
 	void OnDebugGrantAugment(EEscapeAugment Augment);
 	void BeginAugmentOffer(APickupActor& Pickup);
 	bool HasAugmentOffer() const { return AugmentOfferId != 0; }
-	// 증강 선택 중, 지역이 끝나 통계를 보는 중, 특수 좀비에게 붙잡힌 중, 차저에게 치여 넘어진 중이면
+	// 인트로 재생 중, 증강 선택 중, 지역이 끝나 통계를 보는 중, 특수 좀비에게 붙잡힌 중, 차저에게 치여 넘어진 중이면
 	// 이동·시점·행동 입력을 막는다 (L4D2처럼 동료가 구해 주기 전에는 스스로 빠져나가지 못한다)
-	bool IsInputLocked() const { return HasAugmentOffer() || bRoundEndLocked || bHeldBySpecial || StaggerTimeLeft > 0.0f; }
+	bool IsInputLocked() const { return bIntroLocked || HasAugmentOffer() || bRoundEndLocked || bHeldBySpecial || StaggerTimeLeft > 0.0f; }
+	void SetIntroLocked(bool bLocked) { bIntroLocked = bLocked; }
+	UFUNCTION()
+	void OnRep_IntroLocked();
 	bool IsHeldBySpecial() const { return bHeldBySpecial; }
 	// 차저에게 치이는 등으로 잠깐 넘어져 조작하지 못한다 (서버)
 	void ApplyStagger(float Duration) override;
@@ -239,6 +242,8 @@ private:
 	FString PlayerName;
 	UPROPERTY(Replicated)
 	bool bRoundEndLocked = false;
+	UPROPERTY(ReplicatedUsing=OnRep_IntroLocked)
+	bool bIntroLocked = false;
 	float RestoredAugmentSyncDelay = -1.0f;   // 0 이상이면 이 시간 뒤 클라이언트에 복원된 증강을 알린다
 	UPROPERTY(Replicated)
 	float BaseMoveSpeed = 3.0f;

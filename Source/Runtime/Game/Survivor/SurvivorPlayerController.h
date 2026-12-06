@@ -21,6 +21,7 @@ class ASurvivorPlayerController : public APlayerController
 	GENERATED_BODY()
 
 public:
+	void Tick(float DeltaTime) override;
 	virtual void InputKey(int32 Key, bool bDown) override;
 	virtual void InputAxis(EGameInputAxis Axis, float Delta) override;   // 휠 → OnWheel
 	// 포커스를 잃으면 눌려 있던 버튼의 놓기를 캐릭터에 전달한 뒤 부모가 상태를 비운다

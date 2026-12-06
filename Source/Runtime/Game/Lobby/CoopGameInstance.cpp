@@ -1,7 +1,9 @@
 #include "EnginePCH.h"
 #include "Game/Lobby/CoopGameInstance.h"
+#include "Game/EscapeGameMode.h"
 #include "Engine/GameplayStatics.h"
 #include "Engine/World.h"
+#include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
 #include "Network/LanNetDriver.h"
 
@@ -15,6 +17,7 @@ void UCoopGameInstance::CreateLobby(uint16 Port)
 {
 	if (!GetWorld() || Port == 0 || Port == 65535) return;
 	Discovery.Stop();
+	FinishIntro();
 	for (int32& Selection : CharacterSelections) Selection = -1;
 	SessionPort = Port;
 	Flow = ESessionFlow::Hosting;
@@ -108,6 +111,22 @@ void UCoopGameInstance::TickSession(float DeltaTime)
 		SessionStatus = "호스트와 연결이 끊어졌습니다.";
 		LeaveLobby();
 	}
+
+	// 이동 중인 클라이언트가 장시간 응답하지 않으면 타임아웃 후 인트로를 시작한다
+	if (bIntroPending && !bIntroStartDispatched && Flow == ESessionFlow::Playing)
+	{
+		UWorld* World = GetWorld();
+		if (World && World->HasAuthority())
+		{
+			constexpr float IntroArrivalTimeout = 15.0f;
+			IntroWaitElapsed += DeltaTime;
+			if (IntroWaitElapsed >= IntroArrivalTimeout)
+			{
+				KRS_LOG(Warning, "[Intro] Arrival wait timed out. Expected={} Arrived={}", IntroExpectedPlayers, IntroArrivedPlayers);
+				DispatchIntroStartToGameMode();
+			}
+		}
+	}
 }
 
 void UCoopGameInstance::OnWorldLoaded(const FString& MapPath)
@@ -160,18 +179,116 @@ void UCoopGameInstance::OnWorldLoaded(const FString& MapPath)
 	Flow = ESessionFlow::Playing;
 	if (GetNetDriver()) GetNetDriver()->RestoreConnectionsAfterWorldTravel();
 	if (UWorld* World = GetWorld())
+	{
 		if (APlayerController* Controller = World->GetPlayerController())
 			Controller->SetCursorMode(ECursorMode::Locked);
+		if (bIntroPending && World->HasAuthority())
+			NotifyIntroPlayerArrived(AGameSession::HostSlotIndex);
+	}
+}
+
+void UCoopGameInstance::OnClientWorldReady(uint32 PlayerId, const FString& MapId)
+{
+	if (!bIntroPending || bIntroStartDispatched || Flow != ESessionFlow::Playing) return;
+	if (!MapId.empty() && MapId != GetMapIdentifier()) return;
+	NotifyIntroPlayerArrived(PlayerId);
+}
+
+void UCoopGameInstance::OnSequenceStopped(ALevelSequenceActor* Actor)
+{
+	(void)Actor;
+	UWorld* World = GetWorld();
+	if (World && !World->HasAuthority() && bIntroPending)
+	{
+		FinishIntro();
+	}
 }
 
 void UCoopGameInstance::LeaveLobby()
 {
 	Discovery.Stop();
+	FinishIntro();
 	ShutdownNetDriver();
 	for (int32& Selection : CharacterSelections) Selection = -1;
 	Flow = ESessionFlow::Menu;
 	SetPendingNetMode(EWorldNetMode::Standalone);
 	if (GetWorld()) UGameplayStatics::OpenLevel(GetWorld(), "MainMenu");
+}
+
+void UCoopGameInstance::BeginIntroTravel(uint8 ExpectedPlayers)
+{
+	bIntroPending = true;
+	bIntroStartDispatched = false;
+	IntroArrivedPlayers = 0;
+	IntroWaitElapsed = 0.0f;
+	if (ExpectedPlayers != 0) IntroExpectedPlayers = ExpectedPlayers;
+}
+
+void UCoopGameInstance::FinishIntro()
+{
+	bIntroPending = false;
+	bIntroStartDispatched = false;
+	IntroExpectedPlayers = 0;
+	IntroArrivedPlayers = 0;
+	IntroWaitElapsed = 0.0f;
+}
+
+void UCoopGameInstance::RemoveIntroPlayer(uint32 PlayerId)
+{
+	if (PlayerId < 4)
+	{
+		const uint8 Mask = static_cast<uint8>(~(1u << PlayerId));
+		IntroExpectedPlayers &= Mask;
+		IntroArrivedPlayers &= Mask;
+	}
+	if (bIntroPending && !bIntroStartDispatched)
+	{
+		TryDispatchIntroStart();
+	}
+}
+
+void UCoopGameInstance::NotifyIntroPlayerArrived(uint32 PlayerId)
+{
+	if (PlayerId >= 4) return;
+	const uint8 Bit = static_cast<uint8>(1u << PlayerId);
+	if (!(IntroArrivedPlayers & Bit))
+	{
+		IntroArrivedPlayers |= Bit;
+		KRS_LOG(Info, "[Intro] Player {} arrived in game world (Arrived={} Expected={})", PlayerId, IntroArrivedPlayers, IntroExpectedPlayers);
+	}
+	TryDispatchIntroStart();
+}
+
+void UCoopGameInstance::TryDispatchIntroStart()
+{
+	if (!bIntroPending || bIntroStartDispatched || Flow != ESessionFlow::Playing) return;
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority()) return;
+	if (IntroExpectedPlayers == 0)
+	{
+		FinishIntro();
+		return;
+	}
+	if ((IntroArrivedPlayers & IntroExpectedPlayers) == IntroExpectedPlayers)
+	{
+		DispatchIntroStartToGameMode();
+	}
+}
+
+void UCoopGameInstance::DispatchIntroStartToGameMode()
+{
+	if (bIntroStartDispatched) return;
+	bIntroStartDispatched = true;
+	UWorld* World = GetWorld();
+	AEscapeGameMode* EscapeMode = World ? Cast<AEscapeGameMode>(World->GetGameMode()) : nullptr;
+	if (EscapeMode)
+	{
+		EscapeMode->StartIntroSequence();
+	}
+	else
+	{
+		FinishIntro();
+	}
 }
 
 void UCoopGameInstance::SaveCharacterSelection(uint32 PlayerId, int32 CharacterIndex)

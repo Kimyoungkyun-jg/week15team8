@@ -10,10 +10,16 @@
 #include "Render/Mesh.h"
 #include "Engine/World.h"
 #include "Engine/Level.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/GameplayStatics.h"
 #include "GameFramework/PlayerController.h"
 #include "Game/EscapeHUD.h"
+#include "Game/Lobby/CoopGameInstance.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Game/World/PickupActor.h"
+#include "LevelSequence/LevelSequenceActor.h"
+#include "LevelSequence/LevelSequencePlayer.h"
 #include "Components/BoxComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -42,6 +48,36 @@ namespace
 		Lines->OnRender(View.ViewProjectionMatrix, EDepthStencilState::ReadOnly);
 		Lines->BeginFrame();
 	}
+
+	// 시퀀스 재생 또는 인트로 진행 중인지 확인한다
+	bool IsSequenceActive(UWorld& World)
+	{
+		if (UCoopGameInstance* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(&World)))
+		{
+			if (Instance->IsIntroPending()) return true;
+		}
+		if (GEngine)
+		{
+			if (FWorldContext* Context = GEngine->GetWorldContextFromWorld(&World))
+			{
+				if (Context->GameViewport && Context->GameViewport->GetCameraComponent())
+					return true;
+			}
+		}
+		for (ULevel* Level : World.GetLevels())
+		{
+			if (!Level) continue;
+			for (AActor* Actor : Level->GetActors())
+			{
+				ALevelSequenceActor* SeqActor = Cast<ALevelSequenceActor>(Actor);
+				if (!SeqActor || World.IsPendingDestroy(SeqActor)) continue;
+				ULevelSequencePlayer* SeqPlayer = SeqActor->GetSequencePlayer();
+				if (SeqPlayer && SeqPlayer->GetPlaybackStatus() != EMovieScenePlayerStatus::Stopped)
+					return true;
+			}
+		}
+		return false;
+	}
 }
 
 FGameplayOutlineRenderer::FGameplayOutlineRenderer()
@@ -60,6 +96,7 @@ FGameplayOutlineRenderer::FGameplayOutlineRenderer()
 void FGameplayOutlineRenderer::Render(UWorld& World, const FSceneView& View, uint32 Width, uint32 Height)
 {
 	if (!Width || !Height) return;
+	if (IsSequenceActive(World)) return;
 	APlayerController* Controller = World.GetPlayerController();
 	ASurvivorCharacter* Local = Controller ? Cast<ASurvivorCharacter>(Controller->GetPawn()) : nullptr;
 	if (!Local) return;

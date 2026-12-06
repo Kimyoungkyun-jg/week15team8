@@ -12,6 +12,7 @@
 #include "Game/World/SaferoomVolume.h"
 #include "Game/World/ZombieWaveTrigger.h"
 #include "Game/ZombieCrowdPresenter.h"
+#include "LevelSequence/LevelSequenceActor.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/Actor/SmokerZombie.h"
 #include "GameFramework/Actor/HunterZombie.h"
@@ -20,6 +21,7 @@
 #include "GameFramework/Actor/TankZombie.h"
 #include "GameFramework/Actor/JockeyZombie.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/GameSession.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "Engine/GameplayStatics.h"
@@ -78,6 +80,91 @@ void AEscapeGameMode::RestartPlayer(APlayerController* NewPlayer)
 {
 	Super::RestartPlayer(NewPlayer);
 	ApplyPlayerSettings(NewPlayer);
+	if (auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
+		if (auto* Survivor = Cast<ASurvivorCharacter>(NewPlayer ? NewPlayer->GetPawn() : nullptr))
+			Survivor->SetIntroLocked(Instance->IsIntroPending());
+}
+
+ALevelSequenceActor* AEscapeGameMode::FindIntroSequenceActor() const
+{
+	UWorld* World = GetWorld();
+	if (!World) return nullptr;
+	ALevelSequenceActor* FallbackManual = nullptr;
+	ALevelSequenceActor* FallbackAny = nullptr;
+	for (ULevel* Level : World->GetLevels())
+	{
+		if (!Level) continue;
+		for (AActor* Actor : Level->GetActors())
+		{
+			ALevelSequenceActor* SequenceActor = Cast<ALevelSequenceActor>(Actor);
+			if (!SequenceActor) continue;
+			if (!IntroSequenceActorName.empty() && SequenceActor->GetName() == IntroSequenceActorName)
+				return SequenceActor;
+			if (!SequenceActor->bAutoPlay && !FallbackManual)
+				FallbackManual = SequenceActor;
+			if (!FallbackAny)
+				FallbackAny = SequenceActor;
+		}
+	}
+	return FallbackManual ? FallbackManual : FallbackAny;
+}
+
+void AEscapeGameMode::StartIntroSequence()
+{
+	if (bIntroStarted || !GetWorld() || !GetWorld()->HasAuthority()) return;
+	bIntroStarted = true;
+	KRS_LOG(Info, "[Intro] All players arrived. Starting intro sequence from GameMode.");
+
+	const FVector IntroZombies[] = {
+		{ 55.0f, 50.0f, 1.5f }, { 58.0f, 53.0f, 1.5f },
+		{ 62.0f, 49.0f, 1.5f }, { 65.0f, 56.0f, 1.5f }
+	};
+	for (const FVector& Position : IntroZombies)
+		AcquireZombie(0, FTransform(FRotator(0.0f, 180.0f, 0.0f), Position));
+
+	ActiveIntroSequence = FindIntroSequenceActor();
+	if (ActiveIntroSequence)
+	{
+		if (!ActiveIntroSequence->GetSequencePlayer())
+			ActiveIntroSequence->InitializePlayer();
+		if (ActiveIntroSequence->GetSequencePlayer())
+		{
+			ActiveIntroSequence->OnSequenceFinished = [this](ALevelSequenceActor* FinishedActor)
+			{
+				if (FinishedActor == ActiveIntroSequence)
+					FinishIntroSequence();
+			};
+			ActiveIntroSequence->MulticastPlay();
+			return;
+		}
+	}
+
+	KRS_LOG(Warning, "[Intro] No playable level sequence actor found. Skipping intro.");
+	FinishIntroSequence();
+}
+
+void AEscapeGameMode::FinishIntroSequence()
+{
+	if (ActiveIntroSequence)
+	{
+		ALevelSequenceActor* FinishedActor = ActiveIntroSequence;
+		ActiveIntroSequence = nullptr;
+		FinishedActor->OnSequenceFinished = nullptr;
+		FinishedActor->MulticastStop();
+	}
+	if (AGameSession* Session = GetGameSession())
+	{
+		for (int32 Index = 0; Index < AGameSession::MaxPlayers; ++Index)
+		{
+			const FGameSessionPlayerSlot& Slot = Session->GetSlot(Index);
+			if (!Slot.bOccupied) continue;
+			if (ASurvivorCharacter* Survivor = Cast<ASurvivorCharacter>(Slot.Controller ? Slot.Controller->GetPawn() : nullptr))
+				Survivor->SetIntroLocked(false);
+		}
+	}
+	if (UCoopGameInstance* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
+		Instance->FinishIntro();
+	KRS_LOG(Info, "[Intro] Sequence finished. Input unlocked.");
 }
 
 void AEscapeGameMode::ApplyPlayerSettings(APlayerController* NewPlayer)
@@ -104,6 +191,8 @@ void AEscapeGameMode::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	if (!GetWorld() || !GetWorld()->HasAuthority()) return;
+	if (UCoopGameInstance* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
+		if (Instance->IsIntroPending()) return;
 	GameTuningLua::Update();
 	const uint32 Version = GameTuningLua::GetVersion();
 	if (Version != AppliedTuningVersion)
@@ -378,7 +467,10 @@ void AEscapeGameMode::Logout(APlayerController* Exiting)
 {
 	if (Exiting)
 		if (auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
+		{
 			Instance->ClearCharacterSelection(Exiting->GetNetPlayerId());
+			Instance->RemoveIntroPlayer(Exiting->GetNetPlayerId());
+		}
 	if (ASurvivorCharacter* Leaving = Exiting ? Cast<ASurvivorCharacter>(Exiting->GetPawn()) : nullptr)
 	{
 		Leaving->GetInteraction()->Cancel();

@@ -4,6 +4,7 @@
 #include "Network/ReplicationManager.h"
 #include "Engine/World.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "GameFramework/GameMode.h"
 #include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
@@ -341,6 +342,43 @@ void FLanNetDriver::HandleServerActorRpc(FLanNetConnection* Connection, const FL
 	FScriptValue Return;
 	FString Error;
 	Function->Invoke(Actor, Rpc.Args, Return, Error);
+}
+
+bool FLanNetDriver::SendClientWorldReady()
+{
+	if (!IsClient() || !bClientConnected || !ServerPeer || LocalClientPlayerId == LanInvalidPlayerId)
+	{
+		return false;
+	}
+	TArray<uint8> Packet;
+	if (!LanProtocol::BuildClientWorldReadyPacket(LocalClientPlayerId, MapIdentifier, Packet))
+	{
+		return false;
+	}
+	ENetPacket* NetPacket = enet_packet_create(Packet.GetData(), Packet.size(), ENET_PACKET_FLAG_RELIABLE);
+	if (!NetPacket)
+	{
+		return false;
+	}
+	if (enet_peer_send(ServerPeer, LanChannelReliable, NetPacket) != 0)
+	{
+		enet_packet_destroy(NetPacket);
+		return false;
+	}
+	return true;
+}
+
+void FLanNetDriver::HandleClientWorldReady(FLanNetConnection* Connection, const FString& ClientMapId)
+{
+	if (!IsListenServer() || !Connection || !Connection->IsLoggedIn() || !World || !GEngine)
+	{
+		return;
+	}
+	FWorldContext* Context = GEngine->GetWorldContextFromWorld(World);
+	if (Context && Context->OwningGameInstance)
+	{
+		Context->OwningGameInstance->OnClientWorldReady(Connection->GetPlayerId(), ClientMapId);
+	}
 }
 
 void FLanNetDriver::HandleClientActorRpc(const FLanActorRpc& Rpc)
@@ -763,6 +801,8 @@ void FLanNetDriver::HandleClientReceive(const uint8* Data, size_t Size)
 			if (LanProtocol::ParseInitialStateMarkerPayload(Reader, Header, SnapshotSeq))
 			{
 				ReplicationManager->ApplyInitialStateEnd(SnapshotSeq);
+				// 초기 복제 상태 반영이 끝났으므로 서버에 맵 진입 완료를 알린다
+				SendClientWorldReady();
 			}
 		}
 		break;

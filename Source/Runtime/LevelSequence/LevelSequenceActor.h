@@ -2,6 +2,7 @@
 
 #include "GameFramework/Actor.h"
 #include "MovieScene/MovieSceneSequencePlayer.h"
+#include <functional>
 #include "LevelSequenceActor.generated.h"
 
 class ULevelSequence;
@@ -30,6 +31,15 @@ public:
 	FMovieSceneSequencePlaybackSettings MakePlaybackSettings() const;
 	void ApplyPlaybackSettings(const FMovieSceneSequencePlaybackSettings& Settings);
 
+	// 서버가 호출하면 서버와 모든 클라이언트에서 시퀀스를 동시에 재생하거나 정지한다
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastPlay();
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastStop();
+
+	// 시퀀스 재생이 끝났을 때 외부 관리자가 구독하는 콜백
+	std::function<void(ALevelSequenceActor*)> OnSequenceFinished;
+
 	// UE TSoftObjectPtr<ULevelSequence> LevelSequenceAsset 대응
 	UPROPERTY(EditAnywhere)
 	FString LevelSequenceAsset = "Assets/Sequences/Demo.sequence";
@@ -49,10 +59,15 @@ public:
 	bool bPauseAtEnd = false;
 	UPROPERTY(EditAnywhere)
 	bool bRestoreState = true;      // 끝나면 원래 값으로 (FinishCompletionStateOverride)
+	// 재생이 완료되면 다음 프레임에 액터를 자동으로 제거한다
+	UPROPERTY(EditAnywhere)
+	bool bDestroyOnFinished = false;
 
 private:
 	void ReleasePlayer();
 
 	ULevelSequence* LevelSequence = nullptr;
 	ULevelSequencePlayer* SequencePlayer = nullptr;
+	bool bFinishedPending = false;
+	int32 PendingDestroyTicks = -1;
 };

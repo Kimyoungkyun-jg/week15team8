@@ -34,6 +34,10 @@ public:
 	virtual bool StartGameInstance();
 	virtual void TickSession(float DeltaTime) {}
 	virtual void OnWorldLoaded(const FString& MapPath) {}
+	// 클라이언트가 맵 로드와 초기 상태 수신을 마쳤을 때 서버에서 호출된다
+	virtual void OnClientWorldReady(uint32 PlayerId, const FString& MapId) {}
+	// 복제 시퀀스 액터가 정지 명령을 실행했을 때 호출된다
+	virtual void OnSequenceStopped(class ALevelSequenceActor* Actor) {}
 	void PrepareWorldTravel();
 	void AttachTraveledWorld(UWorld* NewWorld, const FString& MapPath);
 

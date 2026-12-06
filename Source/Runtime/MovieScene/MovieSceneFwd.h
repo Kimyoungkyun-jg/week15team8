@@ -3,7 +3,10 @@
 #include "Containers/Array.h"
 #include "Core/Misc/Guid.h"
 #include "MovieScene/MovieSceneFrameTime.h"
+#include "UObject/Object.h"
+#include "UObject/UObjectHash.h"
 #include <functional>
+#include <type_traits>
 
 class UObject;
 class UWorld;
@@ -80,18 +83,39 @@ public:
 	}
 
 	// MakeRestore는 처음 한 번만 불린다. 현재 값을 캡처한 복구 함수를 돌려줘야 한다
-	template <typename FactoryType>
-	void SavePreAnimatedState(const void* Object, uint32 TypeID, FactoryType&& MakeRestore)
+	template <typename ObjectType, typename FactoryType>
+	void SavePreAnimatedState(const ObjectType* Object, uint32 TypeID, FactoryType&& MakeRestore)
 	{
 		if (!Object || Contains(Object, TypeID)) return;
-		Entries.Add({ Object, TypeID, MakeRestore() });
+		FEntry Entry;
+		Entry.Object = Object;
+		Entry.TypeID = TypeID;
+		Entry.Restore = MakeRestore();
+		if constexpr (std::is_base_of_v<UObject, ObjectType>)
+		{
+			// 복구 시점에 이미 삭제된 오브젝트 접근을 막기 위해 클래스와 식별자를 기록한다
+			Entry.TrackedObject = Object;
+			Entry.TrackedClass = Object->GetClass();
+			TryGetLiveObjectUUID(Entry.TrackedObject, Entry.TrackedClass, Entry.TrackedUUID);
+			Entry.bTrackObjectLifetime = true;
+		}
+		Entries.Add(std::move(Entry));
 	}
 
 	void RestorePreAnimatedState()
 	{
 		// 저장 역순으로 되돌린다
 		for (int32 Index = Entries.Num() - 1; Index >= 0; --Index)
-			if (Entries[Index].Restore) Entries[Index].Restore();
+		{
+			const FEntry& Entry = Entries[Index];
+			if (Entry.bTrackObjectLifetime)
+			{
+				uint32 LiveUUID = 0;
+				if (!TryGetLiveObjectUUID(Entry.TrackedObject, Entry.TrackedClass, LiveUUID) || LiveUUID != Entry.TrackedUUID)
+					continue;
+			}
+			if (Entry.Restore) Entry.Restore();
+		}
 		Entries.Empty();
 	}
 
@@ -104,6 +128,10 @@ private:
 		const void* Object = nullptr;
 		uint32 TypeID = 0;
 		FRestoreFunction Restore;
+		const UObject* TrackedObject = nullptr;
+		const UClass* TrackedClass = nullptr;
+		uint32 TrackedUUID = 0;
+		bool bTrackObjectLifetime = false;
 	};
 	TArray<FEntry> Entries;
 };
@@ -133,4 +161,5 @@ namespace MovieScenePreAnimatedType
 	constexpr uint32 Fade = 3;
 	constexpr uint32 Slomo = 4;
 	constexpr uint32 CameraOverlay = 5;
+	constexpr uint32 SkeletalAnimation = 6;
 }

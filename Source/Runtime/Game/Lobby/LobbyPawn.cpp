@@ -56,5 +56,10 @@ void ALobbyPawn::ServerSetReady_Implementation(bool bInReady)
 
 void ALobbyPawn::MulticastTravel_Implementation(FString MapPath)
 {
-	if (GetWorld()) UGameplayStatics::OpenLevel(GetWorld(), MapPath);
+	if (GetWorld())
+	{
+		if (auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
+			Instance->BeginIntroTravel(0);
+		UGameplayStatics::OpenLevel(GetWorld(), MapPath);
+	}
 }

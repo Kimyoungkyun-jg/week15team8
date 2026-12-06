@@ -115,6 +115,16 @@ void FLanNetConnection::HandlePacket(const uint8* Data, size_t Size)
 			OwnerDriver->HandleServerActorRpc(this, Rpc);
 		}
 	}
+	else if (Header.MessageType == ELanMessageType::ClientWorldReady && bLoggedIn && OwnerDriver)
+	{
+		uint32 ReadyPlayerId = LanInvalidPlayerId;
+		FString ReadyMapId;
+		if (LanProtocol::ParseClientWorldReadyPayload(Reader, Header, ReadyPlayerId, ReadyMapId) &&
+			ReadyPlayerId == PlayerId)
+		{
+			OwnerDriver->HandleClientWorldReady(this, ReadyMapId);
+		}
+	}
 }
 
 bool FLanNetConnection::SendReliable(const TArray<uint8>& Message)

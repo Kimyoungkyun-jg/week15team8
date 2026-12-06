@@ -6,6 +6,7 @@ class UObject;
 class AActor;
 class USceneComponent;
 class UCameraComponent;
+class USkeletalMeshComponent;
 
 // UE FMovieScenePropertyBinding
 struct FMovieScenePropertyBinding
@@ -28,4 +29,6 @@ namespace MovieSceneHelpers
 	USceneComponent* SceneComponentFromBoundObject(UObject* BoundObject);
 	// UE MovieSceneHelpers::CameraComponentFromRuntimeObject
 	UCameraComponent* CameraComponentFromRuntimeObject(UObject* RuntimeObject);
+	// 바인딩 오브젝트나 소유 액터에서 스켈레탈 메시 컴포넌트를 찾는다
+	USkeletalMeshComponent* SkeletalMeshComponentFromRuntimeObject(UObject* RuntimeObject);
 }

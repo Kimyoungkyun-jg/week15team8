@@ -28,3 +28,16 @@ ACameraActor::ACameraActor()
 		BillboardComponent->SetMaterial(0, IconMat);
 	}
 }
+
+void ACameraActor::Serialize(FStructuredArchive::FRecord Record)
+{
+	Super::Serialize(Record);
+	// 기존 씬 파일에 남아 있던 카메라 화살표 컴포넌트를 로드 시 제거한다
+	if (Record.GetUnderlyingArchive().IsLoading())
+	{
+		if (UActorComponent* LegacyArrow = FindComponentByName(FName("ForwardArrowComponent")))
+		{
+			DestroyComponent(LegacyArrow);
+		}
+	}
+}

@@ -1292,16 +1292,52 @@ void UEditorEngine::InitPanels()
 	SequencerPanel = LevelEditorTab->AddPanel<FSequencerPanel>();
 	SequencerPanel->SetOpen(false);
 	SequencerPanel->SetWorld(EditorWorld, true);
-	SequencerPanel->SetPilotCameraHandler([this](UCameraComponent* Camera)
+	std::function<FEditorViewportClient*()> ResolveSequencerViewportClient = [this]() -> FEditorViewportClient*
 	{
-		if (!Camera || !ViewportsPanel) return;
-		if (FEditorViewportClient* Client = ViewportsPanel->GetViewportClient(0))
+		if (!ViewportsPanel) return nullptr;
+		FEditorViewportClient* Primary = ViewportsPanel->GetViewportClient(0);
+		if (Primary && Primary->IsActive() && Primary->IsPerspective())
+			return Primary;
+		FEditorViewportClient* Active = ViewportsPanel->GetViewportClient(ViewportsPanel->GetActiveViewIndex());
+		if (Active && Active->IsActive() && Active->IsPerspective())
+			return Active;
+		for (int32 Index = 0; Index < 4; ++Index)
+		{
+			FEditorViewportClient* Candidate = ViewportsPanel->GetViewportClient(Index);
+			if (Candidate && Candidate->IsActive() && Candidate->IsPerspective())
+				return Candidate;
+		}
+		return Primary;
+	};
+	SequencerPanel->SetPilotCameraHandler([ResolveSequencerViewportClient](UCameraComponent* Camera)
+	{
+		if (!Camera) return;
+		if (FEditorViewportClient* Client = ResolveSequencerViewportClient())
 		{
 			Client->SetViewLocation(Camera->GetWorldLocation());
 			Client->SetViewRotation(Camera->GetWorldRotation());
 			Client->SetViewFOV(Camera->GetFieldOfView());
 		}
 	});
+	SequencerPanel->SetViewportCameraBridge(
+		[ResolveSequencerViewportClient](FSequencerPanel::FViewportCameraPose& OutPose) -> bool
+		{
+			FEditorViewportClient* Client = ResolveSequencerViewportClient();
+			if (!Client) return false;
+			OutPose.Location = Client->GetViewLocation();
+			OutPose.Rotation = Client->GetViewRotation();
+			OutPose.FOV = Client->GetViewFOV();
+			return true;
+		},
+		[ResolveSequencerViewportClient](const FSequencerPanel::FViewportCameraPose& InPose)
+		{
+			if (FEditorViewportClient* Client = ResolveSequencerViewportClient())
+			{
+				Client->SetViewLocation(InPose.Location);
+				Client->SetViewRotation(InPose.Rotation);
+				Client->SetViewFOV(InPose.FOV);
+			}
+		});
 
 	// 화면 나눔 비율 설정 가져오기
 	ViewportSplitRatio = {

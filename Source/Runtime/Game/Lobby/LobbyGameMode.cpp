@@ -75,15 +75,20 @@ void ALobbyGameMode::StartGameFromLobby(const FString& MapPath)
 	ALobbyPawn* HostPawn = HostSlot.Controller ? Cast<ALobbyPawn>(HostSlot.Controller->GetPawn()) : nullptr;
 	if (!HostPawn) return;
 	if (auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
+	{
+		uint8 ExpectedPlayers = 0;
 		for (int32 Index = 0; Index < AGameSession::MaxPlayers; ++Index)
 		{
 			const auto& Slot = GetGameSession()->GetSlot(Index);
 			if (auto* Pawn = Slot.Controller ? Cast<ALobbyPawn>(Slot.Controller->GetPawn()) : nullptr)
 			{
+				ExpectedPlayers |= static_cast<uint8>(1u << Slot.PlayerId);
 				Instance->SaveCharacterSelection(Slot.PlayerId, Pawn->GetCharacterIndex());
 				Instance->SavePlayerName(Slot.PlayerId, Pawn->GetPlayerName());
 			}
 		}
+		Instance->BeginIntroTravel(ExpectedPlayers);
+	}
 	bTravelStarted = true;
 	HostPawn->MulticastTravel(MapPath);
 }

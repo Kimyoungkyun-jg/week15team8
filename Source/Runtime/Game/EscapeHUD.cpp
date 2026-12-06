@@ -2,6 +2,8 @@
 #include "Game/EscapeHUD.h"
 #include "Components/ScriptComponent.h"
 #include "Game/Survivor/SurvivorPlayerController.h"
+#include "Game/Lobby/CoopGameInstance.h"
+#include "Engine/GameplayStatics.h"
 
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
@@ -685,6 +687,13 @@ void AEscapeHUD::Tick(float DeltaTime)
 		SetHudVignette(0.0f);
 		return;
 	}
+	if (auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
+		if (Instance->IsIntroPending())
+		{
+			SetShown(*Root, false);
+			SetHudVignette(0.0f);
+			return;
+		}
 
 	const bool bDead = Survivor && Survivor->GetLifeState() == ELifeState::Dead;
 	const float RespawnTime = bDead ? Survivor->GetRespawnTimeLeft() : 0.0f;

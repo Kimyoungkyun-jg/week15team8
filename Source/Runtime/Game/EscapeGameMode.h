@@ -27,9 +27,13 @@ public:
 	FZombieWaveManager& GetWaveManager() { return WaveManager; }
 	const FZombieWaveManager& GetWaveManager() const { return WaveManager; }
 	virtual void Logout(APlayerController* Exiting) override;
+	// 게임 인스턴스가 전원 도착을 확인하면 호출해 인트로 시퀀스를 시작한다
+	void StartIntroSequence();
 
 private:
 	void ApplyPlayerSettings(APlayerController* Player);
+	void FinishIntroSequence();
+	class ALevelSequenceActor* FindIntroSequenceActor() const;
 	// 맵을 옮기기 직전에 생존자별 증강·체력·인벤토리를 GameInstance에 저장한다
 	void SaveSurvivorsForTravel();
 	void UpdateZombieSpawnPoints();
@@ -48,4 +52,7 @@ private:
 	class ASaferoomVolume* EndingSaferoom = nullptr;   // 레벨이 소유한다. 지역이 끝난 세이프룸
 	float RoundEndElapsed = 0.0f;
 	bool bTravelSent = false;
+	bool bIntroStarted = false;
+	FString IntroSequenceActorName = "L4DCityIntro";
+	class ALevelSequenceActor* ActiveIntroSequence = nullptr;
 };

@@ -3,6 +3,8 @@
 #include "Game/EscapeHUD.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Engine/World.h"
+#include "Engine/GameplayStatics.h"
+#include "Game/Lobby/CoopGameInstance.h"
 #include "GameFramework/Actor/ChargerZombie.h"
 #include "GameFramework/Actor/HunterZombie.h"
 #include "GameFramework/Actor/SmokerZombie.h"
@@ -43,9 +45,16 @@ namespace
 	};
 }
 
+void ASurvivorPlayerController::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+}
+
 void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 {
 	if (!IsLocalController() || Key < 0 || Key >= 256) return;
+	if (auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
+		if (Instance->IsIntroPending()) return;
 	if (bDown && (Key == KeyOf(EKeyCode::W) || Key == KeyOf(EKeyCode::LButton) || Key == KeyOf(EKeyCode::Space)) &&
 		InputDiagAllowed(LastLocalInputDiag))
 	{
@@ -139,6 +148,8 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 
 void ASurvivorPlayerController::InputAxis(EGameInputAxis Axis, float Delta)
 {
+	if (auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
+		if (Instance->IsIntroPending()) return;
 	if (bAugmentMenuOpen || bDeveloperOverlayOpen) return;
 	if (bControlsGuideOpen) return;
 
@@ -232,6 +243,13 @@ void ASurvivorPlayerController::QueueAction(EAction Action)
 FLanPlayerInputCommand ASurvivorPlayerController::ReadLocalInputCommand(float DeltaTime)
 {
 	FLanPlayerInputCommand Command = Super::ReadLocalInputCommand(DeltaTime);
+	if (auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
+		if (Instance->IsIntroPending())
+		{
+			Command.Forward = Command.Right = Command.Up = Command.YawDelta = Command.PitchDelta = 0.0f;
+			PendingActions.Reset();
+			return Command;
+		}
 	if (const ASurvivorCharacter* Survivor = GetSurvivor(); Survivor && Survivor->IsInputLocked())
 		Command.Forward = Command.Right = Command.Up = Command.YawDelta = Command.PitchDelta = 0.0f;
 	const int32 Count = std::min(PendingActions.Num(), LanMaxSurvivorActions);
@@ -330,6 +348,8 @@ bool ASurvivorPlayerController::IsInputAllowed() const
 {
 	UWorld* World = GetWorld();
 	if (!World || World->IsPaused()) return false;
+	if (auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(World)))
+		if (Instance->IsIntroPending()) return false;
 	if (const ASurvivorCharacter* Survivor = GetSurvivor(); Survivor && Survivor->IsInputLocked()) return false;
 	const AGameMode* GameMode = World->GetGameMode();
 	return !GameMode || GameMode->AllowsPlayerControllerInput();

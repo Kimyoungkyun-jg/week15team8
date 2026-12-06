@@ -13,12 +13,19 @@ public:
 	void Shutdown() override;
 	void TickSession(float DeltaTime) override;
 	void OnWorldLoaded(const FString& MapPath) override;
+	void OnClientWorldReady(uint32 PlayerId, const FString& MapId) override;
+	void OnSequenceStopped(class ALevelSequenceActor* Actor) override;
 	void CreateLobby(uint16 Port = 7777);
 	void FindLobby(uint16 Port);
 	void JoinByAddress(const FString& Address, uint16 Port);
 	void LeaveLobby();
 	const FString& GetSessionStatus() const { return SessionStatus; }
 	uint16 GetSessionPort() const { return SessionPort; }
+	void BeginIntroTravel(uint8 ExpectedPlayers);
+	void FinishIntro();
+	bool IsIntroPending() const { return bIntroPending; }
+	uint8 GetIntroExpectedPlayers() const { return IntroExpectedPlayers; }
+	void RemoveIntroPlayer(uint32 PlayerId);
 	void SaveCharacterSelection(uint32 PlayerId, int32 CharacterIndex);
 	int32 GetCharacterSelection(uint32 PlayerId) const;
 	void ClearCharacterSelection(uint32 PlayerId);
@@ -35,12 +42,21 @@ public:
 	void ClearCampaignState();
 
 private:
+	void NotifyIntroPlayerArrived(uint32 PlayerId);
+	void TryDispatchIntroStart();
+	void DispatchIntroStartToGameMode();
+
 	enum class ESessionFlow { Menu, Searching, Hosting, Connecting, Lobby, Playing };
 	FLanSessionDiscovery Discovery;
 	ESessionFlow Flow = ESessionFlow::Menu;
 	FString SessionStatus;
 	FString HostAddress;
 	uint16 SessionPort = 7777;
+	uint8 IntroExpectedPlayers = 0;
+	uint8 IntroArrivedPlayers = 0;
+	bool bIntroPending = false;
+	bool bIntroStartDispatched = false;
+	float IntroWaitElapsed = 0.0f;
 	int32 CharacterSelections[4] = { -1, -1, -1, -1 };
 	FString PlayerNames[4];
 	TArray<int32> SavedAugments[4];

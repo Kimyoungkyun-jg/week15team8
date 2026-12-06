@@ -21,6 +21,9 @@ public:
 	UCameraComponent* GetCameraComponent() const { return CameraComponent; };
 	UBillboardComponent* GetBillboardComponent() const { return BillboardComponent; }
 
+	using Super::Serialize;
+	virtual void Serialize(FStructuredArchive::FRecord Record) override;
+
 private:
 	UCameraComponent* CameraComponent;
 	UBillboardComponent* BillboardComponent = nullptr;   // 에디터에서 카메라 위치 표시·클릭 선택용

@@ -1082,4 +1082,29 @@ namespace LanProtocol
 		}
 		return Reader.IsAtEnd();
 	}
+
+	bool BuildClientWorldReadyPacket(uint32 PlayerId, const FString& MapId, TArray<uint8>& OutPacket)
+	{
+		if (PlayerId == LanInvalidPlayerId)
+		{
+			return false;
+		}
+		FLanPacketWriter Payload;
+		if (!Payload.WriteString(NormalizeMapIdentifier(MapId)))
+		{
+			return false;
+		}
+		return FinalizePacket(ELanMessageType::ClientWorldReady, PlayerId, 0, Payload.GetBytes(), OutPacket);
+	}
+
+	bool ParseClientWorldReadyPayload(FLanPacketReader& Reader, const FLanPacketHeader& Header, uint32& OutPlayerId, FString& OutMapId)
+	{
+		if (!Reader.ReadString(OutMapId) || !Reader.IsAtEnd())
+		{
+			return false;
+		}
+		OutPlayerId = Header.PlayerId;
+		OutMapId = NormalizeMapIdentifier(OutMapId);
+		return OutPlayerId != LanInvalidPlayerId;
+	}
 }
