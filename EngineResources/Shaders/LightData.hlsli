@@ -25,6 +25,7 @@ struct FLightRenderParameters
     uint Type;
     uint ShadowMapChannel;  // ScreenShadowMask 채널 (0~3), 없으면 INVALID_SHADOW_CHANNEL
     float SourceSize;       // Directional: tan(angular radius), Point/Spot: world radius
+    float DistanceFalloffScale;
 };
 
 struct FLightShadowRenderData

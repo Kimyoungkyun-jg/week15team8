@@ -138,7 +138,8 @@ ASurvivorCharacter::ASurvivorCharacter()
 	Flashlight = CreateDefaultSubobject<USpotLightComponent>("Flashlight");
 	Flashlight->SetupAttachment(GetCapsuleComponent());
 	Flashlight->SetIntensity(0.0f);
-	Flashlight->SetAttenuationRadius(18.0f);
+	Flashlight->SetAttenuationRadius(24.0f);
+	Flashlight->SetDistanceFalloffScale(0.16f);
 	Flashlight->SetInnerConeAngle(12.0f);
 	Flashlight->SetOuterConeAngle(24.0f);
 
@@ -844,7 +845,7 @@ void ASurvivorCharacter::OnToggleFlashlight()
 void ASurvivorCharacter::UpdateFlashlight(float DeltaTime, float HorizontalSpeed, const FRotator& AimRotation)
 {
 	const bool bActive = bFlashlightOn && GetLifeState() != ELifeState::Dead;
-	Flashlight->SetIntensity(bActive ? 3.0f : 0.0f);
+	Flashlight->SetIntensity(bActive ? 3.5f : 0.0f);
 	if (!bActive)
 	{
 		FlashlightSway = 0.0f;

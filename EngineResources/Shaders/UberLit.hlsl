@@ -192,7 +192,7 @@ void CalculateSpotLight(inout FLightResult Result, FLightRenderParameters Info, 
 {
     float3 ToLight = Info.Position - P;
     float DistanceSquared = dot(ToLight, ToLight);
-    float RadiusFade = CalculateDistanceAttenuation(DistanceSquared, Info.Radius * Info.Radius);
+    float RadiusFade = CalculateDistanceAttenuation(DistanceSquared, Info.Radius * Info.Radius, Info.DistanceFalloffScale);
     if (RadiusFade <= 0.0f) return;
     float3 L = ToLight / sqrt(max(DistanceSquared, 1.0e-6f));
 	float ConeCos = dot(-L, normalize(Info.Direction));
