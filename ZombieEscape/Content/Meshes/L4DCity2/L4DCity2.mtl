@@ -263,7 +263,6 @@ map_Kd P_fire_escape.png
 newmtl P_bench001
 Kd 1 1 1
 map_Kd P_bench001.png
-map_d P_bench001.png
 
 newmtl P_streetlightoldfash01
 Kd 1 1 1
