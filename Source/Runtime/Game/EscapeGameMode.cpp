@@ -12,6 +12,7 @@
 #include "Game/World/SaferoomVolume.h"
 #include "Game/World/ZombieWaveTrigger.h"
 #include "Game/ZombieCrowdPresenter.h"
+#include "Game/CommonZombieAppearance.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/Actor/SmokerZombie.h"
 #include "GameFramework/Actor/HunterZombie.h"
@@ -148,7 +149,8 @@ void AEscapeGameMode::Tick(float DeltaTime)
 			const float Yaw = Zombie.Velocity.SizeSquared() > 0.001f
 				? std::atan2(Zombie.Velocity.Y, Zombie.Velocity.X) * (180.0f / PI) : 0.0f;
 			const FTransform Transform(FRotator(0.0f, Yaw, 0.0f), Zombie.Position);
-			return AcquireZombie(0, Transform);
+			return AcquireZombie(0, Transform,
+				CommonZombieAppearance::FromZombieSlot(Zombie.Handle.Index, Zombie.Handle.Generation));
 		});
 	WaveManager.RefreshHitQuery();
 	if (CrowdPresenter) CrowdPresenter->SetZombies(WaveManager.GetZombieData());
@@ -263,7 +265,7 @@ void AEscapeGameMode::SaveSurvivorsForTravel()
 	}
 }
 
-AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& SpawnTransform)
+AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& SpawnTransform, int32 Appearance)
 {
 	if (Type < 0 || Type >= 7) return nullptr;
 	int32 ActiveCount = 0;
@@ -273,11 +275,14 @@ AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& Spawn
 				if (auto* Existing = Cast<AZombieActor>(Actor); Existing && Existing->IsPooledActive() && !Existing->IsDead())
 					++ActiveCount;
 	if (ActiveCount >= 100) return nullptr;
+	if (Type == 0 && Appearance < 0)
+		Appearance = CommonZombieAppearance::PickRandom();
 	auto& Pool = ZombiePools[Type];
 	for (AZombieActor* Zombie : Pool)
 	{
 		if (Zombie && !Zombie->IsPooledActive())
 		{
+			if (Type == 0) Zombie->SetCommonAppearance(Appearance);
 			Zombie->ActivateFromPool(SpawnTransform);
 			return Zombie;
 		}
@@ -287,6 +292,7 @@ AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& Spawn
 	AZombieActor* Zombie = Cast<AZombieActor>(World->SpawnActorDeferred(GetZombieClass(Type), NAME_None, &SpawnTransform));
 	if (!Zombie) return nullptr;
 	Zombie->SetPoolManaged(true);
+	if (Type == 0) Zombie->SetCommonAppearance(Appearance);
 	World->FinishSpawningActor(Zombie);
 	Pool.Add(Zombie);
 	return Zombie;

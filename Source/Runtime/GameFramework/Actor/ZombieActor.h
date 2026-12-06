@@ -41,6 +41,7 @@ public:
 	bool UsesMeasuredLocomotionSpeed() const override { return true; }
 	bool IsPooledActive() const { return bPooledActive; }
 	void SetPoolManaged(bool bManaged) { bPoolManaged = bManaged; }
+	void SetCommonAppearance(int32 Index);
 	void ActivateFromPool(const FTransform& SpawnTransform);
 	void DeactivateToPool();
 	UZombieStatusComponent* GetStatusComponent() const { return StatusComponent; }
@@ -81,6 +82,11 @@ public:
 	void OnRep_AbilityState();
 	UFUNCTION()
 	void OnRep_PooledActive();
+	UFUNCTION()
+	void OnRep_CommonAppearance();
+
+	// 좀비 FBX 재질의 정반사를 거의 없애 매트하게 만든다 (일반·특수·군중 공통)
+	static void ApplyMatteZombieMaterials(class USkeletalMesh* Mesh);
 
 protected:
 	void ConfigureZombieAssets(
@@ -203,6 +209,8 @@ protected:
 	float OrbitFlipTimer = 0.0f;
 
 private:
+	UPROPERTY(ReplicatedUsing=OnRep_CommonAppearance)
+	int32 CommonAppearance = -1;
 	bool UsesEscapeGameTuning() const;
 	void ApplyGameTuning();
 	void OnRightHandOverlap(UPrimitiveComponent* Self, AActor* OtherActor, UPrimitiveComponent* OtherComponent);

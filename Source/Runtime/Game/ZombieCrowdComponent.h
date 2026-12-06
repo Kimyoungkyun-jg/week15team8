@@ -12,6 +12,7 @@ struct FZombieCrowdInstance
 	float Yaw = 0.0f;
 	float Phase = 0.0f;
 	float Scale = 0.85f;
+	int32 Appearance = 0;
 };
 
 // Actor가 없는 일반 좀비를 하나의 프리미티브로 그린다.

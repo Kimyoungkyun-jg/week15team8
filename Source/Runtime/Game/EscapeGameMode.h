@@ -36,7 +36,7 @@ private:
 	// 끝 세이프룸 도착 판정과 다음 맵 이동 (UE: AGameMode::EndMatch → ServerTravel)
 	void UpdateSaferoom(float DeltaTime);
 	void SpawnZombiesAtPoint(class AZombieSpawnPoint& Point);
-	class AZombieActor* AcquireZombie(int32 Type, const FTransform& SpawnTransform);
+	class AZombieActor* AcquireZombie(int32 Type, const FTransform& SpawnTransform, int32 Appearance = -1);
 	TArray<class AZombieActor*> ZombiePools[7];
 	class AZombieCrowdPresenter* CrowdPresenter = nullptr;
 	FZombieWaveManager WaveManager;

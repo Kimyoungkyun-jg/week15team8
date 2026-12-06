@@ -15,6 +15,7 @@
 #include "Render/Material.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
+#include "Game/CommonZombieAppearance.h"
 #include "Game/EscapeGameMode.h"
 #include "Game/GameTypes.h"
 #include "Game/GameTuningLua.h"
@@ -34,6 +35,9 @@ namespace
 	constexpr float ZombieCapsuleHalfHeight = 0.85f;
 	constexpr float ZombieMeshScale = 0.85f;
 	constexpr float CorpseLifetimeSeconds = 5.0f;
+	// FBX 기본 Specular(1.0)는 피부·옷이 번들거린다. 아주 약하고 넓게 퍼지는 반사만 남긴다
+	constexpr float MatteSpecular = 0.02f;
+	constexpr float MatteShininess = 4.0f;
 
 	float ZombieRandomRange(float Min, float Max)
 	{
@@ -85,22 +89,10 @@ AZombieActor::AZombieActor()
 	RightHandHitCapsule->CapsuleHalfHeight = 0.20f;
 	RightHandHitCapsule->bGenerateOverlapEvents = false;
 
-	constexpr const char* EscapeMeshPath = "FBX/Infected_Common/Infected_Common.fbx.bin";
+	constexpr const char* EscapeMeshPath = CommonZombieAppearance::MeshPaths[0];
 	USkeletalMesh* EscapeMesh = UAssetManager::GetAssetByPath<USkeletalMesh>(EscapeMeshPath);
 	if (EscapeMesh)
 	{
-		// FBX 재질의 기본 반사광을 낮춘다.
-		const uint32 SlotCount = static_cast<uint32>(EscapeMesh->GetMaterialSlots().Num());
-		for (uint32 Index = 0; Index < SlotCount; ++Index)
-		{
-			if (UMaterial* Material = Cast<UMaterial>(EscapeMesh->GetMaterial(Index)))
-			{
-				Material->SpecularColor = FVector(0.15f, 0.15f, 0.15f);
-				Material->SpecularFactor = 0.15f;
-				Material->Shininess = 10.0f;
-			}
-		}
-
 		// 메시를 설정하기 전에 GPU 스키닝을 켜야 처음부터 GPU용 메시 객체를 만든다.
 		MeshComponent->SetPreferGPUSkinning(true);
 	}
@@ -138,7 +130,54 @@ void AZombieActor::InitializeReplicatedPresentation()
 {
 	Super::InitializeReplicatedPresentation();
 	BindStatusCallbacks();
+	OnRep_CommonAppearance();
 	OnRep_PooledActive();
+}
+
+void AZombieActor::SetCommonAppearance(int32 Index)
+{
+	if (GetClass() != AZombieActor::StaticClass() || Index == CommonAppearance) return;
+	CommonAppearance = Index;
+	OnRep_CommonAppearance();
+}
+
+void AZombieActor::ApplyMatteZombieMaterials(USkeletalMesh* Mesh)
+{
+	if (!Mesh) return;
+	// 슬롯이 비면 GetMaterial이 공용 DefaultMaterial을 돌려주므로 그것은 건드리지 않는다
+	const UMaterialInterface* DefaultMaterial = UAssetManager::GetAssetByPath<UMaterial>("DefaultMaterial");
+	const uint32 SlotCount = static_cast<uint32>(Mesh->GetMaterialSlots().Num());
+	for (uint32 Index = 0; Index < SlotCount; ++Index)
+	{
+		UMaterial* Material = Cast<UMaterial>(Mesh->GetMaterial(Index));
+		if (!Material || Material == DefaultMaterial) continue;
+		Material->SpecularColor = FVector(MatteSpecular, MatteSpecular, MatteSpecular);
+		Material->SpecularFactor = 1.0f;
+		Material->Shininess = MatteShininess;
+	}
+}
+
+void AZombieActor::OnRep_CommonAppearance()
+{
+	if (GetClass() != AZombieActor::StaticClass() || CommonAppearance < 0 ||
+		CommonAppearance >= CommonZombieAppearance::Count) return;
+
+	USkeletalMeshComponent* Component = GetSkeletalMeshComponent();
+	if (!Component) return;
+	USkeletalMesh* Base = UAssetManager::GetAssetByPath<USkeletalMesh>(CommonZombieAppearance::MeshPaths[0]);
+	USkeletalMesh* Mesh = CommonAppearance == 0 ? Base :
+		UAssetManager::GetAssetByPath<USkeletalMesh>(CommonZombieAppearance::MeshPaths[CommonAppearance]);
+	if (!Mesh) Mesh = Base;
+	if (!Mesh || Component->GetSkeletalMesh() == Mesh) return;
+	ApplyMatteZombieMaterials(Mesh);
+
+	// 같은 골격을 쓰는 의상 변형에 기존 일반 감염자의 래그돌을 연결한다.
+	if (Base && !Mesh->GetPhysicsAsset()) Mesh->SetPhysicsAsset(Base->GetPhysicsAsset());
+	Component->SetPreferGPUSkinning(true);
+	Component->SetSkeletalMesh(Mesh);
+	RightHandBoneIndex = Component->FindBoneIndex("ValveBiped.Bip01_R_Hand");
+	if (bPooledActive && !ZombieAnimBlueprintPath.empty() && Component->SetAnimBlueprint(ZombieAnimBlueprintPath))
+		RandomizeZombieAnimTiming(Component);
 }
 
 int32 AZombieActor::GetHealth() const
@@ -257,6 +296,7 @@ void AZombieActor::ConfigureZombieAssets(
 		USkeletalMesh* Mesh = UAssetManager::GetAssetByPath<USkeletalMesh>(MeshPath);
 		if (Mesh)
 		{
+			ApplyMatteZombieMaterials(Mesh);
 			MeshComponent->SetRelativeLocation(MeshRelativeLocation);
 			MeshComponent->SetRelativeScale3D(MeshRelativeScale);
 			MeshComponent->SetSkeletalMesh(Mesh);
@@ -307,6 +347,8 @@ void AZombieActor::ConfigureZombieAssets(
 
 void AZombieActor::BeginPlay()
 {
+	if (GetClass() == AZombieActor::StaticClass() && HasServerAuthority() && CommonAppearance < 0)
+		SetCommonAppearance(CommonZombieAppearance::PickRandom());
 	const bool bUseEscapeGameTuning = HasServerAuthority() && UsesEscapeGameTuning();
 	if (bUseEscapeGameTuning) DisableDefaultCombatTuningScript();
 
