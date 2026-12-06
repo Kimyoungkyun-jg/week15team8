@@ -54,6 +54,8 @@ float4 mainPS(PSInput Input) : SV_TARGET
     float4 Sample = UITexture.Sample(LinearSampler, Input.UV);
     if (Input.Mode < 1.5f)          // Texture
         return Sample * Input.Color;
+    if (Input.Mode > 2.5f)          // Alpha mask
+        return float4(Input.Color.rgb, Input.Color.a * Sample.a);
 
     // Text (MSDF)
     float TexWidth, TexHeight;

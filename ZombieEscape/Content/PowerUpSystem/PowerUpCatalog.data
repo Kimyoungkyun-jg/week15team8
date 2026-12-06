@@ -160,9 +160,9 @@
     {
       "id": "better_luck_next_time",
       "category": "enhancement",
-      "name": "꽝!",
+      "name": "미완성 증강",
       "icon": "01_BetterLuckNextTime",
-      "description": "다음 기회에",
+      "description": "효과 따위는 없는 이런 증강은 \n 미완성 증강입니다.",
       "stats": []
     },
     {
