@@ -12,7 +12,7 @@ Tuning = {
     LowHealthThreshold = 40,        -- 체력 + 임시 체력이 이보다 낮으면
     LowHealthSpeedScale = 0.7,      -- 이동 속도 70%
     ZombieHitSlowTime = 1.5,        -- 좀비에게 맞으면 이 시간 동안 (중첩 없이 갱신)
-    ZombieHitSlowScale = 0.2,       -- 이동 속도 20% (저체력 감속과 곱한다)
+    ZombieHitSlowScale = 0.4,       -- 이동 속도 40% (저체력 감속과 곱한다)
 
     -- 체력
     DefaultMaxHealth = 100,

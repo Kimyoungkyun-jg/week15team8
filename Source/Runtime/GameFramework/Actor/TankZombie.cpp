@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/TankZombie.h"
+#include "Components/ZombieVoiceComponent.h"
 #include "Components/CharacterMovementComponent.h"
 #include "Components/PathFollowingComponent.h"
 #include "Components/ZombieStatusComponent.h"
@@ -11,6 +12,7 @@ ATankZombie::ATankZombie()
 {
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
+	if (VoiceComponent) VoiceComponent->SetVoiceSet("Tank");
 	bUseBaseRightHandMelee = false;
 
 	if (StatusComponent) StatusComponent->InitializeHealth(40);

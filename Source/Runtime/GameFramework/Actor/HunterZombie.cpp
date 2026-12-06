@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/HunterZombie.h"
+#include "Components/ZombieVoiceComponent.h"
 #include "Animation/AnimGraphInstance.h"
 #include "Collision/HitResult.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -15,6 +16,7 @@ AHunterZombie::AHunterZombie()
 {
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
+	if (VoiceComponent) VoiceComponent->SetVoiceSet("Hunter");
 	// 간보기 AI: 덮치기 거리(3.5~14m) 안에서 간을 보다가 덮친다
 	bUseStalkAI = true;
 	StalkMinRange = 7.0f;

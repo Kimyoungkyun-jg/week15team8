@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/SpitterZombie.h"
+#include "Components/ZombieVoiceComponent.h"
 #include "Components/CharacterMovementComponent.h"
 #include "Components/PathFollowingComponent.h"
 #include "Components/ZombieStatusComponent.h"
@@ -12,6 +13,7 @@ ASpitterZombie::ASpitterZombie()
 {
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
+	if (VoiceComponent) VoiceComponent->SetVoiceSet("Spitter");
 	// 간보기 AI: 침 사거리(최대 18m) 안쪽 먼 곳에서 간을 보다가 침을 뱉는다
 	bUseStalkAI = true;
 	StalkMinRange = 9.0f;

@@ -8,6 +8,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/ScriptComponent.h"
 #include "Components/ZombieStatusComponent.h"
+#include "Components/ZombieVoiceComponent.h"
 #include "GameFramework/SwordCharacter.h"
 #include "GameFramework/TestCharacter.h"
 #include "Network/ReplicationManager.h"
@@ -106,6 +107,7 @@ AZombieActor::AZombieActor()
 	CombatTuningScript->SetScriptPath("Scripts/ZombieTuning.lua");
 	StatusComponent = CreateDefaultSubobject<UZombieStatusComponent>("StatusComponent");
 	StatusComponent->InitializeHealth(10);
+	VoiceComponent = CreateDefaultSubobject<UZombieVoiceComponent>("VoiceComponent");
 	BindStatusCallbacks();
 }
 
@@ -242,6 +244,11 @@ void AZombieActor::ActivateFromPool(const FTransform& SpawnTransform)
 
 void AZombieActor::OnRep_PooledActive()
 {
+	if (bPooledActive && VoiceComponent)
+	{
+		VoiceComponent->ResetVoice();
+		LastVoiceAbilityPhase = AbilityPhase;
+	}
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	if (MeshComponent)
 	{
@@ -461,7 +468,10 @@ void AZombieActor::SetAbilityState(int32 NewPhase, AActor* PinnedTarget)
 	{
 		EnterSpecialAIState(ESpecialAIState::Retreat);
 	}
+	if (AbilityPhase == 0 && NewPhase != 0 && HasServerAuthority() && VoiceComponent && !IsDead())
+		VoiceComponent->Play(EZombieVoice::Attack);
 	AbilityPhase = NewPhase;
+	LastVoiceAbilityPhase = NewPhase;
 	PinnedTargetActor = PinnedTarget;
 	PinnedTargetNetActorId = (PinnedTarget && PinnedTarget->GetNetActorId() != 0)
 		? static_cast<int32>(PinnedTarget->GetNetActorId())
@@ -685,6 +695,7 @@ void AZombieActor::AlertTo(ACharacter* Source)
 	// 이미 다른 대상을 쫓고 있으면 그 대상을 유지한다 (소리 한 번에 우르르 표적을 바꾸지 않게)
 	if (!IsValidTarget(Target) || Now >= AggroExpireTime || Target == Source)
 	{
+		if (!IsValidTarget(Target)) PlayVoiceEvent(EZombieVoice::Alert);
 		Target = Source;
 	}
 	AggroExpireTime = Now + GameTuning::ZombieAggroMemory;
@@ -960,6 +971,7 @@ void AZombieActor::TryPrimaryAttack(float DeltaTime)
 		Anim->RequestAttack();
 		AttackTimer = AttackCooldown;
 		bAttackLanded = false;
+		PlayVoiceEvent(EZombieVoice::Attack);
 	}
 }
 
@@ -973,6 +985,7 @@ void AZombieActor::Tick(float DeltaTime)
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent->GetAnimInstance());
 	if (!bPooledActive) return;
+	if (!IsDead() && VoiceComponent) VoiceComponent->TickAmbient(DeltaTime, GetActorLocation());
 	if (IsDead())
 	{
 		if (CorpseLifeRemaining >= 0.0f)
@@ -1027,7 +1040,9 @@ void AZombieActor::Tick(float DeltaTime)
 		return;
 	}
 
+	ACharacter* const PreviousTarget = Target;
 	Target = FindTarget();
+	if (Target && !PreviousTarget) PlayVoiceEvent(EZombieVoice::Alert);
 	const bool bStopForAnimation = Anim && (Anim->IsStateActiveOrPending(HitStateName) ||
 		(!UsesEscapeGameTuning() && Anim->IsStateActiveOrPending(AttackStateName)));
 	if (!Target || bStopForAnimation)
@@ -1087,6 +1102,7 @@ void AZombieActor::HandleStatusDamaged(int32 DamageAmount, int32 NewHealth, AAct
 		OrbitSign = -OrbitSign;
 		OrbitFlipTimer = ZombieRandomRange(1.5f, 3.5f);
 	}
+	PlayVoiceEvent(EZombieVoice::Pain);
 	// 맞으면 쏜 사람을 알아챈다
 	if (ACharacter* Attacker = Cast<ACharacter>(Instigator)) AlertTo(Attacker);
 	if (UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent() ? GetSkeletalMeshComponent()->GetAnimInstance() : nullptr))
@@ -1121,6 +1137,8 @@ void AZombieActor::ApplyClientDeathPresentation()
 
 void AZombieActor::PlayDeathPresentation(bool bAllowRagdoll)
 {
+	// 서버는 늘 내고, 클라이언트는 막 복제된(이미 죽어 있던) 좀비면 내지 않는다
+	if (VoiceComponent && (bAllowRagdoll || !VoiceComponent->IsFreshlySpawned())) VoiceComponent->Play(EZombieVoice::Death);
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent ? MeshComponent->GetAnimInstance() : nullptr);
 	if (UsesDeathBurst())
@@ -1154,6 +1172,23 @@ void AZombieActor::TickReplicatedPresentation(float DeltaTime)
 {
 	Super::TickReplicatedPresentation(DeltaTime);
 	UpdateDeathDissolve(DeltaTime);
+	if (VoiceComponent && bPooledActive && !bIsDead) VoiceComponent->TickAmbient(DeltaTime, GetActorLocation());
+}
+
+void AZombieActor::PlayVoiceEvent(EZombieVoice Kind)
+{
+	if (!VoiceComponent || !HasServerAuthority() || IsDead() || !bPooledActive) return;
+	if (!VoiceComponent->Play(Kind)) return;
+	VoiceCueSerial = (VoiceCueSerial + 1) & 0xFF;
+	VoiceCue = (static_cast<int32>(Kind) + 1) * 256 + VoiceCueSerial;
+}
+
+void AZombieActor::OnRep_VoiceCue()
+{
+	const int32 Kind = VoiceCue / 256 - 1;
+	if (!VoiceComponent || Kind < 0 || Kind >= static_cast<int32>(EZombieVoice::Count)) return;
+	if (VoiceComponent->IsFreshlySpawned() || bIsDead || !bPooledActive) return;
+	VoiceComponent->Play(static_cast<EZombieVoice>(Kind));
 }
 
 void AZombieActor::OnDeath(AActor* Killer)
@@ -1181,6 +1216,10 @@ void AZombieActor::OnRep_IsDead()
 
 void AZombieActor::OnRep_AbilityState()
 {
+	// 능력을 막 시작했으면(0 → 0 아님) 공격 소리를 낸다. 서버는 SetAbilityState에서 낸다
+	if (LastVoiceAbilityPhase == 0 && AbilityPhase != 0 && VoiceComponent && !VoiceComponent->IsFreshlySpawned() && !bIsDead)
+		VoiceComponent->Play(EZombieVoice::Attack);
+	LastVoiceAbilityPhase = AbilityPhase;
 	OnAbilityStateReplicated();
 }
 

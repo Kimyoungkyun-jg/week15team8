@@ -8,6 +8,8 @@ class UPathFollowingComponent;
 class UPrimitiveComponent;
 class UScriptComponent;
 class UZombieStatusComponent;
+class UZombieVoiceComponent;
+enum class EZombieVoice : uint8;
 
 // 특수 감염자(스모커·스피터·헌터·자키) 간보기 AI의 상태. UE라면 StateTree(UStateTreeComponent)의 최상위 상태들에 해당한다.
 // 서버에서만 돈다. 능력 자체(혀·침·덮치기·올라타기)는 각 좀비의 AbilityPhase가 따로 맡는다
@@ -84,6 +86,12 @@ public:
 	void OnRep_PooledActive();
 	UFUNCTION()
 	void OnRep_CommonAppearance();
+	UFUNCTION()
+	void OnRep_VoiceCue();
+	// 서버에서 사건 소리(알아챔·공격·아픔)를 내고 클라이언트에도 같은 소리를 내게 한다
+	void PlayVoiceEvent(EZombieVoice Kind);
+	UZombieVoiceComponent* GetVoiceComponent() const { return VoiceComponent; }
+	int32 GetVoiceCue() const { return VoiceCue; }
 
 	// 좀비 FBX 재질의 정반사를 거의 없애 매트하게 만든다 (일반·특수·군중 공통)
 	static void ApplyMatteZombieMaterials(class USkeletalMesh* Mesh);
@@ -147,6 +155,7 @@ protected:
 	UPathFollowingComponent* PathFollowingComponent = nullptr;
 	UScriptComponent* CombatTuningScript = nullptr;
 	UZombieStatusComponent* StatusComponent = nullptr;
+	UZombieVoiceComponent* VoiceComponent = nullptr;
 	int32 RightHandBoneIndex = -1;
 	ACharacter* Target = nullptr;
 	float AttackTimer = 0.0f;
@@ -167,6 +176,11 @@ protected:
 	int32 AbilityPhase = 0;
 	UPROPERTY(ReplicatedUsing=OnRep_AbilityState)
 	int32 PinnedTargetNetActorId = 0;
+	// 사건 소리 복제: 종류 * 256 + 일련번호. 같은 종류가 연달아 와도 값이 바뀌어 OnRep가 불린다
+	UPROPERTY(ReplicatedUsing=OnRep_VoiceCue)
+	int32 VoiceCue = 0;
+	int32 VoiceCueSerial = 0;
+	int32 LastVoiceAbilityPhase = 0;   // 능력 시작(0 → 0 아님)을 알아채려고 직전 값을 기억한다
 	const AActor* PinnedTargetActor = nullptr;   // 비교 전용 (역참조하지 않는다). 네트워크 없는 단독 실행용
 
 	UPROPERTY(EditAnywhere)

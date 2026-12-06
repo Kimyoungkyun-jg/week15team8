@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/ChargerZombie.h"
+#include "Components/ZombieVoiceComponent.h"
 #include "Collision/HitResult.h"
 #include "Components/CharacterMovementComponent.h"
 #include "Components/PathFollowingComponent.h"
@@ -13,6 +14,7 @@ AChargerZombie::AChargerZombie()
 {
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
+	if (VoiceComponent) VoiceComponent->SetVoiceSet("Charger");
 	// 간보기 AI: 돌진 거리(4~16m) 안 먼 곳에서 간을 보다가 돌진한다
 	bUseStalkAI = true;
 	StalkMinRange = 9.0f;
