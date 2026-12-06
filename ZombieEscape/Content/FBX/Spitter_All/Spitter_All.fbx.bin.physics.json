@@ -1,0 +1,196 @@
+{
+    "Version": 1,
+    "Class": "UPhysicsAsset",
+    "Object": {
+        "Properties": {
+            "Constraints": [
+                {
+                    "ChildBone": "bip_spine_2",
+                    "ParentBone": "bip_pelvis"
+                },
+                {
+                    "ChildBone": "bip_head",
+                    "ParentBone": "bip_spine_2"
+                },
+                {
+                    "ChildBone": "bip_hip_L",
+                    "ParentBone": "bip_pelvis"
+                },
+                {
+                    "ChildBone": "bip_knee_L",
+                    "ParentBone": "bip_hip_L"
+                },
+                {
+                    "ChildBone": "bip_hip_R",
+                    "ParentBone": "bip_pelvis"
+                },
+                {
+                    "ChildBone": "bip_knee_R",
+                    "ParentBone": "bip_hip_R"
+                },
+                {
+                    "ChildBone": "bip_upperArm_L",
+                    "ParentBone": "bip_spine_2"
+                },
+                {
+                    "ChildBone": "bip_lowerArm_L",
+                    "ParentBone": "bip_upperArm_L"
+                },
+                {
+                    "ChildBone": "bip_upperArm_R",
+                    "ParentBone": "bip_spine_2"
+                },
+                {
+                    "ChildBone": "bip_lowerArm_R",
+                    "ParentBone": "bip_upperArm_R"
+                }
+            ]
+        },
+        "PreviewMeshPath": "FBX/Spitter_All/Spitter_All.fbx.bin",
+        "Bodies": [
+            {
+                "Properties": {
+                    "BoneName": "bip_pelvis",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.111,
+                                "Length": 0.18
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "bip_spine_2",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.119,
+                                "Length": 0.22
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "bip_head",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.085,
+                                "Length": 0.16
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "bip_hip_L",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.06,
+                                "Length": 0.34
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "bip_knee_L",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.047,
+                                "Length": 0.34
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "bip_hip_R",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.06,
+                                "Length": 0.34
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "bip_knee_R",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.047,
+                                "Length": 0.34
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "bip_upperArm_L",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.055,
+                                "Length": 0.23
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "bip_lowerArm_L",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.043,
+                                "Length": 0.22
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "bip_upperArm_R",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.055,
+                                "Length": 0.23
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "Properties": {
+                    "BoneName": "bip_lowerArm_R",
+                    "AggGeom": {
+                        "CapsuleElems": [
+                            {
+                                "Radius": 0.043,
+                                "Length": 0.22
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    }
+}

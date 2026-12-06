@@ -395,6 +395,7 @@ void UWeaponComponent::TryFireOnce()
 		}
 		const float Interval = Def.FireRate > 0.0f ? 1.0f / Def.FireRate : 0.0f;
 		FireCooldown = Stats ? Stats->ApplyTime(EStat::AttackSpeed, Interval) : Interval;
+		if (Survivor->HasAugment(EEscapeAugment::RapidFire)) FireCooldown *= 0.5f;   // 속사: 연사 속도 2배
 		FireGun(Def, *Slot);
 	}
 	else if (Def.IsMelee())
@@ -592,6 +593,7 @@ bool UWeaponComponent::DealCrowdDamage(FZombieHandle Handle, float Amount, bool 
 	{
 		Store.Remove(Handle);
 		if (ASurvivorCharacter* Killer = GetSurvivor()) Killer->RecordZombieKill(false, bMelee);
+		RefillClipOnKill(false);
 	}
 	LastHitText = std::format("Zombie {}", RemainingHealth);
 	LastHitAge = 0.0f;
@@ -640,6 +642,18 @@ void UWeaponComponent::SeatShotgunShells(int32 UpToShell)
 		if (!bInfinite) --Slot->Reserve;
 		++ShotgunShellsSeated;
 	}
+}
+
+void UWeaponComponent::RefillClipOnKill(bool bSpecial)
+{
+	// 흡혈 탄창: 총으로 잡은 좀비마다 들고 있는 총의 탄창에 탄을 돌려준다. 예비 탄약은 쓰지 않는다
+	const ASurvivorCharacter* Survivor = GetSurvivor();
+	FInventorySlot* Slot = GetActiveWeaponSlot();
+	if (!Survivor || !Slot || !Survivor->HasAugment(EEscapeAugment::VampireMag)) return;
+	if (!GetItemDef(Slot->Id).IsGun() || (GetWorld() && GetWorld()->IsNetClient())) return;
+	const int32 Refill = bSpecial ? VampireMagSpecialRefill : VampireMagCommonRefill;
+	const int32 Capacity = Survivor->GetMagazineCapacity(Slot->Id);
+	if (Slot->Clip < Capacity) Slot->Clip = std::min(Slot->Clip + Refill, Capacity);
 }
 
 bool UWeaponComponent::TryInterruptReloadToFire()
@@ -747,6 +761,7 @@ bool UWeaponComponent::DealDamage(AActor* Target, float Amount)
 			const FInventorySlot* Slot = GetActiveWeaponSlot();
 			const bool bMelee = Slot && GetItemDef(Slot->Id).IsMelee();
 			if (ASurvivorCharacter* Killer = GetSurvivor()) Killer->RecordZombieKill(bSpecial, bMelee);
+			RefillClipOnKill(bSpecial);
 		}
 	}
 	else if (UHealthComponent* Health = FindHealth(Target))

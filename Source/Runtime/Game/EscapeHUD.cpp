@@ -64,6 +64,7 @@ namespace
 		{ "일반 좀비", EAction::SpawnZombie }, { "스모커", EAction::SpawnSmoker },
 		{ "헌터", EAction::SpawnHunter }, { "스피터", EAction::SpawnSpitter },
 		{ "차저", EAction::SpawnCharger }, { "탱크", EAction::SpawnTank },
+		{ "자키", EAction::SpawnJockey },
 	};
 	constexpr FDeveloperChoice CharacterChoices[] = {
 		{ "닉", EAction::SelectNick }, { "코치", EAction::SelectCoach },
@@ -733,7 +734,7 @@ void AEscapeHUD::BuildDeveloperOverlay(UPanelWidget& Root, ASurvivorPlayerContro
 	const float CatalogY = AugmentTop + ((AugmentCount + 1) / 2) * 41.0f;
 	auto* AugmentPanel = AddSubPanel("증강", 456.0f, CatalogY + 78.0f);
 	AugmentPanel->WidgetName = "DeveloperAugmentPanel";
-	AddButton(*AugmentPanel, "증강 픽업 스폰 · 무작위 3택 1", FVector4(18.0f, 62.0f, 420.0f, 38.0f),
+	AddButton(*AugmentPanel, "증강 픽업 스폰 - 무작위 3택 1", FVector4(18.0f, 62.0f, 420.0f, 38.0f),
 		[&Controller] { Controller.QueueAction(EAction::SpawnAugmentPickup); });
 	AddText(*AugmentPanel, "선택한 증강을 내 캐릭터에 부여합니다.", 18.0f, FVector4(18.0f, 108.0f, 420.0f, 30.0f));
 	for (int32 Index = 0; Index < AugmentCount; ++Index)
@@ -746,7 +747,7 @@ void AEscapeHUD::BuildDeveloperOverlay(UPanelWidget& Root, ASurvivorPlayerContro
 		Label->WidgetName = "DeveloperAugment" + std::to_string(Index + FirstAugment);
 	}
 	AddText(*AugmentPanel, "미구현 증강", 17.0f, FVector4(18.0f, CatalogY, 420.0f, 27.0f));
-	auto* CatalogOnly = AddText(*AugmentPanel, "수류탄 보급   ·   퓨즈", 17.0f, FVector4(18.0f, CatalogY + 29.0f, 420.0f, 27.0f));
+	auto* CatalogOnly = AddText(*AugmentPanel, "수류탄 보급   -   퓨즈", 17.0f, FVector4(18.0f, CatalogY + 29.0f, 420.0f, 27.0f));
 	CatalogOnly->RenderOpacity = 0.6f;
 
 	// 맵: 이동과 헬기 피날레 무전
@@ -801,7 +802,6 @@ bool AEscapeHUD::SetPauseMenuVisible(bool bVisible)
 		auto* Root = NewObject<UCanvasPanel>(nullptr);
 		PauseMenu->SetRootWidget(Root);
 
-		constexpr const char* Font = "Content/PowerUpSystem/Fonts/DoHyeon.json";
 		// 화면 전체를 어둡게 덮어 뒤의 게임 화면과 구분한다
 		auto* Dim = NewObject<UImage>(nullptr);
 		Dim->Anchors = FVector4(0.0f, 0.0f, 1.0f, 1.0f);
@@ -821,7 +821,6 @@ bool AEscapeHUD::SetPauseMenuVisible(bool bVisible)
 
 		auto* Title = NewObject<UTextBlock>(nullptr);
 		Title->SetText("메뉴");
-		Title->FontPath = Font;
 		Title->FontSize = 48.0f;
 		Title->bAutoSize = false;
 		Title->Justification = 1;
@@ -843,7 +842,6 @@ bool AEscapeHUD::SetPauseMenuVisible(bool bVisible)
 
 			auto* Label = NewObject<UTextBlock>(nullptr);
 			Label->SetText(Text);
-			Label->FontPath = Font;
 			Label->FontSize = 30.0f;
 			Label->bAutoSize = false;
 			Label->Justification = 1;
@@ -887,7 +885,7 @@ void AEscapeHUD::UpdateDeveloperOverlay(const ASurvivorCharacter& Survivor)
 	SetText(*Panel, "DeveloperPickupBounds", bShowPickupBounds ? "픽업 판정 박스 표시 [켜짐]" : "픽업 판정 박스 표시 [꺼짐]");
 	for (int32 Index = 0; Index < static_cast<int32>(std::size(CharacterChoices)); ++Index)
 		SetText(*Panel, "DeveloperCharacter" + std::to_string(Index),
-			FString(Survivor.GetSurvivorCharacterIndex() == Index ? "✓ " : "") + CharacterChoices[Index].Label);
+			FString(Survivor.GetSurvivorCharacterIndex() == Index ? "> " : "") + CharacterChoices[Index].Label);
 
 	const auto* AugmentPanel = FindChild<UPanelWidget>(*Panel, "DeveloperAugmentPanel");
 	if (!AugmentPanel || !AugmentPanel->IsVisible()) return;
@@ -898,7 +896,7 @@ void AEscapeHUD::UpdateDeveloperOverlay(const ASurvivorCharacter& Survivor)
 
 		const auto Augment = static_cast<EEscapeAugment>(Id);
 		const bool bAvailable = Survivor.CanAcquireAugment(Augment);
-		Label->SetText(FString(Survivor.HasAugment(Augment) ? "✓ " : "") + GetEscapeAugmentName(Augment));
+		Label->SetText(FString(Survivor.HasAugment(Augment) ? "[획득] " : "") + GetEscapeAugmentName(Augment));
 		Label->GetParent()->Visibility = static_cast<int32>(bAvailable ? EUIVisibility::Visible : EUIVisibility::HitTestInvisible);
 		Label->GetParent()->RenderOpacity = bAvailable ? 1.0f : 0.5f;
 	}
@@ -954,13 +952,21 @@ void AEscapeHUD::Tick(float DeltaTime)
 	SetText(*Root, "FinaleObjective", FinaleRadio ? FinaleRadio->GetObjectiveText(Survivor) : FString());
 	if (FinaleRadio && FinaleRadio->IsCinematic())
 	{
-		// 탈출 컷씬이 끝나면 검은 화면에 크레딧을 한 번 페이드 인/아웃한다
+		// 이름이 완전히 표시된 뒤 크레딧 유지 구간에서 탈출 이미지를 나타낸다.
 		const bool bCredits = FinaleRadio->GetPhase() == EHeliFinalePhase::Credits;
 		if (bCredits)
 		{
 			CreditsElapsed += DeltaTime;
-			if (UWidget* Credits = FindChild<UWidget>(*Root, "FinaleCredits"))
+			if (UPanelWidget* Credits = FindChild<UPanelWidget>(*Root, "FinaleCredits"))
+			{
 				Credits->RenderOpacity = FinaleRadio->GetCreditsOpacity(CreditsElapsed);
+				if (UImage* Escaped = FindChild<UImage>(*Credits, "CreditsEscaped"))
+				{
+					const float FadeStart = FinaleRadio->CreditsFadeIn + FinaleRadio->CreditsHold * 0.1f;
+					const float FadeDuration = FMath::Max(FinaleRadio->CreditsHold * 0.3f, SMALL_NUMBER);
+					Escaped->RenderOpacity = FMath::Clamp((CreditsElapsed - FadeStart) / FadeDuration, 0.0f, 1.0f);
+				}
+			}
 			for (UWidget* Child : Root->GetChildren())
 				SetShown(*Child, Child->WidgetName == "FinaleCredits");
 			return;

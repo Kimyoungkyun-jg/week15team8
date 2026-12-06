@@ -29,7 +29,7 @@ public:
 	UPROPERTY(EditAnywhere)
 	FString Placeholder;
 	UPROPERTY(EditAnywhere)
-	FString FontPath = "Engine/Fonts/Pretendard.json";
+	FString FontPath;   // 비어 있으면 프로젝트 기본 폰트를 사용한다.
 	UPROPERTY(EditAnywhere)
 	int32 MaxCharacters = 24;
 	UPROPERTY(EditAnywhere)

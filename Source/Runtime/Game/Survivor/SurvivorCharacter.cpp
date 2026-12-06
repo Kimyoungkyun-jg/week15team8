@@ -325,7 +325,6 @@ void ASurvivorCharacter::OnDebugTravel(const FString& MapPath)
 	if (!World || !World->HasAuthority() || MapPath.empty()) return;
 	auto* GameMode = Cast<AEscapeGameMode>(World->GetGameMode());
 	if (GameMode && GameMode->IsRoundEnding()) return;
-	if (GameMode) GameMode->SaveSurvivorsForTravel();
 	KRS_LOG(Info, "[Debug] Travel to {}", MapPath);
 	MulticastDebugTravel(MapPath);
 }
@@ -1440,10 +1439,15 @@ void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 FSurvivorTravelState ASurvivorCharacter::MakeTravelState() const
 {
 	FSurvivorTravelState State;
-	// 죽은 생존자는 L4D처럼 다음 맵에서 기본 상태(체력 가득, 권총)로 다시 시작한다
-	if (GetLifeState() == ELifeState::Dead || !Health || !Inventory) return State;
-
 	State.bValid = true;
+	State.CharacterIndex = SurvivorCharacterIndex;
+	State.Augments = OwnedAugments;
+	State.GenjiStacks = GenjiStacks;
+
+	// 죽은 생존자는 증강을 유지하고 기본 체력과 권총으로 다시 시작한다.
+	State.bWasDead = GetLifeState() == ELifeState::Dead;
+	if (State.bWasDead) return State;
+
 	if (GetLifeState() == ELifeState::Downed)
 	{
 		// 빈사로 도착했으면 일으켜 준 것과 같은 체력으로 시작한다
@@ -1458,19 +1462,37 @@ FSurvivorTravelState ASurvivorCharacter::MakeTravelState() const
 	for (int32 Index = 0; Index < static_cast<int32>(ESlot::Count); ++Index)
 		State.Slots[Index] = Inventory->GetSlot(static_cast<ESlot>(Index));
 	State.CurrentSlot = Inventory->GetCurrentSlot();
+	State.LastSlot = Inventory->GetLastSlot();
+	State.bFlashlightOn = bFlashlightOn;
+	State.HealingFactorElapsed = HealingFactorElapsed;
+	State.AmmoSupplyElapsed = AmmoSupplyElapsed;
+	State.AdrenalineTimeLeft = Stats->GetModifierTimeLeft(EStatSource::Adrenaline, EStat::MoveSpeed);
 	return State;
 }
 
 void ASurvivorCharacter::RestoreTravelState(const FSurvivorTravelState& State)
 {
 	if (!State.bValid || !GetWorld() || !GetWorld()->HasAuthority()) return;
-	Health->RestoreForTravel(State.Health, State.TempHealth);
-	// 권총은 기본 장비라 빈 보조 슬롯으로 넘어오지 않는다. 혹시 비었으면 권총을 채운다
+	// 최대 체력을 먼저 계산한다. 증강 획득 시의 회복이나 보급 무기 지급은 한 번만 일어난다.
+	GenjiStacks = State.GenjiStacks;
+	OwnedAugments = State.Augments;
+	for (EEscapeAugment Augment : OwnedAugments) ApplyAugment(Augment);
+	++AugmentRevision;
+	RestoredAugmentSyncDelay = 1.0f;
+
+	if (State.bWasDead) Health->ResetForRespawn();
+	else Health->RestoreForTravel(State.Health, State.TempHealth);
+
+	bFlashlightOn = State.bFlashlightOn;
+	HealingFactorElapsed = State.HealingFactorElapsed;
+	AmmoSupplyElapsed = State.AmmoSupplyElapsed;
+	if (State.AdrenalineTimeLeft > 0.0f) ApplyAdrenaline(State.AdrenalineTimeLeft);
+
 	FInventorySlot Slots[static_cast<int32>(ESlot::Count)];
-	for (int32 Index = 0; Index < static_cast<int32>(ESlot::Count); ++Index) Slots[Index] = State.Slots[Index];
+	std::copy_n(State.Slots, static_cast<int32>(ESlot::Count), Slots);
 	if (Slots[static_cast<int32>(ESlot::Secondary)].IsEmpty())
 		Slots[static_cast<int32>(ESlot::Secondary)] = MakeFullSlot(EItemId::Pistol);
-	Inventory->RestoreSlots(Slots, State.CurrentSlot);
+	Inventory->RestoreSlots(Slots, State.CurrentSlot, State.LastSlot);
 }
 
 // ---------------- 회복 아이템 ----------------
@@ -1490,6 +1512,12 @@ namespace
 		default:                return true;
 		}
 	}
+}
+
+void ASurvivorCharacter::ApplyAdrenaline(float Duration)
+{
+	Stats->AddModifier(EStatSource::Adrenaline, EStat::MoveSpeed, GameTuning::AdrenalineMoveBonus, Duration);
+	Stats->AddModifier(EStatSource::Adrenaline, EStat::InteractSpeed, GameTuning::AdrenalineInteractBonus, Duration);
 }
 
 void ASurvivorCharacter::UseHealItemOnSelf()
@@ -1526,8 +1554,7 @@ void ASurvivorCharacter::UseHealItemOnSelf()
 		case EItemKind::Adrenaline:
 			Health->AddTempHealth(TempHealAmount);
 			// 같은 출처로 다시 넣으면 교체 → 중첩 없이 30초 재시작
-			Stats->AddModifier(EStatSource::Adrenaline, EStat::MoveSpeed, GameTuning::AdrenalineMoveBonus, GameTuning::AdrenalineDuration);
-			Stats->AddModifier(EStatSource::Adrenaline, EStat::InteractSpeed, GameTuning::AdrenalineInteractBonus, GameTuning::AdrenalineDuration);
+			ApplyAdrenaline(GameTuning::AdrenalineDuration);
 			if (WeaponFeel) WeaponFeel->OnItemUsed(ItemId);
 			break;
 		default:
@@ -1706,6 +1733,7 @@ void ASurvivorCharacter::UpdateMovementSpeed()
 
 	float Speed = bCrouching ? BaseCrouchMoveSpeed : BaseMoveSpeed;
 	Speed *= Stats->Get(EStat::MoveSpeed);
+	if (HasAugment(EEscapeAugment::FleetFoot)) Speed *= 2.0f;   // 빠른발: 이동 속도 2배
 	if (IsLowHealth())
 		Speed *= GameTuning::LowHealthSpeedScale;
 	if (HitSlowTimeLeft > 0.0f)

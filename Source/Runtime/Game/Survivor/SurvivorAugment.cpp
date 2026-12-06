@@ -54,6 +54,9 @@ namespace
 		{ EAugment::PushAway, "push_away", "저리가!" },
 		{ EAugment::QuickReflexes, "quick_reflexes", "순발력" },
 		{ EAugment::BigMagazine, "big_magazine", "큰 탄알집" },
+		{ EAugment::RapidFire, "rapid_fire", "속사" },
+		{ EAugment::FleetFoot, "fleet_foot", "빠른발" },
+		{ EAugment::VampireMag, "vampire_mag", "흡혈 탄창" },
 	};
 	constexpr float OfferTimeout = 45.0f;
 	constexpr float HealingInterval = 1.0f;
@@ -313,18 +316,6 @@ void ASurvivorCharacter::AcquireAugment(EEscapeAugment Augment)
 		if (!Dropped.IsEmpty())
 			APickupActor::SpawnDropped(GetWorld(), GetActorLocation() + FVector(0.0f, 0.6f, 0.0f), Dropped);
 	}
-}
-
-void ASurvivorCharacter::RestoreAugments(const TArray<int32>& Augments)
-{
-	if (!GetWorld() || !GetWorld()->HasAuthority()) return;
-	for (int32 Value : Augments)
-	{
-		const EEscapeAugment Augment = static_cast<EEscapeAugment>(Value);
-		if (FindAugment(Augment) && !HasAugment(Augment)) AcquireAugment(Augment);
-	}
-	++AugmentRevision;
-	RestoredAugmentSyncDelay = 1.0f;
 }
 
 void ASurvivorCharacter::ApplyAugment(EEscapeAugment Augment)

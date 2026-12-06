@@ -3,9 +3,11 @@
 // 생존자·무기·아이템이 함께 쓰는 공용 타입과 튜닝 값.
 // 여러 사람이 이 파일을 기준으로 따로 작업하므로, 바꿀 때는 팀에 알리고 바꾼다.
 
+#include "Containers/Array.h"
 #include <cstdint>
 
 class AActor;
+enum class EEscapeAugment : int32;
 
 // ---------------- 인벤토리 ----------------
 
@@ -59,14 +61,24 @@ struct FInventorySlot
 };
 
 // 다음 맵으로 넘겨 줄 생존자 한 명의 상태 (UE APlayerState::CopyProperties로 넘기는 값에 해당).
-// 끝 세이프룸에서 맵을 옮기기 직전에 서버가 저장하고, 새 맵에서 폰이 생긴 뒤 되돌린다.
+// 이전 월드를 닫기 직전에 서버가 저장하고, 새 맵의 폰에 적용한다.
 struct FSurvivorTravelState
 {
-	bool bValid = false;          // false면 기본 상태(체력 가득, 권총)로 시작
+	bool bValid = false;
+	bool bWasDead = false;
+	bool bFlashlightOn = false;
+	int32 CharacterIndex = 0;
 	float Health = 0.0f;
 	float TempHealth = 0.0f;
 	FInventorySlot Slots[static_cast<int32>(ESlot::Count)];
 	ESlot CurrentSlot = ESlot::Secondary;
+	ESlot LastSlot = ESlot::None;
+
+	TArray<EEscapeAugment> Augments;
+	int32 GenjiStacks = 0;
+	float HealingFactorElapsed = 0.0f;
+	float AmmoSupplyElapsed = 0.0f;
+	float AdrenalineTimeLeft = 0.0f;
 };
 
 // ---------------- 스탯 ----------------

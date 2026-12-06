@@ -32,6 +32,7 @@ public:
 	// 같은 SourceId + Stat이 이미 있으면 교체한다 (효과 중첩 X, 남은 시간 재시작).
 	void AddModifier(uint32 SourceId, EStat Stat, float Bonus, float Duration = 0.0f);
 	void RemoveSource(uint32 SourceId);
+	float GetModifierTimeLeft(uint32 SourceId, EStat Stat) const;
 	void ClearAll();                                   // 사망 시
 
 	float GetBonus(EStat Stat) const;                  // 해당 스탯 보너스의 합

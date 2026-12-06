@@ -13,6 +13,7 @@ public:
 	void Shutdown() override;
 	bool LoadWorldScene(UWorld* World, const FString& MapPath) override;
 	void TickSession(float DeltaTime) override;
+	void PrepareWorldTravel() override;
 	void OnWorldLoaded(const FString& MapPath) override;
 	void OnClientWorldReady(uint32 PlayerId, const FString& MapId) override;
 	void OnSequenceStopped(class ALevelSequenceActor* Actor) override;
@@ -36,14 +37,12 @@ public:
 	// UE에선 Seamless Travel 때 APlayerState::CopyProperties로 넘기는 값이다 (이 엔진엔 PlayerState가 없다)
 	void SavePlayerName(uint32 PlayerId, const FString& Name);
 	FString GetPlayerName(uint32 PlayerId) const;
-	void SaveAugments(uint32 PlayerId, const TArray<int32>& Augments);
-	TArray<int32> GetSavedAugments(uint32 PlayerId) const;
-	void SaveTravelState(uint32 PlayerId, const FSurvivorTravelState& State);
-	FSurvivorTravelState GetTravelState(uint32 PlayerId) const;
+	FSurvivorTravelState TakeTravelState(uint32 PlayerId);
 	// 새 캠페인(로비 진입·메뉴 복귀)에서 이전 이름·증강을 지운다
 	void ClearCampaignState();
 
 private:
+	void ClearTravelStates();
 	void NotifyIntroPlayerArrived(uint32 PlayerId);
 	void TryDispatchIntroStart();
 	void DispatchIntroStartToGameMode();
@@ -63,7 +62,6 @@ private:
 	float IntroWaitElapsed = 0.0f;
 	int32 CharacterSelections[4] = { -1, -1, -1, -1 };
 	FString PlayerNames[4];
-	TArray<int32> SavedAugments[4];
 	FSurvivorTravelState SavedTravelStates[4];
 	float SearchElapsed = 0.0f;
 	float ConnectElapsed = 0.0f;

@@ -25,7 +25,7 @@ public:
 	UPROPERTY(EditAnywhere)
 	FString Text = "Text Block";
 	UPROPERTY(EditAnywhere)
-	FString FontPath = "Engine/Fonts/Pretendard.json";
+	FString FontPath;                                    // 비어 있으면 프로젝트 기본 폰트를 사용한다.
 	UPROPERTY(EditAnywhere)
 	float FontSize = 32.0f;                              // 디자인 해상도 기준 픽셀
 	UPROPERTY(EditAnywhere)

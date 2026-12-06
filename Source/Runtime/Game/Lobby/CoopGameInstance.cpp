@@ -2,11 +2,14 @@
 #include "Game/Lobby/CoopGameInstance.h"
 #include "Game/EscapeGameMode.h"
 #include "Game/Lobby/LobbyGameMode.h"
+#include "Game/Survivor/SurvivorCharacter.h"
 #include "Engine/GameplayStatics.h"
 #include "Engine/World.h"
 #include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
 #include "Network/LanNetDriver.h"
+#include <iterator>
+#include <utility>
 
 namespace
 {
@@ -153,6 +156,29 @@ void UCoopGameInstance::TickSession(float DeltaTime)
 	}
 }
 
+void UCoopGameInstance::PrepareWorldTravel()
+{
+	ClearTravelStates();
+	if (UWorld* World = GetWorld(); World && World->HasAuthority())
+	{
+		if (const auto* Mode = Cast<AEscapeGameMode>(World->GetGameMode()))
+		{
+			if (const AGameSession* Session = Mode->GetGameSession())
+			{
+				for (int32 Index = 0; Index < AGameSession::MaxPlayers; ++Index)
+				{
+					const FGameSessionPlayerSlot& Slot = Session->GetSlot(Index);
+					if (!Slot.bOccupied || !Slot.Controller || Slot.PlayerId >= std::size(SavedTravelStates)) continue;
+					if (const auto* Survivor = Cast<ASurvivorCharacter>(Slot.Controller->GetPawn()))
+						SavedTravelStates[Slot.PlayerId] = Survivor->MakeTravelState();
+				}
+			}
+		}
+	}
+
+	Super::PrepareWorldTravel();
+}
+
 void UCoopGameInstance::OnWorldLoaded(const FString& MapPath)
 {
 	const FString MapId = LanProtocol::NormalizeMapIdentifier(MapPath);
@@ -202,6 +228,7 @@ void UCoopGameInstance::OnWorldLoaded(const FString& MapPath)
 	Discovery.Stop();
 	Flow = ESessionFlow::Playing;
 	if (GetNetDriver()) GetNetDriver()->RestoreConnectionsAfterWorldTravel();
+	ClearTravelStates();
 	if (UWorld* World = GetWorld())
 	{
 		if (APlayerController* Controller = World->GetPlayerController())
@@ -341,29 +368,19 @@ FString UCoopGameInstance::GetPlayerName(uint32 PlayerId) const
 	return PlayerId < 4 ? PlayerNames[PlayerId] : FString();
 }
 
-void UCoopGameInstance::SaveAugments(uint32 PlayerId, const TArray<int32>& Augments)
+FSurvivorTravelState UCoopGameInstance::TakeTravelState(uint32 PlayerId)
 {
-	if (PlayerId < 4) SavedAugments[PlayerId] = Augments;
+	if (PlayerId >= std::size(SavedTravelStates)) return {};
+	return std::exchange(SavedTravelStates[PlayerId], FSurvivorTravelState{});
 }
 
-TArray<int32> UCoopGameInstance::GetSavedAugments(uint32 PlayerId) const
+void UCoopGameInstance::ClearTravelStates()
 {
-	return PlayerId < 4 ? SavedAugments[PlayerId] : TArray<int32>();
-}
-
-void UCoopGameInstance::SaveTravelState(uint32 PlayerId, const FSurvivorTravelState& State)
-{
-	if (PlayerId < 4) SavedTravelStates[PlayerId] = State;
-}
-
-FSurvivorTravelState UCoopGameInstance::GetTravelState(uint32 PlayerId) const
-{
-	return PlayerId < 4 ? SavedTravelStates[PlayerId] : FSurvivorTravelState();
+	for (FSurvivorTravelState& State : SavedTravelStates) State = {};
 }
 
 void UCoopGameInstance::ClearCampaignState()
 {
 	for (FString& Name : PlayerNames) Name.clear();
-	for (TArray<int32>& Augments : SavedAugments) Augments.Reset();
-	for (FSurvivorTravelState& State : SavedTravelStates) State = FSurvivorTravelState();
+	ClearTravelStates();
 }

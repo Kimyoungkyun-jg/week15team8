@@ -187,12 +187,12 @@ void UInventoryComponent::Clear()
 	if (OnCurrentChanged) OnCurrentChanged(CurrentSlot);
 }
 
-void UInventoryComponent::RestoreSlots(const FInventorySlot (&InSlots)[static_cast<int32>(ESlot::Count)], ESlot InCurrent)
+void UInventoryComponent::RestoreSlots(const FInventorySlot (&InSlots)[static_cast<int32>(ESlot::Count)], ESlot InCurrent, ESlot InLast)
 {
 	for (int32 Index = 0; Index < InventoryNumSlots; ++Index)
 		Slots[Index] = InSlots[Index];
 	CurrentSlot = IsValidInventorySlot(InCurrent) && !GetSlot(InCurrent).IsEmpty() ? InCurrent : ESlot::Secondary;
-	LastSlot = ESlot::None;
+	LastSlot = InLast;
 	SwitchTimeLeft = 0.0f;
 	if (OnCurrentChanged) OnCurrentChanged(CurrentSlot);
 }

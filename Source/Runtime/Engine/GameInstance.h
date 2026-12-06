@@ -39,7 +39,7 @@ public:
 	virtual void OnClientWorldReady(uint32 PlayerId, const FString& MapId) {}
 	// 복제 시퀀스 액터가 정지 명령을 실행했을 때 호출된다
 	virtual void OnSequenceStopped(class ALevelSequenceActor* Actor) {}
-	void PrepareWorldTravel();
+	virtual void PrepareWorldTravel();
 	void AttachTraveledWorld(UWorld* NewWorld, const FString& MapPath);
 
 	void SetPendingNetMode(EWorldNetMode InNetMode) { PendingNetMode = InNetMode; }

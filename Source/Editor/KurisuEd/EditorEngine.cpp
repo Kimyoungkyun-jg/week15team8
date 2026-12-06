@@ -825,28 +825,33 @@ namespace
 						+ " PelvisOffset=" + std::to_string(MinOffset) + "~" + std::to_string(MaxOffset));
 			});
 
-			// 자키 사망: 피직스 에셋이 있어 래그돌로 쓰러지는가 (없으면 사망 애니메이션 없이 선 채로 멈춘다)
-			RunSingleArena("JockeyRagdoll", [&](UWorld* World)
+			// 자키·스피터 사망: 피직스 에셋이 있어 래그돌로 쓰러지는가 (없으면 사망 애니메이션 없이 선 채로 멈춘다)
+			const auto RunRagdollCheck = [&]<typename TZombie>(const char* Name)
 			{
-				const FTransform JockeyXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
-				AJockeyZombie* Jockey = World->SpawnActor<AJockeyZombie>(NAME_None, &JockeyXform);
-				for (int32 Step = 0; Step < 10; ++Step) World->Tick(0.025f);
-				USkeletalMeshComponent* Mesh = Jockey->GetSkeletalMeshComponent();
-				const int32 Pelvis = Mesh ? Mesh->FindBoneIndex("bip_pelvis") : -1;
-				const auto PelvisZ = [&]() { return Mesh->GetBoneWorldMatrix(Pelvis).TransformPosition(FVector(0.0f, 0.0f, 0.0f)).Z; };
-				const float AlivePelvisZ = Pelvis >= 0 ? PelvisZ() : 0.0f;
-				const bool bArticulated = Mesh && Mesh->HasArticulatedBodies();
-				Jockey->ApplyDamage(999, nullptr);
-				for (int32 Step = 0; Step < 80; ++Step) World->Tick(0.025f);
-				const bool bRagdoll = Mesh && Mesh->IsRagdollActive();
-				const float DeadPelvisZ = Pelvis >= 0 ? PelvisZ() : 0.0f;
-				const bool bFell = Pelvis >= 0 && DeadPelvisZ < AlivePelvisZ - 0.15f;
-				RecordCheck("Single_JockeyRagdoll", Jockey->IsDead() && bArticulated && bRagdoll && bFell,
-					FString("Dead=") + (Jockey->IsDead() ? "Y" : "N")
-						+ " Bodies=" + (bArticulated ? "Y" : "N")
-						+ " Ragdoll=" + (bRagdoll ? "Y" : "N")
-						+ " PelvisZ=" + std::to_string(AlivePelvisZ) + "->" + std::to_string(DeadPelvisZ));
-			});
+				RunSingleArena(FString(Name) + "Ragdoll", [&](UWorld* World)
+				{
+					const FTransform SpawnXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+					TZombie* Zombie = World->SpawnActor<TZombie>(NAME_None, &SpawnXform);
+					for (int32 Step = 0; Step < 10; ++Step) World->Tick(0.025f);
+					USkeletalMeshComponent* Mesh = Zombie->GetSkeletalMeshComponent();
+					const int32 Pelvis = Mesh ? Mesh->FindBoneIndex("bip_pelvis") : -1;
+					const auto PelvisZ = [&]() { return Mesh->GetBoneWorldMatrix(Pelvis).TransformPosition(FVector(0.0f, 0.0f, 0.0f)).Z; };
+					const float AlivePelvisZ = Pelvis >= 0 ? PelvisZ() : 0.0f;
+					const bool bArticulated = Mesh && Mesh->HasArticulatedBodies();
+					Zombie->ApplyDamage(999, nullptr);
+					for (int32 Step = 0; Step < 80; ++Step) World->Tick(0.025f);
+					const bool bRagdoll = Mesh && Mesh->IsRagdollActive();
+					const float DeadPelvisZ = Pelvis >= 0 ? PelvisZ() : 0.0f;
+					const bool bFell = Pelvis >= 0 && DeadPelvisZ < AlivePelvisZ - 0.15f;
+					RecordCheck(FString("Single_") + Name + "Ragdoll", Zombie->IsDead() && bArticulated && bRagdoll && bFell,
+						FString("Dead=") + (Zombie->IsDead() ? "Y" : "N")
+							+ " Bodies=" + (bArticulated ? "Y" : "N")
+							+ " Ragdoll=" + (bRagdoll ? "Y" : "N")
+							+ " PelvisZ=" + std::to_string(AlivePelvisZ) + "->" + std::to_string(DeadPelvisZ));
+				});
+			};
+			RunRagdollCheck.operator()<AJockeyZombie>("Jockey");
+			RunRagdollCheck.operator()<ASpitterZombie>("Spitter");
 
 			// 좀비 목소리: 종류별 폴더에서 소리를 찾고, 알아채면 사건 소리를 복제 값(VoiceCue)으로 남긴다
 			RunSingleArena("ZombieVoice", [&](UWorld* World)

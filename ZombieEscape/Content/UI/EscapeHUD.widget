@@ -113,6 +113,20 @@
               "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 },
               "Justification": 1
             }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "CreditsEscaped",
+              "Anchors": { "X": 0.5, "Y": 0.5, "Z": 0.5, "W": 0.5 },
+              "Offsets": { "X": 0, "Y": 282, "Z": 480, "W": 165 },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5,
+              "Visibility": 3,
+              "RenderOpacity": 0,
+              "TexturePath": "Content/UI/HUD/Escaped.png",
+              "bPreserveAspectRatio": true
+            }
           }
         ]
       },

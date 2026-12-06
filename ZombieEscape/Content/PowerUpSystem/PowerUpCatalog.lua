@@ -455,5 +455,60 @@ return {
                 "1.5배 증가",
             },
         },
+        {
+            ["id"] = "rapid_fire",
+            ["category"] = "enhancement",
+            ["name"] = "속사",
+            ["icon"] = "09_RapidFire",
+            ["description"] = "총 연사 속도\n2배 증가",
+            ["stats"] = {
+                {
+                    ["stat"] = "fire_rate",
+                    ["operation"] = "multiply",
+                    ["value"] = 2.0,
+                },
+            },
+            ["lines"] = {
+                "총 연사 속도",
+                "2배 증가",
+            },
+        },
+        {
+            ["id"] = "fleet_foot",
+            ["category"] = "enhancement",
+            ["name"] = "빠른발",
+            ["icon"] = "09_FleetFoot",
+            ["description"] = "이동 속도\n2배 증가",
+            ["stats"] = {
+                {
+                    ["stat"] = "move_speed",
+                    ["operation"] = "multiply",
+                    ["value"] = 2.0,
+                },
+            },
+            ["lines"] = {
+                "이동 속도",
+                "2배 증가",
+            },
+        },
+        {
+            ["id"] = "vampire_mag",
+            ["category"] = "enhancement",
+            ["name"] = "흡혈 탄창",
+            ["icon"] = "09_VampireMag",
+            ["description"] = "총으로 좀비 처치 시\n장전된 탄알 회복\n(특수 좀비 5발, 일반 1발)",
+            ["stats"] = {
+                {
+                    ["stat"] = "clip_refill_on_kill",
+                    ["operation"] = "add",
+                    ["value"] = 1,
+                },
+            },
+            ["lines"] = {
+                "총으로 좀비 처치 시",
+                "장전된 탄알 회복",
+                "(특수 좀비 5발, 일반 1발)",
+            },
+        },
     },
 }
