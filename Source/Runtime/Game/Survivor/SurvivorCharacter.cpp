@@ -1242,7 +1242,7 @@ void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 	Weapon->ApplyPresentation(State.DownedPistol, (State.Flags & FEscapeSurvivorState::Aiming) != 0,
 		State.ReloadProgress, State.ReloadDuration, State.ReloadSequence,
 		State.ShotgunReloadShellCount, State.Spread, State.HitAge, State.HitText);
-	WeaponFeel->SetReplicatedMoveSpeed(State.MoveSpeed);
+	WeaponFeel->SetReplicatedMovement(State.MoveSpeed, (State.Flags & FEscapeSurvivorState::Falling) != 0);
 	Interaction->ApplyPresentation(State.InteractionProgress, State.InteractionText);
 	bCrouching = (State.Flags & FEscapeSurvivorState::Crouching) != 0;
 	bFlashlightOn = (State.Flags & FEscapeSurvivorState::FlashlightOn) != 0;

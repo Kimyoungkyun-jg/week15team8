@@ -45,7 +45,11 @@ public:
 	// ---------------- WeaponComponent·SurvivorCharacter가 호출 ----------------
 	void SetHeldItem(EItemId Id);          // 손에 든 물건이 바뀌었을 때 (뷰모델 모양 교체)
 	void SetFirstPersonVisible(bool bVisible);   // 1인칭일 때만 뷰모델이 보인다
-	void SetReplicatedMoveSpeed(float Speed) { ReplicatedMoveSpeed = Speed; }
+	void SetReplicatedMovement(float Speed, bool bFalling)
+	{
+		ReplicatedMoveSpeed = Speed;
+		bReplicatedFalling = bFalling;
+	}
 	void OnGunFired(const FItemDef& Def);  // 총구 화염, 총소리, 반동
 	void OnBulletImpact(const FVector& Location, bool bFlesh);   // 맞은 자리 효과 (좀비·생존자 = 피)
 	void OnMeleeSwing(EItemId Id);         // 뷰모델 휘두르기 흔들림, 휘두르는 소리
@@ -101,6 +105,7 @@ private:
 	void PlayCue(const FWeaponSoundCue& Cue, ESoundRange Range, float PitchJitter = 0.0f);
 	void PlayCueAt(const FWeaponSoundCue& Cue, ESoundRange Range, const FVector& Location);
 	bool IsLocallyViewed() const;
+	void TickFootsteps(const ASurvivorCharacter& Survivor, bool bIsGrounded, float Speed, float DeltaTime);
 	void TickSounds();                     // 재장전 진행도·정조준·회복 키트 사용 변화에 맞춰 소리를 낸다
 
 	// 카메라와 1인칭 뷰모델 사이의 루트. 화면 축(Y·Z)을 늘려 뷰모델만 좁은 FOV로 그린다 (UE5 FirstPersonFieldOfView 대응)
@@ -146,6 +151,7 @@ private:
 	float HeldItemSwayWeight = 0.0f;
 	float ShotSwayPauseTime = 0.0f;
 	float ReplicatedMoveSpeed = 0.0f;
+	bool bReplicatedFalling = false;
 
 	float KickBack = 0.0f;                   // 뷰모델이 뒤로 밀린 거리 (m), 매 프레임 0으로 돌아온다
 	float KickPitch = 0.0f;                  // 뷰모델이 들린 각도 (도)
@@ -166,6 +172,7 @@ private:
 	bool bShotgunPumpSoundPending = false;
 
 	// 소리 상태 (TickSounds)
+	float FootstepProgress = 0.5f;           // 이동을 시작하면 반 걸음 뒤에 첫 발소리를 낸다
 	float LastReloadProgress = -1.0f;        // 지난 프레임 재장전 진행도. 재장전 중이 아니면 -1
 	EItemId ReloadSoundItem = EItemId::None; // 재장전 소리를 내는 무기
 	bool bWasAiming = false;
