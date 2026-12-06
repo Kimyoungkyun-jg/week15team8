@@ -3,6 +3,7 @@
 #include "Game/Lobby/CoopGameInstance.h"
 #include "Game/Lobby/LobbyGameMode.h"
 #include "Game/Lobby/LobbyPawn.h"
+#include "Game/CommonZombieAppearance.h"
 #include "Game/ItemTable.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimSingleNodeInstance.h"
@@ -324,6 +325,8 @@ void UMenuStreetWidget::NativeConstruct()
 		Model->SetPreferGPUSkinning(true);
 		Model->SetRelativeScale3D(FVector(Patrol.Scale, Patrol.Scale, Patrol.Scale));
 		Model->SetSkeletalMesh(Mesh);
+		const int32 Appearance = CommonZombieAppearance::PickRandom(true);
+		CommonZombieAppearance::ApplyCompassShirt(*Model, Appearance == CommonZombieAppearance::CompassAppearance);
 		Model->PlayAnimation(Walk, true);
 	}
 }

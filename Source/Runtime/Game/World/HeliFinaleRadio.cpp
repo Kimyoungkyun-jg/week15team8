@@ -6,6 +6,7 @@
 #include "Game/Survivor/InteractionComponent.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Game/Survivor/SurvivorHealthComponent.h"
+#include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/SceneComponent.h"
@@ -82,6 +83,11 @@ AHeliFinaleRadio::AHeliFinaleRadio()
 	RadioMesh = CreateDefaultSubobject<UStaticMeshComponent>("UStaticMeshComponent");
 	RadioMesh->SetCollisionProfile(ECollisionProfile::BlockAll);
 	RadioMesh->SetupAttachment(GetRootComponent());
+
+	EndingMusic = CreateDefaultSubobject<UAudioComponent>("EndingMusic");
+	EndingMusic->SetAutoActivate(false);
+	EndingMusic->bAllowSpatialization = false;
+	EndingMusic->SetupAttachment(GetRootComponent());
 }
 
 AHeliFinaleRadio::~AHeliFinaleRadio()
@@ -135,6 +141,9 @@ void AHeliFinaleRadio::InitializePresentation()
 	UWorld* World = GetWorld();
 	if (!World || !World->IsGameWorld()) return;
 
+	EndingMusic->SoundPath = EndingMusicPath;
+	EndingMusic->GetSound();
+
 	// 헬기는 날아오기 전까지 숨긴다 (씬에서는 시퀀스 편집을 위해 보이는 자리에 둔다)
 	if (AActor* Heli = FindActorNamed(HeliActorName)) SetActorShown(Heli, false);
 	else KRS_LOG(Warning, "[Finale] heli actor '{}' not found", HeliActorName);
@@ -183,6 +192,15 @@ void AHeliFinaleRadio::BeginEscape()
 	});
 	PhaseDuration = GetSequenceDuration(EscapeSequence, FallbackEscapeDuration);
 	SetPhase(EHeliFinalePhase::Escaping);
+}
+
+void AHeliFinaleRadio::PlayEndingMusic()
+{
+	const UWorld* World = GetWorld();
+	if (!World || EndingMusicStartTime >= 0.0f || !EndingMusic->GetSound()) return;
+
+	EndingMusic->Play();
+	EndingMusicStartTime = World->GetTimeSeconds();
 }
 
 bool AHeliFinaleRadio::AreAllSurvivorsInside(const FVector& Center, const FVector& Extent) const
@@ -367,6 +385,21 @@ float AHeliFinaleRadio::GetCreditsOpacity(float Elapsed) const
 	if (Elapsed < OutStart) return 1.0f;
 	if (CreditsFadeOut <= 0.0f) return 0.0f;
 	return std::clamp(1.0f - (Elapsed - OutStart) / CreditsFadeOut, 0.0f, 1.0f);
+}
+
+float AHeliFinaleRadio::GetEscapedOpacity(float CreditsElapsed) const
+{
+	if (EndingMusicStartTime >= 0.0f)
+	{
+		constexpr float RevealTime = 17.0f;
+		constexpr float FadeDuration = 0.25f;
+		const float MusicElapsed = GetWorld()->GetTimeSeconds() - EndingMusicStartTime;
+		return FMath::Clamp((MusicElapsed - RevealTime) / FadeDuration, 0.0f, 1.0f);
+	}
+
+	const float FadeStart = CreditsFadeIn + CreditsHold * 0.1f;
+	const float FadeDuration = FMath::Max(CreditsHold * 0.3f, SMALL_NUMBER);
+	return FMath::Clamp((CreditsElapsed - FadeStart) / FadeDuration, 0.0f, 1.0f);
 }
 
 void AHeliFinaleRadio::SpawnHorde()

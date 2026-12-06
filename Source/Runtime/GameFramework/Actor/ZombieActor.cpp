@@ -14,6 +14,7 @@
 #include "Network/ReplicationManager.h"
 #include "Render/SkeletalMesh.h"
 #include "Render/Material.h"
+#include "Render/Texture2D.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "Game/CommonZombieAppearance.h"
@@ -40,6 +41,8 @@ namespace
 	// FBX 기본 Specular(1.0)는 피부·옷이 번들거린다. 아주 약하고 넓게 퍼지는 반사만 남긴다
 	constexpr float MatteSpecular = 0.02f;
 	constexpr float MatteShininess = 4.0f;
+	constexpr const char* CompassShirtTexture = "FBX/Infected_Common/Textures/cim_tshirt_cargos_compass.png";
+	constexpr const char* CompassShirtAsset = "Runtime/CommonZombieCompassShirt";
 
 	float ZombieRandomRange(float Min, float Max)
 	{
@@ -126,6 +129,42 @@ namespace
 
 bool AZombieActor::bDebugFreezeAI = false;
 bool AZombieActor::bDebugSkipStalk = false;
+
+CommonZombieAppearance::FCompassShirt CommonZombieAppearance::GetCompassShirt(const USkeletalMesh* Mesh)
+{
+	if (!Mesh) return {};
+	const auto& Slots = Mesh->GetMaterialSlots();
+	for (int32 Slot = 0; Slot < Slots.Num(); ++Slot)
+	{
+		if (!Slots[Slot].DiffuseTexturePath.ends_with("cim_tshirt_cargos.png")) continue;
+		const UMaterial* Source = Cast<UMaterial>(Mesh->GetMaterial(Slot));
+		if (!Source) return {};
+		UMaterial* Shirt = Cast<UMaterial>(UAssetManager::FindLoadedAsset(CompassShirtAsset));
+		if (!Shirt)
+		{
+			UTexture2D* Texture = UAssetManager::GetAssetByPath<UTexture2D>(CompassShirtTexture);
+			if (!Texture) return {};
+			Shirt = UMaterial::CreateInstance(Source);
+			Shirt->Textures[0] = Texture;
+			UAssetManager::Get().RegisterAsset(CompassShirtAsset, Shirt);
+		}
+		// 게임에서 원본의 반사를 낮춘 뒤에도 로고 버전은 같은 옷감으로 보이게 한다.
+		Shirt->SpecularColor = Source->SpecularColor;
+		Shirt->SpecularFactor = Source->SpecularFactor;
+		Shirt->Shininess = Source->Shininess;
+		return { Slot, Shirt };
+	}
+	return {};
+}
+
+void CommonZombieAppearance::ApplyCompassShirt(USkeletalMeshComponent& Component, bool bShowLogo)
+{
+	const FCompassShirt Shirt = GetCompassShirt(Component.GetSkeletalMesh());
+	if (!Shirt.Material) return;
+	UMaterialInterface* Override = Component.GetOverrideMaterial(Shirt.Slot);
+	if (bShowLogo && Override != Shirt.Material) Component.SetMaterial(Shirt.Slot, Shirt.Material);
+	else if (!bShowLogo && Override == Shirt.Material) Component.SetMaterial(Shirt.Slot, nullptr);
+}
 
 AZombieActor::AZombieActor()
 {
@@ -222,16 +261,24 @@ void AZombieActor::OnRep_CommonAppearance()
 	USkeletalMeshComponent* Component = GetSkeletalMeshComponent();
 	if (!Component) return;
 	USkeletalMesh* Base = UAssetManager::GetAssetByPath<USkeletalMesh>(CommonZombieAppearance::MeshPaths[0]);
-	USkeletalMesh* Mesh = CommonAppearance == 0 ? Base :
-		UAssetManager::GetAssetByPath<USkeletalMesh>(CommonZombieAppearance::MeshPaths[CommonAppearance]);
+	const int32 MeshIndex = CommonZombieAppearance::GetMeshIndex(CommonAppearance);
+	USkeletalMesh* Mesh = MeshIndex == 0 ? Base :
+		UAssetManager::GetAssetByPath<USkeletalMesh>(CommonZombieAppearance::MeshPaths[MeshIndex]);
 	if (!Mesh) Mesh = Base;
-	if (!Mesh || Component->GetSkeletalMesh() == Mesh) return;
+	if (!Mesh) return;
+	const bool bShowLogo = CommonAppearance == CommonZombieAppearance::CompassAppearance;
+	if (Component->GetSkeletalMesh() == Mesh)
+	{
+		CommonZombieAppearance::ApplyCompassShirt(*Component, bShowLogo);
+		return;
+	}
 	ApplyMatteZombieMaterials(Mesh);
 
 	// 같은 골격을 쓰는 의상 변형에 기존 일반 감염자의 래그돌을 연결한다.
 	if (Base && !Mesh->GetPhysicsAsset()) Mesh->SetPhysicsAsset(Base->GetPhysicsAsset());
 	Component->SetPreferGPUSkinning(true);
 	Component->SetSkeletalMesh(Mesh);
+	CommonZombieAppearance::ApplyCompassShirt(*Component, bShowLogo);
 	RightHandBoneIndex = Component->FindBoneIndex("ValveBiped.Bip01_R_Hand");
 	if (bPooledActive && !ZombieAnimBlueprintPath.empty() && Component->SetAnimBlueprint(ZombieAnimBlueprintPath))
 		RandomizeZombieAnimTiming(Component);

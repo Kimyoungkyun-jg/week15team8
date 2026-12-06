@@ -974,7 +974,6 @@ void AEscapeHUD::Tick(float DeltaTime)
 	SetText(*Root, "FinaleObjective", FinaleRadio ? FinaleRadio->GetObjectiveText(Survivor) : FString());
 	if (FinaleRadio && FinaleRadio->IsCinematic())
 	{
-		// 이름이 완전히 표시된 뒤 크레딧 유지 구간에서 탈출 이미지를 나타낸다.
 		const bool bCredits = FinaleRadio->GetPhase() == EHeliFinalePhase::Credits;
 		if (bCredits)
 		{
@@ -983,11 +982,7 @@ void AEscapeHUD::Tick(float DeltaTime)
 			{
 				Credits->RenderOpacity = FinaleRadio->GetCreditsOpacity(CreditsElapsed);
 				if (UImage* Escaped = FindChild<UImage>(*Credits, "CreditsEscaped"))
-				{
-					const float FadeStart = FinaleRadio->CreditsFadeIn + FinaleRadio->CreditsHold * 0.1f;
-					const float FadeDuration = FMath::Max(FinaleRadio->CreditsHold * 0.3f, SMALL_NUMBER);
-					Escaped->RenderOpacity = FMath::Clamp((CreditsElapsed - FadeStart) / FadeDuration, 0.0f, 1.0f);
-				}
+					Escaped->RenderOpacity = FinaleRadio->GetEscapedOpacity(CreditsElapsed);
 			}
 			for (UWidget* Child : Root->GetChildren())
 				SetShown(*Child, Child->WidgetName == "FinaleCredits");
