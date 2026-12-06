@@ -23,7 +23,7 @@ Tuning = {
     FallDamagePerSpeed = 10,
 
     -- 좀비
-    ZombieMaxHealth = 50,
+    ZombieMaxHealth = 30,
     ZombieAttackDamage = 5,
     ZombieDetectionRadius = 15,     -- 이 안의 생존자는 보지 않아도 알아챈다 (기척)
     ZombieSightRadius = 35,         -- 앞쪽 시야각 안에서 가리는 것 없이 보이면 알아챈다
