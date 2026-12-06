@@ -9,6 +9,15 @@ class UPrimitiveComponent;
 class UScriptComponent;
 class UZombieStatusComponent;
 
+// 특수 감염자(스모커·스피터·헌터·자키) 간보기 AI의 상태. UE라면 StateTree(UStateTreeComponent)의 최상위 상태들에 해당한다.
+// 서버에서만 돈다. 능력 자체(혀·침·덮치기·올라타기)는 각 좀비의 AbilityPhase가 따로 맡는다
+enum class ESpecialAIState : uint8
+{
+	Stalk,     // 거리를 두고 목표 주위를 돌며 기회를 본다
+	Engage,    // 기회가 왔다: 능력 사거리로 들어가 능력을 쓴다
+	Retreat,   // 능력을 쓰고 나서(또는 실패해서) 잠깐 물러난다
+};
+
 UCLASS()
 class AZombieActor : public ACharacter
 {
@@ -61,6 +70,9 @@ public:
 
 	// 디버그(F6): 추적·이동·공격을 멈춘다. 맞기·밀치기·죽기는 그대로 처리한다.
 	static bool bDebugFreezeAI;
+	// 검증용: 특수 감염자가 간을 보지 않고 곧바로 능력을 쓴다 (능력 자체만 검사하는 테스트에서 켠다)
+	static bool bDebugSkipStalk;
+	ESpecialAIState GetSpecialAIState() const { return SpecialAIState; }
 
 	UFUNCTION()
 	void OnRep_IsDead();
@@ -100,6 +112,19 @@ protected:
 	void SetAbilityState(int32 NewPhase, AActor* PinnedTarget = nullptr);
 	AActor* ResolveReplicatedActorByNetId(int32 NetId) const;
 	void DisableDefaultCombatTuningScript();
+
+	// ---- 특수 감염자 간보기 AI ----
+	// 능력을 지금 써도 되는가. 간보기 AI를 쓰지 않는 좀비는 늘 true, 쓰는 좀비는 Engage 상태에서만 true
+	bool CanCommitSpecialAbility() const;
+	// 능력이 준비됐는가 (쿨다운이 끝났는가). Stalk에서 Engage로 넘어가는 조건 가운데 하나
+	virtual bool IsSpecialAbilityReady() const { return true; }
+	void EnterSpecialAIState(ESpecialAIState NewState);
+	void UpdateSpecialAIMovement(float DeltaTime);
+	bool IsTargetFacingMe(float MinDot) const;
+	// 내비게이션 경로로 Goal까지 걷는다. 경로가 없으면 직선으로 간다
+	void MoveTowardLocation(const FVector& Goal, float DeltaTime);
+	// 걷는 방향으로 천천히 몸을 돌린다 (간보기·후퇴 중에는 목표가 아니라 가는 쪽을 본다)
+	void FaceMovementDirection(float DeltaTime);
 
 	void BindStatusCallbacks();
 	void HandleStatusDamaged(int32 DamageAmount, int32 NewHealth, AActor* Instigator);
@@ -145,6 +170,31 @@ protected:
 
 	UPROPERTY(EditAnywhere)
 	float RagdollBulletImpulseStrength = 3.0f;
+
+	// 간보기 AI 설정. bUseStalkAI가 false면 일반 좀비처럼 목표에게 곧장 달려든다
+	bool bUseStalkAI = false;
+	UPROPERTY(EditAnywhere)
+	float StalkMinRange = 6.0f;        // 간볼 때 목표와 유지하는 거리 (m)
+	UPROPERTY(EditAnywhere)
+	float StalkMaxRange = 11.0f;
+	UPROPERTY(EditAnywhere)
+	float StalkTimeMin = 1.5f;         // 최소 이만큼은 간을 본다 (무작위)
+	UPROPERTY(EditAnywhere)
+	float StalkTimeMax = 3.5f;
+	UPROPERTY(EditAnywhere)
+	float StalkGiveUpTime = 7.0f;      // 목표가 계속 이쪽을 봐도 이 시간이 지나면 들어간다
+	UPROPERTY(EditAnywhere)
+	float StalkOpportunityDot = 0.5f;  // 목표 시선과 나 사이 cos가 이보다 작으면(시선 밖) 기회로 본다
+	UPROPERTY(EditAnywhere)
+	float EngageTimeout = 4.0f;        // 들어갔는데 이 시간 안에 능력을 못 쓰면 다시 물러난다
+	UPROPERTY(EditAnywhere)
+	float RetreatTime = 1.2f;
+
+	ESpecialAIState SpecialAIState = ESpecialAIState::Stalk;
+	float SpecialAIStateTime = 0.0f;
+	float StalkDuration = 2.5f;
+	float OrbitSign = 1.0f;
+	float OrbitFlipTimer = 0.0f;
 
 private:
 	bool UsesEscapeGameTuning() const;

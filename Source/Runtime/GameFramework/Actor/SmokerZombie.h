@@ -28,6 +28,7 @@ public:
 	const char* GetVictimPoseMontage() const override;
 
 protected:
+	bool IsSpecialAbilityReady() const override { return TongueCooldownTimer <= 0.0f; }
 	void UpdateMovement(float DeltaTime) override;
 	void TryPrimaryAttack(float DeltaTime) override;
 	void OnAbilityNotify(const FString& NotifyName) override;

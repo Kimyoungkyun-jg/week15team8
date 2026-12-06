@@ -32,6 +32,10 @@ AJockeyZombie::AJockeyZombie()
 {
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
+	// 간보기 AI: 도약 거리(2.5~10m) 안에서 간을 보다가 뛰어오른다
+	bUseStalkAI = true;
+	StalkMinRange = 5.0f;
+	StalkMaxRange = 8.0f;
 	bUseBaseRightHandMelee = false;
 
 	if (StatusComponent) StatusComponent->InitializeHealth(10);
@@ -203,16 +207,19 @@ void AJockeyZombie::UpdateRide(float DeltaTime)
 		return;
 	}
 
-	// 생존자 발 위치에 자키 루트를 맞춘다. 올라탄 클립(jockey_ride)이 몸을 어깨 높이로 올려 둔다
+	// 생존자 발 위치에 자키 루트를 맞춘다. 올라탄 클립(jockey_ride)이 몸을 어깨 높이로 올려 둔다.
+	// 높이는 생존자 목 높이를 따라간다: 키가 큰 생존자일수록 자키도 높이 앉는다
 	const FVector VictimLocation = RiddenTarget->GetActorLocation();
 	const UCapsuleComponent* VictimCapsule = RiddenTarget->GetCapsuleComponent();
 	const float VictimFeetZ = VictimLocation.Z - (VictimCapsule ? VictimCapsule->GetScaledCapsuleHalfHeight() : 0.9f);
-	const UCapsuleComponent* OwnCapsule = GetCapsuleComponent();
-	const float OwnHalfHeight = OwnCapsule ? OwnCapsule->GetScaledCapsuleHalfHeight() : 1.0f;
+	const float RootZ = VictimFeetZ + RiddenTarget->GetJockeyRideNeckHeight() - RideRootBelowVictimNeck;
 	const FRotator VictimRotation(0.0f, RiddenTarget->GetActorRotation().Yaw, 0.0f);
+	const FVector Forward = RiddenTarget->GetActorQuat().GetForwardVector();
 	if (USceneComponent* Root = GetRootComponent())
 	{
-		Root->SetWorldLocationAndRotation(FVector(VictimLocation.X, VictimLocation.Y, VictimFeetZ + OwnHalfHeight), VictimRotation, false);
+		Root->SetWorldLocationAndRotation(
+			FVector(VictimLocation.X + Forward.X * RideForwardOffset, VictimLocation.Y + Forward.Y * RideForwardOffset, RootZ),
+			VictimRotation, false);
 	}
 
 	if (DeltaTime <= 0.0f) return;
@@ -316,7 +323,7 @@ void AJockeyZombie::TryPrimaryAttack(float DeltaTime)
 		return;
 	}
 
-	if (CanLeap())
+	if (CanCommitSpecialAbility() && CanLeap())
 	{
 		StartLeap();
 		return;

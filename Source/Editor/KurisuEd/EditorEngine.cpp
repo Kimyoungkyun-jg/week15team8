@@ -534,6 +534,8 @@ namespace
 				World->EndPlay();
 				delete World;
 			};
+			// 능력 자체를 보는 검사들은 간보기 없이 곧바로 능력을 쓰게 한다. 간보기는 아래 Single_SpecialStalk가 따로 본다
+			AZombieActor::bDebugSkipStalk = true;
 
 			// Smoker 혀 속박과 끌어당김 및 처치 해제 검증
 			RunSingleArena("Smoker", [&](UWorld* World)
@@ -715,6 +717,49 @@ namespace
 						+ " Melee=" + (bMeleeHit ? "Y" : "N")
 						+ " Knockback=" + (bKnocked ? "Y" : "N")
 						+ " Dead=" + (Tank->IsDead() ? "Y" : "N"));
+			});
+
+			// 특수 감염자 간보기: 목표가 이쪽을 보는 동안에는 덤비지 않고 거리를 두다가, 등을 돌리면 덮친다
+			RunSingleArena("SpecialStalk", [&](UWorld* World)
+			{
+				AZombieActor::bDebugSkipStalk = false;
+				const FTransform HunterXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				const FTransform SurvivorXform(FRotator(0.0f, 180.0f, 0.0f), FVector(9.0f, 0.0f, 1.05f));
+				AHunterZombie* Hunter = World->SpawnActor<AHunterZombie>(NAME_None, &HunterXform);
+				ATestCharacter* Survivor = World->SpawnActor<ATestCharacter>(NAME_None, &SurvivorXform);
+
+				// 1) 생존자가 쳐다보는 동안: 능력을 쓰지 않고 간보기 거리를 유지한다
+				bool bHeldBack = true;
+				bool bKeptDistance = true;
+				bool bMoved = false;
+				const FVector StartLoc = Hunter->GetActorLocation();
+				for (int32 Step = 0; Step < 55; ++Step)   // StalkTimeMin(1.5초)보다 짧게: 이 동안은 기회가 와도 덤비지 않아야 한다
+				{
+					World->Tick(0.025f);
+					if (Hunter->GetAbilityPhase() != 0) bHeldBack = false;
+					if ((Hunter->GetActorLocation() - Survivor->GetActorLocation()).Size() < 4.0f) bKeptDistance = false;
+					if ((Hunter->GetActorLocation() - StartLoc).Size() > 0.5f) bMoved = true;
+				}
+
+				// 2) 생존자가 등을 돌리면: 기회로 보고 덮친다
+				if (Survivor->GetRootComponent())
+				{
+					FVector Away = Survivor->GetActorLocation() - Hunter->GetActorLocation();
+					const float Yaw = std::atan2(Away.Y, Away.X) * 180.0f / 3.14159265f;
+					Survivor->GetRootComponent()->SetRelativeRotation(FRotator(0.0f, Yaw, 0.0f));
+				}
+				bool bAttacked = false;
+				for (int32 Step = 0; Step < 200 && !bAttacked; ++Step)
+				{
+					World->Tick(0.025f);
+					if (Hunter->GetAbilityPhase() != 0 || Survivor->IsControlLocked()) bAttacked = true;
+				}
+				AZombieActor::bDebugSkipStalk = true;
+				RecordCheck("Single_SpecialStalk", bHeldBack && bKeptDistance && bMoved && bAttacked,
+					FString("HeldBack=") + (bHeldBack ? "Y" : "N")
+						+ " KeptDistance=" + (bKeptDistance ? "Y" : "N")
+						+ " Moved=" + (bMoved ? "Y" : "N")
+						+ " AttackedWhenTurned=" + (bAttacked ? "Y" : "N"));
 			});
 		}
 

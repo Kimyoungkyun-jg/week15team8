@@ -19,6 +19,10 @@ ASmokerZombie::ASmokerZombie()
 {
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
+	// 간보기 AI: 혀가 닿는 거리(최대 18m) 안쪽 먼 곳에서 간을 보다가 시야가 트이면 혀를 쏜다
+	bUseStalkAI = true;
+	StalkMinRange = 10.0f;
+	StalkMaxRange = 15.0f;
 	bUseBaseRightHandMelee = false;
 
 	if (StatusComponent) StatusComponent->InitializeHealth(12);
@@ -522,7 +526,7 @@ void ASmokerZombie::TryPrimaryAttack(float DeltaTime)
 		return;
 	}
 
-	if (CanFireTongue())
+	if (CanCommitSpecialAbility() && CanFireTongue())
 	{
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
 		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
