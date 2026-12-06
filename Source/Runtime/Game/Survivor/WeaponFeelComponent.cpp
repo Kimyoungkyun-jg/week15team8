@@ -1439,31 +1439,13 @@ void UWeaponFeelComponent::TickComponent(float DeltaTime)
 	const UWorld* World = GetWorld();
 	const FVector Velocity = Survivor ? Survivor->GetVelocity() : FVector::ZeroVector;
 	const bool bNetClient = World && World->IsNetClient();
-	const float HorizontalSpeedSquared = bNetClient
-		? ReplicatedMoveSpeed * ReplicatedMoveSpeed
-		: Velocity.X * Velocity.X + Velocity.Y * Velocity.Y;
+	const float HorizontalSpeed = bNetClient ? ReplicatedMoveSpeed : FVector(Velocity.X, Velocity.Y, 0.0f).Size();
 	if (Survivor)
 	{
 		const UCharacterMovementComponent* Movement = Survivor->GetCharacterMovement();
 		const bool bIsGrounded = bNetClient ? !bReplicatedFalling : Movement && Movement->IsMovingOnGround();
-		TickFootsteps(*Survivor, bIsGrounded, std::sqrt(HorizontalSpeedSquared), DeltaTime);
+		TickFootsteps(*Survivor, bIsGrounded, HorizontalSpeed, DeltaTime);
 	}
-
-	const bool bSway = bFirstPerson && !bHandsBusy && DisplayedItem != EItemId::None &&
-		HorizontalSpeedSquared > HeldItemSwayMinSpeed * HeldItemSwayMinSpeed;
-	const float SwayBlendStep = DeltaTime * HeldItemSwayBlendSpeed;
-	if (bSway)
-	{
-		HeldItemSwayWeight = FMath::Min(1.0f, HeldItemSwayWeight + SwayBlendStep);
-		const float SwayRate = std::sqrt(HorizontalSpeedSquared) / HeldItemSwayReferenceSpeed;
-		HeldItemSwayTime = std::fmod(HeldItemSwayTime + DeltaTime * SwayRate, HeldItemSwayPeriod);
-	}
-	else
-	{
-		HeldItemSwayWeight = FMath::Max(0.0f, HeldItemSwayWeight - SwayBlendStep);
-		if (HeldItemSwayWeight == 0.0f) HeldItemSwayTime = 0.0f;
-	}
-	const float HorizontalSpeed = World && World->IsNetClient() ? ReplicatedMoveSpeed : FVector(Velocity.X, Velocity.Y, 0.0f).Size();
 	TickHeldItemMotion(DeltaTime, HorizontalSpeed, bHandsBusy);
 
 	TickSounds();

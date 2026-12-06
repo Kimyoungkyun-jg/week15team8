@@ -307,6 +307,7 @@ void ASurvivorCharacter::UpdateLocalPresentation(bool bLocalPlayer)
 
 void ASurvivorCharacter::TickClientPresentation(float DeltaTime)
 {
+	TickCrouchTransition(DeltaTime);
 	FRotator AimRotation(NetworkFlashlightPitch, GetActorRotation().Yaw, 0.0f);
 	if (const APlayerController* PC = GetController())
 	{
@@ -314,8 +315,6 @@ void ASurvivorCharacter::TickClientPresentation(float DeltaTime)
 		if (PC->IsLocalController()) AimRotation = PC->ControlRotation;
 	}
 	UpdateFlashlight(DeltaTime, NetworkFlashlightMoveSpeed, AimRotation);
-	TickCrouchTransition(DeltaTime);
-	if (GetController()) UpdateCameraLocation();
 	Weapon->TickClientPresentation(DeltaTime);
 	WeaponFeel->TickClientPresentation(DeltaTime);
 }
@@ -1289,14 +1288,13 @@ void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 		State.ShotgunReloadShellCount, State.Spread, State.HitAge, State.HitText);
 	WeaponFeel->SetReplicatedMovement(State.MoveSpeed, (State.Flags & FEscapeSurvivorState::Falling) != 0);
 	Interaction->ApplyPresentation(State.InteractionProgress, State.InteractionText);
-	bCrouching = (State.Flags & FEscapeSurvivorState::Crouching) != 0;
-	bFlashlightOn = (State.Flags & FEscapeSurvivorState::FlashlightOn) != 0;
-	NetworkFlashlightMoveSpeed = State.MoveSpeed;
-	NetworkFlashlightPitch = -State.AimPitch;
 	if (State.Life == ELifeState::Alive)
 		SetCrouchTarget((State.Flags & FEscapeSurvivorState::Crouching) != 0);
 	else
 		ResetCrouch();
+	bFlashlightOn = (State.Flags & FEscapeSurvivorState::FlashlightOn) != 0;
+	NetworkFlashlightMoveSpeed = State.MoveSpeed;
+	NetworkFlashlightPitch = -State.AimPitch;
 	RespawnTimeLeft = State.RespawnTime;
 	NetworkAimInteractableId = State.AimInteractableId;
 	AZombieActor::bDebugFreezeAI = (State.Flags & FEscapeSurvivorState::ZombieFrozen) != 0;
