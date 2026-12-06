@@ -26,9 +26,12 @@ public:
 	void BreakTongue(bool bPlayReleaseMontage);
 	void UpdateTongueVisual();
 	const char* GetVictimPoseMontage() const override;
+	// 검증용: 혀가 그려지고 있으면 혀끝(메시 X=1 지점)의 월드 위치를 돌려준다
+	bool GetTongueVisualTip(FVector& OutTip) const;
 
 protected:
 	bool IsSpecialAbilityReady() const override { return TongueCooldownTimer <= 0.0f; }
+	void GetSpecialAbilityRange(float& OutMin, float& OutMax) const override { OutMin = TongueMinRange; OutMax = TongueMaxRange; }
 	void UpdateMovement(float DeltaTime) override;
 	void TryPrimaryAttack(float DeltaTime) override;
 	void OnAbilityNotify(const FString& NotifyName) override;

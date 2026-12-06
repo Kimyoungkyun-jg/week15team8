@@ -6,6 +6,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/CharacterMovementComponent.h"
 #include "Components/PathFollowingComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SurvivorStatusComponent.h"
 #include "Components/ZombieStatusComponent.h"
@@ -405,6 +406,33 @@ void ASmokerZombie::BreakTongue(bool bPlayReleaseMontage)
 	}
 }
 
+namespace
+{
+	// 혀끝을 붙일 생존자 몸 위치. 끌려가는 생존자는 누운 자세라 캡슐 중심(허공)이 아니라 가슴 뼈에 붙인다
+	FVector GetTongueAttachPoint(const AActor* Victim)
+	{
+		if (const ACharacter* Character = Cast<ACharacter>(Victim))
+		{
+			if (const USkeletalMeshComponent* Mesh = Character->GetSkeletalMeshComponent())
+			{
+				for (const char* Bone : { "ValveBiped.Bip01_Spine2", "ValveBiped.Bip01_Spine1", "bip_spine_2", "mixamorig:Spine2" })
+				{
+					const int32 Index = Mesh->FindBoneIndex(Bone);
+					if (Index >= 0) return Mesh->GetBoneWorldMatrix(Index).TransformPosition(FVector(0.0f, 0.0f, 0.0f));
+				}
+			}
+		}
+		return Victim->GetActorLocation() + FVector(0.0f, 0.0f, 0.25f);
+	}
+}
+
+bool ASmokerZombie::GetTongueVisualTip(FVector& OutTip) const
+{
+	if (!TongueBeamComponent || !TongueBeamComponent->IsShown(true)) return false;
+	OutTip = TongueBeamComponent->GetWorldMatrix().TransformPosition(FVector(1.0f, 0.0f, 0.0f));
+	return true;
+}
+
 void ASmokerZombie::UpdateTongueVisual()
 {
 	if (!TongueBeamComponent)
@@ -419,7 +447,16 @@ void ASmokerZombie::UpdateTongueVisual()
 		return;
 	}
 
-	const FVector Start = GetTongueOrigin();
+	// 보이는 혀는 입(머리 뼈)에서 시작한다. 끌고 가는 동안 스모커가 웅크려 머리가 캡슐 기준 입 높이보다 낮아진다
+	FVector Start = GetTongueOrigin();
+	if (const USkeletalMeshComponent* Mesh = GetSkeletalMeshComponent())
+	{
+		const int32 HeadIndex = Mesh->FindBoneIndex("ValveBiped.Bip01_Head1");
+		if (HeadIndex >= 0)
+		{
+			Start = Mesh->GetBoneWorldMatrix(HeadIndex).TransformPosition(FVector(0.0f, 0.0f, 0.0f));
+		}
+	}
 	FVector Dir = FVector::ZeroVector;
 	float Length = 0.0f;
 
@@ -437,7 +474,7 @@ void ASmokerZombie::UpdateTongueVisual()
 		}
 		if (IsActorAliveInWorld(VisualTarget))
 		{
-			const FVector End = VisualTarget->GetActorLocation() + FVector(0.0f, 0.0f, 0.25f);
+			const FVector End = GetTongueAttachPoint(VisualTarget);
 			const FVector Diff = End - Start;
 			Length = Diff.Size();
 			if (Length > SMALL_NUMBER)
@@ -459,7 +496,12 @@ void ASmokerZombie::UpdateTongueVisual()
 	FRotator LookRot;
 	LookRot.LookDirection(Dir.GetSafeNormal());
 	TongueBeamComponent->SetWorldLocationAndRotation(Start, LookRot, false);
-	TongueBeamComponent->SetWorldScale3D(FVector(Length, 1.0f, 1.0f));
+	// USceneComponent::SetWorldScale3D는 이 엔진에서 아직 비어 있는 함수라 아무것도 바꾸지 않는다.
+	// 그래서 혀가 늘 1m 길이로 남아 생존자에게 닿지 않았다. 부모(캡슐) 월드 스케일로 나눠 상대 스케일로 넣는다
+	const USceneComponent* Parent = TongueBeamComponent->GetAttachParent();
+	const FVector ParentScale = Parent ? Parent->GetWorldScale3D() : FVector(1.0f, 1.0f, 1.0f);
+	const auto SafeDiv = [](float Value, float Divisor) { return std::fabs(Divisor) > SMALL_NUMBER ? Value / Divisor : Value; };
+	TongueBeamComponent->SetRelativeScale3D(FVector(SafeDiv(Length, ParentScale.X), SafeDiv(1.0f, ParentScale.Y), SafeDiv(1.0f, ParentScale.Z)));
 }
 
 void ASmokerZombie::Tick(float DeltaTime)

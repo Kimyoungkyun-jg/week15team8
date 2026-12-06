@@ -556,12 +556,20 @@ namespace
 					if (bEverLocked && CurDist < InitialDist - 0.5f) bPulledCloser = true;
 					if (bEverLocked && bPulledCloser && Survivor->GetHealth() < InitialHp) break;
 				}
+				// 혀가 실제로 그려지고 혀끝이 붙잡힌 생존자 몸에 닿는가
+				FVector TongueTip;
+				const bool bTongueShown = Smoker->GetTongueVisualTip(TongueTip);
+				// 혀끝은 생존자 가슴 뼈에 붙는다(뼈가 없으면 캡슐 중심 위 0.25m). 몸통 캡슐 안이면 닿은 것으로 본다
+				const float TipError = bTongueShown ? (TongueTip - Survivor->GetActorLocation()).Size() : -1.0f;
+				const bool bTongueReaches = bTongueShown && TipError < 1.0f;
 				const bool bDamaged = Survivor->GetHealth() < InitialHp;
 				Smoker->ApplyDamage(999, Survivor);
 				World->Tick(0.025f);
 				const bool bReleasedOnDeath = !Survivor->IsControlLocked() && Smoker->IsDead();
-				RecordCheck("Single_Smoker", bEverLocked && bPulledCloser && bDamaged && bReleasedOnDeath,
+				RecordCheck("Single_Smoker", bEverLocked && bPulledCloser && bDamaged && bReleasedOnDeath && bTongueReaches,
 					FString("Locked=") + (bEverLocked ? "Y" : "N")
+						+ " TongueShown=" + (bTongueShown ? "Y" : "N")
+						+ " TipError=" + std::to_string(TipError)
 						+ " Pulled=" + (bPulledCloser ? "Y" : "N")
 						+ " Damaged=" + (bDamaged ? "Y" : "N")
 						+ " Released=" + (bReleasedOnDeath ? "Y" : "N"));

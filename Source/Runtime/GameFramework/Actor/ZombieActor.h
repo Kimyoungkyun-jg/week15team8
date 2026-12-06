@@ -109,8 +109,11 @@ protected:
 	bool CanCommitSpecialAbility() const;
 	// 능력이 준비됐는가 (쿨다운이 끝났는가). Stalk에서 Engage로 넘어가는 조건 가운데 하나
 	virtual bool IsSpecialAbilityReady() const { return true; }
+	// 능력을 쓸 수 있는 거리 (m). 공격 단계에서는 이 안으로만 들어가고, 이보다 가까워지면 물러난다
+	virtual void GetSpecialAbilityRange(float& OutMin, float& OutMax) const { OutMin = 0.0f; OutMax = AttackRadius; }
 	void EnterSpecialAIState(ESpecialAIState NewState);
 	void UpdateSpecialAIMovement(float DeltaTime);
+	void StopSpecialAIMovement();
 	bool IsTargetFacingMe(float MinDot) const;
 	// 내비게이션 경로로 Goal까지 걷는다. 경로가 없으면 직선으로 간다
 	void MoveTowardLocation(const FVector& Goal, float DeltaTime);
@@ -174,9 +177,11 @@ protected:
 	UPROPERTY(EditAnywhere)
 	float StalkOpportunityDot = 0.5f;  // 목표 시선과 나 사이 cos가 이보다 작으면(시선 밖) 기회로 본다
 	UPROPERTY(EditAnywhere)
-	float EngageTimeout = 4.0f;        // 들어갔는데 이 시간 안에 능력을 못 쓰면 다시 물러난다
+	float EngageTimeout = 3.0f;        // 들어갔는데 이 시간 안에 능력을 못 쓰면 다시 물러난다
 	UPROPERTY(EditAnywhere)
-	float RetreatTime = 1.2f;
+	float RetreatTime = 1.5f;          // 최소 이만큼은 물러난다. 간보기 거리 밖으로 나갈 때까지 계속 물러난다
+	UPROPERTY(EditAnywhere)
+	float RetreatMaxTime = 5.0f;
 
 	ESpecialAIState SpecialAIState = ESpecialAIState::Stalk;
 	float SpecialAIStateTime = 0.0f;

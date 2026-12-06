@@ -30,6 +30,7 @@ public:
 
 protected:
 	bool IsSpecialAbilityReady() const override { return PounceCooldownTimer <= 0.0f; }
+	void GetSpecialAbilityRange(float& OutMin, float& OutMax) const override { OutMin = PounceMinRange; OutMax = PounceMaxRange; }
 	void UpdateMovement(float DeltaTime) override;
 	void TryPrimaryAttack(float DeltaTime) override;
 	void OnAbilityNotify(const FString& NotifyName) override;
