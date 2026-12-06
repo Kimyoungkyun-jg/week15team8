@@ -1,6 +1,7 @@
 local WIDGET_PATH = "Content/PowerUpSystem/PowerUpSystem.widget"
 local ACQUISITION_WIDGET_PATH = "Content/PowerUpSystem/PowerUpAcquisition.widget"
 local REROLL_WIDGET_PATH = "Content/PowerUpSystem/PowerUpReroll.widget"
+local REROLL_SOUND_PATH = "Sounds/Weapons/Pistol/pistol_fire.wav"
 local CATALOG_PATH = "Content/PowerUpSystem/PowerUpCatalog.lua"
 local ICON_PATH = "Content/PowerUpSystem/Icons/"
 local CARD_COUNT = 3
@@ -441,6 +442,7 @@ local function refreshCard(card, offer)
     setFrame(card.flash, card.impact[1])
     rerollFlash.card = card
     setFrame(rerollFlash, rerollFlash.frames[1])
+    PlaySound2D(REROLL_SOUND_PATH, 0.7)
     stopRerollShake()
     if StartCameraShake(REROLL_SHAKE_SCALE) then
         rerollShakeElapsed = 0
