@@ -424,7 +424,11 @@ void UEditorEngine::BeginPIEMouseCapture()
 	bPendingPIEMouseCapture = false;
 	if (bGameMouseCaptured || !RecenterPIEMouseCapture()) return;
 	bGameMouseCaptured = true;
-	::ShowCursor(FALSE);
+	if (!bPIECursorHidden)
+	{
+		::ShowCursor(FALSE);
+		bPIECursorHidden = true;
+	}
 	// 숨은 커서가 에디터 UI(툴바, 패널)를 누르거나 hover하지 않게 한다
 	ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NoMouse;
 }
@@ -432,20 +436,21 @@ void UEditorEngine::BeginPIEMouseCapture()
 void UEditorEngine::EndPIEMouseCapture()
 {
 	bPendingPIEMouseCapture = false;
-	if (!bGameMouseCaptured) return;
+	if (!bGameMouseCaptured && !bPIECursorHidden && !bPIERawMouseCapture) return;
 
+	// 일반 캡처 중에 원시 입력 캡처로 넘어갈 수 있으므로 두 방식을 각각 되돌린다
 	if (bPIERawMouseCapture)
 	{
 		bPIERawMouseCapture = false;
-		bGameMouseCaptured = false;
 		FMouseCapture::Release();
-		ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
-		return;
 	}
-
+	if (bPIECursorHidden)
+	{
+		bPIECursorHidden = false;
+		::ShowCursor(TRUE);
+	}
 	bGameMouseCaptured = false;
 	::ClipCursor(nullptr);
-	::ShowCursor(TRUE);
 	ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
 
 	// 캡처 중 SetCursorPos가 만든 이동이 풀린 직후 델타로 튀지 않게 현재 위치로 맞춘다
@@ -815,6 +820,20 @@ void UEditorEngine::EndPlayMap()
 	PIEViewIndex = InvalidViewIndex;
 	PIEStartEditorViewIndex = InvalidViewIndex;
 	DestroyPIEWindow();
+
+	// 월드 정리 중 EndPlay 등이 마우스를 다시 잡았을 수 있으므로 끝난 뒤 한 번 더 풀고,
+	// 커서 표시 카운터가 음수로 남아 있으면 0 이상이 될 때까지 되돌려 커서가 꼭 보이게 한다.
+	EndPIEMouseCapture();
+	FMouseCapture::Release();
+	::ClipCursor(nullptr);
+	int32 CursorCount = ::ShowCursor(TRUE);
+	if (CursorCount > 0)
+		::ShowCursor(FALSE);
+	while (CursorCount < 0)
+		CursorCount = ::ShowCursor(TRUE);
+	::SetCursor(::LoadCursor(nullptr, IDC_ARROW));
+	ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
+
 	OnActiveWorldChanged();
 }
 

@@ -532,6 +532,10 @@ void FGameViewportClient::TickUI(float DeltaTime)
 	const TArray<UUserWidget*> Widgets = ViewportWidgets;
 	for (UUserWidget* Widget : Widgets)
 		Widget->Tick(DeltaTime);
+
+	// 월드 Tick 이후에 위젯이 교체한 메시와 머티리얼을 렌더링 전에 반영한다.
+	if (World)
+		World->GetScene().UpdateAllTransforms();
 }
 
 void FGameViewportClient::PaintUI(FUIDrawList& DrawList)

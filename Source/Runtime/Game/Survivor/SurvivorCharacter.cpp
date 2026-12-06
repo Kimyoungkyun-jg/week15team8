@@ -328,6 +328,27 @@ void ASurvivorCharacter::MulticastDebugTravel_Implementation(FString MapPath)
 	if (GetWorld() && !MapPath.empty()) UGameplayStatics::OpenLevel(GetWorld(), MapPath);
 }
 
+void ASurvivorCharacter::OnDebugHeal()
+{
+	if (!GetWorld() || !GetWorld()->HasAuthority() || !Health) return;
+	Health->Heal(Health->GetMaxHealth());
+}
+
+void ASurvivorCharacter::OnDebugRevive()
+{
+	if (!GetWorld() || !GetWorld()->HasAuthority() || !Health) return;
+	if (Health->IsDowned())
+	{
+		Health->Revive();
+		Health->Heal(Health->GetMaxHealth());
+	}
+	else if (Health->IsDead())
+	{
+		KRS_LOG(Info, "[Debug] {} instant respawn", GetName());
+		Respawn(RespawnLocation, RespawnRotation);
+	}
+}
+
 void ASurvivorCharacter::OnDebugSetFinaleRadioSeconds(float Seconds)
 {
 	UWorld* World = GetWorld();

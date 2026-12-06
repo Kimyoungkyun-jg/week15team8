@@ -631,112 +631,123 @@ void AEscapeHUD::BuildDeveloperOverlay(UPanelWidget& Root, ASurvivorPlayerContro
 		Label->Justification = 1;
 		return Label;
 	};
-	auto* Panel = AddPanel(356.0f, 697.0f);
+	// 메인 패널은 기능별 하위 패널을 여는 버튼만 둔다. 하위 패널의 뒤로 버튼은 메인 패널로 돌아간다
+	constexpr float MenuButtonStep = 44.0f;
+	constexpr int32 MenuButtonCount = 7;
+	auto* Panel = AddPanel(356.0f, 62.0f + MenuButtonCount * MenuButtonStep + 12.0f);
 	AddText(*Panel, "개발자 모드", 27.0f, FVector4(18.0f, 12.0f, 240.0f, 38.0f));
 	AddButton(*Panel, "닫기 (`)", FVector4(256.0f, 12.0f, 82.0f, 38.0f), [this]
 	{
 		if (auto* PC = Cast<ASurvivorPlayerController>(GetOwningPlayerController()))
 			PC->SetDeveloperOverlayOpen(false);
 	});
-	AddButton(*Panel, "좀비 AI 비활성화", FVector4(18.0f, 62.0f, 320.0f, 38.0f),
-		[&Controller] { Controller.QueueAction(EAction::ToggleZombieFreeze); })->WidgetName = "DeveloperZombieAI";
 
-	AddText(*Panel, "좀비 스폰 · 조준 위치", 18.0f, FVector4(18.0f, 110.0f, 320.0f, 28.0f));
-	for (int32 Index = 0; Index < static_cast<int32>(std::size(ZombieChoices)); ++Index)
+	int32 MenuButtonIndex = 0;
+	const auto AddSubPanel = [&](const char* Title, float Width, float Height)
 	{
-		const auto& Choice = ZombieChoices[Index];
-		AddButton(*Panel, Choice.Label, FVector4(18.0f + Index % 2 * 164.0f, 138.0f + Index / 2 * 40.0f, 156.0f, 36.0f),
-			[&Controller, Action = Choice.Action] { Controller.QueueAction(Action); });
-	}
-
-	AddText(*Panel, "캐릭터 변경", 18.0f, FVector4(18.0f, 262.0f, 320.0f, 28.0f));
-	for (int32 Index = 0; Index < static_cast<int32>(std::size(CharacterChoices)); ++Index)
-	{
-		const auto& Choice = CharacterChoices[Index];
-		auto* Label = AddButton(*Panel, Choice.Label, FVector4(18.0f + Index % 2 * 164.0f, 290.0f + Index / 2 * 40.0f, 156.0f, 36.0f),
-			[&Controller, Action = Choice.Action] { Controller.QueueAction(Action); });
-		Label->WidgetName = "DeveloperCharacter" + std::to_string(Index);
-	}
-
-	AddButton(*Panel, "픽업 판정 박스 표시", FVector4(18.0f, 377.0f, 320.0f, 38.0f),
-		[this] { bShowPickupBounds = !bShowPickupBounds; })->WidgetName = "DeveloperPickupBounds";
-
-	AddButton(*Panel, "증강 픽업 스폰 · 무작위 3택 1", FVector4(18.0f, 421.0f, 320.0f, 38.0f),
-		[&Controller] { Controller.QueueAction(EAction::SpawnAugmentPickup); });
-
-	constexpr int32 FirstAugment = 1;
-	constexpr int32 AugmentCount = static_cast<int32>(EEscapeAugment::Count) - FirstAugment;
-	const float CatalogY = 100.0f + ((AugmentCount + 1) / 2) * 41.0f;
-	auto* AugmentPanel = AddPanel(456.0f, CatalogY + 78.0f);
-	AugmentPanel->WidgetName = "DeveloperAugmentPanel";
-	AugmentPanel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
-	AddButton(*Panel, "전체 증강 · 직접 부여", FVector4(18.0f, 465.0f, 320.0f, 38.0f), [Panel, AugmentPanel]
-	{
-		Panel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
-		AugmentPanel->Visibility = static_cast<int32>(EUIVisibility::Visible);
-	});
-
-	AddText(*AugmentPanel, "증강 직접 부여", 27.0f, FVector4(18.0f, 12.0f, 290.0f, 38.0f));
-	AddButton(*AugmentPanel, "뒤로", FVector4(356.0f, 12.0f, 82.0f, 38.0f), [Panel, AugmentPanel]
-	{
-		AugmentPanel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
-		Panel->Visibility = static_cast<int32>(EUIVisibility::Visible);
-	});
-	AddText(*AugmentPanel, "선택한 증강을 내 캐릭터에 부여합니다.", 18.0f, FVector4(18.0f, 59.0f, 420.0f, 30.0f));
-	for (int32 Index = 0; Index < AugmentCount; ++Index)
-	{
-		const auto Augment = static_cast<EEscapeAugment>(Index + FirstAugment);
-		const auto Action = static_cast<EAction>(static_cast<int32>(EAction::GrantAugmentFirst) + Index);
-		const FVector4 Rect(18.0f + Index % 2 * 214.0f, 100.0f + Index / 2 * 41.0f, 206.0f, 36.0f);
-		auto* Label = AddButton(*AugmentPanel, GetEscapeAugmentName(Augment), Rect,
-			[&Controller, Action] { Controller.QueueAction(Action); });
-		Label->WidgetName = "DeveloperAugment" + std::to_string(Index + FirstAugment);
-	}
-
-	AddText(*AugmentPanel, "미구현 증강", 17.0f, FVector4(18.0f, CatalogY, 420.0f, 27.0f));
-	auto* CatalogOnly = AddText(*AugmentPanel, "수류탄 보급   ·   퓨즈", 17.0f, FVector4(18.0f, CatalogY + 29.0f, 420.0f, 27.0f));
-	CatalogOnly->RenderOpacity = 0.6f;
-
-	AddButton(*Panel, "나를 노리는 특수 좀비 제거", FVector4(18.0f, 509.0f, 320.0f, 38.0f),
-		[&Controller] { Controller.QueueAction(EAction::KillTargetingSpecials); });
-
-	// 메인 패널을 숨기고 하위 패널(무기·맵)을 연다. 하위 패널의 뒤로 버튼은 메인 패널로 돌아간다
-	const auto AddSubPanel = [&](const char* Title, const char* OpenLabel, float OpenY, float Height)
-	{
-		auto* SubPanel = AddPanel(356.0f, Height);
+		auto* SubPanel = AddPanel(Width, Height);
 		SubPanel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
-		AddText(*SubPanel, Title, 27.0f, FVector4(18.0f, 12.0f, 240.0f, 38.0f));
-		AddButton(*SubPanel, "뒤로", FVector4(256.0f, 12.0f, 82.0f, 38.0f), [Panel, SubPanel]
+		AddText(*SubPanel, Title, 27.0f, FVector4(18.0f, 12.0f, Width - 120.0f, 38.0f));
+		AddButton(*SubPanel, "뒤로", FVector4(Width - 100.0f, 12.0f, 82.0f, 38.0f), [Panel, SubPanel]
 		{
 			SubPanel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
 			Panel->Visibility = static_cast<int32>(EUIVisibility::Visible);
 		});
-		AddButton(*Panel, OpenLabel, FVector4(18.0f, OpenY, 320.0f, 38.0f), [Panel, SubPanel]
+		AddButton(*Panel, Title, FVector4(18.0f, 62.0f + MenuButtonIndex++ * MenuButtonStep, 320.0f, 38.0f), [Panel, SubPanel]
 		{
 			Panel->Visibility = static_cast<int32>(EUIVisibility::Collapsed);
 			SubPanel->Visibility = static_cast<int32>(EUIVisibility::Visible);
 		});
 		return SubPanel;
 	};
+	// 하위 패널 안의 한 줄짜리 버튼 (세로로 쌓는다)
+	const auto AddRowButton = [&](UPanelWidget& SubPanel, const char* Text, float Y, std::function<void()> OnClicked)
+	{
+		return AddButton(SubPanel, Text, FVector4(18.0f, Y, 320.0f, 38.0f), std::move(OnClicked));
+	};
+	const auto GridRect = [](int32 Index, float Top)
+	{
+		return FVector4(18.0f + Index % 2 * 164.0f, Top + Index / 2 * 40.0f, 156.0f, 36.0f);
+	};
 
+	// 디버그 오버레이
+	auto* DebugPanel = AddSubPanel("디버그 오버레이", 356.0f, 118.0f);
+	AddRowButton(*DebugPanel, "픽업 판정 박스 표시", 62.0f,
+		[this] { bShowPickupBounds = !bShowPickupBounds; })->WidgetName = "DeveloperPickupBounds";
+
+	// 좀비
+	constexpr int32 ZombieRows = (static_cast<int32>(std::size(ZombieChoices)) + 1) / 2;
+	auto* ZombiePanel = AddSubPanel("좀비 스폰", 356.0f, 138.0f + ZombieRows * 40.0f + 14.0f);
+	AddRowButton(*ZombiePanel, "좀비 AI 비활성화", 62.0f,
+		[&Controller] { Controller.QueueAction(EAction::ToggleZombieFreeze); })->WidgetName = "DeveloperZombieAI";
+	AddText(*ZombiePanel, "조준한 위치에 스폰", 18.0f, FVector4(18.0f, 110.0f, 320.0f, 28.0f));
+	for (int32 Index = 0; Index < static_cast<int32>(std::size(ZombieChoices)); ++Index)
+	{
+		const auto& Choice = ZombieChoices[Index];
+		AddButton(*ZombiePanel, Choice.Label, GridRect(Index, 138.0f),
+			[&Controller, Action = Choice.Action] { Controller.QueueAction(Action); });
+	}
+
+	// 캐릭터 변경
+	constexpr int32 CharacterRows = (static_cast<int32>(std::size(CharacterChoices)) + 1) / 2;
+	auto* CharacterPanel = AddSubPanel("캐릭터 변경", 356.0f, 62.0f + CharacterRows * 40.0f + 14.0f);
+	for (int32 Index = 0; Index < static_cast<int32>(std::size(CharacterChoices)); ++Index)
+	{
+		const auto& Choice = CharacterChoices[Index];
+		auto* Label = AddButton(*CharacterPanel, Choice.Label, GridRect(Index, 62.0f),
+			[&Controller, Action = Choice.Action] { Controller.QueueAction(Action); });
+		Label->WidgetName = "DeveloperCharacter" + std::to_string(Index);
+	}
+
+	// 무기 획득
 	constexpr int32 WeaponCount = static_cast<int32>(EAction::GiveWeaponLast) - static_cast<int32>(EAction::GiveWeaponFirst) + 1;
-	auto* WeaponPanel = AddSubPanel("무기 획득", "무기 획득", 553.0f, 62.0f + ((WeaponCount + 1) / 2) * 40.0f + 14.0f);
+	auto* WeaponPanel = AddSubPanel("무기 획득", 356.0f, 62.0f + ((WeaponCount + 1) / 2) * 40.0f + 14.0f);
 	for (int32 Index = 0; Index < WeaponCount; ++Index)
 	{
 		const auto Item = static_cast<EItemId>(static_cast<int32>(EItemId::Pistol) + Index);
 		const auto Action = static_cast<EAction>(static_cast<int32>(EAction::GiveWeaponFirst) + Index);
-		AddButton(*WeaponPanel, GetItemDef(Item).Name, FVector4(18.0f + Index % 2 * 164.0f, 62.0f + Index / 2 * 40.0f, 156.0f, 36.0f),
+		AddButton(*WeaponPanel, GetItemDef(Item).Name, GridRect(Index, 62.0f),
 			[&Controller, Action] { Controller.QueueAction(Action); });
 	}
 
-	auto* MapPanel = AddSubPanel("맵 이동", "맵 이동", 597.0f, 62.0f + 40.0f + 14.0f);
-	AddButton(*MapPanel, "L4DCity", FVector4(18.0f, 62.0f, 156.0f, 36.0f),
-		[&Controller] { Controller.QueueAction(EAction::TravelL4DCity); });
-	AddButton(*MapPanel, "L4DCity2", FVector4(182.0f, 62.0f, 156.0f, 36.0f),
-		[&Controller] { Controller.QueueAction(EAction::TravelL4DCity2); });
+	// 증강: 픽업 스폰과 직접 부여
+	constexpr int32 FirstAugment = 1;
+	constexpr int32 AugmentCount = static_cast<int32>(EEscapeAugment::Count) - FirstAugment;
+	constexpr float AugmentTop = 144.0f;
+	const float CatalogY = AugmentTop + ((AugmentCount + 1) / 2) * 41.0f;
+	auto* AugmentPanel = AddSubPanel("증강", 456.0f, CatalogY + 78.0f);
+	AugmentPanel->WidgetName = "DeveloperAugmentPanel";
+	AddButton(*AugmentPanel, "증강 픽업 스폰 · 무작위 3택 1", FVector4(18.0f, 62.0f, 420.0f, 38.0f),
+		[&Controller] { Controller.QueueAction(EAction::SpawnAugmentPickup); });
+	AddText(*AugmentPanel, "선택한 증강을 내 캐릭터에 부여합니다.", 18.0f, FVector4(18.0f, 108.0f, 420.0f, 30.0f));
+	for (int32 Index = 0; Index < AugmentCount; ++Index)
+	{
+		const auto Augment = static_cast<EEscapeAugment>(Index + FirstAugment);
+		const auto Action = static_cast<EAction>(static_cast<int32>(EAction::GrantAugmentFirst) + Index);
+		const FVector4 Rect(18.0f + Index % 2 * 214.0f, AugmentTop + Index / 2 * 41.0f, 206.0f, 36.0f);
+		auto* Label = AddButton(*AugmentPanel, GetEscapeAugmentName(Augment), Rect,
+			[&Controller, Action] { Controller.QueueAction(Action); });
+		Label->WidgetName = "DeveloperAugment" + std::to_string(Index + FirstAugment);
+	}
+	AddText(*AugmentPanel, "미구현 증강", 17.0f, FVector4(18.0f, CatalogY, 420.0f, 27.0f));
+	auto* CatalogOnly = AddText(*AugmentPanel, "수류탄 보급   ·   퓨즈", 17.0f, FVector4(18.0f, CatalogY + 29.0f, 420.0f, 27.0f));
+	CatalogOnly->RenderOpacity = 0.6f;
 
-	AddButton(*Panel, "무전 남은 시간 10초 (L4DCity2)", FVector4(18.0f, 641.0f, 320.0f, 38.0f),
+	// 맵: 이동과 헬기 피날레 무전
+	auto* MapPanel = AddSubPanel("맵", 356.0f, 162.0f);
+	AddButton(*MapPanel, "L4DCity로 이동", GridRect(0, 62.0f),
+		[&Controller] { Controller.QueueAction(EAction::TravelL4DCity); });
+	AddButton(*MapPanel, "L4DCity2로 이동", GridRect(1, 62.0f),
+		[&Controller] { Controller.QueueAction(EAction::TravelL4DCity2); });
+	AddRowButton(*MapPanel, "무전 남은 시간 10초 (L4DCity2)", 106.0f,
 		[&Controller] { Controller.QueueAction(EAction::SetFinaleRadioTenSeconds); });
+
+	// 치트
+	auto* CheatPanel = AddSubPanel("치트", 356.0f, 206.0f);
+	AddRowButton(*CheatPanel, "체력 회복", 62.0f, [&Controller] { Controller.QueueAction(EAction::CheatHeal); });
+	AddRowButton(*CheatPanel, "즉시 부활", 106.0f, [&Controller] { Controller.QueueAction(EAction::CheatRevive); });
+	AddRowButton(*CheatPanel, "나를 노리는 특수 좀비 제거", 150.0f,
+		[&Controller] { Controller.QueueAction(EAction::KillTargetingSpecials); });
 }
 
 bool AEscapeHUD::SetDeveloperOverlayVisible(bool bVisible)
@@ -799,14 +810,7 @@ void AEscapeHUD::Tick(float DeltaTime)
 	APlayerController* PC = GetOwningPlayerController();
 	const auto* Survivor = PC ? Cast<ASurvivorCharacter>(PC->GetPawn()) : nullptr;
 	const bool bDead = Survivor && Survivor->IsSurvivorDead();
-	if (bDead)
-	{
-		if (auto* Controller = Cast<ASurvivorPlayerController>(PC)) Controller->SetDeveloperOverlayOpen(false);
-	}
-	else if (Survivor)
-	{
-		UpdateDeveloperOverlay(*Survivor);
-	}
+	if (Survivor) UpdateDeveloperOverlay(*Survivor);
 	const AInteractableActor* Target = Survivor ? Survivor->FindAvailableInteractable() : nullptr;
 	if (Survivor) Survivor->GetWeaponFeel()->SetInteractionFocus(Target != nullptr);
 

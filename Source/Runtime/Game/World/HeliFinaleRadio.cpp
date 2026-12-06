@@ -6,14 +6,16 @@
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Game/Survivor/SurvivorHealthComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "LevelSequence/LevelSequence.h"
-#include "LevelSequence/LevelSequenceActor.h"
 #include "LevelSequence/LevelSequencePlayer.h"
 #include "MovieScene/MovieScene.h"
 #include "Asset/AssetManager.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
+#include "Render/SceneView.h"
+#include "UObject/UObjectGlobals.h"
 #include <cmath>
 #include <format>
 #include <memory>
@@ -21,7 +23,8 @@
 
 namespace
 {
-	constexpr const char* RadioMeshPath = "Meshes/Props/FieldRadio.obj";
+	constexpr const char* RadioMeshPath = "Meshes/Props/MilitaryRadio/MilitaryRadio.obj";
+	constexpr const char* RadioMaterialPath = "Materials/Props/M_MilitaryRadio.material";
 
 	bool IsInsideBox(const FVector& Location, const FVector& Center, const FVector& Extent)
 	{
@@ -44,6 +47,28 @@ namespace
 		if (USceneComponent* Root = Actor ? Actor->GetRootComponent() : nullptr)
 			Root->SetHiddenInGame(!bShown, true);
 	}
+
+	void InitHeliAnimation(AActor* Heli)
+	{
+		if (!Heli) return;
+
+		for (UActorComponent* Component : Heli->GetComponents())
+		{
+			if (auto* Mesh = Cast<USkeletalMeshComponent>(Component))
+				Mesh->InitializeReplicatedPresentation();
+		}
+	}
+
+	void TickHeliAnimation(AActor* Heli, float DeltaTime)
+	{
+		if (!Heli) return;
+
+		for (UActorComponent* Component : Heli->GetComponents())
+		{
+			if (auto* Mesh = Cast<USkeletalMeshComponent>(Component))
+				Mesh->TickReplicatedAnimation(DeltaTime);
+		}
+	}
 }
 
 AHeliFinaleRadio::AHeliFinaleRadio()
@@ -56,6 +81,12 @@ AHeliFinaleRadio::AHeliFinaleRadio()
 	RadioMesh = CreateDefaultSubobject<UStaticMeshComponent>("UStaticMeshComponent");
 	RadioMesh->SetCollisionProfile(ECollisionProfile::BlockAll);
 	RadioMesh->SetupAttachment(GetRootComponent());
+}
+
+AHeliFinaleRadio::~AHeliFinaleRadio()
+{
+	// 클라이언트 월드는 BeginPlay를 호출하지 않아 EndPlay가 불리지 않으므로 소멸자에서도 시퀀스를 정리한다
+	ReleaseSequence(true);
 }
 
 AHeliFinaleRadio* AHeliFinaleRadio::Find(const UWorld& World)
@@ -71,11 +102,30 @@ AHeliFinaleRadio* AHeliFinaleRadio::Find(const UWorld& World)
 void AHeliFinaleRadio::BeginPlay()
 {
 	Super::BeginPlay();
+	InitializePresentation();
+}
 
+void AHeliFinaleRadio::InitializeReplicatedPresentation()
+{
+	Super::InitializeReplicatedPresentation();
+	InitializePresentation();
+
+	// EscapeHeli는 비복제 맵 액터이므로 클라이언트에서 로터 애니메이션을 직접 초기화한다
+	InitHeliAnimation(FindActorNamed(HeliActorName));
+}
+
+void AHeliFinaleRadio::InitializePresentation()
+{
 	if (RadioMesh && !RadioMesh->GetStaticMesh())
 	{
 		if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(RadioMeshPath))
+		{
 			RadioMesh->SetStaticMesh(Mesh);
+
+			// OBJ 슬롯 0은 기본 머티리얼, 슬롯 1이 본체(M_MilitaryRadio)다
+			if (UMaterialInterface* Mat = UAssetManager::LoadMaterialAsset(RadioMaterialPath))
+				RadioMesh->SetMaterial(1, Mat);
+		}
 		else
 			KRS_LOG(Error, "AHeliFinaleRadio: failed to load mesh {}", RadioMeshPath);
 	}
@@ -86,15 +136,16 @@ void AHeliFinaleRadio::BeginPlay()
 	// 헬기는 날아오기 전까지 숨긴다 (씬에서는 시퀀스 편집을 위해 보이는 자리에 둔다)
 	if (AActor* Heli = FindActorNamed(HeliActorName)) SetActorShown(Heli, false);
 	else KRS_LOG(Warning, "[Finale] heli actor '{}' not found", HeliActorName);
+
 	if (!FindEscapeZone()) KRS_LOG(Warning, "[Finale] escape zone '{}' not found", EscapeZoneName);
+
 	PresentedPhase = EHeliFinalePhase::Idle;
+	bEscapeSequenceStarted = false;
 }
 
 void AHeliFinaleRadio::EndPlay()
 {
-	// 시퀀스 액터는 월드가 지운다. 생존자 숨김은 월드와 함께 사라진다
-	ArriveSequenceActor = nullptr;
-	EscapeSequenceActor = nullptr;
+	ReleaseSequence(true);
 	Super::EndPlay();
 }
 
@@ -188,18 +239,44 @@ void AHeliFinaleRadio::SetPhase(int32 NewPhase)
 void AHeliFinaleRadio::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
 	UWorld* World = GetWorld();
 	if (!World || !World->IsGameWorld()) return;
 
 	if (World->HasAuthority()) TickServer(DeltaTime);
+
+	TickPresentation(DeltaTime);
+}
+
+void AHeliFinaleRadio::TickReplicatedPresentation(float DeltaTime)
+{
+	Super::TickReplicatedPresentation(DeltaTime);
+
+	UWorld* World = GetWorld();
+	if (!World || !World->IsGameWorld()) return;
+
+	TickPresentation(DeltaTime);
+
+	// EscapeHeli는 비복제 맵 액터이므로 헬기가 보이기 시작한 뒤 로터 애니메이션을 직접 진행한다
+	if (PresentedPhase >= EHeliFinalePhase::HeliArriving)
+		TickHeliAnimation(FindActorNamed(HeliActorName), DeltaTime);
+}
+
+void AHeliFinaleRadio::TickPresentation(float DeltaTime)
+{
+	bool bStartedSequence = false;
 
 	// 서버는 바로, 클라이언트는 복제된 단계를 받으면 헬기·컷씬을 재생한다
 	if (Phase != PresentedPhase)
 	{
 		const int32 NewPhase = Phase;
 		PresentedPhase = NewPhase;
-		ApplyPhasePresentation(NewPhase);
+		bStartedSequence = ApplyPhasePresentation(NewPhase);
 	}
+
+	// 이번 틱에 시작한 시퀀스는 Play()에서 첫 프레임을 이미 평가했으므로 다음 틱부터 진행한다
+	if (ActiveSequencePlayer && !bStartedSequence)
+		ActiveSequencePlayer->Update(DeltaTime);
 }
 
 void AHeliFinaleRadio::TickServer(float DeltaTime)
@@ -320,29 +397,59 @@ float AHeliFinaleRadio::GetSequenceDuration(const FString& Path, float Fallback)
 	return static_cast<float>(Frames * Rate.Denominator / Rate.Numerator);
 }
 
-float AHeliFinaleRadio::PlaySequence(const FString& Path, bool bCinematic, ALevelSequenceActor*& InOutActor)
+void AHeliFinaleRadio::ReleaseSequence(bool bResetOverlay)
+{
+	if (ActiveSequencePlayer)
+	{
+		// Fade/Letterbox 트랙이 쓰는 전역 오버레이는 월드 밖 상태라 종료 시 초기화한다
+		if (bResetOverlay)
+			GCameraOverlayDebug = FCameraOverlayDebug{};
+
+		ActiveSequencePlayer->DiscardStateAndStop();
+		delete ActiveSequencePlayer;
+		ActiveSequencePlayer = nullptr;
+	}
+
+	delete ActiveSequence;
+	ActiveSequence = nullptr;
+}
+
+bool AHeliFinaleRadio::PlaySequence(const FString& Path, bool bCinematic, bool bJumpToEnd)
 {
 	UWorld* World = GetWorld();
-	if (!World || Path.empty()) return -1.0f;
-	if (InOutActor) World->DestroyActor(InOutActor);
-	InOutActor = nullptr;
+	if (!World || Path.empty()) return false;
+
+	// 이전 시퀀스(도착 등)는 되돌리지 않고 버린다 (헬기가 도착한 자리에 그대로 남도록)
+	ReleaseSequence(false);
+
+	ActiveSequence = ULevelSequence::LoadLevelSequence(Path);
+	if (!ActiveSequence)
+	{
+		KRS_LOG(Warning, "[Finale] sequence not playable: {}", Path);
+		return false;
+	}
 
 	FMovieSceneSequencePlaybackSettings Settings;
 	Settings.bAutoPlay = false;
 	Settings.bPauseAtEnd = true;           // 마지막 프레임(헬기 위치·카메라·페이드)을 유지한다
 	Settings.bDisableCameraCuts = !bCinematic;
 	Settings.FinishCompletionStateOverride = EMovieSceneCompletionModeOverride::ForceKeepState;
-	ALevelSequenceActor* Actor = nullptr;
-	ULevelSequencePlayer* Player = ULevelSequencePlayer::CreateLevelSequencePlayer(World, Path, Settings, Actor);
-	if (!Player)
+
+	ActiveSequencePlayer = NewObject<ULevelSequencePlayer>(this);
+	ActiveSequencePlayer->Initialize(ActiveSequence, World, Settings);
+
+	if (bJumpToEnd)
 	{
-		KRS_LOG(Warning, "[Finale] sequence not playable: {}", Path);
-		if (Actor) World->DestroyActor(Actor);
-		return -1.0f;
+		const float EndSeconds = static_cast<float>(ActiveSequencePlayer->GetDuration().AsSeconds());
+		ActiveSequencePlayer->SetPlaybackPosition(
+			FMovieSceneSequencePlaybackParams(EndSeconds, EUpdatePositionMethod::Jump));
 	}
-	InOutActor = Actor;
-	Player->Play();
-	return static_cast<float>(Player->GetDuration().AsSeconds());
+	else
+	{
+		ActiveSequencePlayer->Play();
+	}
+
+	return true;
 }
 
 void AHeliFinaleRadio::SetSurvivorsCinematic(bool bCinematic)
@@ -354,22 +461,27 @@ void AHeliFinaleRadio::SetSurvivorsCinematic(bool bCinematic)
 		});
 }
 
-void AHeliFinaleRadio::ApplyPhasePresentation(int32 NewPhase)
+bool AHeliFinaleRadio::ApplyPhasePresentation(int32 NewPhase)
 {
 	AActor* Heli = FindActorNamed(HeliActorName);
 	if (NewPhase >= EHeliFinalePhase::HeliArriving && Heli) SetActorShown(Heli, true);
 
-	if (NewPhase == EHeliFinalePhase::HeliArriving)
-		PlaySequence(ArriveSequence, false, ArriveSequenceActor);
+	bool bStartedSequence = false;
 
-	if (NewPhase >= EHeliFinalePhase::Escaping && !EscapeSequenceActor)
+	if (NewPhase == EHeliFinalePhase::HeliArriving)
+		bStartedSequence = PlaySequence(ArriveSequence, false);
+
+	if (NewPhase >= EHeliFinalePhase::Escaping && !bEscapeSequenceStarted)
 	{
-		// 도착 시퀀스는 되돌리지 않고 버린다 (헬기는 도착한 자리에 그대로)
-		if (ArriveSequenceActor && GetWorld()) GetWorld()->DestroyActor(ArriveSequenceActor);
-		ArriveSequenceActor = nullptr;
+		bEscapeSequenceStarted = true;
 		SetSurvivorsCinematic(true);
-		PlaySequence(EscapeSequence, true, EscapeSequenceActor);
+
+		// 중도 참가 등으로 크레딧 이후 단계부터 받으면 탈출 시퀀스 마지막 프레임(검은 화면)으로 바로 맞춘다
+		const bool bJumpToEnd = NewPhase >= EHeliFinalePhase::Credits;
+		bStartedSequence = PlaySequence(EscapeSequence, true, bJumpToEnd);
 	}
+
+	return bStartedSequence;
 }
 
 FString AHeliFinaleRadio::GetObjectiveText(const ASurvivorCharacter* LocalSurvivor) const

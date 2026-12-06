@@ -14,7 +14,7 @@ struct FUIRect
 	bool Contains(float PX, float PY) const { return PX >= X && PX < X + W && PY >= Y && PY < Y + H; }
 };
 
-enum class EUIDrawMode : uint32 { Solid = 0, Texture = 1, Text = 2 };
+enum class EUIDrawMode : uint32 { Solid = 0, Texture = 1, Text = 2, AlphaMask = 3 };
 
 // UIShader.hlsl의 VSInput과 순서·크기가 같아야 한다.
 struct FUIVertex
@@ -43,6 +43,7 @@ public:
 	void AddRoundedRect(const FUIRect& Rect, float Radius, const FLinearColor& Color);
 	void AddImage(const FUIRect& Rect, UTexture2D* Texture, const FLinearColor& Tint,
 		float U0 = 0.0f, float U1 = 1.0f);
+	void AddImageMask(const FUIRect& Rect, UTexture2D* Texture, const FLinearColor& Color);
 	void AddMesh(const TArray<FUIVertex>& MeshVertices, const TArray<uint32>& MeshIndices,
 		UTexture2D* Texture = nullptr);
 	// Justify: 0 왼쪽, 1 가운데, 2 오른쪽. 세로는 항상 가운데.

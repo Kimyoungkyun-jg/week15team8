@@ -5,7 +5,8 @@
 
 class UStaticMeshComponent;
 class ASaferoomVolume;
-class ALevelSequenceActor;
+class ULevelSequence;
+class ULevelSequencePlayer;
 
 namespace EHeliFinalePhase
 {
@@ -35,10 +36,13 @@ class AHeliFinaleRadio : public AInteractableActor
 
 public:
 	AHeliFinaleRadio();
+	~AHeliFinaleRadio() override;
 
 	void BeginPlay() override;
 	void Tick(float DeltaTime) override;
 	void EndPlay() override;
+	void InitializeReplicatedPresentation() override;
+	void TickReplicatedPresentation(float DeltaTime) override;
 
 	bool CanInteract(const ASurvivorCharacter& User) const override;
 	bool GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction) override;
@@ -114,16 +118,19 @@ public:
 	bool DebugSetHoldoutSecondsLeft(float Seconds);
 
 private:
+	void InitializePresentation();
 	void StartHoldout();
 	void TickServer(float DeltaTime);
+	void TickPresentation(float DeltaTime);
 	void SetPhase(int32 NewPhase);
-	void ApplyPhasePresentation(int32 NewPhase);
+	bool ApplyPhasePresentation(int32 NewPhase);
 	void SpawnHorde();
 	bool AreAllSurvivorsInside(const FVector& Center, const FVector& Extent) const;
 	AActor* FindActorNamed(const FString& Name) const;
 	ASaferoomVolume* FindEscapeZone() const;
-	// 시퀀스를 재생하고 길이(초)를 돌려준다. 실패하면 -1
-	float PlaySequence(const FString& Path, bool bCinematic, ALevelSequenceActor*& InOutActor);
+	// 시퀀스를 직접 소유해 재생한다 (클라이언트 월드에서도 액터 스폰 없이 동작). 성공하면 true
+	bool PlaySequence(const FString& Path, bool bCinematic, bool bJumpToEnd = false);
+	void ReleaseSequence(bool bResetOverlay);
 	float GetSequenceDuration(const FString& Path, float Fallback) const;
 	void SetSurvivorsCinematic(bool bCinematic);
 
@@ -141,8 +148,9 @@ private:
 	int32 HordeCount = 0;
 	float PhaseDuration = 0.0f;
 
-	// 모든 머신: 이미 보여 준 단계
+	// 모든 머신: 이미 보여 준 단계와 현재 재생 중인 시퀀스
 	int32 PresentedPhase = EHeliFinalePhase::Idle;
-	ALevelSequenceActor* ArriveSequenceActor = nullptr;
-	ALevelSequenceActor* EscapeSequenceActor = nullptr;
+	bool bEscapeSequenceStarted = false;
+	ULevelSequence* ActiveSequence = nullptr;
+	ULevelSequencePlayer* ActiveSequencePlayer = nullptr;
 };

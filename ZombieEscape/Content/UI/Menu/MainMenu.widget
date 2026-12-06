@@ -355,12 +355,14 @@
           "Offsets": {
             "X": -42,
             "Y": -33,
-            "Z": 238,
-            "W": 168
+            "Z": 250,
+            "W": 300
           },
           "AlignmentX": 1,
           "AlignmentY": 1,
           "Visibility": 3,
+          "AwardIconPath": "UI/Menu/GameAwardsMask.png",
+          "AwardCaption": "2077에 수상하고 싶은 게임",
           "Lines": [
             "Krafton",
             "GameTechLab 4TH",

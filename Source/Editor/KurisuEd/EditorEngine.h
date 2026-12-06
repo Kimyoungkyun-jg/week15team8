@@ -309,6 +309,8 @@ private:
 
 	bool bGameMouseCaptured = false;
 	bool bPIERawMouseCapture = false;
+	// BeginPIEMouseCapture의 ShowCursor(FALSE)를 되돌려야 하는지. 원시 입력 캡처로 바뀌어도 따로 추적한다.
+	bool bPIECursorHidden = false;
 	// PIE 시작 / SIE → 게임 복귀 시 다음 입력 틱에서 자동 캡처 (UE bCaptureMouseOnLaunch)
 	bool bPendingPIEMouseCapture = false;
 	// 캡처 중 커서를 되돌려 놓는 화면 좌표
