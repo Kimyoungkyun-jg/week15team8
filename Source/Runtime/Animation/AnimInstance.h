@@ -3,6 +3,7 @@
 #include "UObject/Object.h"
 #include "Animation/AnimNotifyQueue.h"
 #include "Animation/AnimationAsset.h"
+#include <cmath>
 #include "AnimInstance.generated.h"
 
 struct FAnimNode_Base;
@@ -58,6 +59,12 @@ public:
 	virtual void HandleNamedNotifyStateTick(const FName& NotifyName, float DeltaTime) {}
 	virtual void HandleNamedNotifyStateEnd(const FName& NotifyName) {}
 
+	// 인스턴스별 그래프 재생 속도 배율 (몽타주 제외). 군중이 같은 박자로 움직이지 않게 할 때 쓴다.
+	void SetPlayRateScale(float InScale) { PlayRateScale = std::isfinite(InScale) && InScale > 0.0f ? InScale : 1.0f; }
+	float GetPlayRateScale() const { return PlayRateScale; }
+	// 다음 Update 때 그래프를 이만큼(초) 미리 진행시킨다. 그 사이 Notify와 루트 모션은 버린다.
+	void SetStartTimeOffset(float Seconds) { PendingStartTimeOffset = std::isfinite(Seconds) && Seconds > 0.0f ? Seconds : 0.0f; }
+
 	void SetReplicatedPresentationMode(bool bInReplicated) { bReplicatedPresentation = bInReplicated; }
 	bool IsReplicatedPresentationMode() const { return bReplicatedPresentation; }
 	virtual bool CaptureReplicatedAnimationState(FLanAnimState& OutState) const { return false; }
@@ -86,4 +93,6 @@ private:
 	// 주의: 시퀀스의 Notify 배열 원소를 포인터로 가리키므로 재생 중에 시퀀스 Notify를 편집하면 안 된다.
 	TArray<FAnimNotifyEventReference> ActiveAnimNotifyStates;
 	bool bReplicatedPresentation = false;
+	float PlayRateScale = 1.0f;
+	float PendingStartTimeOffset = 0.0f;
 };

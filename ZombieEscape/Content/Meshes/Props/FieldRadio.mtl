@@ -1,0 +1,18 @@
+newmtl M_RadioBody
+Kd 0.230 0.260 0.150
+
+newmtl M_RadioPanel
+Kd 0.050 0.050 0.050
+
+newmtl M_RadioGrill
+Kd 0.020 0.020 0.020
+
+newmtl M_RadioLcd
+Kd 0.450 0.950 0.450
+
+newmtl M_RadioMetal
+Kd 0.450 0.450 0.420
+
+newmtl M_RadioAntenna
+Kd 0.080 0.080 0.080
+

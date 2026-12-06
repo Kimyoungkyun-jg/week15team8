@@ -1,0 +1,810 @@
+{
+  "Type": "LevelSequence",
+  "MovieScene": {
+    "TickResolution": [
+      24000,
+      1
+    ],
+    "DisplayRate": [
+      30,
+      1
+    ],
+    "PlaybackStart": 0,
+    "PlaybackEnd": 288000,
+    "Bindings": [
+      {
+        "Guid": "DB967F207C2AC22399EB8B6C38D39DD7",
+        "Name": "EscapeHeli",
+        "Class": "ASkeletalMeshActor",
+        "Tracks": [
+          {
+            "Class": "UMovieScene3DTransformTrack",
+            "EvalDisabled": false,
+            "Sections": [
+              {
+                "Class": "UMovieScene3DTransformSection",
+                "Active": true,
+                "Completion": 0,
+                "Start": 0,
+                "End": 288000,
+                "Channels": [
+                  {
+                    "Keys": [
+                      {
+                        "Time": 0,
+                        "Value": 77.5,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 60000,
+                        "Value": 77.5,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 120000,
+                        "Value": 64.50961894323342,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 192000,
+                        "Value": 25.53847577293368,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 288000,
+                        "Value": -95.70508075688775,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 0,
+                        "Value": 73.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 60000,
+                        "Value": 73.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 120000,
+                        "Value": 65.5,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 192000,
+                        "Value": 43.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 288000,
+                        "Value": -27.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 0,
+                        "Value": 7.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 60000,
+                        "Value": 13.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 120000,
+                        "Value": 22.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 192000,
+                        "Value": 45.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 288000,
+                        "Value": 95.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 0,
+                        "Value": 0.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 60000,
+                        "Value": 0.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 120000,
+                        "Value": 8.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 192000,
+                        "Value": 12.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 288000,
+                        "Value": 12.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 0,
+                        "Value": -180.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 60000,
+                        "Value": -170.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 120000,
+                        "Value": -155.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 192000,
+                        "Value": -150.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 288000,
+                        "Value": -150.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 0,
+                        "Value": 0.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 60000,
+                        "Value": 0.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 120000,
+                        "Value": 4.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 192000,
+                        "Value": 0.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 288000,
+                        "Value": 0.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": []
+                  },
+                  {
+                    "Keys": []
+                  },
+                  {
+                    "Keys": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "Guid": "6AD13ACA05E4A6C80AAB830A03480462",
+        "Name": "FinaleCam_A",
+        "Class": "ACameraActor",
+        "Tracks": [
+          {
+            "Class": "UMovieScene3DTransformTrack",
+            "EvalDisabled": false,
+            "Sections": [
+              {
+                "Class": "UMovieScene3DTransformSection",
+                "Active": true,
+                "Completion": 0,
+                "Start": 0,
+                "End": 288000,
+                "Channels": [
+                  {
+                    "Keys": [
+                      {
+                        "Time": 0,
+                        "Value": 60.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 60000,
+                        "Value": 61.5,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 120000,
+                        "Value": 63.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 0,
+                        "Value": 58.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 60000,
+                        "Value": 59.5,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 120000,
+                        "Value": 61.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 0,
+                        "Value": 1.7,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 60000,
+                        "Value": 1.9,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 120000,
+                        "Value": 2.1,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 0,
+                        "Value": -17.57395625833441,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 60000,
+                        "Value": -32.03683599179655,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 120000,
+                        "Value": -77.77121134027131,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 0,
+                        "Value": 40.60129464500447,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 60000,
+                        "Value": 40.155999624919325,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 120000,
+                        "Value": 71.45489698055034,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 0,
+                        "Value": 0.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 60000,
+                        "Value": 0.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 120000,
+                        "Value": 0.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": []
+                  },
+                  {
+                    "Keys": []
+                  },
+                  {
+                    "Keys": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "Guid": "119330F43971D6A817C6F94451B91888",
+        "Name": "FinaleCam_B",
+        "Class": "ACameraActor",
+        "Tracks": [
+          {
+            "Class": "UMovieScene3DTransformTrack",
+            "EvalDisabled": false,
+            "Sections": [
+              {
+                "Class": "UMovieScene3DTransformSection",
+                "Active": true,
+                "Completion": 0,
+                "Start": 0,
+                "End": 288000,
+                "Channels": [
+                  {
+                    "Keys": [
+                      {
+                        "Time": 120000,
+                        "Value": 102.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 192000,
+                        "Value": 101.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 288000,
+                        "Value": 100.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 120000,
+                        "Value": 96.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 192000,
+                        "Value": 95.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 288000,
+                        "Value": 94.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 120000,
+                        "Value": 24.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 192000,
+                        "Value": 25.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 288000,
+                        "Value": 26.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 120000,
+                        "Value": -0.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 192000,
+                        "Value": -13.49908930266438,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 288000,
+                        "Value": -17.148902329567235,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 120000,
+                        "Value": -140.87019727033288,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 192000,
+                        "Value": -145.42954934759865,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 288000,
+                        "Value": -148.2724409859666,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": [
+                      {
+                        "Time": 120000,
+                        "Value": 0.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 192000,
+                        "Value": 0.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      },
+                      {
+                        "Time": 288000,
+                        "Value": 0.0,
+                        "Interp": 2,
+                        "TangentMode": 0,
+                        "Arrive": 0.0,
+                        "Leave": 0.0
+                      }
+                    ]
+                  },
+                  {
+                    "Keys": []
+                  },
+                  {
+                    "Keys": []
+                  },
+                  {
+                    "Keys": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Tracks": [
+      {
+        "Class": "UMovieSceneFadeTrack",
+        "EvalDisabled": false,
+        "Sections": [
+          {
+            "Class": "UMovieSceneFadeSection",
+            "Active": true,
+            "Completion": 0,
+            "Start": 0,
+            "End": 288000,
+            "Channels": [
+              {
+                "Keys": [
+                  {
+                    "Time": 0,
+                    "Value": 1.0,
+                    "Interp": 0,
+                    "TangentMode": 0,
+                    "Arrive": 0.0,
+                    "Leave": 0.0
+                  },
+                  {
+                    "Time": 19200,
+                    "Value": 0.0,
+                    "Interp": 0,
+                    "TangentMode": 0,
+                    "Arrive": 0.0,
+                    "Leave": 0.0
+                  },
+                  {
+                    "Time": 247200,
+                    "Value": 0.0,
+                    "Interp": 0,
+                    "TangentMode": 0,
+                    "Arrive": 0.0,
+                    "Leave": 0.0
+                  },
+                  {
+                    "Time": 288000,
+                    "Value": 1.0,
+                    "Interp": 0,
+                    "TangentMode": 0,
+                    "Arrive": 0.0,
+                    "Leave": 0.0
+                  }
+                ]
+              }
+            ],
+            "FadeColor": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "FadeAudio": false
+          }
+        ]
+      }
+    ],
+    "CameraCutTrack": {
+      "Class": "UMovieSceneCameraCutTrack",
+      "EvalDisabled": false,
+      "CanBlend": false,
+      "BlendTime": 0.5,
+      "Sections": [
+        {
+          "Class": "UMovieSceneCameraCutSection",
+          "Active": true,
+          "Completion": 0,
+          "Start": 0,
+          "End": 120000,
+          "Channels": [],
+          "Camera": "6AD13ACA05E4A6C80AAB830A03480462"
+        },
+        {
+          "Class": "UMovieSceneCameraCutSection",
+          "Active": true,
+          "Completion": 0,
+          "Start": 120000,
+          "End": 288000,
+          "Channels": [],
+          "Camera": "119330F43971D6A817C6F94451B91888"
+        }
+      ]
+    }
+  },
+  "BindingReferences": [
+    {
+      "Guid": "DB967F207C2AC22399EB8B6C38D39DD7",
+      "Actor": "EscapeHeli"
+    },
+    {
+      "Guid": "6AD13ACA05E4A6C80AAB830A03480462",
+      "Actor": "FinaleCam_A"
+    },
+    {
+      "Guid": "119330F43971D6A817C6F94451B91888",
+      "Actor": "FinaleCam_B"
+    }
+  ]
+}

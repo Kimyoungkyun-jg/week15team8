@@ -57,6 +57,9 @@ private:
 	UUserWidget* DeveloperOverlay = nullptr;
 	bool bShowPickupBounds = false;
 	ASaferoomVolume* EndedSaferoom = nullptr;   // 레벨이 소유한다. 지역이 끝난 세이프룸
+	class AHeliFinaleRadio* FinaleRadio = nullptr;   // 레벨이 소유한다. 피날레가 없는 맵이면 nullptr
+	bool bFinaleSearched = false;
+	float CreditsElapsed = 0.0f;   // 크레딧 단계가 된 뒤 흐른 시간
 	float StatsElapsed = 0.0f;
 	bool bStatsBlurApplied = false;
 	TMap<FString, int32> VisibilityBeforeDeath;

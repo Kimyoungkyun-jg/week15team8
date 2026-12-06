@@ -33,9 +33,19 @@ void UAnimInstance::UpdateAnimation(float DeltaSeconds)
 	// 변수를 먼저 갱신해야 노드가 이번 프레임 값(Speed 등)으로 상태와 가중치를 정한다.
 	NativeUpdateAnimation(DeltaSeconds);
 
+	if (RootNode && PendingStartTimeOffset > 0.0f)
+	{
+		const FRootMotionMovementParams SavedRootMotion = ExtractedRootMotion;
+		FAnimationUpdateContext WarmUpContext(this, PendingStartTimeOffset);
+		RootNode->Update(WarmUpContext);
+		NotifyQueue.Reset();
+		ExtractedRootMotion = SavedRootMotion;
+	}
+	PendingStartTimeOffset = 0.0f;
+
 	if (RootNode)
 	{
-		FAnimationUpdateContext Context(this, DeltaSeconds);
+		FAnimationUpdateContext Context(this, DeltaSeconds * PlayRateScale);
 		RootNode->Update(Context);
 	}
 }

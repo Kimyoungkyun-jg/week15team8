@@ -16,6 +16,7 @@
 #include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/World/PickupActor.h"
 #include "Game/World/SaferoomVolume.h"
+#include "Game/World/HeliFinaleRadio.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/PlayerController.h"
 #include "Math/MathUtility.h"
@@ -786,6 +787,34 @@ void AEscapeHUD::Tick(float DeltaTime)
 	SetShown(*Root, Survivor != nullptr);
 	SetDeathLayout(*Root, bDead);
 	if (!Survivor) return;
+
+	// 헬기 피날레: 화면 위쪽 목표 문구. 탈출 컷씬부터는 통계 화면만 남기고 HUD를 숨긴다
+	if (!bFinaleSearched && GetWorld())
+	{
+		bFinaleSearched = true;
+		FinaleRadio = AHeliFinaleRadio::Find(*GetWorld());
+	}
+	SetText(*Root, "FinaleObjective", FinaleRadio ? FinaleRadio->GetObjectiveText(Survivor) : FString());
+	if (FinaleRadio && FinaleRadio->IsCinematic())
+	{
+		// 탈출 컷씬이 끝나면 검은 화면에 크레딧을 한 번 페이드 인/아웃한다
+		const bool bCredits = FinaleRadio->GetPhase() == EHeliFinalePhase::Credits;
+		if (bCredits)
+		{
+			CreditsElapsed += DeltaTime;
+			if (UWidget* Credits = FindChild<UWidget>(*Root, "FinaleCredits"))
+				Credits->RenderOpacity = FinaleRadio->GetCreditsOpacity(CreditsElapsed);
+			for (UWidget* Child : Root->GetChildren())
+				SetShown(*Child, Child->WidgetName == "FinaleCredits");
+			return;
+		}
+		if (!EndedSaferoom && GetWorld()) EndedSaferoom = FindEndedSaferoom(*GetWorld());
+		if (EndedSaferoom) StatsElapsed += DeltaTime;
+		UpdateStatsScreen(*Root, *GetWorld(), EndedSaferoom, StatsElapsed);
+		for (UWidget* Child : Root->GetChildren())
+			SetShown(*Child, EndedSaferoom && Child->WidgetName == "StatsPanel");
+		return;
+	}
 
 	// 끝 세이프룸에 도착했으면 배경을 흐리고 통계를 차례로 보여 준다
 	if (!EndedSaferoom && GetWorld()) EndedSaferoom = FindEndedSaferoom(*GetWorld());

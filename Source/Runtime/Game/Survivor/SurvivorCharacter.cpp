@@ -293,16 +293,25 @@ void ASurvivorCharacter::InitializeReplicatedPresentation()
 	Super::InitializeReplicatedPresentation();
 }
 
+void ASurvivorCharacter::SetCinematicHidden(bool bHidden)
+{
+	if (bCinematicHidden == bHidden) return;
+	bCinematicHidden = bHidden;
+	UpdateLocalPresentation(GetController() && GetController()->IsLocalController());
+}
+
 void ASurvivorCharacter::UpdateLocalPresentation(bool bLocalPlayer)
 {
 	const bool bFirstPerson = bLocalPlayer && DebugViewMode == 0 && !bPinnedView && !IsSurvivorDead();
+	// 탈출 컷씬: 헬기에 탄 것으로 보고 3인칭 몸과 1인칭 모델을 모두 숨긴다
+	const bool bHideBody = bFirstPerson || bCinematicHidden;
 	if (USkeletalMeshComponent* Mesh = GetSkeletalMeshComponent())
 	{
-		if (Mesh->IsHiddenInGame() != bFirstPerson) Mesh->SetHiddenInGame(bFirstPerson);
+		if (Mesh->IsHiddenInGame() != bHideBody) Mesh->SetHiddenInGame(bHideBody);
 	}
-	if (WeaponMesh && WeaponMesh->IsHiddenInGame() != bFirstPerson)
-		WeaponMesh->SetHiddenInGame(bFirstPerson);
-	WeaponFeel->SetFirstPersonVisible(bFirstPerson);
+	if (WeaponMesh && WeaponMesh->IsHiddenInGame() != bHideBody)
+		WeaponMesh->SetHiddenInGame(bHideBody);
+	WeaponFeel->SetFirstPersonVisible(bFirstPerson && !bCinematicHidden);
 }
 
 void ASurvivorCharacter::TickClientPresentation(float DeltaTime)
