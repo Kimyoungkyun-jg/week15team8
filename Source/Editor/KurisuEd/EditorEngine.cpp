@@ -739,6 +739,43 @@ namespace
 						+ " Dead=" + (Tank->IsDead() ? "Y" : "N"));
 			});
 
+			// 자키 달리기: 걷기·달리기 클립의 골반 전진이 루트 모션으로 빠져, 메시가 캡슐 앞으로 달려 나갔다 되돌아오지 않는가
+			RunSingleArena("JockeyRun", [&](UWorld* World)
+			{
+				AZombieActor::bDebugSkipStalk = false;
+				const FTransform JockeyXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				const FTransform SurvivorXform(FRotator(0.0f, 0.0f, 0.0f), FVector(18.0f, 0.0f, 1.05f));
+				AJockeyZombie* Jockey = World->SpawnActor<AJockeyZombie>(NAME_None, &JockeyXform);
+				ATestCharacter* Survivor = World->SpawnActor<ATestCharacter>(NAME_None, &SurvivorXform);
+				(void)Survivor;
+				USkeletalMeshComponent* Mesh = Jockey->GetSkeletalMeshComponent();
+				const int32 Pelvis = Mesh ? Mesh->FindBoneIndex("bip_pelvis") : -1;
+				// 골반은 원래 캡슐 중심에서 조금 떨어져 있으므로(정지 자세에서도) 크기 자체가 아니라 달리는 동안의 흔들림 폭을 본다
+				float MinOffset = 1.0e9f;
+				float MaxOffset = 0.0f;
+				float MaxSpeed = 0.0f;
+				for (int32 Step = 0; Step < 80 && Jockey->GetAbilityPhase() == 0; ++Step)
+				{
+					World->Tick(0.025f);
+					FVector Vel = Jockey->GetVelocity(); Vel.Z = 0.0f;
+					MaxSpeed = FMath::Max(MaxSpeed, Vel.Size());
+					if (Pelvis >= 0 && Step > 10)
+					{
+						FVector Offset = Mesh->GetBoneWorldMatrix(Pelvis).TransformPosition(FVector(0.0f, 0.0f, 0.0f)) - Jockey->GetActorLocation();
+						Offset.Z = 0.0f;
+						MinOffset = FMath::Min(MinOffset, Offset.Size());
+						MaxOffset = FMath::Max(MaxOffset, Offset.Size());
+					}
+				}
+				AZombieActor::bDebugSkipStalk = true;
+				const float OffsetSwing = MaxOffset - MinOffset;
+				const bool bOk = Pelvis >= 0 && MaxSpeed > 1.0f && OffsetSwing < 0.3f;
+				RecordCheck("Single_JockeyRun", bOk,
+					FString("Pelvis=") + (Pelvis >= 0 ? "Y" : "N")
+						+ " MaxSpeed=" + std::to_string(MaxSpeed)
+						+ " PelvisOffset=" + std::to_string(MinOffset) + "~" + std::to_string(MaxOffset));
+			});
+
 			// 특수 감염자 간보기: 목표가 이쪽을 보는 동안에는 덤비지 않고 거리를 두다가, 등을 돌리면 덮친다
 			RunSingleArena("SpecialStalk", [&](UWorld* World)
 			{
