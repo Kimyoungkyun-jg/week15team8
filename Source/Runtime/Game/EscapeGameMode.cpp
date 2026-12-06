@@ -24,8 +24,11 @@
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "Engine/GameplayStatics.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include <cfloat>
 #include <random>
+#include <iterator>
 
 namespace
 {
@@ -231,19 +234,97 @@ void AEscapeGameMode::UpdateSaferoom(float DeltaTime)
 			if (Room->IsNear(Door->GetActorLocation(), 1.5f) && Door->IsOpen()) { bDoorsClosed = false; break; }
 		if (!bDoorsClosed) continue;
 
-		KRS_LOG(Info, "[Saferoom] Round ended in {} -> {}", Room->GetName(), Room->NextMapPath);
-		for (AActor* Actor : Level->GetActors())
-		{
-			auto* Survivor = Cast<ASurvivorCharacter>(Actor);
-			if (!Survivor) continue;
-			// 통계를 보는 동안 움직이거나 쏘지 못하게 한다
-			Survivor->SetRoundEndLocked(true);
-		}
-		Room->SetRoundEnded();
-		EndingSaferoom = Room;
-		RoundEndElapsed = 0.0f;
+		BeginRoundEnd(Room);
 		return;
 	}
+}
+
+void AEscapeGameMode::BeginRoundEnd(ASaferoomVolume* Room)
+{
+	UWorld* World = GetWorld();
+	ULevel* Level = World ? World->GetPersistentLevel() : nullptr;
+	if (!Room || !Level || !World->HasAuthority() || EndingSaferoom) return;
+
+	KRS_LOG(Info, "[Saferoom] Round ended in {} -> {}", Room->GetName(), Room->NextMapPath);
+	for (AActor* Actor : Level->GetActors())
+	{
+		auto* Survivor = Cast<ASurvivorCharacter>(Actor);
+		if (!Survivor) continue;
+		// 통계를 보는 동안 움직이거나 쏘지 못하게 한다
+		Survivor->SetRoundEndLocked(true);
+	}
+	Room->SetRoundEnded();
+	EndingSaferoom = Room;
+	RoundEndElapsed = 0.0f;
+}
+
+int32 AEscapeGameMode::SpawnFinaleHorde(const TArray<FVector>& Points, int32 CommonCount, int32 SpecialCount)
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority() || Points.IsEmpty()) return 0;
+
+	TArray<ASurvivorCharacter*> Players;
+	for (ULevel* Level : World->GetLevels())
+		if (Level)
+			for (AActor* Actor : Level->GetActors())
+				if (auto* Player = Cast<ASurvivorCharacter>(Actor); Player && !Player->IsSurvivorDead())
+					Players.Add(Player);
+
+	// 무리가 나올 바닥 높이를 찾을 때 생존자·좀비 캡슐은 무시한다
+	FCollisionQueryParams Params;
+	for (ULevel* Level : World->GetLevels())
+		if (Level)
+			for (AActor* Actor : Level->GetActors())
+				if (ACharacter* Character = Cast<ACharacter>(Actor))
+				{
+					Params.AddIgnoredComponent(Character->GetCapsuleComponent());
+					Params.AddIgnoredComponent(Character->GetSkeletalMeshComponent());
+				}
+
+	std::uniform_int_distribution<int32> PickPoint(0, Points.Num() - 1);
+	std::uniform_real_distribution<float> Jitter(-1.5f, 1.5f);
+	auto SpawnOne = [&](int32 Type)
+	{
+		const FVector Base = Points[PickPoint(SpawnRandom)] + FVector(Jitter(SpawnRandom), Jitter(SpawnRandom), 0.0f);
+		float GroundZ = Base.Z;
+		FHitResult Hit;
+		if (World->RaycastSingle(FRay{ Base + FVector(0.0f, 0.0f, 3.0f), FVector(0.0f, 0.0f, -1.0f) }, Hit,
+			6.0f, ECollisionChannel::Visibility, Params))
+			GroundZ = Hit.ImpactPoint.Z;
+		const FVector Location(Base.X, Base.Y, GroundZ + 0.90f);
+
+		ASurvivorCharacter* Nearest = nullptr;
+		float BestDistance = FLT_MAX;
+		for (ASurvivorCharacter* Player : Players)
+		{
+			const float Distance = (Player->GetActorLocation() - Location).SizeSquared();
+			if (Distance < BestDistance) { BestDistance = Distance; Nearest = Player; }
+		}
+		float Yaw = 0.0f;
+		if (Nearest)
+		{
+			const FVector To = Nearest->GetActorLocation() - Location;
+			Yaw = std::atan2(To.Y, To.X) * (180.0f / PI);
+		}
+		AZombieActor* Zombie = AcquireZombie(Type, FTransform(FRotator(0.0f, Yaw, 0.0f), Location));
+		if (!Zombie) return false;
+		// 피날레 무리는 보이지 않아도 생존자를 찾아 달려온다
+		Zombie->SetHordeMode(true);
+		if (Nearest) Zombie->AlertTo(Nearest);
+		return true;
+	};
+
+	// 피날레 특수 좀비는 탱크를 빼고 고른다 (스모커·헌터·스피터·차저·자키)
+	constexpr int32 FinaleSpecialTypes[] = { 1, 2, 3, 4, 6 };
+	std::uniform_int_distribution<int32> PickSpecial(0, static_cast<int32>(std::size(FinaleSpecialTypes)) - 1);
+	int32 Specials = 0;
+	for (int32 Index = 0; Index < SpecialCount; ++Index)
+		if (SpawnOne(FinaleSpecialTypes[PickSpecial(SpawnRandom)])) ++Specials;
+	int32 Commons = 0;
+	for (int32 Index = 0; Index < CommonCount; ++Index)
+		if (SpawnOne(0)) ++Commons;
+	KRS_LOG(Info, "[Finale] horde spawned common={} special={}", Commons, Specials);
+	return Commons + Specials;
 }
 
 void AEscapeGameMode::SaveSurvivorsForTravel()

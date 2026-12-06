@@ -28,6 +28,13 @@ public:
 	const FZombieWaveManager& GetWaveManager() const { return WaveManager; }
 	virtual void Logout(APlayerController* Exiting) override;
 
+	// 피날레 좀비 무리: Points 근처(바닥)에서 일반 CommonCount, 특수 SpecialCount를 내고
+	// 가장 가까운 생존자에게 바로 달려들게 한다. 실제로 낸 수를 돌려준다
+	int32 SpawnFinaleHorde(const TArray<FVector>& Points, int32 CommonCount, int32 SpecialCount);
+	// 지역 끝: 생존자를 멈추고 Room으로 모든 화면에 통계를 띄운 뒤 Room->NextMapPath로 보낸다
+	void BeginRoundEnd(class ASaferoomVolume* Room);
+	bool IsRoundEnding() const { return EndingSaferoom != nullptr; }
+
 private:
 	void ApplyPlayerSettings(APlayerController* Player);
 	// 맵을 옮기기 직전에 생존자별 증강·체력·인벤토리를 GameInstance에 저장한다
