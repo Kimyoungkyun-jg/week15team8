@@ -38,6 +38,7 @@ namespace
 	constexpr float CrosshairMinGap = 6.0f;
 	constexpr float CrosshairBarLength = 14.0f;
 	constexpr float HitMarkerTime = 0.15f;
+	constexpr float LowHealthVignetteIntensity = 0.5f;
 	constexpr float RespawnVignetteIntensity = 0.65f;
 	constexpr float AimVignetteIntensity = 1.2f;   // 정조준: 스코프처럼 가장자리를 강하게 어둡게 한다
 
@@ -140,7 +141,7 @@ namespace
 			const float TotalHealth = Health->GetTotalHealth();
 			Permanent = Maximum > 0.0f ? Health->GetHealth() / Maximum : 0.0f;
 			Total = Maximum > 0.0f ? TotalHealth / Maximum : 0.0f;
-			bDanger = TotalHealth < GameTuning::LowHealthThreshold;
+			bDanger = Survivor->IsLowHealth();
 			Value = std::format("{}", Round(TotalHealth));
 		}
 
@@ -690,7 +691,11 @@ void AEscapeHUD::Tick(float DeltaTime)
 	const float RespawnTime = bDead ? Survivor->GetRespawnTimeLeft() : 0.0f;
 	const UWeaponComponent* AimWeapon = Survivor ? Survivor->GetWeapon() : nullptr;
 	const bool bAimingScope = !bDead && AimWeapon && AimWeapon->IsAiming();
-	SetHudVignette(bAimingScope ? AimVignetteIntensity : (RespawnTime > 0.0f ? RespawnVignetteIntensity : 0.0f));
+	const bool bLowHealth = Survivor && Survivor->IsLowHealth();
+	float VignetteIntensity = bLowHealth ? LowHealthVignetteIntensity : 0.0f;
+	if (bAimingScope) VignetteIntensity = AimVignetteIntensity;
+	else if (RespawnTime > 0.0f) VignetteIntensity = RespawnVignetteIntensity;
+	SetHudVignette(VignetteIntensity);
 
 	SetShown(*Root, Survivor != nullptr);
 	if (!Survivor) return;

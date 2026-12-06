@@ -935,6 +935,12 @@ ELifeState ASurvivorCharacter::GetLifeState() const
 	return Health ? Health->GetState() : ELifeState::Alive;
 }
 
+bool ASurvivorCharacter::IsLowHealth() const
+{
+	return Health && Health->GetState() == ELifeState::Alive &&
+		Health->GetTotalHealth() < GameTuning::LowHealthThreshold;
+}
+
 bool ASurvivorCharacter::IsSurvivorDead() const
 {
 	return GetLifeState() == ELifeState::Dead;
@@ -1351,6 +1357,22 @@ void ASurvivorCharacter::StopHealMontage()
 
 // ---------------- 매 프레임 ----------------
 
+void ASurvivorCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutPOV)
+{
+	Super::CalcCamera(DeltaTime, OutPOV);
+
+	const APlayerController* PC = GetController();
+	FDepthOfFieldSettings& DOF = OutPOV.DepthOfField;
+	if (!PC || !PC->IsLocalController() || !IsLowHealth() || DOF.bEnabled) return;
+
+	// 카메라 설정에 직접 쓰지 않아 회복 시 원래 값으로 돌아간다.
+	DOF.bEnabled = true;
+	DOF.FocalDistance = 3.0f;
+	DOF.ApertureFStop = 1.2f;
+	DOF.NearMaxBlurRadius = 4.0f;
+	DOF.FarMaxBlurRadius = 5.0f;
+}
+
 void ASurvivorCharacter::UpdateMovementSpeed()
 {
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
@@ -1372,7 +1394,7 @@ void ASurvivorCharacter::UpdateMovementSpeed()
 
 	float Speed = bCrouching ? BaseCrouchMoveSpeed : BaseMoveSpeed;
 	Speed *= Stats->Get(EStat::MoveSpeed);
-	if (Health->GetTotalHealth() < GameTuning::LowHealthThreshold)
+	if (IsLowHealth())
 		Speed *= GameTuning::LowHealthSpeedScale;
 	if (HitSlowTimeLeft > 0.0f)
 		Speed *= GameTuning::ZombieHitSlowScale;

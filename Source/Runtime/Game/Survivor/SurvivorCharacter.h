@@ -44,6 +44,7 @@ class ASurvivorCharacter : public ACharacter
 
 public:
 	ASurvivorCharacter();
+	void CalcCamera(float DeltaTime, FMinimalViewInfo& OutPOV) override;
 
 	// ---------------- 입력: SurvivorPlayerController가 호출 ----------------
 	void OnPrimary(bool bDown);        // 좌클릭: 발사·휘두르기 / 나에게 회복 아이템 사용
@@ -98,6 +99,7 @@ public:
 	bool CanAct() const;
 	bool IsCrouching() const { return bCrouching; }
 	ELifeState GetLifeState() const;
+	bool IsLowHealth() const;
 	bool IsSurvivorDead() const override;
 	void TakeZombieDamage(int32 DamageAmount, AActor* DamageInstigator) override;
 
