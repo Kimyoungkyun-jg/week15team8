@@ -19,6 +19,8 @@ public:
 	void ThrowRock();
 
 protected:
+	const char* GetSpecialTuningName() const override { return "Tank"; }
+	void ApplySpecialAbilityTuning() override;
 	void UpdateMovement(float DeltaTime) override;
 	void TryPrimaryAttack(float DeltaTime) override;
 	void OnAbilityNotify(const FString& NotifyName) override;
@@ -26,6 +28,7 @@ protected:
 	void ResetPooledAbilityState() override;
 
 private:
+	int32 MeleeDamage = 2;
 	static constexpr int32 PhaseIdle = 0;
 	static constexpr int32 PhaseMelee = 1;
 	static constexpr int32 PhaseThrowingRock = 2;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "Core/EngineString.h"
 
 class AZombieWaveTrigger;
 class AZombieSpawnVolume;
@@ -20,6 +21,7 @@ namespace GameTuningLua
 
 	// 읽을 때마다 1씩 오른다. 값을 한 번만 복사해 두는 쪽(좀비 이동 속도 등)이 바뀌었는지 볼 때 쓴다
 	uint32_t GetVersion();
+	float GetSpecialZombieValue(const FString& Kind, const FString& Field, float DefaultValue);
 
 	// 현재 씬에 해당하는 Lua 트리거 볼륨 설정을 액터에 적용한다
 	bool ApplyToWaveTrigger(AZombieWaveTrigger& Trigger);

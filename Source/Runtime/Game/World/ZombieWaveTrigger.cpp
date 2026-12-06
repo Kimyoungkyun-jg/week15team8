@@ -41,10 +41,16 @@ bool AZombieWaveTrigger::IsPlayerInside(const FVector& PlayerLocation) const
 		TotalZombies < 0 || (TotalZombies == 0 && !HasSpecialSpawns()) ||
 		!std::isfinite(SpawnPerSecond) || SpawnPerSecond <= 0.0f)
 		return false;
+	if (bRequireExplicitActivation) return bActivationRequested;
 	const float Radius = TriggerSphere->GetScaledSphereRadius();
 	if (Radius <= 0.0f || (PlayerLocation - GetActorLocation()).SizeSquared() > Radius * Radius)
 		return false;
 	return true;
+}
+
+void AZombieWaveTrigger::RequestActivation()
+{
+	if (!bActivated && GetWorld() && GetWorld()->HasAuthority()) bActivationRequested = true;
 }
 
 void AZombieWaveTrigger::MarkActivated()

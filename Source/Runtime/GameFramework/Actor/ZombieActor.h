@@ -116,6 +116,8 @@ protected:
 	virtual void OnAbilityStateReplicated() {}
 	virtual void ReleaseActiveAbilityEffects() {}
 	virtual void ResetPooledAbilityState() {}
+	virtual const char* GetSpecialTuningName() const { return nullptr; }
+	virtual void ApplySpecialAbilityTuning() {}
 	// 죽을 때 몸이 터져 연기로 사라지는가 (스모커). false면 래그돌, 래그돌을 못 하면 Death 애니메이션
 	virtual bool UsesDeathBurst() const { return false; }
 
@@ -241,6 +243,7 @@ private:
 	int32 CommonAppearance = -1;
 	bool UsesEscapeGameTuning() const;
 	void ApplyGameTuning();
+	void ApplySpecialGameTuning();
 	void OnRightHandOverlap(UPrimitiveComponent* Self, AActor* OtherActor, UPrimitiveComponent* OtherComponent);
 	uint32 AppliedTuningVersion = 0;
 	bool bAttackLanded = false;

@@ -1,6 +1,7 @@
 #include "EnginePCH.h"
 #include "Game/World/HeliFinaleRadio.h"
 #include "Game/World/SaferoomVolume.h"
+#include "Game/World/ZombieWaveTrigger.h"
 #include "Game/EscapeGameMode.h"
 #include "Game/Survivor/InteractionComponent.h"
 #include "Game/Survivor/SurvivorCharacter.h"
@@ -224,6 +225,8 @@ bool AHeliFinaleRadio::GetInteraction(ASurvivorCharacter* User, FInteraction& Ou
 
 void AHeliFinaleRadio::StartHoldout()
 {
+	if (auto* Trigger = Cast<AZombieWaveTrigger>(FindActorNamed("AZombieWaveTrigger_0"));
+		Trigger && Trigger->WaveId == "Finale") Trigger->RequestActivation();
 	KRS_LOG(Info, "[Finale] radio used: holdout {}s", HoldoutDuration);
 	HordeTimer = HordeInterval;   // 무전하자마자 첫 무리가 온다
 	HordeCount = 0;

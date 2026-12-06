@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/TankZombie.h"
+#include "Game/GameTuningLua.h"
 #include "Components/ZombieVoiceComponent.h"
 #include "Components/CharacterMovementComponent.h"
 #include "Components/PathFollowingComponent.h"
@@ -7,6 +8,7 @@
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor/TankRockProjectile.h"
+#include <cmath>
 
 ATankZombie::ATankZombie()
 {
@@ -27,6 +29,21 @@ ATankZombie::ATankZombie()
 		"Animations/Tank.animblueprint",
 		FVector(0.0115f, 0.0115f, 0.0115f),
 		FVector(0.0f, 0.0f, -1.0f));
+}
+
+void ATankZombie::ApplySpecialAbilityTuning()
+{
+	const auto Value = [](const char* Field, float Default)
+	{
+		return GameTuningLua::GetSpecialZombieValue("Tank", Field, Default);
+	};
+	RockMinRange = Value("RockMinRange", RockMinRange);
+	RockMaxRange = Value("RockMaxRange", RockMaxRange);
+	RockThrowSpeed = Value("RockThrowSpeed", RockThrowSpeed);
+	RockCooldown = Value("RockCooldown", RockCooldown);
+	MeleeHitRange = Value("MeleeHitRange", MeleeHitRange);
+	MeleeKnockbackStrength = Value("MeleeKnockbackStrength", MeleeKnockbackStrength);
+	MeleeDamage = static_cast<int32>(std::lround(Value("MeleeDamage", static_cast<float>(MeleeDamage))));
 }
 
 void ATankZombie::ChooseAttack()
@@ -125,7 +142,7 @@ void ATankZombie::ApplyMeleeHit()
 			continue;
 		}
 
-		Survivor->TakeZombieMeleeDamage(2, this);
+		Survivor->TakeZombieMeleeDamage(MeleeDamage, this);
 		if (!Survivor->IsSurvivorDead())
 		{
 			const FVector KnockDir = ((HorizDir.SizeSquared() > SMALL_NUMBER ? HorizDir : Forward) + FVector(0.0f, 0.0f, 0.4f)).GetSafeNormal();
