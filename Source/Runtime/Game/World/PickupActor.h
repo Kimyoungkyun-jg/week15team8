@@ -6,6 +6,7 @@
 
 class UBoxComponent;
 class UStaticMeshComponent;
+class UParticleSystemComponent;
 class UWorld;
 
 enum class EPickupType : uint8
@@ -29,6 +30,7 @@ class APickupActor : public AInteractableActor
 public:
 	APickupActor();
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaTime) override;
 
 	virtual bool GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction) override;
 	bool CanInteract(const ASurvivorCharacter& User) const override;
@@ -58,9 +60,14 @@ private:
 	void UpdateInteractBoxBounds();
 	void SnapToGround();
 	void Take(ASurvivorCharacter* User);
+	void ApplyAugmentVisual();   // 번개 메시·발광 재질·스파크 파티클 (Type이 Augment가 된 뒤 한 번)
 
 	UStaticMeshComponent* MeshComponent = nullptr;
 	UBoxComponent* InteractBox = nullptr;   // 작은 바닥 픽업(구급상자·진통제·아드레날린)도 안정적으로 조준되도록 하는 전용 충돌 박스
+	UParticleSystemComponent* AugmentSparks = nullptr;
+	bool bAugmentVisualApplied = false;
+	FRotator AugmentBaseRotation;
+	float AugmentSpinTime = 0.0f;
 	TArray<uint32> TakenBy;
 	UPROPERTY(Replicated)
 	int32 TakenByMask = 0;
