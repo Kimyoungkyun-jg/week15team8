@@ -27,6 +27,7 @@ public:
 		const std::function<bool(int32, const FVector&, const FVector&)>& SpawnSpecial);
 	void UpdateGoals(const TArray<FVector>& Players, const FNavigationSystem& Navigation, float DeltaTime);
 	const FZombieDataStore& GetZombieData() const { return Zombies; }
+	int32 GetPendingSpecialCount() const;
 	FZombieDataStore& GetZombieData() { return Zombies; }
 	const FZombieHitQuery& GetHitQuery() const { return HitQuery; }
 	const FZombieSplineSystem& GetSplines() const { return Splines; }

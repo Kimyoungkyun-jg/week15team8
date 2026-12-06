@@ -117,6 +117,15 @@ void FZombieWaveManager::DrawDebug(FLineBatcher& Lines) const
 		}
 }
 
+int32 FZombieWaveManager::GetPendingSpecialCount() const
+{
+	int32 Count = 0;
+	for (const FActiveWave& Wave : Waves)
+		for (int32 Remaining : Wave.SpecialRemaining)
+			Count += std::min(std::max(0, Remaining), 100 - Count);
+	return Count;
+}
+
 void FZombieWaveManager::UpdateGoals(const TArray<FVector>& Players,
 	const FNavigationSystem& Navigation, float DeltaTime)
 {

@@ -27,7 +27,7 @@
 
 namespace
 {
-	constexpr int32 ZombiePoolCapacity[] = { 100, 10, 10, 10, 10, 10 };
+	constexpr int32 ZombiePoolCapacity[] = { 100, 100, 100, 100, 100, 100 };
 	std::mt19937 SpawnRandom(std::random_device{}());
 	UClass* GetZombieClass(int32 Type)
 	{
@@ -137,7 +137,8 @@ void AEscapeGameMode::Tick(float DeltaTime)
 	int32 WaveCombatActors = 0;
 	for (const FZombieData& Zombie : WaveManager.GetZombieData().GetAll())
 		if (Zombie.bAlive && Zombie.CombatActor) ++WaveCombatActors;
-	const int32 AvailableWaveSlots = FMath::Max(0, 100 - (ActivePooledActors - WaveCombatActors));
+	const int32 AvailableWaveSlots = FMath::Max(0, 100 - (ActivePooledActors - WaveCombatActors) -
+		WaveManager.GetPendingSpecialCount());
 	ZombieLODManager.Tick(DeltaTime, WaveManager.GetZombieData(), WaveManager.GetSplines(),
 		AlivePlayers, AvailableWaveSlots, [this](const FZombieData& Zombie)
 		{
