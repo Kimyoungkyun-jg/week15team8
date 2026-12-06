@@ -852,6 +852,29 @@ namespace
 			};
 			RunRagdollCheck.operator()<AJockeyZombie>("Jockey");
 			RunRagdollCheck.operator()<ASpitterZombie>("Spitter");
+			// 스트롱 스트롱 밀치기: 위 대각선으로 떠서 6m 앞에 떨어지는가 (일반 밀치기는 낮게 미끄러진다)
+			RunSingleArena("StrongShove", [&](UWorld* World)
+			{
+				const FTransform SpawnXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				AZombieActor* Zombie = World->SpawnActor<AZombieActor>(NAME_None, &SpawnXform);
+				for (int32 Step = 0; Step < 20; ++Step) World->Tick(0.025f);
+				const FVector Start = Zombie->GetActorLocation();
+				Zombie->Stun(1.0f, FVector(6.0f, 0.0f, 0.0f), true);
+				float PeakRise = 0.0f;
+				for (int32 Step = 0; Step < 80; ++Step)
+				{
+					World->Tick(0.025f);
+					PeakRise = FMath::Max(PeakRise, Zombie->GetActorLocation().Z - Start.Z);
+				}
+				const FVector End = Zombie->GetActorLocation();
+				const float Travel = FVector(End.X - Start.X, End.Y - Start.Y, 0.0f).Size();
+				const bool bRose = PeakRise > 1.0f;
+				const bool bTraveled = Travel > 4.5f;
+				const bool bLanded = std::abs(End.Z - Start.Z) < 0.3f;
+				RecordCheck("Single_StrongShove", bRose && bTraveled && bLanded,
+					"PeakRise=" + std::to_string(PeakRise) + " Travel=" + std::to_string(Travel)
+						+ " EndDZ=" + std::to_string(End.Z - Start.Z));
+			});
 
 			// 좀비 목소리: 종류별 폴더에서 소리를 찾고, 알아채면 사건 소리를 복제 값(VoiceCue)으로 남긴다
 			RunSingleArena("ZombieVoice", [&](UWorld* World)

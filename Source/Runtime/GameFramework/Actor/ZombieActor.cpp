@@ -1606,7 +1606,7 @@ void AZombieActor::OnRep_AbilityState()
 	OnAbilityStateReplicated();
 }
 
-void AZombieActor::Stun(float Seconds, const FVector& Push)
+void AZombieActor::Stun(float Seconds, const FVector& Push, bool bLaunchUpward)
 {
 	if (!HasServerAuthority() || IsDead() || !std::isfinite(Seconds) || Seconds <= 0.0f) return;
 	StopZombieClimb();
@@ -1619,11 +1619,25 @@ void AZombieActor::Stun(float Seconds, const FVector& Push)
 	Horizontal.Z = 0.0f;
 	const float Distance = Horizontal.Size();
 	if (!std::isfinite(Distance) || Distance <= 0.001f) return;
-	// 짧게 띄워서 AirTime 동안 Distance만큼 날아가게 한다 (착지 후 약간 미끄러짐)
-	constexpr float AirTime = 0.3f;
 	constexpr float Gravity = 9.81f;
-	FVector LaunchVelocity = Horizontal * (1.0f / AirTime);
-	LaunchVelocity.Z = Gravity * AirTime * 0.5f;
+	FVector LaunchVelocity;
+	if (bLaunchUpward)
+	{
+		// 45도 포물선: 수평·수직 속도가 같고, 비행 거리 = 2v²/g 이므로 v = sqrt(g·Distance/2)
+		// (6m면 v ≈ 5.4m/s, 최고 높이 ≈ 1.5m, 체공 ≈ 1.1초)
+		const float Speed = std::sqrt(Gravity * Distance * 0.5f);
+		LaunchVelocity = Horizontal * (Speed / Distance);
+		LaunchVelocity.Z = Speed;
+		// 공중에서 깨어나지 않게 착지 직후까지 기절을 늘린다
+		StunTimeLeft = FMath::Max(StunTimeLeft, 2.0f * Speed / Gravity + 0.3f);
+	}
+	else
+	{
+		// 짧게 띄워서 AirTime 동안 Distance만큼 날아가게 한다 (착지 후 약간 미끄러짐)
+		constexpr float AirTime = 0.3f;
+		LaunchVelocity = Horizontal * (1.0f / AirTime);
+		LaunchVelocity.Z = Gravity * AirTime * 0.5f;
+	}
 	if (UCharacterMovementComponent* Movement = GetCharacterMovement()) Movement->Launch(LaunchVelocity);
 }
 
