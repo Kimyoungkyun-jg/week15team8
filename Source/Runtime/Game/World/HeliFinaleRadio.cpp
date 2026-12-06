@@ -166,6 +166,23 @@ ASaferoomVolume* AHeliFinaleRadio::FindEscapeZone() const
 	return Cast<ASaferoomVolume>(FindActorNamed(EscapeZoneName));
 }
 
+void AHeliFinaleRadio::BeginEscape()
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority() || Phase != EHeliFinalePhase::HeliWaiting) return;
+	// 컷씬 동안은 조작도 피해도 받지 않는다 (탑승한 것으로 본다)
+	ForEachActor(*World, [](AActor* Actor)
+	{
+		if (auto* Survivor = Cast<ASurvivorCharacter>(Actor))
+		{
+			Survivor->SetRoundEndLocked(true);
+			if (USurvivorHealthComponent* Health = Survivor->GetHealth()) Health->SetGodMode(true);
+		}
+	});
+	PhaseDuration = GetSequenceDuration(EscapeSequence, FallbackEscapeDuration);
+	SetPhase(EHeliFinalePhase::Escaping);
+}
+
 bool AHeliFinaleRadio::AreAllSurvivorsInside(const FVector& Center, const FVector& Extent) const
 {
 	const UWorld* World = GetWorld();
@@ -312,24 +329,8 @@ void AHeliFinaleRadio::TickServer(float DeltaTime)
 		if (PhaseElapsed >= PhaseDuration) SetPhase(EHeliFinalePhase::HeliWaiting);
 		break;
 	case EHeliFinalePhase::HeliWaiting:
-	{
-		const ASaferoomVolume* Zone = FindEscapeZone();
-		if (Zone && AreAllSurvivorsInside(Zone->GetActorLocation(), Zone->BoxExtent))
-		{
-			// 컷씬 동안은 조작도 피해도 받지 않는다 (탑승한 것으로 본다)
-			ForEachActor(*GetWorld(), [](AActor* Actor)
-			{
-				if (auto* Survivor = Cast<ASurvivorCharacter>(Actor))
-				{
-					Survivor->SetRoundEndLocked(true);
-					if (USurvivorHealthComponent* Health = Survivor->GetHealth()) Health->SetGodMode(true);
-				}
-			});
-			PhaseDuration = GetSequenceDuration(EscapeSequence, FallbackEscapeDuration);
-			SetPhase(EHeliFinalePhase::Escaping);
-		}
+		// 탈출 완료 판정과 영상 시작은 GameMode가 처리한다.
 		break;
-	}
 	case EHeliFinalePhase::Escaping:
 		if (PhaseElapsed >= PhaseDuration)
 		{
@@ -475,10 +476,8 @@ bool AHeliFinaleRadio::ApplyPhasePresentation(int32 NewPhase)
 	{
 		bEscapeSequenceStarted = true;
 		SetSurvivorsCinematic(true);
-
-		// 중도 참가 등으로 크레딧 이후 단계부터 받으면 탈출 시퀀스 마지막 프레임(검은 화면)으로 바로 맞춘다
-		const bool bJumpToEnd = NewPhase >= EHeliFinalePhase::Credits;
-		bStartedSequence = PlaySequence(EscapeSequence, true, bJumpToEnd);
+		// 도착 시퀀스는 되돌리지 않고 버리고, 탈출 시퀀스는 GameMode의 멀티캐스트가 재생한다.
+		ReleaseSequence(false);
 	}
 
 	return bStartedSequence;

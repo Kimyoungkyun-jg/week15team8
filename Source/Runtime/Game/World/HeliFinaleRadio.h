@@ -26,9 +26,9 @@ namespace EHeliFinalePhase
 //   1. 살아 있는 생존자가 모두 광장(PlazaCenter ± PlazaExtent) 안에 있으면 무전기를 쓸 수 있다
 //   2. 무전 후 HoldoutDuration 동안 HordeInterval마다 FinaleHordeSpawn* 지점에서 좀비 무리가 나온다
 //   3. 시간이 다 되면 헬기(HeliActorName)가 ArriveSequence로 날아와 광장 위에 뜬다
-//   4. 살아 있는 생존자가 모두 탈출 영역(EscapeZoneName의 ASaferoomVolume)에 들어오면 EscapeSequence 컷씬
+//   4. GameMode가 살아 있는 생존자 전원의 탈출 영역 진입을 확인하고 EscapeSequence 컷씬을 멀티캐스트한다
 //   5. 컷씬이 끝나면 탈출 영역 볼륨으로 통계 화면을 띄우고 NextMapPath(로비)로 이동한다
-// 서버가 단계를 정해 복제하고, 헬기·시퀀스·생존자 숨김은 각 머신이 단계를 보고 직접 재생한다.
+// 서버가 단계를 정해 복제하고, 헬기 도착·생존자 숨김은 각 머신이 단계를 보고 처리한다.
 UCLASS()
 class AHeliFinaleRadio : public AInteractableActor
 {
@@ -48,6 +48,8 @@ public:
 	bool GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction) override;
 
 	int32 GetPhase() const { return Phase; }
+	ASaferoomVolume* GetEscapeZone() const { return FindEscapeZone(); }
+	void BeginEscape();
 	// 컷씬 중이면 HUD를 숨긴다
 	bool IsCinematic() const { return Phase >= EHeliFinalePhase::Escaping; }
 	// 화면 위쪽 목표 문구 (없으면 빈 문자열)

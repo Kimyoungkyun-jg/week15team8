@@ -10,6 +10,7 @@
 #include "Game/World/ZombieSpawnPoint.h"
 #include "Game/World/SaferoomDoorActor.h"
 #include "Game/World/SaferoomVolume.h"
+#include "Game/World/HeliFinaleRadio.h"
 #include "Game/World/ZombieWaveTrigger.h"
 #include "Game/ZombieCrowdPresenter.h"
 #include "LevelSequence/LevelSequenceActor.h"
@@ -64,6 +65,11 @@ void AEscapeGameMode::BeginPlay()
 	if (GetWorld() && GetWorld()->HasAuthority())
 		CrowdPresenter = Cast<AZombieCrowdPresenter>(GetWorld()->SpawnActor(AZombieCrowdPresenter::StaticClass()));
 	if (GetWorld()) ApplyPlayerSettings(GetWorld()->GetPlayerController());
+	// 에디터에서 맵을 직접 실행하면 로비의 BeginIntroTravel이 호출되지 않는다.
+	if (UWorld* World = GetWorld(); World && World->HasAuthority() && !World->IsNetServer())
+		if (auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(World));
+			!Instance || !Instance->IsIntroPending())
+			if (FindIntroSequenceActor()) StartIntroSequence();
 }
 
 UClass* AEscapeGameMode::GetDefaultPawnClass() const
@@ -94,8 +100,6 @@ ALevelSequenceActor* AEscapeGameMode::FindIntroSequenceActor() const
 {
 	UWorld* World = GetWorld();
 	if (!World) return nullptr;
-	ALevelSequenceActor* FallbackManual = nullptr;
-	ALevelSequenceActor* FallbackAny = nullptr;
 	for (ULevel* Level : World->GetLevels())
 	{
 		if (!Level) continue;
@@ -105,13 +109,9 @@ ALevelSequenceActor* AEscapeGameMode::FindIntroSequenceActor() const
 			if (!SequenceActor) continue;
 			if (!IntroSequenceActorName.empty() && SequenceActor->GetName() == IntroSequenceActorName)
 				return SequenceActor;
-			if (!SequenceActor->bAutoPlay && !FallbackManual)
-				FallbackManual = SequenceActor;
-			if (!FallbackAny)
-				FallbackAny = SequenceActor;
 		}
 	}
-	return FallbackManual ? FallbackManual : FallbackAny;
+	return nullptr;
 }
 
 void AEscapeGameMode::StartIntroSequence()
@@ -119,6 +119,14 @@ void AEscapeGameMode::StartIntroSequence()
 	if (bIntroStarted || !GetWorld() || !GetWorld()->HasAuthority()) return;
 	bIntroStarted = true;
 	KRS_LOG(Info, "[Intro] All players arrived. Starting intro sequence from GameMode.");
+	if (AGameSession* Session = GetGameSession())
+		for (int32 Index = 0; Index < AGameSession::MaxPlayers; ++Index)
+		{
+			const FGameSessionPlayerSlot& Slot = Session->GetSlot(Index);
+			if (!Slot.bOccupied) continue;
+			if (ASurvivorCharacter* Survivor = Cast<ASurvivorCharacter>(Slot.Controller ? Slot.Controller->GetPawn() : nullptr))
+				Survivor->SetIntroLocked(true);
+		}
 
 	const FVector IntroZombies[] = {
 		{ 55.0f, 50.0f, 1.5f }, { 58.0f, 53.0f, 1.5f },
@@ -298,6 +306,24 @@ void AEscapeGameMode::UpdateSaferoom(float DeltaTime)
 		}
 		return;
 	}
+	if (AHeliFinaleRadio* Radio = AHeliFinaleRadio::Find(*World);
+		Radio && Radio->GetPhase() == EHeliFinalePhase::HeliWaiting)
+	{
+		if (ASaferoomVolume* Zone = Radio->GetEscapeZone())
+		{
+			bool bHasSurvivor = false;
+			bool bAllInside = true;
+			for (ULevel* SearchLevel : World->GetLevels())
+				if (SearchLevel)
+					for (AActor* Actor : SearchLevel->GetActors())
+						if (auto* Survivor = Cast<ASurvivorCharacter>(Actor); Survivor && !Survivor->IsSurvivorDead())
+						{
+							bHasSurvivor = true;
+							if (!Zone->IsInside(Survivor->GetActorLocation())) bAllInside = false;
+						}
+			if (bHasSurvivor && bAllInside) StartOutroSequence(*Radio);
+		}
+	}
 
 	TArray<ASaferoomVolume*> EndRooms;
 	TArray<ASurvivorCharacter*> Survivors;
@@ -326,6 +352,27 @@ void AEscapeGameMode::UpdateSaferoom(float DeltaTime)
 		BeginRoundEnd(Room);
 		return;
 	}
+}
+
+void AEscapeGameMode::StartOutroSequence(AHeliFinaleRadio& Radio)
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority() || Radio.GetPhase() != EHeliFinalePhase::HeliWaiting) return;
+	ALevelSequenceActor* Outro = nullptr;
+	for (ULevel* Level : World->GetLevels())
+		if (Level)
+			for (AActor* Actor : Level->GetActors())
+				if (auto* Sequence = Cast<ALevelSequenceActor>(Actor);
+					Sequence && Sequence->GetName() == "L4DCity2Outro")
+					Outro = Sequence;
+	if (Outro && Outro->LevelSequenceAsset != Radio.EscapeSequence)
+		KRS_LOG(Warning, "[Finale] outro actor asset differs from radio setting: {} / {}",
+			Outro->LevelSequenceAsset, Radio.EscapeSequence);
+	if (Outro && !Outro->GetSequencePlayer() && !Outro->InitializePlayer()) Outro = nullptr;
+	Radio.BeginEscape();
+	if (Radio.GetPhase() != EHeliFinalePhase::Escaping) return;
+	if (Outro) Outro->MulticastPlay();
+	else KRS_LOG(Warning, "[Finale] L4DCity2Outro sequence actor is missing or invalid");
 }
 
 void AEscapeGameMode::BeginRoundEnd(ASaferoomVolume* Room)
