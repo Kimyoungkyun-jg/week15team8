@@ -102,26 +102,26 @@
         "Properties": {
           "WidgetName": "Roster0",
           "Anchors": {
-            "X": 0.5,
-            "Y": 0,
-            "Z": 0.5,
-            "W": 0
+            "X": 0.02,
+            "Y": 0.455,
+            "Z": 0.36,
+            "W": 0.455
           },
           "Offsets": {
             "X": 0,
-            "Y": 270,
-            "Z": 820,
-            "W": 62
+            "Y": 0,
+            "Z": 0,
+            "W": 46
           },
           "AlignmentX": 0.5,
-          "AlignmentY": 0.0,
+          "AlignmentY": 0.5,
           "bAutoSize": false,
           "ZOrder": 0,
           "Visibility": 3,
           "RenderOpacity": 1.0,
-          "Text": "user1",
+          "Text": "빈 자리",
           "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json",
-          "FontSize": 31,
+          "FontSize": 26,
           "ColorAndOpacity": {
             "R": 0.94,
             "G": 0.96,
@@ -136,26 +136,26 @@
         "Properties": {
           "WidgetName": "Roster1",
           "Anchors": {
-            "X": 0.5,
-            "Y": 0,
-            "Z": 0.5,
-            "W": 0
+            "X": 0.64,
+            "Y": 0.455,
+            "Z": 0.98,
+            "W": 0.455
           },
           "Offsets": {
             "X": 0,
-            "Y": 345,
-            "Z": 820,
-            "W": 62
+            "Y": 0,
+            "Z": 0,
+            "W": 46
           },
           "AlignmentX": 0.5,
-          "AlignmentY": 0.0,
+          "AlignmentY": 0.5,
           "bAutoSize": false,
           "ZOrder": 0,
           "Visibility": 3,
           "RenderOpacity": 1.0,
-          "Text": "",
+          "Text": "빈 자리",
           "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json",
-          "FontSize": 31,
+          "FontSize": 26,
           "ColorAndOpacity": {
             "R": 0.94,
             "G": 0.96,
@@ -170,26 +170,26 @@
         "Properties": {
           "WidgetName": "Roster2",
           "Anchors": {
-            "X": 0.5,
-            "Y": 0,
-            "Z": 0.5,
-            "W": 0
+            "X": 0.02,
+            "Y": 0.925,
+            "Z": 0.36,
+            "W": 0.925
           },
           "Offsets": {
             "X": 0,
-            "Y": 420,
-            "Z": 820,
-            "W": 62
+            "Y": 0,
+            "Z": 0,
+            "W": 46
           },
           "AlignmentX": 0.5,
-          "AlignmentY": 0.0,
+          "AlignmentY": 0.5,
           "bAutoSize": false,
           "ZOrder": 0,
           "Visibility": 3,
           "RenderOpacity": 1.0,
-          "Text": "",
+          "Text": "빈 자리",
           "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json",
-          "FontSize": 31,
+          "FontSize": 26,
           "ColorAndOpacity": {
             "R": 0.94,
             "G": 0.96,
@@ -204,26 +204,26 @@
         "Properties": {
           "WidgetName": "Roster3",
           "Anchors": {
-            "X": 0.5,
-            "Y": 0,
-            "Z": 0.5,
-            "W": 0
+            "X": 0.64,
+            "Y": 0.925,
+            "Z": 0.98,
+            "W": 0.925
           },
           "Offsets": {
             "X": 0,
-            "Y": 495,
-            "Z": 820,
-            "W": 62
+            "Y": 0,
+            "Z": 0,
+            "W": 46
           },
           "AlignmentX": 0.5,
-          "AlignmentY": 0.0,
+          "AlignmentY": 0.5,
           "bAutoSize": false,
           "ZOrder": 0,
           "Visibility": 3,
           "RenderOpacity": 1.0,
-          "Text": "",
+          "Text": "빈 자리",
           "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json",
-          "FontSize": 31,
+          "FontSize": 26,
           "ColorAndOpacity": {
             "R": 0.94,
             "G": 0.96,
@@ -239,14 +239,14 @@
           "WidgetName": "CharacterButton0",
           "Anchors": {
             "X": 0.5,
-            "Y": 0.5,
+            "Y": 0,
             "Z": 0.5,
-            "W": 0.5
+            "W": 0
           },
           "Offsets": {
-            "X": -285,
-            "Y": 58,
-            "Z": 170,
+            "X": -133,
+            "Y": 480,
+            "Z": 246,
             "W": 56
           },
           "AlignmentX": 0.5,
@@ -318,14 +318,14 @@
           "WidgetName": "CharacterButton1",
           "Anchors": {
             "X": 0.5,
-            "Y": 0.5,
+            "Y": 0,
             "Z": 0.5,
-            "W": 0.5
+            "W": 0
           },
           "Offsets": {
-            "X": -95,
-            "Y": 58,
-            "Z": 170,
+            "X": 133,
+            "Y": 480,
+            "Z": 246,
             "W": 56
           },
           "AlignmentX": 0.5,
@@ -397,14 +397,14 @@
           "WidgetName": "CharacterButton2",
           "Anchors": {
             "X": 0.5,
-            "Y": 0.5,
+            "Y": 0,
             "Z": 0.5,
-            "W": 0.5
+            "W": 0
           },
           "Offsets": {
-            "X": 95,
-            "Y": 58,
-            "Z": 170,
+            "X": -133,
+            "Y": 548,
+            "Z": 246,
             "W": 56
           },
           "AlignmentX": 0.5,
@@ -476,14 +476,14 @@
           "WidgetName": "CharacterButton3",
           "Anchors": {
             "X": 0.5,
-            "Y": 0.5,
+            "Y": 0,
             "Z": 0.5,
-            "W": 0.5
+            "W": 0
           },
           "Offsets": {
-            "X": 285,
-            "Y": 58,
-            "Z": 170,
+            "X": 133,
+            "Y": 548,
+            "Z": 246,
             "W": 56
           },
           "AlignmentX": 0.5,
@@ -560,10 +560,10 @@
             "W": 0
           },
           "Offsets": {
-            "X": -370,
-            "Y": 640,
-            "Z": 470,
-            "W": 68
+            "X": -256,
+            "Y": 606,
+            "Z": 354,
+            "W": 62
           },
           "AlignmentX": 0.0,
           "AlignmentY": 0.0,
@@ -589,10 +589,10 @@
             "W": 0
           },
           "Offsets": {
-            "X": 120,
-            "Y": 640,
-            "Z": 250,
-            "W": 68
+            "X": 114,
+            "Y": 606,
+            "Z": 142,
+            "W": 62
           },
           "AlignmentX": 0.0,
           "AlignmentY": 0.0,

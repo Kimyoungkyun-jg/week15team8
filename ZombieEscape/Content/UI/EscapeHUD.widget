@@ -21,19 +21,17 @@
         },
         "Children": [
           {
-            "Class": "UTextBlock",
+            "Class": "UImage",
             "Properties": {
               "WidgetName": "CreditsTitle",
               "Anchors": { "X": 0.5, "Y": 0.5, "Z": 0.5, "W": 0.5 },
-              "Offsets": { "X": 0, "Y": -190, "Z": 1200, "W": 80 },
+              "Offsets": { "X": 0, "Y": -232, "Z": 570, "W": 190 },
               "AlignmentX": 0.5,
               "AlignmentY": 0.5,
               "Visibility": 3,
-              "bAutoSize": false,
-              "Text": "<WE ARE HERE>",
-              "FontSize": 64,
-              "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 },
-              "Justification": 1
+              "TexturePath": "Content/UI/Menu/WeAreHere.png",
+              "bPreserveAspectRatio": true,
+              "ColorAndOpacity": { "R": 1, "G": 1, "B": 1, "A": 1 }
             }
           },
           {
@@ -1803,7 +1801,7 @@
         "Properties": {
           "WidgetName": "ControlsGuideHint",
           "Anchors": { "X": 1, "Y": 0, "Z": 1, "W": 0 },
-          "Offsets": { "X": -32, "Y": 84, "Z": 176, "W": 40 },
+          "Offsets": { "X": -32, "Y": 84, "Z": 300, "W": 40 },
           "AlignmentX": 1,
           "Visibility": 3
         },
@@ -1826,7 +1824,7 @@
               "Anchors": { "X": 0, "Y": 0, "Z": 1, "W": 1 },
               "Offsets": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
               "Visibility": 3,
-              "Text": "Tab  조작 방법",
+              "Text": "F1 조작 방법   Tab 증강",
               "FontSize": 21,
               "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
               "Justification": 1
