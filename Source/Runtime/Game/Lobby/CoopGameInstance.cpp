@@ -143,15 +143,21 @@ void UCoopGameInstance::TickSession(float DeltaTime)
 	if (bIntroPending && !bIntroStartDispatched && Flow == ESessionFlow::Playing)
 	{
 		UWorld* World = GetWorld();
+		constexpr float IntroArrivalTimeout = 15.0f;
+		IntroWaitElapsed += DeltaTime;
 		if (World && World->HasAuthority())
 		{
-			constexpr float IntroArrivalTimeout = 15.0f;
-			IntroWaitElapsed += DeltaTime;
 			if (IntroWaitElapsed >= IntroArrivalTimeout)
 			{
 				KRS_LOG(Warning, "[Intro] Arrival wait timed out. Expected={} Arrived={}", IntroExpectedPlayers, IntroArrivedPlayers);
 				DispatchIntroStartToGameMode();
 			}
+		}
+		else if (IntroWaitElapsed >= IntroArrivalTimeout + 5.0f)
+		{
+			// 서버 시작 신호를 받지 못한 클라이언트가 로딩 화면에 갇히지 않게 해제한다
+			KRS_LOG(Warning, "[Intro] Client intro start wait timed out.");
+			FinishIntro();
 		}
 	}
 }
@@ -245,6 +251,15 @@ void UCoopGameInstance::OnClientWorldReady(uint32 PlayerId, const FString& MapId
 	NotifyIntroPlayerArrived(PlayerId);
 }
 
+void UCoopGameInstance::OnSequencePlayed(ALevelSequenceActor* Actor)
+{
+	(void)Actor;
+	if (bIntroPending)
+	{
+		bIntroStartDispatched = true;
+	}
+}
+
 void UCoopGameInstance::OnSequenceStopped(ALevelSequenceActor* Actor)
 {
 	(void)Actor;
@@ -253,6 +268,11 @@ void UCoopGameInstance::OnSequenceStopped(ALevelSequenceActor* Actor)
 	{
 		FinishIntro();
 	}
+}
+
+bool UCoopGameInstance::ShouldKeepLoadingScreen() const
+{
+	return bIntroPending && !bIntroStartDispatched && Flow == ESessionFlow::Playing;
 }
 
 void UCoopGameInstance::LeaveLobby()

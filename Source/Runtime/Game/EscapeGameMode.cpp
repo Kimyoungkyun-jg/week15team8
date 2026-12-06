@@ -290,7 +290,11 @@ void AEscapeGameMode::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	if (!GetWorld() || !GetWorld()->HasAuthority()) return;
 	if (UCoopGameInstance* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
-		if (Instance->IsIntroPending()) return;
+		if (Instance->IsIntroPending())
+		{
+			if (CrowdPresenter) CrowdPresenter->SetZombies(WaveManager.GetZombieData());
+			return;
+		}
 	GameTuningLua::Update();
 	const uint32 Version = GameTuningLua::GetVersion();
 	if (Version != AppliedTuningVersion)
@@ -319,7 +323,7 @@ void AEscapeGameMode::Tick(float DeltaTime)
 	WaveManager.Tick(DeltaTime, [this](int32 Type, const FVector& Position, const FVector& Direction)
 		{
 			const float Yaw = std::atan2(Direction.Y, Direction.X) * (180.0f / PI);
-			return AcquireZombie(Type, FTransform(FRotator(0.0f, Yaw, 0.0f), Position)) != nullptr;
+			return AcquireZombie(Type, FTransform(FRotator(0.0f, Yaw, 0.0f), Position));
 		});
 	int32 ActivePooledActors = 0;
 	for (ULevel* Level : GetWorld()->GetLevels())

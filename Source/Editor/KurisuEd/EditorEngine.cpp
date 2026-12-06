@@ -2614,7 +2614,8 @@ void UEditorEngine::DrawPIEGameClient(FWorldContext& Context)
 {
 	FGameViewportClient* GameClient = Context.GameViewport.get();
 	if (!GameClient) return;
-	if (Context.bShowingLoadingScreen)
+	const bool bHoldLoadingScreen = Context.OwningGameInstance && Context.OwningGameInstance->ShouldKeepLoadingScreen();
+	if (Context.bShowingLoadingScreen || bHoldLoadingScreen)
 	{
 		if (UIRenderer)
 			GetLoadingScreen().Draw(GameClient->GetColorTarget(), *UIRenderer);

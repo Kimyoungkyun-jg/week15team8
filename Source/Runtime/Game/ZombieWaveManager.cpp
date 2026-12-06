@@ -105,6 +105,34 @@ bool FZombieWaveManager::StartWave(AZombieWaveTrigger& Trigger, const TArray<AZo
 	return true;
 }
 
+bool FZombieWaveManager::SpawnAmbientZombie(const FVector& Position, float YawDegrees)
+{
+	if (!std::isfinite(Position.X) || !std::isfinite(Position.Y) || !std::isfinite(Position.Z) ||
+		!std::isfinite(YawDegrees) || Zombies.GetAliveCount() >= FZombieDataStore::MaxAliveZombies)
+	{
+		return false;
+	}
+	const float MoveSpeed = std::isfinite(GameTuning::ZombieWalkSpeed) && GameTuning::ZombieWalkSpeed > 0.0f
+		? GameTuning::ZombieWalkSpeed : 4.0f;
+	const float HealthValue = GameTuning::ZombieMaxHealth;
+	const int32 Health = std::isfinite(HealthValue)
+		? static_cast<int32>(std::lround(std::clamp(HealthValue, 1.0f, 1000000.0f))) : 100;
+	const FZombieHandle Handle = Zombies.Create(Position, Health, MoveSpeed);
+	FZombieData* Zombie = Zombies.Find(Handle);
+	if (!Zombie) return false;
+	const float SpeedVariation = 0.90f + static_cast<float>((Handle.Index * 17u) % 5u) * 0.05f;
+	Zombie->MoveSpeed = MoveSpeed * SpeedVariation;
+	Zombie->LOD = EZombieLOD::Crowd;
+	Zombie->WaveId = 0;
+	Zombie->PathId = 0;
+	Zombie->Velocity = FVector::ZeroVector;
+	const float YawRad = YawDegrees * (PI / 180.0f);
+	Zombie->FacingDirection = FVector(std::cos(YawRad), std::sin(YawRad), 0.0f);
+	// 걷기 포즈의 서 있는 프레임으로 고정
+	Zombie->AnimationPhase = 0.0f;
+	return true;
+}
+
 void FZombieWaveManager::DrawDebug(FLineBatcher& Lines) const
 {
 	Splines.DrawDebug(Lines);
@@ -171,7 +199,7 @@ void FZombieWaveManager::UpdateGoals(const TArray<FVector>& Players,
 }
 
 void FZombieWaveManager::Tick(float DeltaTime,
-	const std::function<bool(int32, const FVector&, const FVector&)>& SpawnSpecial)
+	const std::function<AZombieActor*(int32, const FVector&, const FVector&)>& SpawnSpecial)
 {
 	if (!std::isfinite(DeltaTime) || DeltaTime <= 0.0f) return;
 	PathFailureLogCooldown = std::max(0.0f, PathFailureLogCooldown - DeltaTime);
@@ -218,6 +246,12 @@ void FZombieWaveManager::Tick(float DeltaTime,
 		if (!Snapshot.bAlive || Snapshot.bDropping || Snapshot.LOD == EZombieLOD::Combat) continue;
 		if (FZombieData* Zombie = Zombies.Find(Snapshot.Handle))
 		{
+			// 정지한 대기 군중은 서 있는 포즈 유지
+			if (Zombie->PathId == 0 && Zombie->Velocity.SizeSquared() < 0.01f)
+			{
+				Zombie->AnimationPhase = 0.0f;
+				continue;
+			}
 			// 핸들마다 0.9~1.1배로 박자를 달리해 군중이 같이 움직이지 않게 한다
 			const float SpeedRatio = Zombie->MoveSpeed > 0.01f
 				? std::clamp(Zombie->Velocity.Size() / Zombie->MoveSpeed, 0.25f, 1.15f) : 0.25f;
@@ -271,14 +305,21 @@ void FZombieWaveManager::Tick(float DeltaTime,
 			if (bPendingSpecial && Wave.SpecialSpawnCooldown <= 0.0f && SpawnSpecial)
 			{
 				const FVector Right(-Direction.Y, Direction.X, 0.0f);
-				const FVector SpecialPosition = Position + Right.GetSafeNormal() *
+				const FVector LateralOffset = Right.GetSafeNormal() *
 					(static_cast<float>(Wave.SpecialSpawned % 5 - 2) * 0.55f);
+				const FVector SpecialLanding = Position + LateralOffset;
+				const bool bRoofDrop = Wave.Points[SpawnPointIndex]->bDropFromRoof;
+				const FVector SpecialStart = bRoofDrop
+					? Wave.DropStarts[SpawnPointIndex] + LateralOffset : SpecialLanding;
 				bool bSpawnedSpecial = false;
 				for (uint32 Attempt = 0; Attempt < Wave.SpecialRemaining.size(); ++Attempt)
 				{
 					const uint32 TypeIndex = (Wave.NextSpecialType + Attempt) % Wave.SpecialRemaining.size();
-					if (Wave.SpecialRemaining[TypeIndex] <= 0 ||
-						!SpawnSpecial(static_cast<int32>(TypeIndex + 1), SpecialPosition, Direction)) continue;
+					if (Wave.SpecialRemaining[TypeIndex] <= 0) continue;
+					AZombieActor* Special = SpawnSpecial(static_cast<int32>(TypeIndex + 1), SpecialStart, Direction);
+					if (!Special) continue;
+					Special->StartWaveEntry(bRoofDrop, SpecialStart, SpecialLanding, Wave.Routes[SpawnPointIndex]);
+					if (bRoofDrop) Wave.DropSpawnCooldowns[SpawnPointIndex] = 0.35f;
 					--Wave.SpecialRemaining[TypeIndex];
 					Wave.NextSpecialType = (TypeIndex + 1) % Wave.SpecialRemaining.size();
 					++Wave.SpecialSpawned;

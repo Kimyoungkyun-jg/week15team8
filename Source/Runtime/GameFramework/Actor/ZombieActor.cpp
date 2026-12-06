@@ -83,7 +83,10 @@ namespace
 	constexpr float ZombieClimbBlockerAheadMax = 1.15f;
 	constexpr float ZombieClimbBlockerSideSqMax = 0.65f * 0.65f;
 	constexpr float ZombieClimbProgressMargin = 0.12f;
-	constexpr float ZombieClimbSupportRadius = 0.90f;
+	constexpr float ZombieClimbSupportRadius = 0.55f;
+	constexpr float ZombieClimbStepUpReach = 0.80f;
+	constexpr float ZombieClimbGroundGrace = 0.65f;
+	constexpr float ZombieClimbFallGravityScale = 1.4f;
 	constexpr float ZombieClimbSameLayerHeight = 0.75f;
 	constexpr float ZombieClimbSameLayerGap = 0.55f;
 
@@ -255,6 +258,7 @@ bool AZombieActor::CanLeaveCombatLOD() const
 void AZombieActor::DeactivateToPool()
 {
 	if (!HasServerAuthority() || !bPoolManaged || !bPooledActive) return;
+	StopWaveEntry();
 	StopZombieClimb();
 	ReleaseActiveAbilityEffects();
 	SetAbilityState(0, nullptr);
@@ -288,6 +292,7 @@ void AZombieActor::ActivateFromPool(const FTransform& SpawnTransform)
 	NextPerceptionTime = 0.0f;
 	bHordeMode = false;
 	bAttackLanded = false;
+	StopWaveEntry();
 	StopZombieClimb();
 	SetAbilityState(0, nullptr);
 	EnterSpecialAIState(ESpecialAIState::Stalk);
@@ -834,6 +839,7 @@ void AZombieActor::StopZombieClimb()
 {
 	ClimbBlockedTime = 0.0f;
 	bHasClimbCheckLocation = false;
+	bClimbSupported = false;
 	if (!bClimbingZombies) return;
 	bClimbingZombies = false;
 	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
@@ -874,7 +880,9 @@ bool AZombieActor::UpdateZombieClimb(float DeltaTime, const FVector& TargetDirec
 	bool bHasFrontBlocker = false;
 	bool bHasStoppedFrontBlocker = false;
 	bool bHasUnderfootSupport = false;
-	float SupportBaseZ = -std::numeric_limits<float>::infinity();
+	float FrontBlockerBaseZ = -std::numeric_limits<float>::infinity();
+	float UnderfootBaseZ = -std::numeric_limits<float>::infinity();
+	float NearestBlockerHorizDist = std::numeric_limits<float>::infinity();
 	FVector SameLayerPush = FVector::ZeroVector;
 
 	for (AZombieActor* Other : ActiveZombies)
@@ -902,6 +910,13 @@ bool AZombieActor::UpdateZombieClimb(float DeltaTime, const FVector& TargetDirec
 			}
 		}
 
+		// 바닥에 서 있거나 지지받는 좀비만 발판으로 인정
+		const UCharacterMovementComponent* OtherMove = Other->GetCharacterMovement();
+		const bool bOtherStable = Other->bClimbingZombies
+			? Other->bClimbSupported
+			: (!OtherMove || OtherMove->IsMovingOnGround());
+		if (!bOtherStable) continue;
+
 		// 목표에 더 가까운 전방 좀비만 막힘으로 판정
 		if (TargetDirection.SizeSquared() > 0.001f)
 		{
@@ -915,13 +930,14 @@ bool AZombieActor::UpdateZombieClimb(float DeltaTime, const FVector& TargetDirec
 				DeltaZ >= -0.55f && DeltaZ <= 1.35f)
 			{
 				bHasFrontBlocker = true;
+				NearestBlockerHorizDist = std::min(NearestBlockerHorizDist, HorizDist);
 				const FVector OtherVel = Other->GetVelocity();
 				const float OtherForwardSpeed = OtherVel.X * TargetDirection.X + OtherVel.Y * TargetDirection.Y;
 				if (OtherForwardSpeed < WalkSpeed * ZombieClimbBlockerSlowRatio || Other->bClimbingZombies)
 				{
 					bHasStoppedFrontBlocker = true;
 				}
-				SupportBaseZ = std::max(SupportBaseZ, OtherPos.Z);
+				FrontBlockerBaseZ = std::max(FrontBlockerBaseZ, OtherPos.Z);
 			}
 		}
 
@@ -929,14 +945,15 @@ bool AZombieActor::UpdateZombieClimb(float DeltaTime, const FVector& TargetDirec
 		if (HorizDist < ZombieClimbSupportRadius && DeltaZ <= -0.25f && DeltaZ >= -1.50f)
 		{
 			bHasUnderfootSupport = true;
-			SupportBaseZ = std::max(SupportBaseZ, OtherPos.Z);
+			UnderfootBaseZ = std::max(UnderfootBaseZ, OtherPos.Z);
 		}
 	}
 
 	if (!bClimbingZombies)
 	{
 		// 실제로 막혀 전진 속도가 크게 떨어졌을 때만 등반 시작
-		if (bHasStoppedFrontBlocker && HorizontalDistance > StopDistance &&
+		if (bHasStoppedFrontBlocker && NearestBlockerHorizDist <= ZombieClimbStepUpReach &&
+			HorizontalDistance > StopDistance &&
 			ActualForwardSpeed < WalkSpeed * ZombieClimbBlockedSpeedRatio)
 		{
 			ClimbBlockedTime += DeltaTime;
@@ -963,7 +980,8 @@ bool AZombieActor::UpdateZombieClimb(float DeltaTime, const FVector& TargetDirec
 		GroundParams);
 	if (!bFoundGround)
 	{
-		Movement->GravityScale = SavedClimbGravityScale;
+		bClimbSupported = false;
+		Movement->GravityScale = SavedClimbGravityScale * ZombieClimbFallGravityScale;
 		Movement->AirControl = SavedClimbAirControl;
 		if (Movement->IsMovingOnGround())
 		{
@@ -975,15 +993,21 @@ bool AZombieActor::UpdateZombieClimb(float DeltaTime, const FVector& TargetDirec
 
 	const float GroundCenterZ = GroundHit.ImpactPoint.Z + ZombieCapsuleHalfHeight;
 	const float MaxStackZ = GroundCenterZ + ZombieClimbMaxHeight;
+	const bool bNearGround = MyPos.Z <= GroundCenterZ + ZombieClimbGroundGrace;
 	const bool bReachedTargetColumn = HorizontalDistance <= StopDistance && TargetPos.Z <= MyPos.Z + 0.6f;
-	const bool bSupported = (bHasFrontBlocker || bHasUnderfootSupport) && !bReachedTargetColumn;
+	// 공중에서는 발밑 지지가 있어야 유지
+	const bool bCanStepUp = bHasFrontBlocker && NearestBlockerHorizDist <= ZombieClimbStepUpReach &&
+		(bNearGround || bHasUnderfootSupport);
+	const bool bSupported = (bHasUnderfootSupport || bCanStepUp) && !bReachedTargetColumn;
 
 	if (bSupported)
 	{
+		bClimbSupported = true;
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
 		Movement->SetMovementMode(ECharacterMovementMode::Falling);
 		Movement->GravityScale = 0.0f;
 		Movement->AirControl = 0.0f;
+		const float SupportBaseZ = bCanStepUp ? std::max(UnderfootBaseZ, FrontBlockerBaseZ) : UnderfootBaseZ;
 		const float DesiredZ = std::clamp(SupportBaseZ + ZombieClimbLayerStep, GroundCenterZ, MaxStackZ);
 		const float ErrorZ = DesiredZ - MyPos.Z;
 		const float VelZ = FMath::Clamp(ErrorZ * 6.0f, -ZombieClimbDownSpeed, ZombieClimbUpSpeed);
@@ -1006,9 +1030,17 @@ bool AZombieActor::UpdateZombieClimb(float DeltaTime, const FVector& TargetDirec
 	}
 
 	// 지지 상실 시 중력 낙하 후 착지하면 복귀
-	Movement->GravityScale = SavedClimbGravityScale;
+	const bool bJustLostSupport = bClimbSupported;
+	bClimbSupported = false;
+	Movement->GravityScale = SavedClimbGravityScale * ZombieClimbFallGravityScale;
 	Movement->AirControl = SavedClimbAirControl;
-	if (Movement->IsMovingOnGround())
+	if (bJustLostSupport)
+	{
+		if (Movement->Velocity.Z > 0.0f) Movement->Velocity.Z = 0.0f;
+		Movement->Velocity.X *= 0.35f;
+		Movement->Velocity.Y *= 0.35f;
+	}
+	if (Movement->IsMovingOnGround() || MyPos.Z <= GroundCenterZ + 0.10f)
 	{
 		StopZombieClimb();
 		return false;
@@ -1412,6 +1444,7 @@ void AZombieActor::Tick(float DeltaTime)
 	}
 
 	AttackTimer = FMath::Max(0.0f, AttackTimer - DeltaTime);
+	if (UpdateWaveRoofDrop(DeltaTime)) return;
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	if (IsStunned() || bDebugFreezeAI)
 	{
@@ -1426,6 +1459,7 @@ void AZombieActor::Tick(float DeltaTime)
 		if (Movement && Movement->IsMovingOnGround() && !Movement->IsLaunchActive()) Movement->StopMovementImmediately();
 		return;
 	}
+	if (UpdateWaveWaypoints(DeltaTime)) return;
 
 	ACharacter* const PreviousTarget = Target;
 	Target = FindTarget();
@@ -1573,9 +1607,111 @@ void AZombieActor::OnRep_VoiceCue()
 	VoiceComponent->Play(static_cast<EZombieVoice>(Kind));
 }
 
+void AZombieActor::StartWaveEntry(bool bDropFromRoof, const FVector& InDropStart,
+	const FVector& InDropLanding, const TArray<FVector>& InWaypoints)
+{
+	if (!HasServerAuthority()) return;
+	StopWaveEntry();
+	SetHordeMode(true);
+	WaveWaypoints = InWaypoints;
+	NextWaveWaypointIndex = 0;
+	if (!bDropFromRoof || InDropStart.Z - InDropLanding.Z < 0.5f) return;
+
+	const float ExtraHeight = CapsuleComponent ? FMath::Max(0.0f, CapsuleComponent->CapsuleHalfHeight - 0.85f) : 0.0f;
+	RoofDropStart = InDropStart + FVector(0.0f, 0.0f, ExtraHeight);
+	RoofDropLanding = InDropLanding + FVector(0.0f, 0.0f, ExtraHeight);
+	RoofDropElapsed = 0.0f;
+	RoofDropDuration = std::sqrt(2.0f * (RoofDropStart.Z - RoofDropLanding.Z) / 9.81f);
+	bRoofDropping = true;
+
+	if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->StopMovementImmediately();
+		Movement->SetComponentTickEnabled(false);
+	}
+	if (USceneComponent* Root = GetRootComponent())
+		Root->SetWorldLocation(RoofDropStart, false, ETeleportType::TeleportPhysics);
+	FaceTargetHorizontal(RoofDropLanding);
+}
+
+void AZombieActor::StopWaveEntry()
+{
+	if (bRoofDropping)
+	{
+		bRoofDropping = false;
+		if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+		{
+			if (bPooledActive) Movement->SetComponentTickEnabled(true);
+			Movement->StopMovementImmediately();
+		}
+	}
+	RoofDropElapsed = 0.0f;
+	RoofDropDuration = 0.0f;
+	WaveWaypoints.Empty();
+	NextWaveWaypointIndex = 0;
+}
+
+bool AZombieActor::UpdateWaveRoofDrop(float DeltaTime)
+{
+	if (!bRoofDropping) return false;
+	RoofDropElapsed = std::min(RoofDropDuration, RoofDropElapsed + DeltaTime);
+	const float Alpha = RoofDropDuration > 0.001f ? RoofDropElapsed / RoofDropDuration : 1.0f;
+	FVector Position = RoofDropStart + (RoofDropLanding - RoofDropStart) * Alpha;
+	Position.Z = RoofDropStart.Z + (RoofDropLanding.Z - RoofDropStart.Z) * Alpha * Alpha;
+	if (USceneComponent* Root = GetRootComponent())
+		Root->SetWorldLocation(Position, false, ETeleportType::TeleportPhysics);
+	FaceTargetHorizontal(RoofDropLanding);
+	if (RoofDropElapsed >= RoofDropDuration)
+	{
+		bRoofDropping = false;
+		if (USceneComponent* Root = GetRootComponent())
+			Root->SetWorldLocation(RoofDropLanding, false, ETeleportType::TeleportPhysics);
+		if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+		{
+			Movement->SetComponentTickEnabled(true);
+			Movement->StopMovementImmediately();
+		}
+	}
+	return true;
+}
+
+bool AZombieActor::UpdateWaveWaypoints(float DeltaTime)
+{
+	if (NextWaveWaypointIndex >= WaveWaypoints.Num()) return false;
+	// 경로 이동 중 가까운 생존자를 시야에 포착하면 즉시 전투로 전환한다
+	if (ACharacter* Spotted = FindTarget(); Spotted && CanSee(Spotted, 144.0f))
+	{
+		WaveWaypoints.Empty();
+		NextWaveWaypointIndex = 0;
+		return false;
+	}
+	while (NextWaveWaypointIndex < WaveWaypoints.Num())
+	{
+		FVector Delta = WaveWaypoints[NextWaveWaypointIndex] - GetActorLocation();
+		Delta.Z = 0.0f;
+		if (Delta.SizeSquared() <= 4.0f)
+		{
+			++NextWaveWaypointIndex;
+			continue;
+		}
+		break;
+	}
+	if (NextWaveWaypointIndex >= WaveWaypoints.Num())
+	{
+		WaveWaypoints.Empty();
+		NextWaveWaypointIndex = 0;
+		return false;
+	}
+	MoveTowardLocation(WaveWaypoints[NextWaveWaypointIndex], DeltaTime);
+	FaceMovementDirection(DeltaTime);
+	return true;
+}
+
 void AZombieActor::OnDeath(AActor* Killer)
 {
 	(void)Killer;
+	StopWaveEntry();
 	StopZombieClimb();
 	CorpseLifeRemaining = CorpseLifetimeSeconds;
 	ReleaseActiveAbilityEffects();

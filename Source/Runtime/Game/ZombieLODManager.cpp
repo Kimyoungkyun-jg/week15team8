@@ -34,7 +34,7 @@ void FZombieLODManager::Tick(float DeltaTime, FZombieDataStore& Zombies, const F
 	const auto Demote = [](FZombieData& Zombie)
 		{
 			Zombie.Position = Zombie.CombatActor->GetActorLocation();
-			Zombie.Velocity = Zombie.CombatActor->GetVelocity();
+			Zombie.Velocity = Zombie.PathId == 0 ? FVector::ZeroVector : Zombie.CombatActor->GetVelocity();
 			const float YawRad = Zombie.CombatActor->GetActorRotation().Yaw * (PI / 180.0f);
 			Zombie.FacingDirection = FVector(std::cos(YawRad), std::sin(YawRad), 0.0f);
 			Zombie.Health = Zombie.CombatActor->GetHealth();

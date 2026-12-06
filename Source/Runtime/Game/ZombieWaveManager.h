@@ -23,8 +23,9 @@ public:
 	bool StartWave(AZombieWaveTrigger& Trigger, const TArray<AZombieSpawnPoint*>& Points,
 		const TArray<AZombieWaveWaypoint*>& Waypoints,
 		const FVector& Goal, const FNavigationSystem& Navigation);
+	bool SpawnAmbientZombie(const FVector& Position, float YawDegrees);
 	void Tick(float DeltaTime,
-		const std::function<bool(int32, const FVector&, const FVector&)>& SpawnSpecial);
+		const std::function<AZombieActor*(int32, const FVector&, const FVector&)>& SpawnSpecial);
 	void UpdateGoals(const TArray<FVector>& Players, const FNavigationSystem& Navigation, float DeltaTime);
 	const FZombieDataStore& GetZombieData() const { return Zombies; }
 	int32 GetPendingSpecialCount() const;

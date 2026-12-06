@@ -24,7 +24,7 @@ Tuning = {
 
     -- 좀비
     ZombieMaxHealth = 30,
-    ZombieAttackDamage = 5,
+    ZombieAttackDamage = 3,
     ZombieDetectionRadius = 15,     -- 이 안의 생존자는 보지 않아도 알아챈다 (기척)
     ZombieSightRadius = 35,         -- 앞쪽 시야각 안에서 가리는 것 없이 보이면 알아챈다
     ZombieSightHalfAngleDeg = 75,   -- 시야 반각
@@ -69,7 +69,7 @@ Tuning = {
 -- 서버가 적용하고 액터 상태를 클라이언트에 복제한다. 게임 중 저장하면 살아 있는 특수 좀비에도 다시 적용된다.
 SpecialZombies = {
     Smoker = {
-        MaxHealth = 40, DetectionRadius = 22, AttackRadius = 2.0, AttackCooldown = 1.6, WalkSpeed = 3.8,
+        MaxHealth = 100, DetectionRadius = 22, AttackRadius = 2.0, AttackCooldown = 1.6, WalkSpeed = 3.8,
         BulletHitLaunchStrength = 10, RagdollBulletImpulseStrength = 3,
         StalkMinRange = 10, StalkMaxRange = 15, StalkTimeMin = 1.5, StalkTimeMax = 3.5,
         StalkGiveUpTime = 7, StalkOpportunityDot = 0.5, EngageTimeout = 3, RetreatTime = 1.5, RetreatMaxTime = 5,
@@ -120,7 +120,7 @@ SpecialZombies = {
         MeleeDamage = 20, RockImpactDamage = 50, RockSplashRadius = 2.4, RockKnockbackStrength = 12,
     },
     Jockey = {
-        MaxHealth = 700, DetectionRadius = 20, AttackRadius = 1.8, AttackCooldown = 1.2, WalkSpeed = 5.2,
+        MaxHealth = 70, DetectionRadius = 20, AttackRadius = 1.8, AttackCooldown = 1.2, WalkSpeed = 5.2,
         BulletHitLaunchStrength = 10, RagdollBulletImpulseStrength = 3,
         StalkMinRange = 5, StalkMaxRange = 8, StalkTimeMin = 1.5, StalkTimeMax = 3.5,
         StalkGiveUpTime = 7, StalkOpportunityDot = 0.5, EngageTimeout = 3, RetreatTime = 1.5, RetreatMaxTime = 5,
@@ -158,15 +158,15 @@ Items = {
 -- 항목: WaveId, TotalZombies, SpawnPerSecond, Radius(m), SmokerCount, HunterCount, SpitterCount, ChargerCount, TankCount, JockeyCount
 ZombieTriggers = {
 	L4DCity = {
-		WaveTrigger_CityHorde = { WaveId = "CityHorde", TotalZombies = 50, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 1, HunterCount = 1, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
-		WaveTrigger_Wave2     = { WaveId = "Wave2",     TotalZombies = 50, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
-		WaveTrigger_Wave2_1   = { WaveId = "Wave3",     TotalZombies = 50, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
-		AZombieWaveTrigger_0 = { WaveId = "Wave4",     TotalZombies = 200, SpawnPerSecond = 30.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
-		WaveTrigger_Wave5     = { WaveId = "Wave5",     TotalZombies = 50,  SpawnPerSecond = 10.0, Radius = 9.0,  SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
+		WaveTrigger_CityHorde = { WaveId = "CityHorde", TotalZombies = 100, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 1, HunterCount = 1, SpitterCount = 1, ChargerCount = 1, TankCount = 0, JockeyCount = 0 },
+		WaveTrigger_Wave2     = { WaveId = "Wave2",     TotalZombies = 100, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 1, SpitterCount = 1, ChargerCount = 1, TankCount = 0, JockeyCount = 1 },
+		WaveTrigger_Wave2_1   = { WaveId = "Wave3",     TotalZombies = 100, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 1, HunterCount = 0, SpitterCount = 1, ChargerCount = 0, TankCount = 1, JockeyCount = 0 },
+		AZombieWaveTrigger_0 = { WaveId = "Wave4",     TotalZombies = 200, SpawnPerSecond = 30.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 2, ChargerCount = 0, TankCount = 1, JockeyCount = 1 },
+		WaveTrigger_Wave5     = { WaveId = "Wave5",     TotalZombies = 100,  SpawnPerSecond = 10.0, Radius = 9.0,  SmokerCount = 2, HunterCount = 0, SpitterCount = 1, ChargerCount = 0, TankCount = 1, JockeyCount = 1 },
 	},
 	L4DCity2 = {
 		AZombieWaveTrigger_0 = { WaveId = "Finale", TotalZombies = 1000, SpawnPerSecond = 10.0, Radius = 18.0, SmokerCount = 3, HunterCount = 3, SpitterCount = 5, ChargerCount = 5, TankCount = 5, JockeyCount = 3 },
-		AZombieWaveTrigger_1 = { WaveId = "Wave1",  TotalZombies = 100,  SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
+		AZombieWaveTrigger_1 = { WaveId = "Wave1",  TotalZombies = 100,  SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 2, SpitterCount = 1, ChargerCount = 0, TankCount = 0, JockeyCount = 1 },
 	},
 }
 

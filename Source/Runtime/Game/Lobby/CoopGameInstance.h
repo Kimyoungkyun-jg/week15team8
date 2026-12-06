@@ -16,7 +16,9 @@ public:
 	void PrepareWorldTravel() override;
 	void OnWorldLoaded(const FString& MapPath) override;
 	void OnClientWorldReady(uint32 PlayerId, const FString& MapId) override;
+	void OnSequencePlayed(class ALevelSequenceActor* Actor) override;
 	void OnSequenceStopped(class ALevelSequenceActor* Actor) override;
+	bool ShouldKeepLoadingScreen() const override;
 	void CreateLobby(uint16 Port = 7777);
 	void FindLobby(uint16 Port);
 	void JoinByAddress(const FString& Address, uint16 Port);

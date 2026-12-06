@@ -56,6 +56,9 @@ public:
 	void AlertTo(ACharacter* Source);
 	// 웨이브(호드) 좀비는 시야·소리와 상관없이 가까운 생존자에게 달려든다
 	void SetHordeMode(bool bInHorde) { bHordeMode = bInHorde; }
+	// 웨이브 스폰 시 옥상 낙하와 경유점 경로를 따라 합류하도록 설정한다
+	void StartWaveEntry(bool bDropFromRoof, const FVector& InDropStart, const FVector& InDropLanding,
+		const TArray<FVector>& InWaypoints);
 	float GetBulletHitLaunchStrength() const { return BulletHitLaunchStrength; }
 	float GetRagdollBulletImpulseStrength() const { return RagdollBulletImpulseStrength; }
 	int32 GetAbilityPhase() const { return AbilityPhase; }
@@ -249,10 +252,21 @@ private:
 	bool UpdateZombieClimb(float DeltaTime, const FVector& TargetDirection, float HorizontalDistance, float StopDistance);
 	void StartZombieClimb();
 	void StopZombieClimb();
+	void StopWaveEntry();
+	bool UpdateWaveRoofDrop(float DeltaTime);
+	bool UpdateWaveWaypoints(float DeltaTime);
 	uint32 AppliedTuningVersion = 0;
 	bool bAttackLanded = false;
 	float CorpseLifeRemaining = -1.0f;
+	bool bRoofDropping = false;
+	FVector RoofDropStart = FVector::ZeroVector;
+	FVector RoofDropLanding = FVector::ZeroVector;
+	float RoofDropElapsed = 0.0f;
+	float RoofDropDuration = 0.0f;
+	TArray<FVector> WaveWaypoints;
+	int32 NextWaveWaypointIndex = 0;
 	bool bClimbingZombies = false;
+	bool bClimbSupported = false;
 	float ClimbBlockedTime = 0.0f;
 	float SavedClimbGravityScale = 1.0f;
 	float SavedClimbAirControl = 0.35f;

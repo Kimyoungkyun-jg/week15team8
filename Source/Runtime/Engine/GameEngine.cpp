@@ -285,7 +285,9 @@ void UGameEngine::Tick(float DeltaTime)
 	Viewport.TickUI(DeltaTime);
 
 	// 이번 프레임의 월드·UI Tick에서 맵 전환이 요청됐으면 씬 대신 로딩 화면을 바로 그린다.
-	if (ShowLoadingScreenForPendingTravel(*Context))
+	// 전원 동기화 대기 중에도 씬 대신 로딩 화면을 유지한다
+	const bool bHoldLoadingScreen = Context->OwningGameInstance && Context->OwningGameInstance->ShouldKeepLoadingScreen();
+	if (ShowLoadingScreenForPendingTravel(*Context) || bHoldLoadingScreen)
 	{
 		DrawLoadingScreen();
 		FStatRegistry::EndFrame();

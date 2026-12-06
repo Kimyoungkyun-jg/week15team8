@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "Game/World/ZombieSpawnVolume.h"
+#include "Game/EscapeGameMode.h"
 #include "Game/GameTuningLua.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "Collision/CollisionQueryParams.h"
@@ -16,6 +17,7 @@ namespace
 {
 	constexpr int32 MaxTriesPerZombie = 30;   // 간격을 지키는 자리를 이만큼 찾아보고, 없으면 간격을 무시한다
 	constexpr float GroundGap = 0.05f;        // 바닥에서 살짝 띄워 세운다 (m)
+	constexpr float CrowdCapsuleHalfHeight = 0.85f;
 }
 
 AZombieSpawnVolume::AZombieSpawnVolume()
@@ -52,6 +54,7 @@ void AZombieSpawnVolume::BeginPlay()
 	TArray<FVector> Placed;
 	const float MinSpacingSquared = MinSpacing * MinSpacing;
 	FCollisionQueryParams Params(this);
+	AEscapeGameMode* EscapeMode = Cast<AEscapeGameMode>(World->GetGameMode());
 	int32 Spawned = 0;
 
 	for (int32 i = 0; i < ZombieCount; ++i)
@@ -75,6 +78,17 @@ void AZombieSpawnVolume::BeginPlay()
 		const FRay Ray{ Top, FVector(0.0f, 0.0f, -1.0f) };
 		if (World->RaycastSingle(Ray, Hit, Extent.Z * 2.0f, ECollisionChannel::Visibility, Params))
 			GroundZ = Hit.ImpactPoint.Z;
+
+		// 탈출 모드에서는 대기 군중으로 등록해 근접 시에만 전투 액터로 승격
+		if (EscapeMode)
+		{
+			const FVector Location(Top.X, Top.Y, GroundZ + CrowdCapsuleHalfHeight + GroundGap);
+			if (EscapeMode->GetWaveManager().SpawnAmbientZombie(Location, RandYaw(Rng)))
+			{
+				++Spawned;
+			}
+			continue;
+		}
 
 		// 3. 캡슐 절반 높이만큼 올려 세운다
 		AZombieActor* Zombie = Cast<AZombieActor>(World->SpawnActorDeferred(AZombieActor::StaticClass()));

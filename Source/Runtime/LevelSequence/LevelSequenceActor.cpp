@@ -72,6 +72,10 @@ void ALevelSequenceActor::MulticastPlay_Implementation()
 	PendingDestroyTicks = -1;
 	if (!SequencePlayer) InitializePlayer();
 	if (SequencePlayer) SequencePlayer->Play();
+	if (UGameInstance* Instance = UGameplayStatics::GetGameInstance(GetWorld()))
+	{
+		Instance->OnSequencePlayed(this);
+	}
 }
 
 void ALevelSequenceActor::MulticastStop_Implementation()
