@@ -28,6 +28,7 @@ public:
 	bool SetHealth(int32 InHealth);
 	int32 GetHealth() const;
 	bool IsDead() const;
+	bool CanLeaveCombatLOD() const;
 	bool IsPooledActive() const { return bPooledActive; }
 	void SetPoolManaged(bool bManaged) { bPoolManaged = bManaged; }
 	void ActivateFromPool(const FTransform& SpawnTransform);

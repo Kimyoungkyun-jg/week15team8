@@ -11,6 +11,7 @@
 #include "Game/World/SaferoomDoorActor.h"
 #include "Game/World/SaferoomVolume.h"
 #include "Game/World/ZombieWaveTrigger.h"
+#include "Game/ZombieCrowdPresenter.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/Actor/SmokerZombie.h"
 #include "GameFramework/Actor/HunterZombie.h"
@@ -27,7 +28,7 @@
 
 namespace
 {
-	constexpr int32 ZombiePoolCapacity[] = { 200, 10, 10, 10, 10, 10, 10 };
+	constexpr int32 ZombiePoolCapacity[] = { 100, 100, 100, 100, 100, 100, 100 };
 	constexpr int32 SpecialZombieTypeCount = 6;   // 1 스모커 ~ 6 자키
 	std::mt19937 SpawnRandom(std::random_device{}());
 	UClass* GetZombieClass(int32 Type)
@@ -54,6 +55,8 @@ AEscapeGameMode::AEscapeGameMode()
 void AEscapeGameMode::BeginPlay()
 {
 	Super::BeginPlay();
+	if (GetWorld() && GetWorld()->HasAuthority())
+		CrowdPresenter = Cast<AZombieCrowdPresenter>(GetWorld()->SpawnActor(AZombieCrowdPresenter::StaticClass()));
 	if (GetWorld()) ApplyPlayerSettings(GetWorld()->GetPlayerController());
 }
 
@@ -116,7 +119,65 @@ void AEscapeGameMode::Tick(float DeltaTime)
 		}
 	}
 	UpdateZombieSpawnPoints();
-	WaveManager.Tick(DeltaTime, [this](AZombieSpawnPoint& Point) { return SpawnWaveZombie(Point); });
+	TArray<FVector> AlivePlayers;
+	for (ULevel* Level : GetWorld()->GetLevels())
+		if (Level)
+			for (AActor* Actor : Level->GetActors())
+				if (auto* Player = Cast<ASurvivorCharacter>(Actor); Player && !Player->IsSurvivorDead())
+					AlivePlayers.Add(Player->GetActorLocation());
+	WaveManager.UpdateGoals(AlivePlayers, GetWorld()->GetNavigationSystem(), DeltaTime);
+	WaveManager.Tick(DeltaTime, [this](int32 Type, const FVector& Position, const FVector& Direction)
+		{
+			const float Yaw = std::atan2(Direction.Y, Direction.X) * (180.0f / PI);
+			return AcquireZombie(Type, FTransform(FRotator(0.0f, Yaw, 0.0f), Position)) != nullptr;
+		});
+	int32 ActivePooledActors = 0;
+	for (ULevel* Level : GetWorld()->GetLevels())
+		if (Level)
+			for (AActor* Actor : Level->GetActors())
+				if (auto* Zombie = Cast<AZombieActor>(Actor); Zombie && Zombie->IsPooledActive() && !Zombie->IsDead())
+					++ActivePooledActors;
+	int32 WaveCombatActors = 0;
+	for (const FZombieData& Zombie : WaveManager.GetZombieData().GetAll())
+		if (Zombie.bAlive && Zombie.CombatActor) ++WaveCombatActors;
+	const int32 AvailableWaveSlots = FMath::Max(0, 100 - (ActivePooledActors - WaveCombatActors) -
+		WaveManager.GetPendingSpecialCount());
+	ZombieLODManager.Tick(DeltaTime, WaveManager.GetZombieData(), WaveManager.GetSplines(),
+		AlivePlayers, AvailableWaveSlots, [this](const FZombieData& Zombie)
+		{
+			const float Yaw = Zombie.Velocity.SizeSquared() > 0.001f
+				? std::atan2(Zombie.Velocity.Y, Zombie.Velocity.X) * (180.0f / PI) : 0.0f;
+			const FTransform Transform(FRotator(0.0f, Yaw, 0.0f), Zombie.Position);
+			return AcquireZombie(0, Transform);
+		});
+	WaveManager.RefreshHitQuery();
+	if (CrowdPresenter) CrowdPresenter->SetZombies(WaveManager.GetZombieData());
+	if (WaveManager.GetZombieData().GetAliveCount() > 0)
+	{
+		WaveSampleTime += DeltaTime;
+		WaveMaxFrameTime = FMath::Max(WaveMaxFrameTime, DeltaTime);
+		++WaveSampleFrames;
+		if (WaveSampleTime >= 5.0f)
+		{
+			int32 CurrentWaveCombat = 0;
+			int32 CrowdCount = 0;
+			int32 SplineCount = 0;
+			for (const FZombieData& Zombie : WaveManager.GetZombieData().GetAll())
+				if (Zombie.bAlive)
+				{
+					if (Zombie.CombatActor) ++CurrentWaveCombat;
+					else if (Zombie.LOD == EZombieLOD::Crowd) ++CrowdCount;
+					else ++SplineCount;
+				}
+			KRS_LOG(Info, "[ZombieWave] alive={} combat={} crowd={} spline={} avg_fps={} worst_frame_ms={}",
+				WaveManager.GetZombieData().GetAliveCount(), ActivePooledActors - WaveCombatActors + CurrentWaveCombat,
+				CrowdCount, SplineCount,
+				WaveSampleFrames / WaveSampleTime, WaveMaxFrameTime * 1000.0f);
+			WaveSampleTime = 0.0f;
+			WaveMaxFrameTime = 0.0f;
+			WaveSampleFrames = 0;
+		}
+	}
 	UpdateSaferoom(DeltaTime);
 }
 
@@ -204,7 +265,14 @@ void AEscapeGameMode::SaveSurvivorsForTravel()
 
 AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& SpawnTransform)
 {
-	if (Type < 0 || Type > SpecialZombieTypeCount) return nullptr;
+	if (Type < 0 || Type >= 7) return nullptr;
+	int32 ActiveCount = 0;
+	for (ULevel* Level : GetWorld()->GetLevels())
+		if (Level)
+			for (AActor* Actor : Level->GetActors())
+				if (auto* Existing = Cast<AZombieActor>(Actor); Existing && Existing->IsPooledActive() && !Existing->IsDead())
+					++ActiveCount;
+	if (ActiveCount >= 100) return nullptr;
 	auto& Pool = ZombiePools[Type];
 	for (AZombieActor* Zombie : Pool)
 	{
@@ -230,6 +298,7 @@ void AEscapeGameMode::UpdateZombieSpawnPoints()
 	if (!World || !World->HasAuthority()) return;
 	TArray<ASurvivorCharacter*> Players;
 	TArray<AZombieSpawnPoint*> Points;
+	TArray<AZombieWaveWaypoint*> Waypoints;
 	TArray<AZombieWaveTrigger*> Triggers;
 	for (ULevel* Level : World->GetLevels())
 	{
@@ -238,6 +307,7 @@ void AEscapeGameMode::UpdateZombieSpawnPoints()
 		{
 			if (auto* Player = Cast<ASurvivorCharacter>(Actor); Player && !Player->IsSurvivorDead()) Players.Add(Player);
 			if (auto* Point = Cast<AZombieSpawnPoint>(Actor)) Points.Add(Point);
+			if (auto* Waypoint = Cast<AZombieWaveWaypoint>(Actor)) Waypoints.Add(Waypoint);
 			if (auto* Trigger = Cast<AZombieWaveTrigger>(Actor)) Triggers.Add(Trigger);
 		}
 	}
@@ -264,26 +334,15 @@ void AEscapeGameMode::UpdateZombieSpawnPoints()
 		if (WavePoints.IsEmpty()) continue;
 		for (ASurvivorCharacter* Player : Players)
 		{
-			if (Trigger->TryActivate(Player->GetActorLocation()))
+			if (Trigger->IsPlayerInside(Player->GetActorLocation()) &&
+				WaveManager.StartWave(*Trigger, WavePoints, Waypoints,
+					Trigger->GetActorLocation(), World->GetNavigationSystem()))
 			{
-				WaveManager.StartWave(*Trigger, WavePoints);
+				Trigger->MarkActivated();
 				break;
 			}
 		}
 	}
-}
-
-AZombieActor* AEscapeGameMode::SpawnWaveZombie(AZombieSpawnPoint& Point)
-{
-	const FVector Extent = Point.GetSpawnExtent();
-	std::uniform_real_distribution<float> X(-Extent.X, Extent.X);
-	std::uniform_real_distribution<float> Y(-Extent.Y, Extent.Y);
-	std::uniform_real_distribution<float> Yaw(-180.0f, 180.0f);
-	const FTransform SpawnTransform = Point.MakeSpawnTransform(X(SpawnRandom), Y(SpawnRandom), Yaw(SpawnRandom));
-	AZombieActor* Zombie = AcquireZombie(0, SpawnTransform);
-	// 웨이브는 호드: 시야·소리와 상관없이 생존자에게 달려든다
-	if (Zombie) Zombie->SetHordeMode(true);
-	return Zombie;
 }
 
 void AEscapeGameMode::SpawnZombiesAtPoint(AZombieSpawnPoint& Point)

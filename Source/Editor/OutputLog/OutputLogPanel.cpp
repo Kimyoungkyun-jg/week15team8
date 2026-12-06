@@ -20,6 +20,8 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/PlayerController.h"
+#include "Game/Survivor/SurvivorCharacter.h"
 #include "Asset/AssetManager.h"
 
 #include "Navigation/NavGeometry.h"
@@ -905,6 +907,29 @@ void FOutputLogPanel::RegisterCommands()
 
 			Navigation::RunNavigationSmokeTest();
 			return true; // 명령을 처리했음을 뜻하며, 테스트 결과는 로그에 출력한다.
+		});
+	Add("PLAY", "play debug mode", [](const TArray<FString>& Args, const FString&)
+		{
+			if (Args.Num() != 3 || !EqualsIgnoreCase(Args[1], "debug") || !EqualsIgnoreCase(Args[2], "mode"))
+				return false;
+
+			UWorld* World = nullptr;
+			if (GEditor && GEditor->IsPlaying())
+			{
+				const auto* Context = GEditor->GetWorldContextFromPIEInstance(0);
+				World = Context ? Context->World() : nullptr;
+			}
+			APlayerController* Controller = World ? World->GetPlayerController() : nullptr;
+			ASurvivorCharacter* Survivor = Controller ? Cast<ASurvivorCharacter>(Controller->GetPawn()) : nullptr;
+			if (!Survivor)
+			{
+				FLog::Log(ELogVerbosity::Warning, "play debug mode: no survivor (start PIE first)");
+				return true;
+			}
+
+			Survivor->ToggleDebugMode();
+			FLog::Log(ELogVerbosity::Info, "Debug mode {} (god + fly, Q up / E down)", Survivor->IsDebugFly() ? "ON" : "OFF");
+			return true;
 		});
 	Add("NavBuild", "NavBuild [preset-guid]", [](const TArray<FString>& Args, const FString&)
 		{

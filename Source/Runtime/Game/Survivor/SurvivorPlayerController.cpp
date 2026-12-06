@@ -93,6 +93,18 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 	};
 	const bool bWasCrouching = IsCrouchHeld();
 	Super::InputKey(Key, bDown);
+
+	// 디버그 비행 중 Q 상승, E 하강. 슬롯·상호작용 입력은 막는다
+	if (Key == KeyOf(EKeyCode::Q) || Key == KeyOf(EKeyCode::E))
+	{
+		ASurvivorCharacter* Survivor = GetSurvivor();
+		if (Survivor && Survivor->IsDebugFly())
+		{
+			Survivor->SetDebugFlyInput((IsKeyDown(KeyOf(EKeyCode::Q)) ? 1.0f : 0.0f) - (IsKeyDown(KeyOf(EKeyCode::E)) ? 1.0f : 0.0f));
+			return;
+		}
+	}
+
 	if (!bChanged) return;
 
 	if (bWasCrouching != IsCrouchHeld())

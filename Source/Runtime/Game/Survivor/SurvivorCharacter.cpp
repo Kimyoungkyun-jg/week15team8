@@ -356,9 +356,44 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 			LastFallSpeed = 0.0f;   // Landed가 이미 썼거나, 순간이동 등으로 착지 없이 바닥에 선 경우
 	}
 
+	// 디버그 비행: 중력을 끄고 Q/E 입력으로 상하 속도를 정한다
+	if (bDebugFly)
+	{
+		if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+		{
+			constexpr float DebugFlySpeed = 6.0f;
+			Movement->SetMovementMode(ECharacterMovementMode::Falling);
+			Movement->Velocity.Z = DebugFlyInput * DebugFlySpeed;
+		}
+	}
+
 	UpdateMovementSpeed();
 	UpdateCameraLocation();
 	UpdateAnimationVariables(DeltaTime);
+}
+
+void ASurvivorCharacter::ToggleDebugMode()
+{
+	bDebugFly = !bDebugFly;
+	DebugFlyInput = 0.0f;
+	if (Health) Health->SetGodMode(bDebugFly);
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		if (bDebugFly)
+		{
+			DebugSavedGravityScale = Movement->GravityScale;
+			DebugSavedAirControl = Movement->AirControl;
+			Movement->GravityScale = 0.0f;
+			Movement->AirControl = 1.0f;
+			Movement->SetMovementMode(ECharacterMovementMode::Falling);
+		}
+		else
+		{
+			Movement->GravityScale = DebugSavedGravityScale;
+			Movement->AirControl = DebugSavedAirControl;
+		}
+	}
+	KRS_LOG(Info, "[Debug] god mode + fly {}", bDebugFly ? "ON" : "OFF");
 }
 
 void ASurvivorCharacter::Landed(const FHitResult& Hit)

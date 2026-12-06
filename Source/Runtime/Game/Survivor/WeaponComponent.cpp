@@ -7,6 +7,7 @@
 #include "Game/Survivor/SurvivorHealthComponent.h"
 #include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/ItemTable.h"
+#include "Game/EscapeGameMode.h"
 #include "Game/ShotgunReloadTiming.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "Camera/CameraComponent.h"
@@ -18,6 +19,7 @@
 #include <format>
 #include "Math/RandomStream.h"
 #include <cmath>
+#include <algorithm>
 #include <limits>
 
 namespace
@@ -200,6 +202,28 @@ void UWeaponComponent::TryShove()
 			}
 		}
 	}
+	if (World->HasAuthority())
+		if (auto* Mode = Cast<AEscapeGameMode>(World->GetGameMode()))
+			for (const FZombieData& Snapshot : Mode->GetWaveManager().GetZombieData().GetAll())
+			{
+				if (!Snapshot.bAlive || Snapshot.LOD == EZombieLOD::Combat) continue;
+				FVector Offset = Snapshot.Position - Origin;
+				Offset.Z = 0.0f;
+				if (Offset.SizeSquared() > GameTuning::ShoveRange * GameTuning::ShoveRange ||
+					(Offset.SizeSquared() > SMALL_NUMBER && Offset.GetSafeNormal().Dot(Forward) <
+					std::cos(FMath::DegreesToRadians(GameTuning::ShoveAngleDeg * 0.5f)))) continue;
+				FZombieData* Zombie = Mode->GetWaveManager().GetZombieData().Find(Snapshot.Handle);
+				if (!Zombie) continue;
+				Zombie->Position += (Offset.SizeSquared() > SMALL_NUMBER ? Offset.GetSafeNormal() : Forward) * PushDistance;
+				Zombie->LOD = EZombieLOD::Crowd;
+				Zombie->Velocity = FVector::ZeroVector;
+				Zombie->StunRemaining = GameTuning::ShoveStunTime;
+				if (Feel && !bShoveHitSounded)
+				{
+					bShoveHitSounded = true;
+					Feel->OnShoveHit(Zombie->Position);
+				}
+			}
 }
 
 void UWeaponComponent::SetAiming(bool bValue)
@@ -404,7 +428,23 @@ void UWeaponComponent::FireGun(const FItemDef& Def, FInventorySlot& Slot)
 		if (Ray.Direction.SizeSquared() <= SMALL_NUMBER) continue;
 
 		FHitResult Hit;
-		if (!World->RaycastSingle(Ray, Hit, GunTraceDistance, ECollisionChannel::Weapon, Params)) continue;
+		const bool bWorldHit = World->RaycastSingle(Ray, Hit, GunTraceDistance, ECollisionChannel::Weapon, Params);
+		if (World->HasAuthority())
+		{
+			if (auto* Mode = Cast<AEscapeGameMode>(World->GetGameMode()))
+			{
+				FZombieTraceHit CrowdHit;
+				const float MaxDistance = bWorldHit ? FMath::Min(Hit.Distance, GunTraceDistance) : GunTraceDistance;
+				if (Mode->GetWaveManager().GetHitQuery().Trace(
+					Mode->GetWaveManager().GetZombieData(), Ray, MaxDistance, CrowdHit))
+				{
+					DealCrowdDamage(CrowdHit.Handle, Damage, false);
+					if (Feel) Feel->OnBulletImpact(CrowdHit.Position, true);
+					continue;
+				}
+			}
+		}
+		if (!bWorldHit) continue;
 		AActor* HitActor = Hit.HitComponent ? Hit.HitComponent->GetOwner() : nullptr;
 		if (Feel) Feel->OnBulletImpact(Hit.ImpactPoint, HitActor && (Cast<AZombieActor>(HitActor) || FindHealth(HitActor)));
 		if (HitActor && HitActor != Survivor) DealDamage(HitActor, Damage);
@@ -488,14 +528,58 @@ void UWeaponComponent::ApplyMeleeHit(ASurvivorCharacter& Survivor, ULevel& Level
 		Targets.Add(Actor);
 	}
 	// 여러 마리를 베도 소리는 한 번 (가장 먼저 찾은 대상 위치)
-	if (UWeaponFeelComponent* Feel = Survivor.GetWeaponFeel(); Feel && !Targets.IsEmpty())
+	UWeaponFeelComponent* Feel = Survivor.GetWeaponFeel();
+	if (Feel && !Targets.IsEmpty())
 		Feel->OnMeleeHit(Def.Id, Targets[0]->GetActorLocation());
 	int32 ZombieKills = 0;
 	for (AActor* Target : Targets)
 	{
 		if (DealDamage(Target, Damage)) ++ZombieKills;
 	}
+	if (UWorld* World = GetWorld(); World && World->HasAuthority())
+	{
+		if (auto* Mode = Cast<AEscapeGameMode>(World->GetGameMode()))
+		{
+			const TArray<FZombieData>& Zombies = Mode->GetWaveManager().GetZombieData().GetAll();
+			bool bCrowdHit = false;
+			for (const FZombieData& Zombie : Zombies)
+			{
+				if (!Zombie.bAlive || Zombie.LOD == EZombieLOD::Combat) continue;
+				FVector Offset = Zombie.Position - Origin;
+				Offset.Z = 0.0f;
+				if (Offset.SizeSquared() > Def.Range * Def.Range ||
+					(Offset.SizeSquared() > SMALL_NUMBER &&
+					Offset.GetSafeNormal().Dot(Forward) < std::cos(FMath::DegreesToRadians(Def.ArcDeg * 0.5f)))) continue;
+				if (!bCrowdHit && Targets.IsEmpty() && Feel) Feel->OnMeleeHit(Def.Id, Zombie.Position);
+				bCrowdHit = true;
+				if (DealCrowdDamage(Zombie.Handle, Damage, true)) ++ZombieKills;
+			}
+		}
+	}
 	Survivor.OnMeleeKills(ZombieKills);
+}
+
+bool UWeaponComponent::DealCrowdDamage(FZombieHandle Handle, float Amount, bool bMelee)
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->HasAuthority() || !std::isfinite(Amount) || Amount <= 0.0f) return false;
+	auto* Mode = Cast<AEscapeGameMode>(World->GetGameMode());
+	if (!Mode) return false;
+	FZombieDataStore& Store = Mode->GetWaveManager().GetZombieData();
+	FZombieData* Zombie = Store.Find(Handle);
+	if (!Zombie || Zombie->LOD == EZombieLOD::Combat) return false;
+	const int32 Damage = static_cast<int32>(std::lround(std::clamp(Amount, 1.0f, 1000000.0f)));
+	Zombie->Health = FMath::Max(0, Zombie->Health - Damage);
+	const int32 RemainingHealth = Zombie->Health;
+	const bool bKilled = RemainingHealth == 0;
+	if (bKilled)
+	{
+		Store.Remove(Handle);
+		if (ASurvivorCharacter* Killer = GetSurvivor()) Killer->RecordZombieKill(false, bMelee);
+	}
+	LastHitText = std::format("Zombie {}", RemainingHealth);
+	LastHitAge = 0.0f;
+	return bKilled;
 }
 
 void UWeaponComponent::FinishReload()

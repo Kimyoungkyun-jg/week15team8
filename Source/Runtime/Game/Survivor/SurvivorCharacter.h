@@ -64,6 +64,10 @@ public:
 	void OnDebugToggleZombieFreeze();  // F6: 모든 좀비 이동·공격 정지 토글
 	void OnDebugSpawnZombie(UClass* ZombieClass = nullptr); // 조준한 곳에 좀비 한 마리 소환
 	void OnDebugCycleCharacter();      // C: 생존자 4인 메시 순환 전환 (애니메이션 공유 확인용)
+	// 콘솔 play debug mode: 무적 + 비행 토글. 비행 중 Q 상승, E 하강
+	void ToggleDebugMode();
+	bool IsDebugFly() const { return bDebugFly; }
+	void SetDebugFlyInput(float InUp) { DebugFlyInput = InUp; }
 
 	// 생존자 캐릭터 외형 교체 (0=Nick, 1=Coach, 2=Rochelle, 3=Ellis)
 	void SetSurvivorCharacterIndex(int32 Index);
@@ -266,4 +270,8 @@ private:
 	FRotator RespawnRotation = FRotator(0.0f, 0.0f, 0.0f);
 	float RespawnTimeLeft = 0.0f;
 	float HitSlowTimeLeft = 0.0f;   // 좀비 피격 감속 남은 시간
+	bool bDebugFly = false;
+	float DebugFlyInput = 0.0f;   // 1 상승, -1 하강
+	float DebugSavedGravityScale = 1.0f;
+	float DebugSavedAirControl = 0.35f;
 };

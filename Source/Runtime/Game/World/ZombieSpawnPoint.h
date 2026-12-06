@@ -15,6 +15,8 @@ public:
 	AZombieSpawnPoint();
 	FTransform MakeSpawnTransform(float OffsetX, float OffsetY, float Yaw) const;
 	FVector GetSpawnExtent() const;
+	FVector GetDropStartLocation() const;
+	FVector GetDropLandingLocation() const { return GetActorLocation() + DropLandingOffset; }
 	bool TryActivate(const FVector& PlayerLocation);
 	bool CanSpawn() const { return bActivated && !bCleared; }
 	void RecordSpawn(bool bSpecial, AZombieActor* Zombie = nullptr);
@@ -38,6 +40,12 @@ public:
 	// 테스트용: 다 죽이고 반경 밖으로 나갔다 오면 다시 스폰한다
 	UPROPERTY(EditAnywhere)
 	bool bRearmWhenClear = false;
+	UPROPERTY(EditAnywhere)
+	FString RouteId;
+	UPROPERTY(EditAnywhere)
+	bool bDropFromRoof = false;
+	UPROPERTY(EditAnywhere)
+	FVector DropLandingOffset = FVector::ZeroVector;
 private:
 	UBoxComponent* Box = nullptr;
 	TArray<AZombieActor*> SpawnedZombies;
@@ -45,4 +53,17 @@ private:
 	int32 SpecialSpawnedCount = 0;
 	bool bActivated = false;
 	bool bCleared = false;
+};
+
+// 같은 RouteId의 스폰 지점이 순서대로 지나는 편집 가능한 경유점.
+UCLASS()
+class AZombieWaveWaypoint : public AActor
+{
+	GENERATED_BODY()
+public:
+	AZombieWaveWaypoint();
+	UPROPERTY(EditAnywhere)
+	FString RouteId;
+	UPROPERTY(EditAnywhere)
+	int32 Order = 0;
 };

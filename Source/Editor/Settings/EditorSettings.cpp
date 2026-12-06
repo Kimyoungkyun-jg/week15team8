@@ -40,6 +40,7 @@ bool FEditorSettingsManager::SaveSettings() const
 	File << "DrawBoundingBox=" << Settings.bDrawBoundingBox << "\n";
 	File << "ShowUUID=" << Settings.bShowUUID << "\n";
 	File << "ShowRootDebug=" << Settings.bShowRootDebug << "\n";
+	File << "ShowZombieWavePaths=" << Settings.bShowZombieWavePaths << "\n";
 	File << "ShowPhysicsBodies=" << Settings.bShowPhysicsBodies << "\n";
 	File << "DrawDecals=" << Settings.bDrawDecals << "\n";
 	File << "DecalCulling=" << Settings.bDecalCulling << "\n";
@@ -200,6 +201,7 @@ bool FEditorSettingsManager::LoadSettings()
 				else if (Key == "DrawBoundingBox") Settings.bDrawBoundingBox = std::stoi(ValueStr);
 				else if (Key == "ShowUUID") Settings.bShowUUID = std::stoi(ValueStr);
 				else if (Key == "ShowRootDebug") Settings.bShowRootDebug = std::stoi(ValueStr);
+				else if (Key == "ShowZombieWavePaths") Settings.bShowZombieWavePaths = std::stoi(ValueStr);
 				else if (Key == "ShowPhysicsBodies") Settings.bShowPhysicsBodies = std::stoi(ValueStr);
 				else if (Key == "DrawDecals") Settings.bDrawDecals = std::stoi(ValueStr);
 				else if (Key == "DecalCulling") Settings.bDecalCulling = std::stoi(ValueStr);

@@ -173,6 +173,7 @@ function CommonSettings()
 		runtime  "Release"
 		optimize "on"
 		symbols  "on"
+		debugformat "c7"
 
 
 	filter "configurations:Shipping"
@@ -180,6 +181,7 @@ function CommonSettings()
 		runtime  "Release"
 		optimize "speed"
 		symbols  "on"
+		debugformat "c7"
 
 
 	filter {}

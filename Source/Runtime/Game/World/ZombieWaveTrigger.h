@@ -12,15 +12,34 @@ class AZombieWaveTrigger : public AActor
 	GENERATED_BODY()
 public:
 	AZombieWaveTrigger();
-	bool TryActivate(const FVector& PlayerLocation);
+	bool IsPlayerInside(const FVector& PlayerLocation) const;
+	void MarkActivated();
 	bool IsActivated() const { return bActivated; }
+	bool HasSpecialSpawns() const
+	{
+		return SmokerCount > 0 || HunterCount > 0 || SpitterCount > 0 ||
+			ChargerCount > 0 || TankCount > 0 || JockeyCount > 0;
+	}
 
 	UPROPERTY(EditAnywhere)
 	FString WaveId;
+	// 일반 좀비 수. 특수 좀비는 아래 종류별 수량만큼 추가로 생성한다.
+	UPROPERTY(EditAnywhere, meta=(ClampMin=0))
+	int32 TotalZombies = 5000;
 	UPROPERTY(EditAnywhere)
-	int32 TotalZombies = 30;
-	UPROPERTY(EditAnywhere)
-	float SpawnPerSecond = 5.0f;
+	float SpawnPerSecond = 100.0f;
+	UPROPERTY(EditAnywhere, meta=(ClampMin=0))
+	int32 SmokerCount = 0;
+	UPROPERTY(EditAnywhere, meta=(ClampMin=0))
+	int32 HunterCount = 0;
+	UPROPERTY(EditAnywhere, meta=(ClampMin=0))
+	int32 SpitterCount = 0;
+	UPROPERTY(EditAnywhere, meta=(ClampMin=0))
+	int32 ChargerCount = 0;
+	UPROPERTY(EditAnywhere, meta=(ClampMin=0))
+	int32 TankCount = 0;
+	UPROPERTY(EditAnywhere, meta=(ClampMin=0))
+	int32 JockeyCount = 0;
 
 private:
 	USphereComponent* TriggerSphere = nullptr;

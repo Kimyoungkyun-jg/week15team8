@@ -45,6 +45,7 @@ USurvivorHealthComponent::USurvivorHealthComponent()
 void USurvivorHealthComponent::ApplyDamage(const FDamageInfo& Info)
 {
 	if (State == ELifeState::Dead) return;
+	if (bGodMode) return;   // 디버그 무적
 
 	// 1. 맵 사망 트리거는 즉시 사망
 	if (Info.Source == EDamageSource::KillVolume)

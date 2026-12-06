@@ -126,6 +126,14 @@ bool AZombieActor::IsDead() const
 	return bIsDead || !StatusComponent || StatusComponent->IsDead();
 }
 
+bool AZombieActor::CanLeaveCombatLOD() const
+{
+	if (IsDead() || IsStunned() || AbilityPhase != 0) return false;
+	const USkeletalMeshComponent* Mesh = GetSkeletalMeshComponent();
+	const UAnimGraphInstance* Anim = Mesh ? Cast<UAnimGraphInstance>(Mesh->GetAnimInstance()) : nullptr;
+	return !Anim || !Anim->IsStateActiveOrPending(FName("Attack"));
+}
+
 void AZombieActor::DeactivateToPool()
 {
 	if (!HasServerAuthority() || !bPoolManaged || !bPooledActive) return;
