@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/SmokerZombie.h"
+#include "Game/GameTuningLua.h"
 #include "Components/ZombieVoiceComponent.h"
 #include "Asset/AssetManager.h"
 #include "Collision/HitResult.h"
@@ -65,6 +66,30 @@ ASmokerZombie::ASmokerZombie()
 	}
 	TongueBeamComponent->SetVisibility(false);
 	TongueBeamComponent->SetHiddenInGame(true);
+}
+
+void ASmokerZombie::ApplySpecialAbilityTuning()
+{
+	const auto Value = [](const char* Field, float Default)
+	{
+		return GameTuningLua::GetSpecialZombieValue("Smoker", Field, Default);
+	};
+	TongueMinRange = Value("TongueMinRange", TongueMinRange);
+	TongueMaxRange = Value("TongueMaxRange", TongueMaxRange);
+	TongueBreakDistance = Value("TongueBreakDistance", TongueBreakDistance);
+	TongueExtendSpeed = Value("TongueExtendSpeed", TongueExtendSpeed);
+	TongueRetractSpeed = Value("TongueRetractSpeed", TongueRetractSpeed);
+	TongueHitRadius = Value("TongueHitRadius", TongueHitRadius);
+	TonguePullSpeed = Value("TonguePullSpeed", TonguePullSpeed);
+	TongueCooldown = Value("TongueCooldown", TongueCooldown);
+	TongueMissCooldown = Value("TongueMissCooldown", TongueMissCooldown);
+	ChokeStartDistance = Value("ChokeStartDistance", ChokeStartDistance);
+	DragDamageInterval = Value("DragDamageInterval", DragDamageInterval);
+	ChokeDamageInterval = Value("ChokeDamageInterval", ChokeDamageInterval);
+	DragDamage = static_cast<int32>(std::lround(Value("DragDamage", static_cast<float>(DragDamage))));
+	MeleeDamage = static_cast<int32>(std::lround(Value("MeleeDamage", static_cast<float>(MeleeDamage))));
+	GrabDamage = static_cast<int32>(std::lround(Value("GrabDamage", static_cast<float>(GrabDamage))));
+	GrabDamageInterval = Value("GrabDamageInterval", GrabDamageInterval);
 }
 
 void ASmokerZombie::InitializeReplicatedPresentation()
@@ -344,7 +369,7 @@ void ASmokerZombie::UpdateTonguePull(float DeltaTime)
 	if (DragDamageTimer >= (AbilityPhase == PhaseChoking ? ChokeDamageInterval : DragDamageInterval))
 	{
 		DragDamageTimer = 0.0f;
-		GrabbedTarget->TakeZombieDamage(1, this);
+		GrabbedTarget->TakeZombieDamage(DragDamage, this);
 		if (GrabbedTarget->IsSurvivorDead())
 		{
 			BreakTongue(true);
@@ -604,7 +629,7 @@ void ASmokerZombie::TryPrimaryAttack(float DeltaTime)
 		Diff.Z = 0.0f;
 		if (Diff.SizeSquared() <= AttackRadius * AttackRadius && AttackTimer <= 0.0f)
 		{
-			Target->TakeZombieMeleeDamage(1, this);
+			Target->TakeZombieMeleeDamage(MeleeDamage, this);
 			AttackTimer = AttackCooldown;
 			AZombieActor::TryPrimaryAttack(DeltaTime);
 		}
@@ -631,7 +656,7 @@ void ASmokerZombie::OnAbilityNotify(const FString& NotifyName)
 		}
 		if (USurvivorStatusComponent* Status = GrabbedTarget->GetSurvivorStatusComponent())
 		{
-			Status->ApplyDamageOverTime(GetUniqueEffectSourceId(), 1, 1.2f, 0.0f, this);
+			Status->ApplyDamageOverTime(GetUniqueEffectSourceId(), GrabDamage, GrabDamageInterval, 0.0f, this);
 		}
 		SetAbilityState(PhaseDragging, GrabbedTarget);
 		PlayAbilityMontage("Animations/Smoker_TongueDrag.animmontage", 1.0f);

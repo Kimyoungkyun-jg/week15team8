@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/ChargerZombie.h"
+#include "Game/GameTuningLua.h"
 #include "Components/ZombieVoiceComponent.h"
 #include "Collision/HitResult.h"
 #include "Components/CharacterMovementComponent.h"
@@ -33,6 +34,29 @@ AChargerZombie::AChargerZombie()
 		"Animations/Charger.animblueprint",
 		FVector(0.01f, 0.01f, 0.01f),
 		FVector(0.0f, 0.0f, -1.0f));
+}
+
+void AChargerZombie::ApplySpecialAbilityTuning()
+{
+	const auto Value = [](const char* Field, float Default)
+	{
+		return GameTuningLua::GetSpecialZombieValue("Charger", Field, Default);
+	};
+	NormalWalkSpeed = GetCharacterMovement()->MaxWalkSpeed;
+	ChargeMinRange = Value("ChargeMinRange", ChargeMinRange);
+	ChargeMaxRange = Value("ChargeMaxRange", ChargeMaxRange);
+	ChargeSpeed = Value("ChargeSpeed", ChargeSpeed / WorldToCm) * WorldToCm;
+	MaxChargeDuration = Value("MaxChargeDuration", MaxChargeDuration);
+	ChargeCooldown = Value("ChargeCooldown", ChargeCooldown);
+	BowlLaunchStrength = Value("BowlLaunchStrength", BowlLaunchStrength);
+	BowlStaggerTime = Value("BowlStaggerTime", BowlStaggerTime);
+	BowlWallCheckDistance = Value("BowlWallCheckDistance", BowlWallCheckDistance);
+	WallImpactDamage = static_cast<int32>(std::lround(Value("WallImpactDamage", static_cast<float>(WallImpactDamage))));
+	BowlDamage = static_cast<int32>(std::lround(Value("BowlDamage", static_cast<float>(BowlDamage))));
+	CarryDamage = static_cast<int32>(std::lround(Value("CarryDamage", static_cast<float>(CarryDamage))));
+	PummelDamage = static_cast<int32>(std::lround(Value("PummelDamage", static_cast<float>(PummelDamage))));
+	HeavyMeleeDamage = static_cast<int32>(std::lround(Value("HeavyMeleeDamage", static_cast<float>(HeavyMeleeDamage))));
+	PummelFallbackInterval = Value("PummelFallbackInterval", PummelFallbackInterval);
 }
 
 bool AChargerZombie::CanCharge() const
@@ -184,7 +208,7 @@ void AChargerZombie::OnChargeCollision(AActor* HitActor)
 			{
 				Status->ApplyPinEffect(GetUniqueEffectSourceId(), this);
 			}
-			CarriedTarget->TakeZombieDamage(1, this);
+			CarriedTarget->TakeZombieDamage(CarryDamage, this);
 			SetAbilityState(PhaseCharging, CarriedTarget);
 			if (CarriedTarget->IsSurvivorDead())
 			{
@@ -357,10 +381,10 @@ void AChargerZombie::Tick(float DeltaTime)
 		}
 		PummelTimer += DeltaTime;
 		// 피해는 클립의 PummelHit(1.67초 주기)이 낸다. 이 타이머는 알림이 빠졌을 때의 안전장치라 주기보다 길게 둔다
-		if (PummelTimer >= 2.0f)
+		if (PummelTimer >= PummelFallbackInterval)
 		{
 			PummelTimer = 0.0f;
-			CarriedTarget->TakeZombieMeleeDamage(1, this);
+			CarriedTarget->TakeZombieMeleeDamage(PummelDamage, this);
 			if (CarriedTarget->IsSurvivorDead())
 			{
 				ReleaseCarriedVictim();
@@ -400,7 +424,7 @@ void AChargerZombie::TryPrimaryAttack(float DeltaTime)
 	Diff.Z = 0.0f;
 	if (Diff.SizeSquared() <= AttackRadius * AttackRadius && AttackTimer <= 0.0f)
 	{
-		Target->TakeZombieMeleeDamage(2, this);
+		Target->TakeZombieMeleeDamage(HeavyMeleeDamage, this);
 		AttackTimer = AttackCooldown;
 		AZombieActor::TryPrimaryAttack(DeltaTime);
 	}
@@ -417,7 +441,7 @@ void AChargerZombie::OnAbilityNotify(const FString& NotifyName)
 	{
 		if (IsActorAliveInWorld(CarriedTarget) && !CarriedTarget->IsSurvivorDead())
 		{
-			CarriedTarget->TakeZombieMeleeDamage(2, this);
+			CarriedTarget->TakeZombieMeleeDamage(HeavyMeleeDamage, this);
 			if (CarriedTarget->IsSurvivorDead())
 			{
 				ReleaseCarriedVictim();
@@ -432,7 +456,7 @@ void AChargerZombie::OnAbilityNotify(const FString& NotifyName)
 		if (IsActorAliveInWorld(CarriedTarget) && !CarriedTarget->IsSurvivorDead())
 		{
 			PummelTimer = 0.0f;
-			CarriedTarget->TakeZombieMeleeDamage(1, this);
+			CarriedTarget->TakeZombieMeleeDamage(PummelDamage, this);
 			if (CarriedTarget->IsSurvivorDead())
 			{
 				ReleaseCarriedVictim();

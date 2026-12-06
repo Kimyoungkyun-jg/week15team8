@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/HunterZombie.h"
+#include "Game/GameTuningLua.h"
 #include "Components/ZombieVoiceComponent.h"
 #include "Animation/AnimGraphInstance.h"
 #include "Collision/HitResult.h"
@@ -34,6 +35,22 @@ AHunterZombie::AHunterZombie()
 		"Animations/Hunter.animblueprint",
 		FVector(0.01f, 0.01f, 0.01f), 
 		FVector(0.0f, 0.0f, -1.0f));
+}
+
+void AHunterZombie::ApplySpecialAbilityTuning()
+{
+	const auto Value = [](const char* Field, float Default)
+	{
+		return GameTuningLua::GetSpecialZombieValue("Hunter", Field, Default);
+	};
+	PounceMinRange = Value("PounceMinRange", PounceMinRange);
+	PounceMaxRange = Value("PounceMaxRange", PounceMaxRange);
+	PounceLaunchStrength = Value("PounceLaunchStrength", PounceLaunchStrength);
+	PounceHitRadius = Value("PounceHitRadius", PounceHitRadius);
+	PounceCooldown = Value("PounceCooldown", PounceCooldown);
+	PinDamage = static_cast<int32>(std::lround(Value("PinDamage", static_cast<float>(PinDamage))));
+	MeleeDamage = static_cast<int32>(std::lround(Value("MeleeDamage", static_cast<float>(MeleeDamage))));
+	PinDamageInterval = Value("PinDamageInterval", PinDamageInterval);
 }
 
 bool AHunterZombie::CanPounce() const
@@ -168,10 +185,10 @@ void AHunterZombie::UpdatePinDamage(float DeltaTime)
 
 	if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();
 	PinDamageTimer += DeltaTime;
-	if (PinDamageTimer >= 1.1f)
+	if (PinDamageTimer >= PinDamageInterval)
 	{
 		PinDamageTimer = 0.0f;
-		PinnedTarget->TakeZombieMeleeDamage(1, this);
+		PinnedTarget->TakeZombieMeleeDamage(PinDamage, this);
 		if (PinnedTarget->IsSurvivorDead())
 		{
 			EndPin();
@@ -285,7 +302,7 @@ void AHunterZombie::TryPrimaryAttack(float DeltaTime)
 		Diff.Z = 0.0f;
 		if (Diff.SizeSquared() <= AttackRadius * AttackRadius && AttackTimer <= 0.0f)
 		{
-			Target->TakeZombieMeleeDamage(1, this);
+			Target->TakeZombieMeleeDamage(MeleeDamage, this);
 			AttackTimer = AttackCooldown;
 			AZombieActor::TryPrimaryAttack(DeltaTime);
 		}
@@ -312,7 +329,7 @@ void AHunterZombie::OnAbilityNotify(const FString& NotifyName)
 			return;
 		}
 		PinDamageTimer = 0.0f;
-		PinnedTarget->TakeZombieMeleeDamage(1, this);
+		PinnedTarget->TakeZombieMeleeDamage(PinDamage, this);
 		if (PinnedTarget->IsSurvivorDead())
 		{
 			EndPin();

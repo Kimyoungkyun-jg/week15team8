@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/JockeyZombie.h"
+#include "Game/GameTuningLua.h"
 #include "Components/ZombieVoiceComponent.h"
 #include "Collision/HitResult.h"
 #include "Components/CapsuleComponent.h"
@@ -51,6 +52,26 @@ AJockeyZombie::AJockeyZombie()
 		"Animations/Jockey.animblueprint",
 		FVector(0.01f, 0.01f, 0.01f),
 		FVector(0.0f, 0.0f, -1.0f));
+}
+
+void AJockeyZombie::ApplySpecialAbilityTuning()
+{
+	const auto Value = [](const char* Field, float Default)
+	{
+		return GameTuningLua::GetSpecialZombieValue("Jockey", Field, Default);
+	};
+	LeapMinRange = Value("LeapMinRange", LeapMinRange);
+	LeapMaxRange = Value("LeapMaxRange", LeapMaxRange);
+	LeapLaunchStrength = Value("LeapLaunchStrength", LeapLaunchStrength);
+	LeapHitRadius = Value("LeapHitRadius", LeapHitRadius);
+	LeapCooldown = Value("LeapCooldown", LeapCooldown);
+	RideDamageInterval = Value("RideDamageInterval", RideDamageInterval);
+	SteerChangeMin = Value("SteerChangeMin", SteerChangeMin);
+	SteerChangeMax = Value("SteerChangeMax", SteerChangeMax);
+	RideRootBelowVictimNeck = Value("RideRootBelowVictimNeck", RideRootBelowVictimNeck);
+	RideForwardOffset = Value("RideForwardOffset", RideForwardOffset);
+	RideDamage = static_cast<int32>(std::lround(Value("RideDamage", static_cast<float>(RideDamage))));
+	MeleeDamage = static_cast<int32>(std::lround(Value("MeleeDamage", static_cast<float>(MeleeDamage))));
 }
 
 bool AJockeyZombie::CanLeap() const
@@ -240,7 +261,7 @@ void AJockeyZombie::UpdateRide(float DeltaTime)
 	if (RideDamageTimer >= RideDamageInterval)
 	{
 		RideDamageTimer = 0.0f;
-		RiddenTarget->TakeZombieDamage(1, this);
+		RiddenTarget->TakeZombieDamage(RideDamage, this);
 		if (RiddenTarget->IsSurvivorDead())
 		{
 			EndRide();
@@ -337,7 +358,7 @@ void AJockeyZombie::TryPrimaryAttack(float DeltaTime)
 		Diff.Z = 0.0f;
 		if (Diff.SizeSquared() <= AttackRadius * AttackRadius && AttackTimer <= 0.0f)
 		{
-			Target->TakeZombieMeleeDamage(1, this);
+			Target->TakeZombieMeleeDamage(MeleeDamage, this);
 			AttackTimer = AttackCooldown;
 			AZombieActor::TryPrimaryAttack(DeltaTime);
 		}

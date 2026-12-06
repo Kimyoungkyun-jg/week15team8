@@ -65,6 +65,73 @@ Tuning = {
     AdrenalineInteractBonus = 1.0,  -- 상호작용 시간 / (1 + 1)
 }
 
+-- 특수 좀비별 수치. 거리 단위 m, WalkSpeed/능력 속도 단위 m/s, 시간 단위 초.
+-- 서버가 적용하고 액터 상태를 클라이언트에 복제한다. 게임 중 저장하면 살아 있는 특수 좀비에도 다시 적용된다.
+SpecialZombies = {
+    Smoker = {
+        MaxHealth = 12, DetectionRadius = 22, AttackRadius = 2.0, AttackCooldown = 1.6, WalkSpeed = 3.8,
+        BulletHitLaunchStrength = 10, RagdollBulletImpulseStrength = 3,
+        StalkMinRange = 10, StalkMaxRange = 15, StalkTimeMin = 1.5, StalkTimeMax = 3.5,
+        StalkGiveUpTime = 7, StalkOpportunityDot = 0.5, EngageTimeout = 3, RetreatTime = 1.5, RetreatMaxTime = 5,
+        TongueMinRange = 2.5, TongueMaxRange = 18, TongueBreakDistance = 22,
+        TongueExtendSpeed = 16, TongueRetractSpeed = 24, TongueHitRadius = 0.24,
+        TonguePullSpeed = 4.5, TongueCooldown = 6, TongueMissCooldown = 2.5,
+        ChokeStartDistance = 1.7, DragDamageInterval = 1, ChokeDamageInterval = 0.5,
+        DragDamage = 1, MeleeDamage = 1, GrabDamage = 1, GrabDamageInterval = 1.2,
+    },
+    Hunter = {
+        MaxHealth = 12, DetectionRadius = 20, AttackRadius = 2.0, AttackCooldown = 1.4, WalkSpeed = 5.0,
+        BulletHitLaunchStrength = 10, RagdollBulletImpulseStrength = 3,
+        StalkMinRange = 7, StalkMaxRange = 11, StalkTimeMin = 1.5, StalkTimeMax = 3.5,
+        StalkGiveUpTime = 7, StalkOpportunityDot = 0.5, EngageTimeout = 3, RetreatTime = 1.5, RetreatMaxTime = 5,
+        PounceMinRange = 3.5, PounceMaxRange = 14, PounceLaunchStrength = 13.5,
+        PounceHitRadius = 1.9, PounceCooldown = 5,
+        PinDamage = 1, PinDamageInterval = 1.1, MeleeDamage = 1,
+    },
+    Spitter = {
+        MaxHealth = 10, DetectionRadius = 22, AttackRadius = 2.0, AttackCooldown = 1.5, WalkSpeed = 4.2,
+        BulletHitLaunchStrength = 10, RagdollBulletImpulseStrength = 3,
+        StalkMinRange = 9, StalkMaxRange = 14, StalkTimeMin = 1.5, StalkTimeMax = 3.5,
+        StalkGiveUpTime = 7, StalkOpportunityDot = 0.5, EngageTimeout = 3, RetreatTime = 1.5, RetreatMaxTime = 5,
+        SpitMinRange = 3, SpitMaxRange = 18, SpitHorizontalSpeed = 10,
+        SpitMinFlightTime = 0.55, SpitMaxFlightTime = 1.1, SpitGravityScale = 1,
+        SpitCooldown = 7, DeathPoolRadius = 2.5, DeathPoolDuration = 6,
+        DirectImpactDamage = 1, PoolRadius = 6, PoolDuration = 8,
+        PoolDamagePerTick = 1, PoolDamageInterval = 0.65, MeleeDamage = 1,
+    },
+    Charger = {
+        MaxHealth = 20, DetectionRadius = 22, AttackRadius = 2.2, AttackCooldown = 1.6, WalkSpeed = 4.4,
+        BulletHitLaunchStrength = 2,
+        RagdollBulletImpulseStrength = 3,
+        StalkMinRange = 9, StalkMaxRange = 13, StalkTimeMin = 1.5, StalkTimeMax = 3.5,
+        StalkGiveUpTime = 7, StalkOpportunityDot = 0.5, EngageTimeout = 3, RetreatTime = 1.5, RetreatMaxTime = 5,
+        ChargeMinRange = 4, ChargeMaxRange = 16, ChargeSpeed = 9.5,
+        MaxChargeDuration = 2, ChargeCooldown = 7,
+        WallImpactDamage = 15, BowlDamage = 5, BowlLaunchStrength = 13,
+        BowlStaggerTime = 1.6, BowlWallCheckDistance = 2.5,
+        CarryDamage = 1, PummelDamage = 1, HeavyMeleeDamage = 2, PummelFallbackInterval = 2,
+    },
+    Tank = {
+        MaxHealth = 40, DetectionRadius = 26, AttackRadius = 2.8, AttackCooldown = 1.6, WalkSpeed = 5.2,
+        BulletHitLaunchStrength = 0,
+        RagdollBulletImpulseStrength = 3,
+        RockMinRange = 5.5, RockMaxRange = 22, RockThrowSpeed = 20, RockCooldown = 6.5,
+        MeleeHitRange = 3.4, MeleeKnockbackStrength = 14,
+        MeleeDamage = 2, RockImpactDamage = 2, RockSplashRadius = 2.4, RockKnockbackStrength = 12,
+    },
+    Jockey = {
+        MaxHealth = 10, DetectionRadius = 20, AttackRadius = 1.8, AttackCooldown = 1.2, WalkSpeed = 5.2,
+        BulletHitLaunchStrength = 10, RagdollBulletImpulseStrength = 3,
+        StalkMinRange = 5, StalkMaxRange = 8, StalkTimeMin = 1.5, StalkTimeMax = 3.5,
+        StalkGiveUpTime = 7, StalkOpportunityDot = 0.5, EngageTimeout = 3, RetreatTime = 1.5, RetreatMaxTime = 5,
+        LeapMinRange = 2.5, LeapMaxRange = 10, LeapLaunchStrength = 11,
+        LeapHitRadius = 1.6, LeapCooldown = 6, RideDamageInterval = 1,
+        SteerChangeMin = 0.6, SteerChangeMax = 1.4,
+        RideRootBelowVictimNeck = 0.46, RideForwardOffset = 0,
+        RideDamage = 1, MeleeDamage = 1,
+    },
+}
+
 -- 무기·회복 아이템. 이름은 픽업의 PickupKey와 같다.
 --   총:   Damage(한 발, 샷건은 펠릿 하나), FireRate(발/초), Auto(연사), MagSize(장탄), MaxReserve(최대 탄약, -1 = 무제한),
 --         ReloadTime, SpreadDeg(탄퍼짐 원뿔 반각), Pellets, CanAim(정조준)
@@ -96,7 +163,7 @@ ZombieTriggers = {
 		WaveTrigger_Wave2_1   = { WaveId = "Wave3",     TotalZombies = 50, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
 	},
 	L4DCity2 = {
-		AZombieWaveTrigger_0 = { WaveId = "Finale", TotalZombies = 1000, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 3, HunterCount = 3, SpitterCount = 5, ChargerCount = 5, TankCount = 10, JockeyCount = 3 },
+		AZombieWaveTrigger_0 = { WaveId = "Finale", TotalZombies = 500, SpawnPerSecond = 5.0, Radius = 18.0, SmokerCount = 3, HunterCount = 3, SpitterCount = 5, ChargerCount = 5, TankCount = 10, JockeyCount = 3 },
 		AZombieWaveTrigger_1 = { WaveId = "Wave1",  TotalZombies = 100,  SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
 	},
 }

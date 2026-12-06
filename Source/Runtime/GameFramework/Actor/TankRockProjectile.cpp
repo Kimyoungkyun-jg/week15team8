@@ -1,10 +1,12 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/TankRockProjectile.h"
+#include "Game/GameTuningLua.h"
 #include "Collision/HitResult.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/Character.h"
+#include <cmath>
 
 ATankRockProjectile::ATankRockProjectile()
 {
@@ -26,6 +28,10 @@ void ATankRockProjectile::OnProjectileHit(AActor* OtherActor, const FHitResult& 
 	{
 		return;
 	}
+	ImpactDamage = static_cast<int32>(std::lround(GameTuningLua::GetSpecialZombieValue(
+		"Tank", "RockImpactDamage", static_cast<float>(ImpactDamage))));
+	ImpactSplashRadius = GameTuningLua::GetSpecialZombieValue("Tank", "RockSplashRadius", ImpactSplashRadius);
+	KnockbackStrength = GameTuningLua::GetSpecialZombieValue("Tank", "RockKnockbackStrength", KnockbackStrength);
 
 	const FVector ImpactLocation = Hit.ImpactPoint.SizeSquared() > SMALL_NUMBER ? Hit.ImpactPoint : GetActorLocation();
 	const float SplashRadiusSq = ImpactSplashRadius * ImpactSplashRadius;

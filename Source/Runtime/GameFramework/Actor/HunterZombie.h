@@ -29,6 +29,8 @@ public:
 	bool AlignsVictimMeshToSelf() const override { return true; }
 
 protected:
+	const char* GetSpecialTuningName() const override { return "Hunter"; }
+	void ApplySpecialAbilityTuning() override;
 	bool IsSpecialAbilityReady() const override { return PounceCooldownTimer <= 0.0f; }
 	void GetSpecialAbilityRange(float& OutMin, float& OutMax) const override { OutMin = PounceMinRange; OutMax = PounceMaxRange; }
 	void UpdateMovement(float DeltaTime) override;
@@ -38,6 +40,9 @@ protected:
 	void ResetPooledAbilityState() override;
 
 private:
+	int32 PinDamage = 1;
+	int32 MeleeDamage = 1;
+	float PinDamageInterval = 1.1f;
 	ACharacter* FindPounceImpactSurvivor() const;
 
 	static constexpr int32 PhaseIdle = 0;

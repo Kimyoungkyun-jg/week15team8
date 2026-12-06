@@ -30,6 +30,8 @@ public:
 	bool GetTongueVisualTip(FVector& OutTip) const;
 
 protected:
+	const char* GetSpecialTuningName() const override { return "Smoker"; }
+	void ApplySpecialAbilityTuning() override;
 	bool IsSpecialAbilityReady() const override { return TongueCooldownTimer <= 0.0f; }
 	void GetSpecialAbilityRange(float& OutMin, float& OutMax) const override { OutMin = TongueMinRange; OutMax = TongueMaxRange; }
 	void UpdateMovement(float DeltaTime) override;
@@ -42,6 +44,10 @@ protected:
 	bool UsesDeathBurst() const override { return true; }
 
 private:
+	int32 DragDamage = 1;
+	int32 MeleeDamage = 1;
+	int32 GrabDamage = 1;
+	float GrabDamageInterval = 1.2f;
 	bool HasLineOfSightTo(const ACharacter* Candidate) const;
 	FVector GetTongueOrigin() const;
 	ACharacter* FindCharacterHitByTongue(const FVector& Origin, const FVector& Direction, float Length, float& OutHitDistance) const;

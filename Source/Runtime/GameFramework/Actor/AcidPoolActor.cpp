@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/AcidPoolActor.h"
+#include "Game/GameTuningLua.h"
 #include "Asset/AssetManager.h"
 #include "Components/ParticleSystemComponent.h"
 #include "Components/PointLightComponent.h"
@@ -76,6 +77,9 @@ void AAcidPoolActor::ActivatePool(float InRadius, float InDuration, AActor* InIn
 
 	PoolRadius = FMath::Max(InRadius, 0.5f);
 	RemainingDuration = FMath::Max(InDuration, 0.5f);
+	DamageInterval = GameTuningLua::GetSpecialZombieValue("Spitter", "PoolDamageInterval", DamageInterval);
+	DamagePerTick = static_cast<int32>(std::lround(GameTuningLua::GetSpecialZombieValue(
+		"Spitter", "PoolDamagePerTick", static_cast<float>(DamagePerTick))));
 	InstigatorActor = InInstigator;
 	bPoolActive = true;
 	UpdatePoolPresentation();

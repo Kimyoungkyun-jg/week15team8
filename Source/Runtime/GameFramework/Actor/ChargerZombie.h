@@ -28,6 +28,8 @@ public:
 	void BowlSurvivor(ACharacter* Survivor);
 
 protected:
+	const char* GetSpecialTuningName() const override { return "Charger"; }
+	void ApplySpecialAbilityTuning() override;
 	bool IsSpecialAbilityReady() const override { return ChargeCooldownTimer <= 0.0f; }
 	void GetSpecialAbilityRange(float& OutMin, float& OutMax) const override { OutMin = ChargeMinRange; OutMax = ChargeMaxRange; }
 	void UpdateMovement(float DeltaTime) override;
@@ -37,6 +39,10 @@ protected:
 	void ResetPooledAbilityState() override;
 
 private:
+	int32 CarryDamage = 1;
+	int32 PummelDamage = 1;
+	int32 HeavyMeleeDamage = 2;
+	float PummelFallbackInterval = 2.0f;
 	void ReleaseCarriedVictim();
 
 	static constexpr int32 PhaseIdle = 0;

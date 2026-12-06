@@ -27,6 +27,8 @@ public:
 	void EndRide();
 
 protected:
+	const char* GetSpecialTuningName() const override { return "Jockey"; }
+	void ApplySpecialAbilityTuning() override;
 	bool IsSpecialAbilityReady() const override { return LeapCooldownTimer <= 0.0f; }
 	void GetSpecialAbilityRange(float& OutMin, float& OutMax) const override { OutMin = LeapMinRange; OutMax = LeapMaxRange; }
 	void UpdateMovement(float DeltaTime) override;
@@ -36,6 +38,8 @@ protected:
 	void ResetPooledAbilityState() override;
 
 private:
+	int32 RideDamage = 1;
+	int32 MeleeDamage = 1;
 	ACharacter* FindLeapImpactSurvivor() const;
 	void SetRideCollision(bool bRiding);
 

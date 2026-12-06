@@ -17,6 +17,8 @@ public:
 	void Spit();
 
 protected:
+	const char* GetSpecialTuningName() const override { return "Spitter"; }
+	void ApplySpecialAbilityTuning() override;
 	bool IsSpecialAbilityReady() const override { return SpitCooldownTimer <= 0.0f; }
 	void GetSpecialAbilityRange(float& OutMin, float& OutMax) const override { OutMin = SpitMinRange; OutMax = SpitMaxRange; }
 	void UpdateMovement(float DeltaTime) override;
@@ -28,6 +30,7 @@ protected:
 	void OnDeath(AActor* Killer) override;
 
 private:
+	int32 MeleeDamage = 1;
 	void SpawnDeathAcidPool();
 
 	static constexpr int32 PhaseIdle = 0;

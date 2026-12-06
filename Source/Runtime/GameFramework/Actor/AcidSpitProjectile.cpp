@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/AcidSpitProjectile.h"
+#include "Game/GameTuningLua.h"
 #include "Asset/AssetManager.h"
 #include "Components/ParticleSystemComponent.h"
 #include "Collision/HitResult.h"
@@ -8,6 +9,7 @@
 #include "GameFramework/Actor/ZombieActor.h"
 #include "GameFramework/Character.h"
 #include "Particles/ParticleSystem.h"
+#include <cmath>
 
 AAcidSpitProjectile::AAcidSpitProjectile()
 {
@@ -29,6 +31,10 @@ AAcidSpitProjectile::AAcidSpitProjectile()
 
 void AAcidSpitProjectile::BeginPlay()
 {
+	PoolRadius = GameTuningLua::GetSpecialZombieValue("Spitter", "PoolRadius", PoolRadius);
+	PoolDuration = GameTuningLua::GetSpecialZombieValue("Spitter", "PoolDuration", PoolDuration);
+	DirectImpactDamage = static_cast<int32>(std::lround(GameTuningLua::GetSpecialZombieValue(
+		"Spitter", "DirectImpactDamage", static_cast<float>(DirectImpactDamage))));
 	Super::BeginPlay();
 	ActivateTrail();
 }

@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/SpitterZombie.h"
+#include "Game/GameTuningLua.h"
 #include "Components/ZombieVoiceComponent.h"
 #include "Components/CharacterMovementComponent.h"
 #include "Components/PathFollowingComponent.h"
@@ -8,6 +9,7 @@
 #include "GameFramework/Actor/AcidSpitProjectile.h"
 #include "GameFramework/Actor/AcidPoolActor.h"
 #include "Collision/HitResult.h"
+#include <cmath>
 
 ASpitterZombie::ASpitterZombie()
 {
@@ -31,6 +33,24 @@ ASpitterZombie::ASpitterZombie()
 		"Animations/Spitter.animblueprint",
 		FVector(0.01f, 0.01f, 0.01f),
 		FVector(0.0f, 0.0f, -1.0f));
+}
+
+void ASpitterZombie::ApplySpecialAbilityTuning()
+{
+	const auto Value = [](const char* Field, float Default)
+	{
+		return GameTuningLua::GetSpecialZombieValue("Spitter", Field, Default);
+	};
+	SpitMinRange = Value("SpitMinRange", SpitMinRange);
+	SpitMaxRange = Value("SpitMaxRange", SpitMaxRange);
+	SpitHorizontalSpeed = Value("SpitHorizontalSpeed", SpitHorizontalSpeed);
+	SpitMinFlightTime = Value("SpitMinFlightTime", SpitMinFlightTime);
+	SpitMaxFlightTime = Value("SpitMaxFlightTime", SpitMaxFlightTime);
+	SpitGravityScale = Value("SpitGravityScale", SpitGravityScale);
+	SpitCooldown = Value("SpitCooldown", SpitCooldown);
+	DeathPoolRadius = Value("DeathPoolRadius", DeathPoolRadius);
+	DeathPoolDuration = Value("DeathPoolDuration", DeathPoolDuration);
+	MeleeDamage = static_cast<int32>(std::lround(Value("MeleeDamage", static_cast<float>(MeleeDamage))));
 }
 
 bool ASpitterZombie::CanSpit() const
@@ -174,7 +194,7 @@ void ASpitterZombie::OnAbilityNotify(const FString& NotifyName)
 			Diff.Z = 0.0f;
 			if (Diff.SizeSquared() <= (AttackRadius + 0.6f) * (AttackRadius + 0.6f))
 			{
-				Target->TakeZombieMeleeDamage(1, this);
+				Target->TakeZombieMeleeDamage(MeleeDamage, this);
 			}
 		}
 	}

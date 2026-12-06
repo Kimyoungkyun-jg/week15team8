@@ -15,6 +15,7 @@
 #include <chrono>
 #include <cmath>
 #include <fstream>
+#include <limits>
 
 namespace
 {
@@ -62,6 +63,33 @@ namespace
 	// 씬 이름 소문자 키별 트리거 및 스폰 볼륨 설정표
 	TMap<FString, TMap<FString, FWaveTriggerOverride>> SceneWaveTriggers;
 	TMap<FString, TMap<FString, FSpawnVolumeOverride>> SceneSpawnVolumes;
+	TMap<FString, TMap<FString, float>> SpecialZombieValues;
+
+	bool IsKnownSpecialZombieField(const FString& Name)
+	{
+		static constexpr const char* Fields[] = {
+		"AttackCooldown", "AttackRadius", "BowlDamage", "BowlLaunchStrength", "BowlStaggerTime",
+		"BowlWallCheckDistance", "BulletHitLaunchStrength", "CarryDamage", "ChargeCooldown", "ChargeMaxRange",
+		"ChargeMinRange", "ChargeSpeed", "ChokeDamageInterval", "ChokeStartDistance", "DeathPoolDuration",
+		"DeathPoolRadius", "DetectionRadius", "DirectImpactDamage", "DragDamage", "DragDamageInterval",
+		"EngageTimeout", "GrabDamage", "GrabDamageInterval", "HeavyMeleeDamage", "LeapCooldown",
+		"LeapHitRadius", "LeapLaunchStrength", "LeapMaxRange", "LeapMinRange", "MaxChargeDuration",
+		"MaxHealth", "MeleeDamage", "MeleeHitRange", "MeleeKnockbackStrength", "PinDamage",
+		"PinDamageInterval", "PoolDamageInterval", "PoolDamagePerTick", "PoolDuration", "PoolRadius",
+		"PounceCooldown", "PounceHitRadius", "PounceLaunchStrength", "PounceMaxRange", "PounceMinRange",
+		"PummelDamage", "PummelFallbackInterval", "RagdollBulletImpulseStrength", "RetreatMaxTime", "RetreatTime",
+		"RideDamage", "RideDamageInterval", "RideForwardOffset", "RideRootBelowVictimNeck", "RockCooldown",
+		"RockImpactDamage", "RockKnockbackStrength", "RockMaxRange", "RockMinRange", "RockSplashRadius",
+		"RockThrowSpeed", "SpitCooldown", "SpitGravityScale", "SpitHorizontalSpeed", "SpitMaxFlightTime",
+		"SpitMaxRange", "SpitMinFlightTime", "SpitMinRange", "StalkGiveUpTime", "StalkMaxRange",
+		"StalkMinRange", "StalkOpportunityDot", "StalkTimeMax", "StalkTimeMin", "SteerChangeMax",
+		"SteerChangeMin", "TongueBreakDistance", "TongueCooldown", "TongueExtendSpeed", "TongueHitRadius",
+		"TongueMaxRange", "TongueMinRange", "TongueMissCooldown", "TonguePullSpeed", "TongueRetractSpeed",
+		"WalkSpeed", "WallImpactDamage",
+		};
+		for (const char* Field : Fields) if (Name == Field) return true;
+		return false;
+	}
 
 	FString NormalizeSceneKey(const FString& RawScene)
 	{
@@ -135,6 +163,46 @@ namespace
 			if (ReadNumber(Value, "Tuning." + Name, Number))
 				*Field->Value = static_cast<float>(Number);
 		}
+	}
+
+	void ApplySpecialZombies(const sol::table& Table)
+	{
+		TMap<FString, TMap<FString, float>> Parsed;
+		for (const auto& [KindKey, FieldsObject] : Table)
+		{
+			if (KindKey.get_type() != sol::type::string) continue;
+			const FString Kind = KindKey.as<FString>();
+			if (Kind != "Smoker" && Kind != "Hunter" && Kind != "Spitter" &&
+				Kind != "Charger" && Kind != "Tank" && Kind != "Jockey")
+			{
+				KRS_LOG(Warning, "[GameTuning] SpecialZombies.{} : 모르는 좀비 종류", Kind);
+				continue;
+			}
+			if (FieldsObject.get_type() != sol::type::table) continue;
+			for (const auto& [FieldKey, Value] : FieldsObject.as<sol::table>())
+			{
+				if (FieldKey.get_type() != sol::type::string) continue;
+				const FString Field = FieldKey.as<FString>();
+				if (!IsKnownSpecialZombieField(Field))
+				{
+					KRS_LOG(Warning, "[GameTuning] SpecialZombies.{}.{} : 모르는 이름이다 (오타?)", Kind, Field);
+					continue;
+				}
+				double Number = 0.0;
+				const bool bSigned = Field == "StalkOpportunityDot" || Field == "RideForwardOffset";
+				const bool bPositive = Field == "MaxHealth" || Field == "SpitHorizontalSpeed" ||
+					Field.find("Interval") != FString::npos;
+				const bool bInteger = Field == "MaxHealth" || Field.find("Damage") != FString::npos;
+				if (ReadNumber(Value, "SpecialZombies." + Kind + "." + Field, Number) &&
+					(bSigned || Number >= 0.0) && (!bPositive || Number > 0.0) &&
+					(Field != "StalkOpportunityDot" || Number <= 1.0) &&
+					std::abs(Number) <= static_cast<double>(std::numeric_limits<float>::max()) &&
+					(!bInteger || Number <= static_cast<double>(std::numeric_limits<int32>::max())))
+					Parsed.FindOrAdd(Kind).FindOrAdd(Field) = static_cast<float>(Number);
+				else KRS_LOG(Warning, "[GameTuning] SpecialZombies.{}.{} : 범위를 벗어난 값이다", Kind, Field);
+			}
+		}
+		SpecialZombieValues = std::move(Parsed);
 	}
 
 	// 아이템 칸 하나를 덮어쓴다. 모르는 이름이면 false
@@ -352,6 +420,8 @@ namespace
 		}
 
 		if (sol::optional<sol::table> Tuning = Env["Tuning"]) ApplyTuning(*Tuning);
+		if (sol::optional<sol::table> Specials = Env["SpecialZombies"]) ApplySpecialZombies(*Specials);
+		else SpecialZombieValues.Empty();
 		if (sol::optional<sol::table> Items = Env["Items"]) ApplyItems(*Items);
 		if (sol::optional<sol::table> Triggers = Env["ZombieTriggers"]) ApplyZombieTriggers(*Triggers);
 		else SceneWaveTriggers.Empty();
@@ -390,6 +460,13 @@ namespace GameTuningLua
 	uint32_t GetVersion()
 	{
 		return Version;
+	}
+
+	float GetSpecialZombieValue(const FString& Kind, const FString& Field, float DefaultValue)
+	{
+		const TMap<FString, float>* Values = SpecialZombieValues.Find(Kind);
+		const float* Value = Values ? Values->Find(Field) : nullptr;
+		return Value ? *Value : DefaultValue;
 	}
 
 	bool ApplyToWaveTrigger(AZombieWaveTrigger& Trigger)

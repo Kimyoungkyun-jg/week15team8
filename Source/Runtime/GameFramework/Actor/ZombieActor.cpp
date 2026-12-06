@@ -366,6 +366,11 @@ void AZombieActor::BeginPlay()
 		GameTuningLua::Update();
 		ApplyGameTuning();
 	}
+	else if (HasServerAuthority() && GetSpecialTuningName())
+	{
+		GameTuningLua::Update();
+		ApplySpecialGameTuning();
+	}
 
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	if (MeshComponent && MeshComponent->GetSkeletalMesh())
@@ -400,6 +405,37 @@ void AZombieActor::ApplyGameTuning()
 		const int32 NewMaxHealth = static_cast<int32>(std::lround(TunedMaxHealth));
 		if (StatusComponent->GetMaxHealth() != NewMaxHealth) StatusComponent->InitializeHealth(NewMaxHealth);
 	}
+}
+
+void AZombieActor::ApplySpecialGameTuning()
+{
+	const char* Kind = GetSpecialTuningName();
+	if (!Kind) return;
+	AppliedTuningVersion = GameTuningLua::GetVersion();
+	const auto Value = [Kind](const char* Field, float Default)
+	{
+		return GameTuningLua::GetSpecialZombieValue(Kind, Field, Default);
+	};
+	SetCombatTuning(Value("DetectionRadius", DetectionRadius), Value("AttackRadius", AttackRadius),
+		Value("AttackCooldown", AttackCooldown),
+		Value("WalkSpeed", GetCharacterMovement()->MaxWalkSpeed / WorldToCm) * WorldToCm);
+	BulletHitLaunchStrength = Value("BulletHitLaunchStrength", BulletHitLaunchStrength);
+	RagdollBulletImpulseStrength = Value("RagdollBulletImpulseStrength", RagdollBulletImpulseStrength);
+	StalkMinRange = Value("StalkMinRange", StalkMinRange);
+	StalkMaxRange = Value("StalkMaxRange", StalkMaxRange);
+	StalkTimeMin = Value("StalkTimeMin", StalkTimeMin);
+	StalkTimeMax = Value("StalkTimeMax", StalkTimeMax);
+	StalkGiveUpTime = Value("StalkGiveUpTime", StalkGiveUpTime);
+	StalkOpportunityDot = Value("StalkOpportunityDot", StalkOpportunityDot);
+	EngageTimeout = Value("EngageTimeout", EngageTimeout);
+	RetreatTime = Value("RetreatTime", RetreatTime);
+	RetreatMaxTime = Value("RetreatMaxTime", RetreatMaxTime);
+	if (StatusComponent && !IsDead())
+	{
+		const int32 MaxHealth = static_cast<int32>(std::lround(Value("MaxHealth", static_cast<float>(StatusComponent->GetMaxHealth()))));
+		if (MaxHealth > 0 && StatusComponent->GetMaxHealth() != MaxHealth) StatusComponent->InitializeHealth(MaxHealth);
+	}
+	ApplySpecialAbilityTuning();
 }
 
 void AZombieActor::EndPlay()
@@ -980,7 +1016,11 @@ void AZombieActor::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	UWorld* World = GetWorld();
 	if (!World || !World->IsGameWorld() || !HasServerAuthority()) return;
-	if (AppliedTuningVersion != GameTuningLua::GetVersion() && UsesEscapeGameTuning()) ApplyGameTuning();
+	if (AppliedTuningVersion != GameTuningLua::GetVersion())
+	{
+		if (UsesEscapeGameTuning()) ApplyGameTuning();
+		else if (GetSpecialTuningName()) ApplySpecialGameTuning();
+	}
 
 	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
 	UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent->GetAnimInstance());
