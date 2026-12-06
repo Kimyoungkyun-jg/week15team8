@@ -34,6 +34,8 @@ protected:
 	void OnAbilityStateReplicated() override;
 	void ReleaseActiveAbilityEffects() override;
 	void ResetPooledAbilityState() override;
+	// 죽으면 몸이 터져 연기로 사라진다
+	bool UsesDeathBurst() const override { return true; }
 
 private:
 	bool HasLineOfSightTo(const ACharacter* Candidate) const;

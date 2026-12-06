@@ -251,6 +251,7 @@ void AEscapeGameMode::UpdateZombieSpawnPoints()
 			const float Distance = (Point->GetActorLocation() - Player->GetActorLocation()).SizeSquared();
 			if (Distance < BestDistance) { BestDistance = Distance; NearestPlayer = Player; }
 		}
+		if (Point->WaveId.empty() && NearestPlayer) Point->TryRearm(NearestPlayer->GetActorLocation());
 		if (Point->WaveId.empty() && NearestPlayer && Point->TryActivate(NearestPlayer->GetActorLocation()))
 			SpawnZombiesAtPoint(*Point);
 	}
@@ -292,15 +293,16 @@ void AEscapeGameMode::SpawnZombiesAtPoint(AZombieSpawnPoint& Point)
 	auto Transform = [&]() { return Point.MakeSpawnTransform(X(SpawnRandom), Y(SpawnRandom), Yaw(SpawnRandom)); };
 	while (Point.CanSpawn() && Point.GetRemainingSpecialCount() > 0)
 	{
-		const int32 FirstType = std::uniform_int_distribution<int32>(1, SpecialZombieTypeCount)(SpawnRandom);
+		const bool bFixedType = Point.SpecialType >= 1 && Point.SpecialType <= SpecialZombieTypeCount;
+		const int32 FirstType = bFixedType ? Point.SpecialType : std::uniform_int_distribution<int32>(1, SpecialZombieTypeCount)(SpawnRandom);
 		bool bSpawned = false;
-		for (int32 Offset = 0; Offset < SpecialZombieTypeCount; ++Offset)
+		for (int32 Offset = 0; Offset < (bFixedType ? 1 : SpecialZombieTypeCount); ++Offset)
 		{
 			const int32 Type = 1 + (FirstType - 1 + Offset) % SpecialZombieTypeCount;
-			if (AcquireZombie(Type, Transform()))
+			if (AZombieActor* Special = AcquireZombie(Type, Transform()))
 			{
 				KRS_LOG(Info, "[ZombieSpawn] {} special type {}", Point.GetName(), Type);
-				Point.RecordSpawn(true);
+				Point.RecordSpawn(true, Special);
 				bSpawned = true;
 				break;
 			}
@@ -309,8 +311,9 @@ void AEscapeGameMode::SpawnZombiesAtPoint(AZombieSpawnPoint& Point)
 	}
 	while (Point.CanSpawn())
 	{
-		if (!AcquireZombie(0, Transform())) return;
-		Point.RecordSpawn(false);
+		AZombieActor* Common = AcquireZombie(0, Transform());
+		if (!Common) return;
+		Point.RecordSpawn(false, Common);
 	}
 }
 

@@ -5,6 +5,8 @@
 #include "Components/ZombieStatusComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor/AcidSpitProjectile.h"
+#include "GameFramework/Actor/AcidPoolActor.h"
+#include "Collision/HitResult.h"
 
 ASpitterZombie::ASpitterZombie()
 {
@@ -177,4 +179,43 @@ void ASpitterZombie::ResetPooledAbilityState()
 {
 	SpitCooldownTimer = 0.0f;
 	AbilityElapsed = 0.0f;
+}
+
+void ASpitterZombie::OnDeath(AActor* Killer)
+{
+	Super::OnDeath(Killer);
+	SpawnDeathAcidPool();
+}
+
+void ASpitterZombie::SpawnDeathAcidPool()
+{
+	UWorld* World = GetWorld();
+	if (!World || !HasServerAuthority())
+	{
+		return;
+	}
+
+	// 캡슐 중심에서 아래로 쏴서 발밑 바닥을 찾는다. 못 찾으면 발 높이를 쓴다
+	FVector SpawnLocation = GetActorLocation() - FVector(0.0f, 0.0f, 1.0f);
+	FHitResult GroundHit;
+	const FCollisionQueryParams GroundParams(this);
+	if (World->RaycastSingle(
+		FRay(GetActorLocation(), FVector(0.0f, 0.0f, -1.0f)),
+		GroundHit,
+		4.0f,
+		ECollisionChannel::WorldStatic,
+		GroundParams))
+	{
+		SpawnLocation = GroundHit.ImpactPoint;
+	}
+	SpawnLocation.Z += 0.04f;
+
+	FTransform PoolTransform(FRotator::Identitiy, SpawnLocation, FVector::OneVector);
+	AAcidPoolActor* Pool = Cast<AAcidPoolActor>(
+		World->SpawnActorDeferred(AAcidPoolActor::StaticClass(), NAME_None, &PoolTransform));
+	if (Pool)
+	{
+		Pool->ActivatePool(DeathPoolRadius, DeathPoolDuration, this);
+		World->FinishSpawningActor(Pool);
+	}
 }
