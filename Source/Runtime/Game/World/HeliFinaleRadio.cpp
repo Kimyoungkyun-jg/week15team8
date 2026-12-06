@@ -110,8 +110,9 @@ void AHeliFinaleRadio::InitializeReplicatedPresentation()
 	Super::InitializeReplicatedPresentation();
 	InitializePresentation();
 
-	// EscapeHeli는 비복제 맵 액터이므로 클라이언트에서 로터 애니메이션을 직접 초기화한다
-	InitHeliAnimation(FindActorNamed(HeliActorName));
+	// EscapeHeli가 비복제 맵 액터인 경우에만 클라이언트에서 로터 애니메이션을 직접 초기화한다
+	if (AActor* Heli = FindActorNamed(HeliActorName); Heli && !Heli->GetIsReplicated())
+		InitHeliAnimation(Heli);
 }
 
 void AHeliFinaleRadio::InitializePresentation()
@@ -274,9 +275,10 @@ void AHeliFinaleRadio::TickReplicatedPresentation(float DeltaTime)
 
 	TickPresentation(DeltaTime);
 
-	// EscapeHeli는 비복제 맵 액터이므로 헬기가 보이기 시작한 뒤 로터 애니메이션을 직접 진행한다
+	// EscapeHeli가 비복제 맵 액터인 경우에만 헬기가 보이기 시작한 뒤 로터 애니메이션을 직접 진행한다
 	if (PresentedPhase >= EHeliFinalePhase::HeliArriving)
-		TickHeliAnimation(FindActorNamed(HeliActorName), DeltaTime);
+		if (AActor* Heli = FindActorNamed(HeliActorName); Heli && !Heli->GetIsReplicated())
+			TickHeliAnimation(Heli, DeltaTime);
 }
 
 void AHeliFinaleRadio::TickPresentation(float DeltaTime)
