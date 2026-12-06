@@ -173,6 +173,9 @@ local function iconScreen(definition)
         screen = assert(CreateWidget(path), "Missing power-up icon widget: " .. path)
         iconScreens[definition.icon] = screen
         screen:AddToViewport(52)
+		if script_state.screen then
+			screen.Visible = script_state.screen.Visible
+		end
     end
     return screen
 end
@@ -801,6 +804,12 @@ function BeginPlay()
     end
     updateBadges()
     screen:AddToViewport(50)
+	if IsEscapeHudPlayerDead() then
+		screen.Visible = false
+		for _, icon in pairs(iconScreens) do
+			icon.Visible = false
+		end
+	end
     modal = selection
     augmentList = createAugmentList()
 end

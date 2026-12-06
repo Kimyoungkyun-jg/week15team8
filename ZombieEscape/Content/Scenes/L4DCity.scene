@@ -166175,6 +166175,153 @@
                     "RootComponentName": "USkySphereComponent"
                 },
                 {
+                    "Class": "ACameraActor",
+                    "Components": [
+                        {
+                            "Class": "USceneComponent",
+                            "DefaultSubobjectName": "DefaultSceneRoot",
+                            "Name": "DefaultSceneRoot",
+                            "Parent": "",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bHiddenInGame": false,
+                                "bReplicates": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UCameraComponent",
+                            "DefaultSubobjectName": "CameraComponent",
+                            "Name": "CameraComponent",
+                            "Parent": "",
+                            "Properties": {
+                                "ApertureFStop": 4.0,
+                                "AttachSocketName": "",
+                                "DepthBlurKmFor50Percent": 1.0,
+                                "DepthBlurRadius": 0.0,
+                                "DiaphragmBladeCount": 5,
+                                "FarBlurScale": 1.0,
+                                "FarMaxBlurRadius": 20.0,
+                                "FocalDistance": 500.0,
+                                "MinimumFStop": 1.2000000476837158,
+                                "NearBlurScale": 1.0,
+                                "NearMaxBlurRadius": 20.0,
+                                "SensorWidthMM": 36.0,
+                                "Transform": {
+                                    "Location": {
+                                        "X": 39.668766021728516,
+                                        "Y": 24.382993698120117,
+                                        "Z": 3.8003427982330322
+                                    },
+                                    "Rotation": {
+                                        "W": -0.7174708247184753,
+                                        "X": -0.09359148144721985,
+                                        "Y": -0.09828045219182968,
+                                        "Z": 0.6832401752471924
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bEnableDepthOfField": false,
+                                "bExternalInputManaged": false,
+                                "bHiddenInGame": false,
+                                "bReplicates": false,
+                                "bUsePawnControlRotation": false,
+                                "bVisible": true
+                            }
+                        },
+                        {
+                            "Class": "UBillboardComponent",
+                            "DefaultSubobjectName": "UBillboardComponent",
+                            "Material": {},
+                            "Name": "UBillboardComponent",
+                            "Parent": "CameraComponent",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "BodyInstance": {
+                                    "AngularDamping": 0.05000000074505806,
+                                    "CollisionEnabled": "QueryAndPhysics",
+                                    "CollisionResponses": {
+                                        "Camera": "Block",
+                                        "Destructible": "Block",
+                                        "Pawn": "Block",
+                                        "PhysicsBody": "Block",
+                                        "Vehicle": "Block",
+                                        "Visibility": "Block",
+                                        "Weapon": "Block",
+                                        "WorldDynamic": "Block",
+                                        "WorldStatic": "Block"
+                                    },
+                                    "LinearDamping": 0.009999999776482582,
+                                    "MassInKgOverride": 0.0,
+                                    "ObjectType": "WorldStatic",
+                                    "bEnableGravity": true,
+                                    "bSimulatePhysics": false,
+                                    "bUseTriangleMesh": false
+                                },
+                                "Transform": {
+                                    "Location": {
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Rotation": {
+                                        "W": 1.0,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.0
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bCastShadow": true,
+                                "bGenerateOverlapEvents": true,
+                                "bHiddenInGame": true,
+                                "bReceiveShadow": true,
+                                "bReceivesDecals": true,
+                                "bReplicates": false,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "IntroCityCamera",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "ScriptPath": "",
+                        "bActorEnableCollision": false,
+                        "bReplicates": false
+                    },
+                    "RootComponentName": "CameraComponent"
+                },
+                {
                     "Class": "ALevelSequenceActor",
                     "Components": [
                         {

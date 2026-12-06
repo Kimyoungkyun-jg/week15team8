@@ -42,6 +42,7 @@ public:
 	bool SetDeveloperOverlayVisible(bool bVisible);
 	bool SetPauseMenuVisible(bool bVisible);
 	bool ShowsPickupBounds() const { return bShowPickupBounds; }
+	bool IsGameplayHudHidden() const;
 
 private:
 	void BuildDeveloperOverlay(UPanelWidget& Root, ASurvivorPlayerController& Controller);

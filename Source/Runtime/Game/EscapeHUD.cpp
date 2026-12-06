@@ -902,6 +902,28 @@ void AEscapeHUD::UpdateDeveloperOverlay(const ASurvivorCharacter& Survivor)
 	}
 }
 
+bool AEscapeHUD::IsGameplayHudHidden() const
+{
+	// 인트로·사망·컷씬·통계 화면에서 게임플레이 HUD 숨김 여부 반환
+	const UUserWidget* Widget = GetWidget();
+	const UPanelWidget* Root = Widget ? Widget->GetRootWidget() : nullptr;
+	if (!Widget || !Root || !Widget->IsVisible()) return true;
+	const UWorld* World = GetWorld();
+	if (World)
+	{
+		const UCoopGameInstance* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(World));
+		if (Instance && Instance->IsIntroPending()) return true;
+		const AHeliFinaleRadio* Radio = FinaleRadio ? FinaleRadio : AHeliFinaleRadio::Find(*World);
+		if (Radio && Radio->IsCinematic()) return true;
+	}
+	const APlayerController* PC = GetOwningPlayerController();
+	const ASurvivorCharacter* Survivor = PC ? Cast<ASurvivorCharacter>(PC->GetPawn()) : nullptr;
+	if (!Survivor || Survivor->IsSurvivorDead() || Survivor->IsIntroLocked() || Survivor->IsRoundEndLocked())
+		return true;
+	if (EndedSaferoom != nullptr) return true;
+	return false;
+}
+
 void AEscapeHUD::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);

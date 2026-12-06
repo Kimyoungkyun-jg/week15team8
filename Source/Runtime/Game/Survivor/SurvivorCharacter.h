@@ -162,6 +162,7 @@ public:
 	// 이동·시점·행동 입력을 막는다 (L4D2처럼 동료가 구해 주기 전에는 스스로 빠져나가지 못한다)
 	bool IsInputLocked() const { return bIntroLocked || HasAugmentOffer() || bRoundEndLocked || bHeldBySpecial || StaggerTimeLeft > 0.0f; }
 	void SetIntroLocked(bool bLocked) { bIntroLocked = bLocked; }
+	bool IsIntroLocked() const { return bIntroLocked; }
 	UFUNCTION()
 	void OnRep_IntroLocked();
 	bool IsHeldBySpecial() const { return bHeldBySpecial; }
@@ -171,6 +172,7 @@ public:
 	void LaunchCharacter(const FVector& Direction, float Strength) override;
 	float GetJockeyRideNeckHeight() const override;
 	void SetRoundEndLocked(bool bLocked) { bRoundEndLocked = bLocked; }
+	bool IsRoundEndLocked() const { return bRoundEndLocked; }
 	// 탈출 컷씬 동안 몸·무기·1인칭 모델을 모두 숨긴다 (각 머신이 직접 부른다. 복제 안 함)
 	void SetCinematicHidden(bool bHidden);
 	// 서버가 맵 이동 중에 넘기는 생존자 상태.

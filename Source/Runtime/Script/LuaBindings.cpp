@@ -12,6 +12,7 @@
 #include "Engine/GameInstance.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Game/Survivor/SurvivorPlayerController.h"
+#include "Game/EscapeHUD.h"
 #include "GameFramework/GameHUD.h"
 #include "UI/UserWidget.h"
 #include "UI/Button.h"
@@ -232,9 +233,12 @@ namespace LuaBindingsDetail
 	{
 		Lua.set_function("IsEscapeHudPlayerDead", [](sol::this_environment Env)
 		{
-			const auto* Controller = GetEscapeHudController(Env);
-			const auto* Survivor = Controller ? Cast<ASurvivorCharacter>(Controller->GetPawn()) : nullptr;
-			return Survivor && Survivor->IsSurvivorDead();
+			// 게임플레이 HUD가 숨겨진 상태도 함께 전달
+			const AEscapeHUD* Hud = Cast<AEscapeHUD>(OwnerFromEnv(Env));
+			if (Hud && Hud->IsGameplayHudHidden()) return true;
+			const ASurvivorPlayerController* Controller = GetEscapeHudController(Env);
+			const ASurvivorCharacter* Survivor = Controller ? Cast<ASurvivorCharacter>(Controller->GetPawn()) : nullptr;
+			return !Survivor || Survivor->IsSurvivorDead();
 		});
 
 		Lua.set_function("GetEscapeAugmentState", [](sol::this_environment Env, sol::this_state State,
