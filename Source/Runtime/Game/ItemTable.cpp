@@ -18,7 +18,7 @@ namespace
 		  .ReloadTime = 1.2f, .SpreadDeg = 1.5f, .Pellets = 1 },
 		{ .Id = EItemId::SMG, .Kind = EItemKind::Gun, .Slot = ESlot::Primary, .Name = "SMG",
 		  .MeshPath = "FBX/Weapon_Uzi/Weapon_Uzi_Static.fbx.bin",
-		  .Damage = 25.0f, .FireRate = 12.0f, .bAuto = true, .MagSize = 50, .MaxReserve = 300,
+		  .Damage = 25.0f, .FireRate = 12.0f, .bAuto = true, .MagSize = 50, .MaxReserve = 500,
 		  .ReloadTime = 1.6f, .SpreadDeg = 2.5f, .Pellets = 1 },
 		{ .Id = EItemId::AssaultRifle, .Kind = EItemKind::Gun, .Slot = ESlot::Primary, .Name = "돌격소총",
 		  .MeshPath = "FBX/Weapon_M16/Weapon_M16_Static.fbx.bin",

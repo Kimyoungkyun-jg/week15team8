@@ -3,6 +3,7 @@
 #include "Game/EscapeGameMode.h"
 #include "Game/Lobby/LobbyGameMode.h"
 #include "Game/Survivor/SurvivorCharacter.h"
+#include "Engine/Engine.h"
 #include "Engine/GameplayStatics.h"
 #include "Engine/World.h"
 #include "GameFramework/GameSession.h"
@@ -239,6 +240,16 @@ void UCoopGameInstance::OnWorldLoaded(const FString& MapPath)
 	{
 		if (APlayerController* Controller = World->GetPlayerController())
 			Controller->SetCursorMode(ECursorMode::Locked);
+		// 서버가 새 맵을 다 읽고 스냅샷을 보내기 전에는 폰이 없어 카메라가 원점에 선다.
+		// 폰을 받을 때까지 로딩 화면을 이어서 그리게 한다 (UGameEngine::Tick).
+		if (World->IsNetClient() && !World->GetPlayerPawn() && GEngine)
+		{
+			if (FWorldContext* Context = GEngine->GetWorldContextFromWorld(World))
+			{
+				Context->bAwaitingLocalPawn = true;
+				Context->AwaitingLocalPawnElapsed = 0.0f;
+			}
+		}
 		if (bIntroPending && World->HasAuthority())
 			NotifyIntroPlayerArrived(AGameSession::HostSlotIndex);
 	}

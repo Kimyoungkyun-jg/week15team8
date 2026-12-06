@@ -78,7 +78,7 @@ return {
             ["category"] = "enhancement",
             ["name"] = "스트롱 스트롱",
             ["icon"] = "05_StrongStrong",
-            ["description"] = "밀치는 힘 100% 증가",
+            ["description"] = "밀치는 힘 4배 증가",
             ["stats"] = {
                 {
                     ["stat"] = "push_force",
@@ -86,7 +86,7 @@ return {
                 },
             },
             ["lines"] = {
-                "밀치는 힘 100% 증가",
+                "밀치는 힘 4배 증가",
             },
         },
         {
@@ -300,7 +300,7 @@ return {
             ["category"] = "soul_sync",
             ["name"] = "존윅",
             ["icon"] = "JohnWick",
-            ["description"] = "권총을 들고 있을 때\n이동 및 사격 속도 50% 증가\n피해량 100% 증가\n재장전 속도 50% 증가\n탄창 용량 +10발",
+            ["description"] = "권총을 들고 있을 때\n이동 및 사격 속도 50% 증가\n피해량 100% 증가\n재장전 속도 50% 증가\n탄창 +20발, 꾹 눌러 연사",
             ["stats"] = {
                 {
                     ["stat"] = "pistol_move_speed",
@@ -330,7 +330,7 @@ return {
                 "이동 및 사격 속도 50% 증가",
                 "피해량 100% 증가",
                 "재장전 속도 50% 증가",
-                "탄창 용량 +10발",
+                "탄창 +20발, 꾹 눌러 연사",
             },
         },
         {
@@ -442,17 +442,17 @@ return {
             ["category"] = "enhancement",
             ["name"] = "큰 탄알집",
             ["icon"] = "09_BigMagazine",
-            ["description"] = "장전 가능한 탄알 수\n1.5배 증가",
+            ["description"] = "장전 가능한 탄알 수\n2배 증가",
             ["stats"] = {
                 {
                     ["stat"] = "magazine_capacity",
                     ["operation"] = "multiply",
-                    ["value"] = 1.5,
+                    ["value"] = 2.0,
                 },
             },
             ["lines"] = {
                 "장전 가능한 탄알 수",
-                "1.5배 증가",
+                "2배 증가",
             },
         },
         {
@@ -496,7 +496,7 @@ return {
             ["category"] = "enhancement",
             ["name"] = "흡혈 탄창",
             ["icon"] = "09_VampireMag",
-            ["description"] = "총으로 좀비 처치 시\n장전된 탄알 회복\n(특수 좀비 5발, 일반 1발)",
+            ["description"] = "총으로 좀비 처치 시\n장전된 탄알 회복\n(특수 좀비 5발, 일반 2발)",
             ["stats"] = {
                 {
                     ["stat"] = "clip_refill_on_kill",
@@ -507,7 +507,7 @@ return {
             ["lines"] = {
                 "총으로 좀비 처치 시",
                 "장전된 탄알 회복",
-                "(특수 좀비 5발, 일반 1발)",
+                "(특수 좀비 5발, 일반 2발)",
             },
         },
     },

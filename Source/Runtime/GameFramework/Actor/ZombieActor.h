@@ -34,7 +34,8 @@ public:
 	void ReactToHit();
 	virtual void ApplyDamage(int32 DamageAmount, AActor* DamageInstigator);
 	// 밀치기: Seconds 동안 공격·이동을 멈추고 Push(월드 m) 방향·거리만큼 밀려난다
-	void Stun(float Seconds, const FVector& Push);
+	// bLaunchUpward: 낮게 미끄러지듯 밀리는 대신 45도 위로 띄워 Push 거리만큼 날린다 (스트롱 스트롱)
+	void Stun(float Seconds, const FVector& Push, bool bLaunchUpward = false);
 	bool IsStunned() const { return StunTimeLeft > 0.0f; }
 	bool SetHealth(int32 InHealth);
 	int32 GetHealth() const;

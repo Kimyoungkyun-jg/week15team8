@@ -27,6 +27,9 @@ struct FWorldContext
 	FString TravelURL;
 	bool bTravelUsesLoadingScreen = true;
 	bool bShowingLoadingScreen = false;
+	// 클라이언트가 맵 전환 직후 서버에서 자기 폰을 받기 전까지 로딩 화면을 유지한다.
+	bool bAwaitingLocalPawn = false;
+	float AwaitingLocalPawnElapsed = 0.0f;
 
 	void SetCurrentWorld(UWorld* World);
 

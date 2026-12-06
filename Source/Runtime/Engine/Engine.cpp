@@ -200,6 +200,7 @@ bool UEngine::LoadMap(FWorldContext& Context, const FString& MapPath)
 	DestroyWorld(Context.World());
 
 	Context.SetCurrentWorld(NewWorld);
+	Context.bAwaitingLocalPawn = false;
 	if (Context.OwningGameInstance) Context.OwningGameInstance->AttachTraveledWorld(NewWorld, MapPath);
 	if (Context.GameViewport)
 		Context.GameViewport->SetWorld(NewWorld);

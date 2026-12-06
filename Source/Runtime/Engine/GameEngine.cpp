@@ -293,6 +293,27 @@ void UGameEngine::Tick(float DeltaTime)
 		FStatRegistry::EndFrame();
 		return;
 	}
+
+	// 클라이언트가 맵 전환 직후 아직 자기 폰을 받지 못했으면 원점 카메라 대신 로딩 화면을 그린다.
+	// 수신·월드 Tick은 위에서 이미 돌았으므로 스냅샷이 오면 다음 프레임에 풀린다.
+	if (Context->bAwaitingLocalPawn)
+	{
+		constexpr float AwaitingLocalPawnTimeout = 10.0f;
+		Context->AwaitingLocalPawnElapsed += DeltaTime;
+		if (World->GetPlayerPawn() || !World->IsNetClient() ||
+			Context->AwaitingLocalPawnElapsed >= AwaitingLocalPawnTimeout)
+		{
+			if (!World->GetPlayerPawn())
+				KRS_LOG(Warning, "[LanNet] Local pawn not received after travel; showing world anyway");
+			Context->bAwaitingLocalPawn = false;
+		}
+		else
+		{
+			DrawLoadingScreen();
+			FStatRegistry::EndFrame();
+			return;
+		}
+	}
 	RedrawViewports(Viewport);
 	FStatRegistry::EndFrame();
 }

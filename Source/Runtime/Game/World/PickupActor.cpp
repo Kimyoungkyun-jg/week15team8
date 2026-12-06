@@ -6,6 +6,7 @@
 #include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/ItemTable.h"
 #include "Components/BoxComponent.h"
+#include "Components/ParticleSystemComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Asset/AssetManager.h"
 #include "Collision/HitResult.h"
@@ -22,11 +23,16 @@ namespace
 	// 교체로 떨어진 물건을 원래 픽업과 겹치지 않게 살짝 옆에 둔다 (m)
 	constexpr float PickupDropOffset = 0.4f;
 	constexpr const char* AmmoPileMeshPath = "Meshes/Props/AmmoStack.obj";
+	constexpr const char* AugmentMeshPath = "Meshes/Props/Augment/LightningBolt.obj";
+	constexpr const char* AugmentMaterialPath = "Materials/Props/AugmentBolt.material";
+	constexpr const char* AugmentParticlePath = "Particles/AugmentSparks.particle";
+	constexpr float AugmentSpinDegPerSec = 90.0f;   // 번개 아이콘이 제자리에서 도는 속도
 }
 
 APickupActor::APickupActor()
 {
 	SetReplicates(true);
+	PrimaryActorTick.bCanEverTick = true;   // 증강 번개 아이콘 회전용
 	MeshComponent = CreateDefaultSubobject<UStaticMeshComponent>("Mesh");
 	SetRootComponent(MeshComponent);
 
@@ -70,6 +76,7 @@ void APickupActor::BeginPlay()
 	if (PickupKey == "Augment")
 	{
 		Type = EPickupType::Augment;
+		ApplyAugmentVisual();
 		return;
 	}
 	if (PickupKey == "Ammo")
@@ -99,6 +106,61 @@ void APickupActor::BeginPlay()
 	Type = EPickupType::Item;
 	SetItem(MakeFullSlot(Id));
 	if (PickupKey == "Shotgun" && GetWorld() && GetWorld()->HasAuthority()) SnapToGround();
+}
+
+void APickupActor::ApplyAugmentVisual()
+{
+	if (bAugmentVisualApplied || Type != EPickupType::Augment || !MeshComponent) return;
+	bAugmentVisualApplied = true;
+
+	if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(AugmentMeshPath))
+	{
+		MeshComponent->SetStaticMesh(Mesh);
+		MeshComponent->SetRelativeScale3D(FVector(1.0f, 1.0f, 1.0f));
+		// OBJ 슬롯 0은 기본 머티리얼, 슬롯 1이 usemtl 본체라 모든 슬롯을 덮는다
+		if (UMaterialInterface* Material = UAssetManager::LoadMaterialAsset(AugmentMaterialPath))
+			for (int32 Slot = 0; Slot < FMath::Max(MeshComponent->GetNumMaterials(), 1); ++Slot)
+				MeshComponent->SetMaterial(Slot, Material);
+		else
+			KRS_LOG(Error, "APickupActor: failed to load material {}", AugmentMaterialPath);
+		MeshComponent->SetCastShadow(false);
+		UpdateInteractBoxBounds();
+	}
+	else
+	{
+		KRS_LOG(Error, "APickupActor: failed to load mesh {}", AugmentMeshPath);
+	}
+	AugmentBaseRotation = MeshComponent->GetRelativeRotation();
+
+	if (UParticleSystem* Template = UAssetManager::LoadParticleSystem(AugmentParticlePath))
+	{
+		AugmentSparks = Cast<UParticleSystemComponent>(AddComponent(UParticleSystemComponent::StaticClass(), FName("AugmentSparks")));
+		if (AugmentSparks)
+		{
+			AugmentSparks->SetupAttachment(MeshComponent, EAttachmentRule::KeepRelative);
+			AugmentSparks->SetRelativeLocation(FVector(0.0f, 0.0f, 0.08f));
+			AugmentSparks->InitializeSystem(Template);
+			AugmentSparks->Activate(true);
+		}
+	}
+	else
+	{
+		KRS_LOG(Error, "APickupActor: failed to load particle {}", AugmentParticlePath);
+	}
+}
+
+void APickupActor::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	if (Type != EPickupType::Augment || !MeshComponent) return;
+	// 네트워크로 Type만 받아 Augment가 된 픽업도 같은 모양을 쓴다
+	if (!bAugmentVisualApplied) ApplyAugmentVisual();
+
+	// 각 머신에서 따로 돌리는 순수 연출이라 복제하지 않는다
+	AugmentSpinTime += DeltaTime;
+	FRotator Rotation = AugmentBaseRotation;
+	Rotation.Yaw += FMath::Fmod(AugmentSpinTime * AugmentSpinDegPerSec, 360.0f);
+	MeshComponent->SetRelativeRotation(Rotation);
 }
 
 void APickupActor::SnapToGround()
