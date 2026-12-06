@@ -27,6 +27,9 @@ ASmokerZombie::ASmokerZombie()
 	bUseStalkAI = true;
 	StalkMinRange = 10.0f;
 	StalkMaxRange = 15.0f;
+	// 혀가 끊기거나 빗나가면 쿨다운 동안 멀리 도망쳐 숨었다가 다시 노린다
+	bFleeUntilReady = true;
+	RetreatMaxTime = 9.0f;
 	bUseBaseRightHandMelee = false;
 
 	if (StatusComponent) StatusComponent->InitializeHealth(12);

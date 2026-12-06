@@ -26,6 +26,8 @@
 #include "GameFramework/GameSession.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
+#include "Navigation/NavigationSystem.h"
+#include "Collision/CollisionQueryParams.h"
 #include "Engine/GameplayStatics.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -38,6 +40,91 @@ namespace
 	constexpr int32 ZombiePoolCapacity[] = { 100, 100, 100, 100, 100, 100, 100 };
 	constexpr int32 SpecialZombieTypeCount = 6;   // 1 스모커 ~ 6 자키
 	std::mt19937 SpawnRandom(std::random_device{}());
+
+	// 차저 스폰 자리: 가장 가까운 생존자에게서 8~13m, 어느 생존자 눈에도 보이지 않고(시야각 밖이거나 벽에 가림)
+	// 내비게이션으로 거의 곧장 걸어갈 수 있는 곳. 거기서 나타나 곧바로 포효하고 돌진한다.
+	// (L4D2 Director가 특수 감염자를 생존자 시야 밖에 뽑는 방식. UE라면 EQS 쿼리로 후보점을 만들고 거르는 일이다)
+	bool FindHiddenChargerSpawn(UWorld* World, const FVector& Origin, FTransform& InOutTransform)
+	{
+		if (!World) return false;
+		TArray<ACharacter*> Players;
+		for (ULevel* Level : World->GetLevels())
+			if (Level)
+				for (AActor* Actor : Level->GetActors())
+					if (auto* Player = Cast<ASurvivorCharacter>(Actor); Player && !Player->IsSurvivorDead())
+						Players.Add(Player);
+		if (Players.IsEmpty()) return false;
+
+		ACharacter* Nearest = nullptr;
+		float BestSquared = FLT_MAX;
+		for (ACharacter* Player : Players)
+		{
+			const float DistanceSquared = (Player->GetActorLocation() - Origin).SizeSquared();
+			if (DistanceSquared < BestSquared) { BestSquared = DistanceSquared; Nearest = Player; }
+		}
+
+		constexpr float CapsuleHalfHeight = 0.9f;
+		auto IsHiddenFromEveryone = [&](const FVector& Center)
+		{
+			for (ACharacter* Player : Players)
+			{
+				const FVector Eye = Player->GetActorLocation() + FVector(0.0f, 0.0f, 0.6f);
+				FVector ToSpot = Center - Eye;
+				const float Distance = ToSpot.Size();
+				if (Distance < 0.01f) return false;
+				ToSpot = ToSpot / Distance;
+				FVector Forward = Player->GetActorQuat().GetForwardVector();
+				Forward.Z = 0.0f;
+				FVector FlatToSpot(ToSpot.X, ToSpot.Y, 0.0f);
+				// 생존자는 시선대로 몸을 돌린다. 정면 ±70도 밖이면 보이지 않는다
+				if (Forward.SizeSquared() > 0.0001f && FlatToSpot.SizeSquared() > 0.0001f &&
+					FVector::Dot(Forward.GetSafeNormal(), FlatToSpot.GetSafeNormal()) < 0.35f)
+					continue;
+				FHitResult Hit;
+				FCollisionQueryParams Params(Player);
+				if (!World->RaycastSingle(FRay{ Eye, ToSpot }, Hit, Distance - 0.5f, ECollisionChannel::Visibility, Params))
+					return false;   // 시야각 안인데 가리는 것도 없다
+			}
+			return true;
+		};
+
+		FNavigationSystem& Navigation = World->GetNavigationSystem();
+		std::uniform_real_distribution<float> PickAngle(-PI, PI);
+		std::uniform_real_distribution<float> PickDistance(8.0f, 13.0f);
+		const FVector PlayerLocation = Nearest->GetActorLocation();
+		for (int32 Attempt = 0; Attempt < 24; ++Attempt)
+		{
+			const float Angle = PickAngle(SpawnRandom);
+			const float Radius = PickDistance(SpawnRandom);
+			FPathFindingQuery Query;
+			Query.Start = PlayerLocation;
+			Query.Goal = PlayerLocation + FVector(std::cos(Angle) * Radius, std::sin(Angle) * Radius, 0.0f);
+			Query.Selection.bRequiresAgent = true;
+			Query.Selection.Agent = FNavAgentProperties{};
+			const FPathFindingResult Result = Navigation.FindPath(Query);
+			if (Result.Status != ENavPathStatus::Success || !Result.ProjectedStart || !Result.ProjectedGoal) continue;
+
+			const FVector Ground = *Result.ProjectedGoal;
+			FVector Flat = Ground - Query.Goal;
+			Flat.Z = 0.0f;
+			if (Flat.SizeSquared() > 1.5f * 1.5f) continue;                   // 원하는 자리에 바닥이 없다
+			if (std::fabs(Ground.Z - Result.ProjectedStart->Z) > 2.5f) continue;   // 다른 층이다
+			// 돌진은 직선이다. 길이 크게 돌아가면(벽 너머) 돌진이 벽에 막히므로 거의 곧은 자리만 쓴다
+			float PathLength = 0.0f;
+			FVector Previous = *Result.ProjectedStart;
+			for (const FVector& Corner : Result.Corners) { PathLength += (Corner - Previous).Size(); Previous = Corner; }
+			PathLength += (Ground - Previous).Size();
+			if (PathLength > Radius * 1.3f) continue;
+
+			const FVector Center = Ground + FVector(0.0f, 0.0f, CapsuleHalfHeight);
+			if (!IsHiddenFromEveryone(Center)) continue;
+			const FVector ToPlayer = PlayerLocation - Center;
+			const float Yaw = std::atan2(ToPlayer.Y, ToPlayer.X) * (180.0f / PI);
+			InOutTransform = FTransform(FRotator(0.0f, Yaw, 0.0f), Center);
+			return true;
+		}
+		return false;
+	}
 	UClass* GetZombieClass(int32 Type)
 	{
 		switch (Type)
@@ -498,19 +585,22 @@ AZombieActor* AEscapeGameMode::AcquireZombie(int32 Type, const FTransform& Spawn
 	if (ActiveCount >= 100) return nullptr;
 	if (Type == 0 && Appearance < 0)
 		Appearance = CommonZombieAppearance::PickRandom();
+	// 차저(4)는 어디서 뽑히든 가장 가까운 생존자 근처, 보이지 않는 곳으로 옮겨 나타난다. 자리가 없으면 원래 자리에 둔다
+	FTransform FinalTransform = SpawnTransform;
+	if (Type == 4) FindHiddenChargerSpawn(GetWorld(), SpawnTransform.Location, FinalTransform);
 	auto& Pool = ZombiePools[Type];
 	for (AZombieActor* Zombie : Pool)
 	{
 		if (Zombie && !Zombie->IsPooledActive())
 		{
 			if (Type == 0) Zombie->SetCommonAppearance(Appearance);
-			Zombie->ActivateFromPool(SpawnTransform);
+			Zombie->ActivateFromPool(FinalTransform);
 			return Zombie;
 		}
 	}
 	if (Pool.Num() >= ZombiePoolCapacity[Type]) return nullptr;
 	UWorld* World = GetWorld();
-	AZombieActor* Zombie = Cast<AZombieActor>(World->SpawnActorDeferred(GetZombieClass(Type), NAME_None, &SpawnTransform));
+	AZombieActor* Zombie = Cast<AZombieActor>(World->SpawnActorDeferred(GetZombieClass(Type), NAME_None, &FinalTransform));
 	if (!Zombie) return nullptr;
 	Zombie->SetPoolManaged(true);
 	if (Type == 0) Zombie->SetCommonAppearance(Appearance);

@@ -5,6 +5,7 @@
 #include "Components/CharacterMovementComponent.h"
 #include "Components/PathFollowingComponent.h"
 #include "Components/ZombieStatusComponent.h"
+#include "Engine/Level.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor/AcidSpitProjectile.h"
 #include "GameFramework/Actor/AcidPoolActor.h"
@@ -20,6 +21,10 @@ ASpitterZombie::ASpitterZombie()
 	bUseStalkAI = true;
 	StalkMinRange = 9.0f;
 	StalkMaxRange = 14.0f;
+	// 침을 뱉으면 곧장 도망쳐 다음 기회를 기다린다. 다른 특수 감염자에게 붙잡힌 생존자를 즐겨 노린다
+	bFleeUntilReady = true;
+	bPreferPinnedTargets = true;
+	RetreatMaxTime = 9.0f;
 	bUseBaseRightHandMelee = false;
 
 	if (StatusComponent) StatusComponent->InitializeHealth(10);
@@ -129,6 +134,46 @@ void ASpitterZombie::Tick(float DeltaTime)
 			AbilityElapsed = 0.0f;
 		}
 	}
+}
+
+ACharacter* ASpitterZombie::FindTarget()
+{
+	ACharacter* Found = AZombieActor::FindTarget();
+	UWorld* World = GetWorld();
+	// 아직 아무도 알아채지 못했으면 붙잡힌 생존자도 모른다
+	if (!Found || !World || !World->GetPersistentLevel()) return Found;
+
+	TArray<ACharacter*> Survivors;
+	TArray<AZombieActor*> Specials;
+	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
+	{
+		if (AZombieActor* Zombie = Cast<AZombieActor>(Actor))
+		{
+			if (Zombie != this && Zombie->IsPooledActive() && !Zombie->IsDead()) Specials.Add(Zombie);
+		}
+		else if (ACharacter* Candidate = Cast<ACharacter>(Actor); Candidate && IsValidTarget(Candidate))
+		{
+			Survivors.Add(Candidate);
+		}
+	}
+	const float RangeSquared = SpitMaxRange * SpitMaxRange;
+	ACharacter* BestPrey = nullptr;
+	float BestSquared = RangeSquared;
+	for (ACharacter* Survivor : Survivors)
+	{
+		const float DistanceSquared = (Survivor->GetActorLocation() - GetActorLocation()).SizeSquared();
+		if (DistanceSquared > BestSquared) continue;
+		for (AZombieActor* Special : Specials)
+		{
+			if (Special->IsPinning(Survivor))
+			{
+				BestPrey = Survivor;
+				BestSquared = DistanceSquared;
+				break;
+			}
+		}
+	}
+	return BestPrey ? BestPrey : Found;
 }
 
 void ASpitterZombie::UpdateMovement(float DeltaTime)

@@ -1131,7 +1131,7 @@
               "Anchors": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
               "Offsets": { "X": 30, "Y": 23, "Z": 45, "W": 45 },
               "Visibility": 3,
-              "TexturePath": "Content/UI/HUD/Icons/MedicalCross.png",
+              "TexturePath": "Content/UI/HUD/Icons/Interact_Focus.png",
               "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 }
             }
           },

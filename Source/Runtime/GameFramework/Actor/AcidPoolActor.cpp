@@ -34,6 +34,7 @@ AAcidPoolActor::AAcidPoolActor()
 	PoolLightComponent->SetRelativeLocation(FVector(0.0f, 0.0f, 0.45f));
 	PoolLightComponent->SetLightColor(FColor(75, 255, 45, 255));
 	PoolLightComponent->SetIntensity(1.6f);
+	PoolLightComponent->SetCastShadows(false);
 	PoolLightComponent->SetAttenuationRadius(2.0f);
 	UpdatePoolPresentation();
 }
@@ -228,22 +229,34 @@ void AAcidPoolActor::Tick(float DeltaTime)
 		}
 
 		USurvivorStatusComponent* Status = Candidate->GetSurvivorStatusComponent();
-		if (!Status)
-		{
-			continue;
-		}
-
 		const FVector Delta = Candidate->GetActorLocation() - PoolLocation;
 		const float HorizDistSq = Delta.X * Delta.X + Delta.Y * Delta.Y;
 		// 캡슐 중심은 발에서 약 1m 위다. 위층·계단 위 생존자까지 맞지 않도록 높이 허용치를 좁힌다
 		const bool bInsidePool = (HorizDistSq <= RadiusSq) && (std::fabs(Delta.Z) <= 1.4f);
-		if (bInsidePool)
+		if (Status)
 		{
-			Status->ApplyDamageOverTime(SourceId, DamagePerTick, DamageInterval, DamageInterval + 0.15f, ValidInstigator);
+			if (bInsidePool) Status->ApplyDamageOverTime(SourceId, DamagePerTick, DamageInterval, DamageInterval + 0.15f, ValidInstigator);
+			else Status->ClearEffectsFrom(SourceId);
+			continue;
 		}
-		else
+		// 상태 컴포넌트가 없는 생존자: 들어온 순간 한 번, 그 뒤로 DamageInterval마다 피해를 준다
+		if (!bInsidePool)
 		{
-			Status->ClearEffectsFrom(SourceId);
+			DamageTimers.Remove(Candidate);
+			continue;
+		}
+		float* Timer = DamageTimers.Find(Candidate);
+		if (!Timer)
+		{
+			DamageTimers.Add(Candidate, 0.0f);
+			Candidate->TakeZombieDamage(DamagePerTick, ValidInstigator);
+			continue;
+		}
+		*Timer += DeltaTime;
+		if (*Timer >= DamageInterval)
+		{
+			*Timer -= DamageInterval;
+			Candidate->TakeZombieDamage(DamagePerTick, ValidInstigator);
 		}
 	}
 }

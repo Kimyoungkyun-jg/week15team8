@@ -50,7 +50,6 @@ namespace
 	constexpr float DownedEyeHeight = -0.6f;   // TODO 조정: 누운 자세 카메라 높이
 	constexpr float CrouchTransitionDuration = 0.20f;
 	const FVector DebugThirdPersonOffset(-4.0f, 0.0f, 0.0f);   // F5 3인칭: 눈 높이에서 뒤로 4m
-	const FVector PinnedThirdPersonOffset(-3.0f, 0.0f, 0.8f);  // 붙잡혔을 때: 뒤로 3m, 위로 0.8m (L4D처럼 자기 몸이 보이게)
 	constexpr float DebugOrbitDistance = 3.0f;                 // F5 3인칭 Orbit: 캐릭터 중심으로부터 거리(m)
 	constexpr float DebugOrbitFocusZOffset = -0.35f;           // 눈 높이보다 살짝 아래(가슴 높이)를 중심으로 회전
 	constexpr float OrbitSensitivity = 0.2f;
@@ -189,10 +188,18 @@ void ASurvivorCharacter::BeginPlay()
 
 	InitializeVisuals();
 
-	// 기본 장비: 권총
-	Inventory->Give(MakeFullSlot(EItemId::Pistol), false);
-	if (!Inventory->Select(ESlot::Secondary))
-		HandleCurrentSlotChanged(Inventory->GetCurrentSlot());   // 이미 보조 슬롯이면 Select가 false라 직접 갱신
+	// 기본 장비: 권총. 이전 맵에서 넘어온 인벤토리(RestoreTravelState)가 BeginPlay보다 먼저 들어올 수 있으므로
+	// 보조 슬롯이 비어 있을 때만 준다. 그렇지 않으면 들고 온 근접무기가 권총으로 덮인다
+	if (Inventory->GetSlot(ESlot::Secondary).IsEmpty())
+	{
+		Inventory->Give(MakeFullSlot(EItemId::Pistol), false);
+		if (!Inventory->Select(ESlot::Secondary))
+			HandleCurrentSlotChanged(Inventory->GetCurrentSlot());   // 이미 보조 슬롯이면 Select가 false라 직접 갱신
+	}
+	else
+	{
+		HandleCurrentSlotChanged(Inventory->GetCurrentSlot());
+	}
 }
 
 void ASurvivorCharacter::OnRep_IntroLocked()
@@ -408,6 +415,8 @@ void ASurvivorCharacter::UpdateLocalPresentation(bool bLocalPlayer)
 void ASurvivorCharacter::TickClientPresentation(float DeltaTime)
 {
 	TickCrouchTransition(DeltaTime);
+	// 클라이언트 복제 액터는 Tick이 돌지 않으므로 여기서 붙잡힘 상태를 갱신한다.
+	// 그래야 bPinnedView(3인칭 Orbit)와 붙잡힌 메시 정렬이 클라이언트에서도 적용된다 (몽타주는 서버만 재생)
 	UpdateSpecialHold();
 	FRotator AimRotation(NetworkFlashlightPitch, GetActorRotation().Yaw, 0.0f);
 	if (const APlayerController* PC = GetController())
@@ -725,7 +734,7 @@ void ASurvivorCharacter::OnToggleDebugView()
 
 void ASurvivorCharacter::AddOrbitInput(float DeltaYaw, float DeltaPitch)
 {
-	if (IsSurvivorDead())
+	if (IsSurvivorDead() || bPinnedView)
 	{
 		DeathOrbitRotation.Yaw = FMath::NormalizeAxis(DeathOrbitRotation.Yaw + DeltaYaw * OrbitSensitivity);
 		DeathOrbitRotation.Pitch = std::clamp(DeathOrbitRotation.Pitch + DeltaPitch * OrbitSensitivity, -75.0f, 80.0f);
@@ -839,7 +848,7 @@ void ASurvivorCharacter::UpdateHeldMeshAlignment(const AZombieActor* Holder)
 	FVector Local = ActorYawQuat.Inverse().RotateVector(HolderMesh->GetWorldLocation() - GetActorLocation());
 	Local.Z = MeshRelativeLocationBeforeHold.Z;   // 높이는 자기 캡슐 바닥에 둔다 (좀비마다 메시 높이 보정이 조금씩 다르다)
 	MyMesh->SetRelativeLocation(Local);
-	MyMesh->SetRelativeRotation(FRotator(0.0f, HolderMesh->GetWorldRotation().Yaw - ActorYaw + MeshRelativeRotationBeforeHold.Yaw, 0.0f));
+	MyMesh->SetRelativeRotation(FRotator(0.0f, HolderMesh->GetWorldRotation().Yaw - ActorYaw + MeshRelativeRotationBeforeHold.Yaw + Holder->GetVictimMeshYawOffset(), 0.0f));
 }
 
 void ASurvivorCharacter::ApplyStagger(float Duration)
@@ -911,6 +920,20 @@ void ASurvivorCharacter::UpdateCameraLocation()
 {
 	if (!Camera) return;
 
+	// 특수 좀비에게 붙잡혀 조작할 수 없는 동안은 3인칭 Orbit 카메라로 본다 (CalcCamera에서 계산).
+	// 끌려가거나 눌린 자기 몸과 주변을 마우스로 둘러볼 수 있어야 상황을 안다
+	APlayerController* LocalPC = GetController();
+	const bool bLocalPlayer = LocalPC && LocalPC->IsLocalController();
+	const bool bPinnedNow = bLocalPlayer && bHeldBySpecial && !IsSurvivorDead();
+	if (bPinnedNow != bPinnedView)
+	{
+		bPinnedView = bPinnedNow;
+		// 붙잡힌 순간 보던 방향 뒤에서 시작한다. 좀비가 몸을 돌려도 카메라가 같이 돌지 않게 월드 Yaw로 둔다
+		if (bPinnedView)
+			DeathOrbitRotation = FRotator(DeathOrbitStartRotation.Pitch, LocalPC->ControlRotation.Yaw, 0.0f);
+		UpdateLocalPresentation(bLocalPlayer);
+	}
+
 	if (DebugViewMode == 2)
 	{
 		// 캐릭터 가슴 높이를 중심으로 Orbit 각도에 따라 카메라 위치·방향 계산
@@ -922,19 +945,8 @@ void ASurvivorCharacter::UpdateCameraLocation()
 		return;
 	}
 
-	// 붙잡힌 동안은 3인칭으로 바꾼다. 끌려가거나 눌린 자기 몸이 보여야 상황을 안다
-	APlayerController* LocalPC = GetController();
-	const bool bLocalPlayer = LocalPC && LocalPC->IsLocalController();
-	const bool bPinnedNow = bLocalPlayer && bHeldBySpecial;
-	if (bPinnedNow != bPinnedView)
-	{
-		bPinnedView = bPinnedNow;
-		UpdateLocalPresentation(bLocalPlayer);
-	}
-
 	FVector Location(0.0f, 0.0f, GetEyeHeight());
 	if (DebugViewMode == 1) Location += DebugThirdPersonOffset;
-	else if (bPinnedView) Location += PinnedThirdPersonOffset;
 	Camera->SetRelativeLocation(Location);
 
 	// CameraComponent의 bUsePawnControlRotation은 렌더링 POV만 바꾸므로,
@@ -1164,6 +1176,7 @@ bool ASurvivorCharacter::MakeReviveInteraction(ASurvivorCharacter* Reviver, FInt
 	OutInteraction = FInteraction();
 	OutInteraction.Target = this;
 	OutInteraction.Text = "일으키는 중";
+	OutInteraction.Icon = EInteractionIcon::Medical;
 	OutInteraction.Duration = Reviver && Reviver->HasAugment(EEscapeAugment::Mercy) ? 1.0f : GameTuning::ReviveTime;
 	OutInteraction.bCancelOnZombieHit = false;
 	OutInteraction.OnComplete = [DownedHealth]()
@@ -1356,6 +1369,7 @@ void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 	State.ShotgunReloadShellCount = static_cast<uint8>(Weapon->GetShotgunReloadShellCount());
 	State.InteractionProgress = Interaction->IsBusy() ? Interaction->GetProgress() : -1.0f;
 	if (Interaction->IsBusy()) State.InteractionText = Interaction->GetText();
+	State.InteractionIcon = static_cast<uint8>(Interaction->GetIcon());
 	State.Spread = Weapon->GetCurrentSpreadDeg();
 	State.HitAge = Weapon->GetLastHitAge();
 	if (State.HitAge < 2.0f) State.HitText = Weapon->GetLastHitText();
@@ -1387,8 +1401,9 @@ void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 	Weapon->ApplyPresentation(State.DownedPistol, (State.Flags & FEscapeSurvivorState::Aiming) != 0,
 		State.ReloadProgress, State.ReloadDuration, State.ReloadSequence,
 		State.ShotgunReloadShellCount, State.Spread, State.HitAge, State.HitText);
-	WeaponFeel->SetReplicatedMovement(State.MoveSpeed, (State.Flags & FEscapeSurvivorState::Falling) != 0);
-	Interaction->ApplyPresentation(State.InteractionProgress, State.InteractionText);
+	const bool bFalling = (State.Flags & FEscapeSurvivorState::Falling) != 0;
+	WeaponFeel->SetReplicatedMovement(State.MoveSpeed, bFalling);
+	Interaction->ApplyPresentation(State.InteractionProgress, State.InteractionText, static_cast<EInteractionIcon>(State.InteractionIcon));
 	if (State.Life == ELifeState::Alive)
 		SetCrouchTarget((State.Flags & FEscapeSurvivorState::Crouching) != 0);
 	else
@@ -1414,9 +1429,9 @@ void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 		Anim->SetFloat("SurvivorAimPitch", State.AimPitch);
 		Anim->SetFloat("WeaponPose", GetWeaponPoseValue(State.Life, Held));
 		Anim->SetBool("bCrouch", bCrouching);
-		Anim->SetBool("bFalling", (State.Flags & FEscapeSurvivorState::Falling) != 0);
+		Anim->SetBool("bFalling", bFalling);
 		Anim->SetBool("bDowned", State.Life == ELifeState::Downed);
-		Anim->SetBool("bDead", State.Life == ELifeState::Dead);
+		Anim->SetBool("bDead", State.Life == ELifeState::Dead && !bFalling);
 	}
 }
 
@@ -1486,6 +1501,7 @@ void ASurvivorCharacter::UseHealItemOnSelf()
 	// 진통제·아드레날린은 UseTime 0 → Begin 안에서 즉시 완료된다
 	FInteraction Info;
 	Info.Text = "치료 중";
+	Info.Icon = EInteractionIcon::Medical;
 	Info.Duration = Def.UseTime;
 	Info.bCancelOnZombieHit = true;
 	const bool bTimedHeal = Def.UseTime > 0.0f;
@@ -1537,7 +1553,8 @@ bool ASurvivorCharacter::UseHealItemOnTarget(ASurvivorCharacter* Target)
 		if (!CanBenefitFromHeal(Target->GetHealth(), Def.Kind)) return false;
 		FInteraction Info;
 		Info.Target = Target;
-		Info.Text = "동료 치료 중";   // EscapeHUD가 이 문구로 치료받는 쪽을 찾는다
+		Info.Text = "동료 치료 중";
+		Info.Icon = EInteractionIcon::Medical;   // EscapeHUD가 이 문구로 치료받는 쪽을 찾는다
 		Info.Duration = Def.UseTime;
 		Info.bCancelOnZombieHit = true;
 		Info.OnCancel = [this]() { StopHealMontage(); };
@@ -1610,9 +1627,11 @@ void ASurvivorCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutPOV)
 	Super::CalcCamera(DeltaTime, OutPOV);
 
 	const APlayerController* PC = GetController();
-	if (PC && PC->IsLocalController() && IsSurvivorDead())
+	const bool bDead = IsSurvivorDead();
+	if (PC && PC->IsLocalController() && (bDead || bPinnedView))
 	{
-		// 캡슐이 멈춘 뒤에도 래그돌의 골반 본을 따라간다.
+		// 사망: 캡슐이 멈춘 뒤에도 래그돌의 골반 본을 따라간다.
+		// 붙잡힘: 메시가 좀비 쪽으로 옮겨지므로 캡슐보다 골반 본이 실제 몸 위치다.
 		FVector Focus = GetActorLocation() + FVector(0.0f, 0.0f, DownedEyeHeight);
 		if (const USkeletalMeshComponent* Mesh = GetSkeletalMeshComponent())
 		{
@@ -1622,14 +1641,17 @@ void ASurvivorCharacter::CalcCamera(float DeltaTime, FMinimalViewInfo& OutPOV)
 		}
 
 		OutPOV.Rotation = DeathOrbitRotation;
-		OutPOV.Rotation.Yaw += GetActorRotation().Yaw;
+		if (bDead) OutPOV.Rotation.Yaw += GetActorRotation().Yaw;   // 붙잡힘 Orbit은 월드 Yaw
 		const FVector ToCamera = -OutPOV.Rotation.Quaternion().GetForwardVector();
 		OutPOV.Location = Focus + ToCamera * DeathOrbitDistance;
 		if (UWorld* World = GetWorld())
 		{
+			// 좀비의 캡슐과 래그돌은 건너뛰고, 벽과 바닥은 카메라를 막는다.
+			FCollisionQueryParams Params(this);
+			Params.IgnoredActorClass = AZombieActor::StaticClass();
 			FHitResult Hit;
 			if (World->SweepSingle(FRay(Focus, ToCamera), DeathOrbitDistance, DeathOrbitProbeRadius, Hit,
-				ECollisionChannel::Camera, FCollisionQueryParams(this)))
+				ECollisionChannel::Camera, Params))
 				OutPOV.Location = Hit.Location;
 		}
 		FirstPersonFocusDistance = 0.0f;
@@ -1717,9 +1739,11 @@ void ASurvivorCharacter::UpdateAnimationVariables(float DeltaTime)
 	AnimGraph->SetFloat("Speed", Horizontal.Size());   // m/s
 	AnimGraph->SetFloat("Direction", Direction);
 	AnimGraph->SetBool("bCrouch", bCrouching);
-	AnimGraph->SetBool("bFalling", IsFalling());
+	const bool bFalling = IsFalling();
+	AnimGraph->SetBool("bFalling", bFalling);
 	AnimGraph->SetBool("bDowned", State == ELifeState::Downed);
-	AnimGraph->SetBool("bDead", State == ELifeState::Dead);
+	// 사망 처리는 즉시 진행하고, 사망 애니메이션은 착지한 뒤 시작한다.
+	AnimGraph->SetBool("bDead", State == ELifeState::Dead && !bFalling);
 	AnimGraph->SetFloat("SurvivorAimPitch", AimPitch);   // "AimPitch"는 엔진이 매 프레임 덮어쓴다
 	AnimGraph->SetFloat("WeaponPose", WeaponPose);
 }

@@ -62,6 +62,10 @@ private:
 	void TickMeleeHit();
 	void ApplyMeleeHit(ASurvivorCharacter& Survivor, ULevel& Level, const FItemDef& Def, bool bGlassKnife);
 	void FinishReload();
+	// 샷건은 장전 동작이 한 번 돌 때마다(탄이 약실에 들어가는 프레임) 한 발씩 넣는다. 서버만 호출한다
+	void SeatShotgunShells(int32 UpToShell);
+	// 순발력 증강: 샷건 장전 중 한 발 이상 들어갔으면 장전을 멈추고 쏠 수 있게 한다
+	bool TryInterruptReloadToFire();
 	float GetSpreadDeg(const FItemDef& Def) const;            // Def.SpreadDeg에 Spread 스탯(앉기 포함) 적용
 
 	// 피해를 적용하고 이번 타격으로 좀비를 처치했으면 true.
@@ -85,6 +89,8 @@ private:
 	uint16 PresentedReloadSequence = 0;
 	bool bPresentedReloadFinished = false;
 	int32 ShotgunReloadShellCount = 0;
+	int32 ShotgunShellsSeated = 0;       // 이번 장전에서 이미 넣은 탄 수
+	float ShotgunReloadTimeScale = 1.0f; // 재장전 속도 스탯이 적용된 실제 시간 / 클립 기준 시간
 	float ReplicatedSpread = -1.0f;
 	float PresentedSpread = -1.0f;
 	EItemId PresentedSpreadItem = EItemId::None;

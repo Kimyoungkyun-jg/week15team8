@@ -127,8 +127,11 @@ void UWeaponComponent::Reload()
 	if (!Def.HasInfiniteReserve() && Slot->Reserve <= 0) return;
 	ShotgunReloadShellCount = Slot->Id == EItemId::Shotgun ? FMath::Min(Needed, Slot->Reserve) : 0;
 
-	float Duration = ShotgunReloadShellCount > 0 ? ShotgunReloadTiming::GetDuration(ShotgunReloadShellCount) : Def.ReloadTime;
+	const float BaseDuration = ShotgunReloadShellCount > 0 ? ShotgunReloadTiming::GetDuration(ShotgunReloadShellCount) : Def.ReloadTime;
+	float Duration = BaseDuration;
 	if (UStatComponent* Stats = Survivor->GetStats()) Duration = Stats->ApplyTime(EStat::ReloadSpeed, Duration);
+	ShotgunShellsSeated = 0;
+	ShotgunReloadTimeScale = BaseDuration > 0.0f ? Duration / BaseDuration : 1.0f;
 	if (Duration <= 0.0f)
 	{
 		FinishReload();
@@ -142,8 +145,10 @@ void UWeaponComponent::Reload()
 
 void UWeaponComponent::CancelReload()
 {
+	// 샷건은 이미 넣은 탄을 그대로 둔다 (한 발씩 들어가므로 끊어도 잃지 않는다)
 	ReloadTimeLeft = 0.0f;
 	ShotgunReloadShellCount = 0;
+	ShotgunShellsSeated = 0;
 	// 슬롯이 바뀌면 정조준도 푼다
 	SetAiming(false);
 }
@@ -159,7 +164,8 @@ void UWeaponComponent::TryShove()
 	const bool bAnimatedShove = MeleeCombo::SupportsMove(Item, EMeleeMove::Secondary);
 	if (bAnimatedShove && FireCooldown > 0.0f) return;
 
-	ShoveCooldown = GameTuning::ShoveCooldown;
+	// 저리가! 증강은 쿨타임을 절반으로 줄인다
+	ShoveCooldown = GameTuning::ShoveCooldown * (Survivor->HasAugment(EEscapeAugment::PushAway) ? 0.5f : 1.0f);
 	if (bAnimatedShove)
 	{
 		CancelMeleeAttack();
@@ -288,6 +294,15 @@ void UWeaponComponent::TickComponent(float DeltaTime)
 	if (ReloadTimeLeft > 0.0f)
 	{
 		ReloadTimeLeft -= DeltaTime;
+		if (ShotgunReloadShellCount > 0 && !(GetWorld() && GetWorld()->IsNetClient()))
+		{
+			// 지금까지 지난 시간 안에 약실에 들어갔어야 할 탄을 넣는다
+			using namespace ShotgunReloadTiming;
+			const float Elapsed = ReloadDuration - std::max(ReloadTimeLeft, 0.0f);
+			const float ClipElapsed = Elapsed / std::max(ShotgunReloadTimeScale, 0.0001f);
+			const int32 Due = ClipElapsed < ShellSeatTime ? 0 : 1 + static_cast<int32>((ClipElapsed - ShellSeatTime) / LoopDuration);
+			SeatShotgunShells(std::min(Due, ShotgunReloadShellCount));
+		}
 		if (ReloadTimeLeft <= 0.0f)
 		{
 			if (GetWorld() && GetWorld()->IsNetClient()) ReloadTimeLeft = 0.001f;
@@ -355,7 +370,7 @@ FInventorySlot* UWeaponComponent::GetActiveWeaponSlot()
 
 void UWeaponComponent::TryFireOnce()
 {
-	if (FireCooldown > 0.0f || IsReloading()) return;
+	if (FireCooldown > 0.0f || (IsReloading() && !TryInterruptReloadToFire())) return;
 	ASurvivorCharacter* Survivor = GetSurvivor();
 	if (!Survivor) return;
 	if (UInventoryComponent* Inventory = Survivor->GetInventory(); Inventory && Inventory->IsSwitching()) return;
@@ -601,15 +616,44 @@ void UWeaponComponent::FinishReload()
 		Slot->Clip = Capacity;
 		return;
 	}
-	int32 Taken = FMath::Min(Needed, Slot->Reserve);
 	if (Slot->Id == EItemId::Shotgun)
 	{
-		// 장전 중에 주운 예비탄은 다음 장전에서 사용한다.
-		Taken = FMath::Min(Taken, ShotgunReloadShellCount);
-		ShotgunReloadShellCount = Taken;
+		// 샷건은 장전 동작마다 한 발씩 이미 넣었다. 프레임이 밀려 못 넣은 탄만 마저 넣는다
+		SeatShotgunShells(ShotgunReloadShellCount);
+		return;
 	}
+	const int32 Taken = FMath::Min(Needed, Slot->Reserve);
 	Slot->Clip += Taken;
 	Slot->Reserve -= Taken;
+}
+
+void UWeaponComponent::SeatShotgunShells(int32 UpToShell)
+{
+	const ASurvivorCharacter* Survivor = GetSurvivor();
+	FInventorySlot* Slot = GetActiveWeaponSlot();
+	if (!Survivor || !Slot || Slot->Id != EItemId::Shotgun) return;
+	const int32 Capacity = Survivor->GetMagazineCapacity(Slot->Id);
+	const bool bInfinite = GetItemDef(Slot->Id).HasInfiniteReserve();
+	while (ShotgunShellsSeated < UpToShell && Slot->Clip < Capacity && (bInfinite || Slot->Reserve > 0))
+	{
+		++Slot->Clip;
+		if (!bInfinite) --Slot->Reserve;
+		++ShotgunShellsSeated;
+	}
+}
+
+bool UWeaponComponent::TryInterruptReloadToFire()
+{
+	const ASurvivorCharacter* Survivor = GetSurvivor();
+	const FInventorySlot* Slot = GetActiveWeaponSlot();
+	if (!Survivor || !Slot || Slot->Id != EItemId::Shotgun || !Survivor->HasAugment(EEscapeAugment::QuickReflexes)) return false;
+	if (GetWorld() && GetWorld()->IsNetClient()) return false;
+	// 이번 장전에서 한 발 이상 들어가야 쏠 수 있다
+	if (ShotgunShellsSeated <= 0 || Slot->Clip <= 0) return false;
+	ReloadTimeLeft = 0.0f;
+	ShotgunReloadShellCount = 0;   // 남은 장전 소리를 몰아서 내지 않게 한다
+	ShotgunShellsSeated = 0;
+	return true;
 }
 
 void UWeaponComponent::ApplyPresentation(const FInventorySlot& InDownedPistol, bool bInAiming,
@@ -640,7 +684,8 @@ void UWeaponComponent::ApplyPresentation(const FInventorySlot& InDownedPistol, b
 			ReloadDuration = InReloadDuration;
 		}
 	}
-	ShotgunReloadShellCount = FMath::Clamp(InShotgunReloadShellCount, 0, GetItemDef(EItemId::Shotgun).MagSize);
+	// 큰 탄알집이면 한 번에 MagSize보다 많이 넣을 수 있다
+	ShotgunReloadShellCount = FMath::Clamp(InShotgunReloadShellCount, 0, GetItemDef(EItemId::Shotgun).MagSize * 2);
 	const FInventorySlot* Slot = GetActiveWeaponSlot();
 	const EItemId Item = Slot ? Slot->Id : EItemId::None;
 	if (Item != PresentedSpreadItem || Spread < 0.0f || PresentedSpread < 0.0f)

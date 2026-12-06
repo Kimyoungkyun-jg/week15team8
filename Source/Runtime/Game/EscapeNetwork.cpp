@@ -10,6 +10,7 @@
 #include "Game/ZombieCrowdPresenter.h"
 #include "Game/ZombieCrowdComponent.h"
 #include "Game/CommonZombieAppearance.h"
+#include "Game/Survivor/InteractionComponent.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/World/PickupActor.h"
@@ -181,6 +182,7 @@ namespace
 		Payload.WriteUInt8(static_cast<uint8>(State.Life));
 		Payload.WriteUInt8(State.Flags);
 		Payload.WriteUInt8(State.ShotgunReloadShellCount);
+		Payload.WriteUInt8(State.InteractionIcon);
 		Payload.WriteUInt16(State.ReloadSequence);
 		Payload.WriteFloat(State.Health);
 		Payload.WriteFloat(State.MaxHealth);
@@ -213,6 +215,7 @@ namespace
 			!Reader.ReadUInt8(Slot) || (Slot >= static_cast<uint8>(ESlot::Count) && Slot != static_cast<uint8>(ESlot::None)) ||
 			!Reader.ReadUInt8(Life) || Life > static_cast<uint8>(ELifeState::Dead) ||
 			!Reader.ReadUInt8(State.Flags) || !Reader.ReadUInt8(State.ShotgunReloadShellCount) ||
+			!Reader.ReadUInt8(State.InteractionIcon) || State.InteractionIcon >= static_cast<uint8>(EInteractionIcon::Count) ||
 			!Reader.ReadUInt16(State.ReloadSequence))
 			return false;
 

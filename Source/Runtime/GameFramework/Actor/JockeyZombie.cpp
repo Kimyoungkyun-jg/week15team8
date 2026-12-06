@@ -39,6 +39,8 @@ AJockeyZombie::AJockeyZombie()
 	bUseStalkAI = true;
 	StalkMinRange = 5.0f;
 	StalkMaxRange = 8.0f;
+	// 낄낄거리며 깡충깡충 뛰어다니다가 머리 위로 뛰어오른다
+	bStalkHop = true;
 	bUseBaseRightHandMelee = false;
 
 	if (StatusComponent) StatusComponent->InitializeHealth(10);
@@ -46,6 +48,7 @@ AJockeyZombie::AJockeyZombie()
 	AttackRadius = 1.8f;
 	AttackCooldown = 1.2f;
 	GetCharacterMovement()->MaxWalkSpeed = 520.0f;
+	GetCharacterMovement()->JumpZVelocity = 330.0f;   // 깡충 뛰기 높이 약 0.55m
 
 	ConfigureZombieAssets(
 		"FBX/Jockey_All/Jockey_All.fbx.bin",

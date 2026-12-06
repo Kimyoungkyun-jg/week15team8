@@ -22,6 +22,9 @@ AHunterZombie::AHunterZombie()
 	bUseStalkAI = true;
 	StalkMinRange = 7.0f;
 	StalkMaxRange = 11.0f;
+	// 한 방향으로 둘레를 돌다가 빈틈(생존자가 다른 곳을 볼 때)에 멈춰 비명을 지르고 덮친다
+	bStalkCircle = true;
+	AbilityWindupTime = 0.5f;
 	bUseBaseRightHandMelee = false;
 
 	if (StatusComponent) StatusComponent->InitializeHealth(12);

@@ -71,6 +71,8 @@ public:
 	// 붙잡은 생존자의 자세 클립이 이 좀비 원점 기준으로 만들어졌는가 (L4D2 차저 들기·내리찍기 짝 애니메이션).
 	// true면 생존자는 메시만 이 좀비 메시 위치·방향에 맞춰 그린다
 	virtual bool AlignsVictimMeshToSelf() const { return false; }
+	// 짝 애니메이션 정렬 때 생존자 메시에 더할 Yaw(도). 생존자 클립이 좀비 클립과 반대 방향으로 변환된 경우 보정한다
+	virtual float GetVictimMeshYawOffset() const { return 0.0f; }
 
 	// 디버그(F6): 추적·이동·공격을 멈춘다. 맞기·밀치기·죽기는 그대로 처리한다.
 	static bool bDebugFreezeAI;
@@ -221,8 +223,20 @@ protected:
 	ESpecialAIState SpecialAIState = ESpecialAIState::Stalk;
 	float SpecialAIStateTime = 0.0f;
 	float StalkDuration = 2.5f;
-	float OrbitSign = 1.0f;
-	float OrbitFlipTimer = 0.0f;
+	float OrbitSign = 1.0f;            // bStalkCircle일 때 도는 방향. 간보기를 시작할 때만 정하고 도중에 뒤집지 않는다
+	float HopTimer = 0.0f;
+	float AbilityWindupTimer = -1.0f;  // <0: 준비 동작 전, 0 이상: 준비 동작 중
+	bool bAbilityWindupDone = false;
+
+	// 종류별 성격. 각 특수 감염자 생성자에서 정한다 (UE라면 BehaviorTree 에셋마다 다른 노드 배치에 해당한다)
+	bool bStalkCircle = false;          // 헌터: 한 방향으로만 목표 둘레를 돌다가 빈틈에 덮친다
+	bool bStalkHop = false;             // 자키: 다가가며 깡충깡충 뛰고 낄낄거린다
+	bool bApproachToMelee = false;      // 차저: 능력이 쉬는 동안 간을 보지 않고 천천히 걸어 들어가 근접 공격한다
+	bool bEngageOnSight = false;        // 차저: 사거리 안에서 능력이 준비되면 빈틈을 기다리지 않고 바로 들어간다
+	bool bFleeUntilReady = false;       // 스모커·스피터: 능력을 쓴 뒤 다시 준비될 때까지 멀리 도망쳐 숨는다
+	bool bRetreatAfterAbility = true;   // false면 능력이 끝나도 물러나지 않는다 (차저)
+	bool bPreferPinnedTargets = false;  // 스피터: 다른 특수 감염자에게 붙잡힌 생존자를 오히려 노린다
+	float AbilityWindupTime = 0.0f;     // >0이면 능력 직전 멈춰 서서 Alert 소리(포효·비명)를 내고 이만큼 기다린다
 
 private:
 	UPROPERTY(ReplicatedUsing=OnRep_CommonAppearance)

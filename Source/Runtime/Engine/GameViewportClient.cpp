@@ -128,6 +128,9 @@ bool FGameViewportClient::InputKey(FViewport* Viewport, int32 Key, bool bDown)
 {
 	if (bDown && Key == static_cast<int32>(EKeyCode::Escape))
 	{
+		if (APlayerController* EscapeController = World ? World->GetPlayerController() : nullptr;
+			EscapeController && EscapeController->HandleEscapeKey())
+			return true;
 		bExitRequested = true;
 		return true;
 	}

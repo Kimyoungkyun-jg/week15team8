@@ -815,18 +815,25 @@ void AZombieActor::UpdateMovement(float DeltaTime)
 
 bool AZombieActor::CanCommitSpecialAbility() const
 {
-	return !bUseStalkAI || bDebugSkipStalk || SpecialAIState == ESpecialAIState::Engage;
+	if (!bUseStalkAI || bDebugSkipStalk) return true;
+	// 준비 동작(포효·비명)이 있는 좀비는 그것까지 끝나야 능력을 쓴다
+	return SpecialAIState == ESpecialAIState::Engage && (AbilityWindupTime <= 0.0f || bAbilityWindupDone);
 }
 
 void AZombieActor::EnterSpecialAIState(ESpecialAIState NewState)
 {
+	// 물러나지 않는 좀비(차저)는 물러날 자리에서 곧장 다시 다가간다
+	if (NewState == ESpecialAIState::Retreat && !bRetreatAfterAbility) NewState = ESpecialAIState::Stalk;
 	SpecialAIState = NewState;
 	SpecialAIStateTime = 0.0f;
+	AbilityWindupTimer = -1.0f;
+	bAbilityWindupDone = false;
 	if (NewState == ESpecialAIState::Stalk)
 	{
 		StalkDuration = ZombieRandomRange(StalkTimeMin, StalkTimeMax);
+		// 도는 방향은 간보기를 시작할 때 한 번만 정한다. 도중에 뒤집으면 좌우로 왔다 갔다 하게 된다
 		OrbitSign = ZombieRandomRange(0.0f, 1.0f) < 0.5f ? -1.0f : 1.0f;
-		OrbitFlipTimer = ZombieRandomRange(1.5f, 3.5f);
+		HopTimer = ZombieRandomRange(0.3f, 0.9f);
 	}
 	PathRepathTimer = 0.0f;
 }
@@ -912,38 +919,82 @@ void AZombieActor::UpdateSpecialAIMovement(float DeltaTime)
 	GetSpecialAbilityRange(AbilityMin, AbilityMax);
 
 	// 특수 감염자는 목표에게 걸어 들어가지 않는다. 멀리서 간을 보다가 능력 사거리 안에서 능력으로만 덤비고,
-	// 목표가 다가오면 물러나 다시 거리를 벌린다
+	// 목표가 다가오면 물러나 다시 거리를 벌린다. 간보는 동안 좌우로 왔다 갔다 하지 않는다:
+	// 곧장 다가가 거리를 맞추고 멈춰 서거나(기본), 한 방향으로만 돈다(헌터)
 	switch (SpecialAIState)
 	{
 	case ESpecialAIState::Stalk:
 	{
-		const bool bReady = IsSpecialAbilityReady() && !IsHeldByOtherSpecial(Target);
-		const bool bOpportunity = !IsTargetFacingMe(StalkOpportunityDot) || SpecialAIStateTime >= StalkGiveUpTime;
+		const bool bTargetPinned = IsHeldByOtherSpecial(Target);
+		const bool bReady = IsSpecialAbilityReady() && (bPreferPinnedTargets || !bTargetPinned);
+		const bool bOpportunity = bEngageOnSight || (bPreferPinnedTargets && bTargetPinned) ||
+			!IsTargetFacingMe(StalkOpportunityDot) || SpecialAIStateTime >= StalkGiveUpTime;
 		const bool bInAbilityRange = Distance >= AbilityMin && Distance <= AbilityMax;
+		const float MinStalkTime = bEngageOnSight ? 0.0f : StalkDuration;
+
+		if (bApproachToMelee)
+		{
+			// 차저: 능력이 준비돼 사거리 안이면 곧장 덤비고, 아니면 천천히 걸어 들어가 주먹으로 친다
+			if (bReady && bInAbilityRange)
+			{
+				EnterSpecialAIState(ESpecialAIState::Engage);
+				break;
+			}
+			FaceTargetHorizontal(TargetLocation);
+			if (Distance > AttackRadius * 0.8f) MoveTowardLocation(TargetLocation, DeltaTime);
+			else StopSpecialAIMovement();
+			break;
+		}
+
 		// 목표가 간보기 거리 안쪽 깊숙이 들어왔다: 능력을 쓸 수 있으면 바로 쓰고, 아니면 물러난다
 		if (Distance < StalkMinRange * 0.6f)
 		{
 			EnterSpecialAIState(bReady && bInAbilityRange ? ESpecialAIState::Engage : ESpecialAIState::Retreat);
 			break;
 		}
-		if (bReady && SpecialAIStateTime >= StalkDuration && bOpportunity)
+		if (bReady && SpecialAIStateTime >= MinStalkTime && bOpportunity)
 		{
 			EnterSpecialAIState(ESpecialAIState::Engage);
 			break;
 		}
 
-		OrbitFlipTimer -= DeltaTime;
-		if (OrbitFlipTimer <= 0.0f)
+		if (bStalkHop)
 		{
-			OrbitSign = -OrbitSign;
-			OrbitFlipTimer = ZombieRandomRange(1.5f, 3.5f);
+			// 자키: 낄낄거리며 깡충깡충 뛴다
+			HopTimer -= DeltaTime;
+			if (HopTimer <= 0.0f && CanJump())
+			{
+				Jump();
+				PlayVoiceEvent(EZombieVoice::Idle);
+				HopTimer = ZombieRandomRange(0.6f, 1.3f);
+			}
 		}
 
-		// 목표를 중심으로 원을 그리며 돈다. 너무 가까우면 바깥으로, 너무 멀면 안쪽으로 반지름을 맞춘다
-		const float DesiredRadius = FMath::Clamp(Distance, StalkMinRange, StalkMaxRange);
-		const FVector Goal = TargetLocation + RotateYaw(AwayDir, OrbitSign * 30.0f) * DesiredRadius;
-		MoveTowardLocation(Goal, DeltaTime);
-		FaceMovementDirection(DeltaTime);
+		if (bStalkCircle)
+		{
+			// 헌터: 한 방향으로만 목표 둘레를 돈다. 너무 가까우면 바깥으로, 너무 멀면 안쪽으로 반지름을 맞춘다
+			const float DesiredRadius = FMath::Clamp(Distance, StalkMinRange, StalkMaxRange);
+			MoveTowardLocation(TargetLocation + RotateYaw(AwayDir, OrbitSign * 30.0f) * DesiredRadius, DeltaTime);
+			FaceMovementDirection(DeltaTime);
+		}
+		else if (Distance > StalkMaxRange)
+		{
+			// 멀다: 목표 쪽으로 곧장 다가간다
+			MoveTowardLocation(TargetLocation + AwayDir * (StalkMaxRange * 0.9f), DeltaTime);
+			FaceMovementDirection(DeltaTime);
+		}
+		else if (Distance < StalkMinRange)
+		{
+			// 가깝다: 목표를 본 채 뒤로 물러나 거리를 맞춘다
+			MoveTowardLocation(TargetLocation + AwayDir * (StalkMinRange * 1.1f), DeltaTime);
+			FaceTargetHorizontal(TargetLocation);
+		}
+		else
+		{
+			// 알맞은 거리: 멈춰 서서 빈틈을 노린다
+			StopSpecialAIMovement();
+			FaceTargetHorizontal(TargetLocation);
+		}
 		break;
 	}
 	case ESpecialAIState::Engage:
@@ -959,6 +1010,18 @@ void AZombieActor::UpdateSpecialAIMovement(float DeltaTime)
 			// 사거리 끝까지만 다가간다
 			MoveTowardLocation(TargetLocation + AwayDir * (AbilityMax * 0.8f), DeltaTime);
 		}
+		else if (AbilityWindupTime > 0.0f && !bAbilityWindupDone)
+		{
+			// 준비 동작: 멈춰 서서 포효(차저)·비명(헌터)을 지르고 잠깐 기다렸다가 능력을 쓴다
+			StopSpecialAIMovement();
+			if (AbilityWindupTimer < 0.0f)
+			{
+				AbilityWindupTimer = AbilityWindupTime;
+				PlayVoiceEvent(EZombieVoice::Alert);
+			}
+			AbilityWindupTimer -= DeltaTime;
+			if (AbilityWindupTimer <= 0.0f) bAbilityWindupDone = true;
+		}
 		else if (SpecialAIStateTime > 1.0f && Distance > AbilityMin + 2.0f)
 		{
 			// 사거리 안인데 능력이 안 나간다(시야가 막혔다 등): 조금만 좁혀 본다
@@ -972,13 +1035,15 @@ void AZombieActor::UpdateSpecialAIMovement(float DeltaTime)
 	case ESpecialAIState::Retreat:
 	{
 		const bool bFarEnough = Distance >= StalkMinRange;
-		if ((SpecialAIStateTime >= RetreatTime && bFarEnough) || SpecialAIStateTime >= RetreatMaxTime)
+		// 스모커·스피터는 능력이 다시 준비될 때까지 계속 도망쳐 숨는다
+		const bool bReadyToReturn = !bFleeUntilReady || IsSpecialAbilityReady();
+		if ((SpecialAIStateTime >= RetreatTime && bFarEnough && bReadyToReturn) || SpecialAIStateTime >= RetreatMaxTime)
 		{
 			EnterSpecialAIState(ESpecialAIState::Stalk);
 			break;
 		}
-		// 목표 반대쪽으로 비스듬히 물러난다 (곧장 뒤로만 가면 쫓아오는 생존자와 일직선이 된다)
-		MoveTowardLocation(TargetLocation + RotateYaw(AwayDir, OrbitSign * 20.0f) * (Distance + 5.0f), DeltaTime);
+		// 목표 반대쪽으로 곧장 물러난다
+		MoveTowardLocation(TargetLocation + AwayDir * (Distance + 5.0f), DeltaTime);
 		FaceMovementDirection(DeltaTime);
 		break;
 	}
@@ -1136,12 +1201,6 @@ void AZombieActor::HandleStatusDamaged(int32 DamageAmount, int32 NewHealth, AAct
 {
 	(void)DamageAmount;
 	if (NewHealth <= 0) return;
-	// 간보다가 맞으면 도는 방향을 바꿔 피한다
-	if (bUseStalkAI && SpecialAIState == ESpecialAIState::Stalk)
-	{
-		OrbitSign = -OrbitSign;
-		OrbitFlipTimer = ZombieRandomRange(1.5f, 3.5f);
-	}
 	PlayVoiceEvent(EZombieVoice::Pain);
 	// 맞으면 쏜 사람을 알아챈다
 	if (ACharacter* Attacker = Cast<ACharacter>(Instigator)) AlertTo(Attacker);

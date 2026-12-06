@@ -47,6 +47,7 @@ struct FEscapeSurvivorState
 	uint32 AimInteractableId = 0;
 	uint8 Flags = 0;
 	uint8 ShotgunReloadShellCount = 0;
+	uint8 InteractionIcon = 0;   // EInteractionIcon
 };
 
 enum class EEscapeEffect : uint8
