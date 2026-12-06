@@ -27,6 +27,9 @@ public:
 	const char* GetVictimPoseMontage() const override;
 	bool TakesHitsForPinnedVictim() const override { return true; }
 	bool AlignsVictimMeshToSelf() const override { return true; }
+	// 생존자 Victim_Pounced 클립은 헌터 Melee_Pounce 클립 기준 180° 돌아 있다.
+	// 돌려야 헌터 두 손이 생존자 가슴에 온다 (뼈 위치로 확인: 돌리면 0.3m, 안 돌리면 0.85m이고 헌터 발이 생존자 머리 쪽에 온다)
+	float GetVictimMeshYawOffset() const override { return 180.0f; }
 
 protected:
 	bool IsSpecialAbilityReady() const override { return PounceCooldownTimer <= 0.0f; }

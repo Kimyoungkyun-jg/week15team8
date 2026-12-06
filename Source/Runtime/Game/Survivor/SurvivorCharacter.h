@@ -59,7 +59,7 @@ public:
 	void OnLastSlot();                 // Q
 	void OnToggleFlashlight();         // F
 	void OnToggleDebugView();          // F5: 1인칭 → 3인칭 → 3인칭 Orbit 순환 전환
-	bool IsOrbitCamera() const { return IsSurvivorDead() || DebugViewMode == 2; }
+	bool IsOrbitCamera() const { return IsSurvivorDead() || bPinnedView || DebugViewMode == 2; }
 	// 특수 좀비(Smoker·Hunter·Charger)에게 붙잡혀 있는가. 복제된 좀비 상태로 판정하므로 클라이언트에서도 맞다
 	bool IsPinnedBySpecialZombie() const;
 	class AZombieActor* FindSpecialHolder() const;   // 나를 붙잡고 있는 특수 좀비 (없으면 nullptr)
@@ -297,7 +297,7 @@ private:
 	float CrouchTimeLeft = 0.0f;
 	int32 DebugViewMode = 0;   // F5: 0=1인칭, 1=3인칭, 2=3인칭 Orbit
 	float FirstPersonFocusDistance = 0.0f;
-	bool bPinnedView = false;  // 특수 좀비에게 붙잡혀 3인칭으로 본다 (로컬 표시 전용)
+	bool bPinnedView = false;  // 특수 좀비에게 붙잡혀 3인칭 Orbit으로 본다 (로컬 표시 전용)
 	bool bHeldBySpecial = false;   // 이번 프레임에 특수 좀비가 붙잡고 있는지 (서버·클라이언트 모두 좀비 복제 상태로 계산)
 	float StaggerTimeLeft = 0.0f;  // 넘어져 조작하지 못하는 남은 시간 (서버)
 	FString VictimPoseMontage;     // 지금 재생 중인 붙잡힘 자세 몽타주 (서버)
@@ -308,7 +308,7 @@ private:
 	void UpdateSpecialHold();
 	float DebugOrbitYaw = 180.0f;
 	float DebugOrbitPitch = -10.0f;
-	FRotator DeathOrbitRotation;
+	FRotator DeathOrbitRotation;   // 사망(캐릭터 Yaw 기준)·붙잡힘(월드 Yaw) Orbit 카메라 각도
 	float LastFallSpeed = 0.0f;   // 공중에 있는 동안의 아래 방향 속도 (낙하 피해용)
 	FVector RespawnLocation = FVector(0.0f, 0.0f, 0.0f);
 	FRotator RespawnRotation = FRotator(0.0f, 0.0f, 0.0f);

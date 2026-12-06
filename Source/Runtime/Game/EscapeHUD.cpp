@@ -317,6 +317,10 @@ namespace
 		SetShown(*Panel, bInProgress);
 		if (!bInProgress) return;
 
+		if (UImage* Icon = FindChild<UImage>(*Panel, "ActionIcon"))
+			Icon->SetTexturePath(Interaction->GetIcon() == EInteractionIcon::Medical
+				? "Content/UI/HUD/Icons/MedicalCross.png"
+				: "Content/UI/HUD/Icons/Interact_Focus.png");
 		const float Progress = Interaction->GetProgress();
 		SetText(*Panel, "InteractionLabel", LabelOverride.empty() ? Interaction->GetText() : LabelOverride);
 		SetText(*Panel, "InteractionPercent", std::format("{}%", Round(Progress * 100.0f)));

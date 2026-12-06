@@ -33,6 +33,7 @@ AAcidPoolActor::AAcidPoolActor()
 	PoolLightComponent->SetRelativeLocation(FVector(0.0f, 0.0f, 0.45f));
 	PoolLightComponent->SetLightColor(FColor(75, 255, 45, 255));
 	PoolLightComponent->SetIntensity(1.6f);
+	PoolLightComponent->SetCastShadows(false);
 	PoolLightComponent->SetAttenuationRadius(2.0f);
 	UpdatePoolPresentation();
 }

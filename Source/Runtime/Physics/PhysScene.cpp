@@ -119,6 +119,7 @@ bool FCollisionQueryParams::AllowsComponent(const UPrimitiveComponent& Component
 {
 	const AActor* Owner = Component.GetOwner();
 	return Component.IsRegistered() && Owner && Owner != IgnoreActor && Owner->GetActorEnableCollision() &&
+		(!IgnoredActorClass || !Owner->IsA(IgnoredActorClass)) &&
 		!IgnoredComponents.Contains(&Component);
 }
 

@@ -71,6 +71,8 @@ public:
 	// 붙잡은 생존자의 자세 클립이 이 좀비 원점 기준으로 만들어졌는가 (L4D2 차저 들기·내리찍기 짝 애니메이션).
 	// true면 생존자는 메시만 이 좀비 메시 위치·방향에 맞춰 그린다
 	virtual bool AlignsVictimMeshToSelf() const { return false; }
+	// 짝 애니메이션 정렬 때 생존자 메시에 더할 Yaw(도). 생존자 클립이 좀비 클립과 반대 방향으로 변환된 경우 보정한다
+	virtual float GetVictimMeshYawOffset() const { return 0.0f; }
 
 	// 디버그(F6): 추적·이동·공격을 멈춘다. 맞기·밀치기·죽기는 그대로 처리한다.
 	static bool bDebugFreezeAI;

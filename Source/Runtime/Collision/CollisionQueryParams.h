@@ -5,6 +5,7 @@
 
 class AActor;
 class UPrimitiveComponent;
+class UClass;
 
 // UE FCollisionQueryParams 중 제외 목록만 둔다. 어떤 shape에 맞을지는 channel response가 정한다.
 struct FCollisionQueryParams
@@ -12,6 +13,7 @@ struct FCollisionQueryParams
 	explicit FCollisionQueryParams(const AActor* InIgnoreActor = nullptr) : IgnoreActor(InIgnoreActor) {}
 
 	const AActor* IgnoreActor = nullptr;
+	const UClass* IgnoredActorClass = nullptr;
 	TArray<const UPrimitiveComponent*> IgnoredComponents;
 	// 구 sweep에서 시작부터 겹쳐 있고 그 겹침에서 빠져나가는 방향인 hit는 건너뛴다 (UE ShouldIgnoreHitResult).
 	// 겹친 상대를 하나씩 제외하며 다시 조회하지 않고, 한 번의 조회에서 PhysX postFilter로 걸러낸다

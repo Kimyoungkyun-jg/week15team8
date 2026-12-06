@@ -22,6 +22,9 @@ public:
 	void FinishCharge(bool bSlamVictim);
 	const char* GetVictimPoseMontage() const override;
 	bool AlignsVictimMeshToSelf() const override { return true; }
+	// 생존자 Charger_Carried·Charger_pounded 클립은 차저 클립 기준 180° 돌아 있다.
+	// 돌려야 차저 큰 오른손이 생존자 몸(골반·가슴)을 쥔다 (뼈 위치로 확인: 돌리면 0.3m, 안 돌리면 1.5m)
+	float GetVictimMeshYawOffset() const override { return 180.0f; }
 	// 돌진·내리찍기 중에는 총알·다른 충격에 밀리지 않는다 (밀리면 붙잡은 생존자와 자세가 어긋난다)
 	void LaunchCharacter(const FVector& Direction, float Strength) override;
 	// 옆으로 날려 보낸 생존자가 가는 방향에 벽이 가까우면 벽에 부딪힌 큰 피해를 준다

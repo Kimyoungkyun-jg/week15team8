@@ -6,11 +6,20 @@
 #include <functional>
 #include "InteractionComponent.generated.h"
 
+// 진행 바 왼쪽 아이콘. 네트워크로 uint8 그대로 보낸다
+enum class EInteractionIcon : uint8
+{
+	Interact,   // 범용 (문, 무전기, 줍기 등)
+	Medical,    // 치료·일으키기
+	Count
+};
+
 // 상호작용 하나. 물체·픽업·빈사 동료·회복 아이템이 이걸 만들어 넘긴다.
 struct FInteraction
 {
 	AActor* Target = nullptr;            // 대상이 세션에서 나가면 진행 중인 행동을 취소한다
 	FString Text;                       // 진행 바에 띄울 문구. 예: "일으키는 중", "치료 중"
+	EInteractionIcon Icon = EInteractionIcon::Interact;
 	float Duration = 0.0f;              // 0이면 누르는 즉시 완료 (UI·멈춤 없음)
 	bool bCancelOnZombieHit = true;     // 일으키기만 false
 	std::function<void()> OnComplete;
@@ -39,16 +48,18 @@ public:
 	void NotifyDamaged(const FDamageInfo& Info);   // Health의 OnDamaged에서 호출
 
 	bool IsBusy() const { return bActive; }
-	void ApplyPresentation(float Progress, const FString& Text)
+	void ApplyPresentation(float Progress, const FString& Text, EInteractionIcon Icon)
 	{
 		bActive = Progress >= 0.0f;
 		Elapsed = Progress;
 		RequiredTime = 1.0f;
 		Current.Text = Text;
+		Current.Icon = Icon;
 	}
 	float GetProgress() const;           // 0~1, 진행 바용
 	float GetRequiredTime() const { return RequiredTime; }   // 상호작용 속도를 반영한 실제 걸리는 시간
 	const FString& GetText() const { return Current.Text; }
+	EInteractionIcon GetIcon() const { return Current.Icon; }
 
 	virtual void TickComponent(float DeltaTime) override;
 	// 진행 += DeltaTime / Stats->ApplyTime(InteractSpeed, Duration) (아드레날린이면 2배 빠르게)

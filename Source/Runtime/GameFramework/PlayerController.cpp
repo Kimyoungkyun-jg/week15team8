@@ -34,6 +34,24 @@ void APlayerController::Tick(float DeltaTime)
 
 	if (IsLocalController() && !UsesFreeCursorInput())
 		ProcessPlayerInput(DeltaTime);
+	else if (!IsLocalController())
+		ApplyHeldRemoteMoveInput(DeltaTime);
+}
+
+void APlayerController::ApplyHeldRemoteMoveInput(float DeltaTime)
+{
+	if (HeldRemoteForward == 0.0f && HeldRemoteRight == 0.0f && HeldRemoteUp == 0.0f) return;
+
+	// 패킷이 한동안 끊기면(클라이언트 멈춤·연결 문제) 마지막 입력으로 계속 달려가지 않게 멈춘다
+	constexpr float HeldRemoteInputTimeout = 0.25f;
+	HeldRemoteInputAge += DeltaTime;
+	const bool bInputBlocked = GetWorld() && GetWorld()->GetGameMode() && !GetWorld()->GetGameMode()->AllowsPlayerControllerInput();
+	if (!PossessedPawn || bInputBlocked || HeldRemoteInputAge > HeldRemoteInputTimeout)
+	{
+		HeldRemoteForward = HeldRemoteRight = HeldRemoteUp = 0.0f;
+		return;
+	}
+	ApplyMovementAndLookInput(HeldRemoteForward, HeldRemoteRight, HeldRemoteUp, 0.0f, 0.0f);
 }
 
 FLanPlayerInputCommand APlayerController::ReadLocalInputCommand(float DeltaTime)
@@ -205,7 +223,13 @@ bool APlayerController::ApplyInputCommand(const FLanPlayerInputCommand& Command,
 	LastProcessedInputSequence = Command.InputSequence;
 	bHasProcessedInputSequence = true;
 
-	ApplyMovementAndLookInput(ClampedForward, ClampedRight, ClampedUp, ClampedYaw, ClampedPitch);
+	// 시점 회전은 델타이므로 받은 순간 한 번만 적용한다.
+	// 이동 축은 저장해 두고 Tick에서 매 서버 프레임 넣는다 (ApplyHeldRemoteMoveInput)
+	ApplyMovementAndLookInput(0.0f, 0.0f, 0.0f, ClampedYaw, ClampedPitch);
+	HeldRemoteForward = ClampedForward;
+	HeldRemoteRight = ClampedRight;
+	HeldRemoteUp = ClampedUp;
+	HeldRemoteInputAge = 0.0f;
 	return true;
 }
 
@@ -229,6 +253,7 @@ void APlayerController::UnPossess()
 		Character->StopAim();
 	if (PossessedPawn) PossessedPawn->UnPossessed();
 	PossessedPawn = nullptr;
+	HeldRemoteForward = HeldRemoteRight = HeldRemoteUp = 0.0f;
 }
 
 void APlayerController::InputKey(int32 Key, bool bDown)
