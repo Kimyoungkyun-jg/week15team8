@@ -40,7 +40,7 @@ private:
 	UPROPERTY(ReplicatedUsing=OnRep_PoolState)
 	bool bPoolActive = false;
 	UPROPERTY(ReplicatedUsing=OnRep_PoolState)
-	float PoolRadius = 3.2f;
+	float PoolRadius = 2.0f;
 
 	float RemainingDuration = 8.0f;
 	float VisualElapsed = 0.0f;
