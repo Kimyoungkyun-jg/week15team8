@@ -1109,6 +1109,8 @@ void ASurvivorCharacter::HandleDied()
 	LastFallSpeed = 0.0f;
 
 	StartRagdoll();
+	if (auto* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent()->GetAnimInstance()))
+		Anim->StopMontage("", 0.0f);
 	Inventory->Clear();
 	Stats->ClearAll();
 	RespawnTimeLeft = GameTuning::RespawnDelay;

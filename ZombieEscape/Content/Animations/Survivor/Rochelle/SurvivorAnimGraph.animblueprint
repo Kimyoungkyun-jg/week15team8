@@ -1957,7 +1957,7 @@
           "OutputPosePinId": 54,
           "TransitionInputPinId": -1,
           "TransitionOutputPinId": -1,
-          "SequencePath": "FBX/Rochelle_Pistol/Rochelle_Pistol_Idle_Crouching_Pistol.anim.bin",
+          "SequencePath": "FBX/Rochelle_Pistol/Rochelle_Downed.anim.bin",
           "BlendSpacePath": "",
           "AimOffsetPath": "",
           "SlotName": "UpperBody",
@@ -1966,7 +1966,7 @@
           "bResetOnEntry": true,
           "bMeshSpaceRotationBlend": true,
           "bSyncByNormalizedTime": false,
-          "PlayRate": 1.0,
+          "PlayRate": 0.0,
           "ChildGraphId": -1,
           "Position": {
             "X": 0,
