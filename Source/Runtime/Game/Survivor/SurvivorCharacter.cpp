@@ -597,6 +597,20 @@ void ASurvivorCharacter::RecordZombieKill(bool bSpecial, bool bMelee)
 	if (bMelee) ++StatMeleeKills;
 }
 
+float ASurvivorCharacter::GetJockeyRideNeckHeight() const
+{
+	// L4D2 survivor_ridden 자세 첫 프레임의 ValveBiped.Bip01_Neck1 높이(인치 × 0.0254).
+	// 키 큰 Coach는 자키가 높이, 작은 Rochelle은 낮게 앉는다
+	static constexpr float NeckHeights[SurvivorCharacterCount] = {
+		1.476f,   // Nick
+		1.549f,   // Coach
+		1.308f,   // Rochelle
+		1.407f,   // Ellis
+	};
+	const int32 Index = ((SurvivorCharacterIndex % SurvivorCharacterCount) + SurvivorCharacterCount) % SurvivorCharacterCount;
+	return NeckHeights[Index];
+}
+
 void ASurvivorCharacter::LaunchCharacter(const FVector& Direction, float Strength)
 {
 	if (bHeldBySpecial || IsPinnedBySpecialZombie()) return;

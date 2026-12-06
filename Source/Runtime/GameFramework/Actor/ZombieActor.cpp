@@ -21,6 +21,7 @@
 #include "Game/Survivor/HealthComponent.h"
 #include <cmath>
 #include <limits>
+#include <random>
 
 namespace
 {
@@ -33,9 +34,24 @@ namespace
 	constexpr float ZombieCapsuleHalfHeight = 0.85f;
 	constexpr float ZombieMeshScale = 0.85f;
 	constexpr float CorpseLifetimeSeconds = 5.0f;
+
+	float ZombieRandomRange(float Min, float Max)
+	{
+		static std::mt19937 Random(std::random_device{}());
+		return Min < Max ? std::uniform_real_distribution<float>(Min, Max)(Random) : Min;
+	}
+
+	FVector RotateYaw(const FVector& V, float Degrees)
+	{
+		const float R = Degrees * 3.14159265f / 180.0f;
+		const float C = std::cos(R);
+		const float S = std::sin(R);
+		return FVector(V.X * C - V.Y * S, V.X * S + V.Y * C, V.Z);
+	}
 }
 
 bool AZombieActor::bDebugFreezeAI = false;
+bool AZombieActor::bDebugSkipStalk = false;
 
 AZombieActor::AZombieActor()
 {
@@ -154,6 +170,7 @@ void AZombieActor::ActivateFromPool(const FTransform& SpawnTransform)
 	PathRepathTimer = 0.0f;
 	bAttackLanded = false;
 	SetAbilityState(0, nullptr);
+	EnterSpecialAIState(ESpecialAIState::Stalk);
 	ResetPooledAbilityState();
 	bPooledActive = true;
 	OnRep_PooledActive();
@@ -368,6 +385,11 @@ void AZombieActor::FaceTargetHorizontal(const FVector& TargetLocation)
 
 void AZombieActor::SetAbilityState(int32 NewPhase, AActor* PinnedTarget)
 {
+	// 능력이 끝나 Idle로 돌아오면(성공이든 빗나감이든) 잠깐 물러났다가 다시 간을 본다
+	if (bUseStalkAI && AbilityPhase != 0 && NewPhase == 0 && HasServerAuthority())
+	{
+		EnterSpecialAIState(ESpecialAIState::Retreat);
+	}
 	AbilityPhase = NewPhase;
 	PinnedTargetActor = PinnedTarget;
 	PinnedTargetNetActorId = (PinnedTarget && PinnedTarget->GetNetActorId() != 0)
@@ -511,6 +533,12 @@ void AZombieActor::UpdateMovement(float DeltaTime)
 		return;
 	}
 
+	if (bUseStalkAI && !bDebugSkipStalk)
+	{
+		UpdateSpecialAIMovement(DeltaTime);
+		return;
+	}
+
 	FVector Direction = Target->GetActorLocation() - GetActorLocation();
 	Direction.Z = 0.0f;
 	if (Direction.SizeSquared() <= 0.0001f)
@@ -548,6 +576,147 @@ void AZombieActor::UpdateMovement(float DeltaTime)
 	if (!bFollowingNavPath)
 	{
 		AddMovementInput(Direction, 1.0f);
+	}
+}
+
+bool AZombieActor::CanCommitSpecialAbility() const
+{
+	return !bUseStalkAI || bDebugSkipStalk || SpecialAIState == ESpecialAIState::Engage;
+}
+
+void AZombieActor::EnterSpecialAIState(ESpecialAIState NewState)
+{
+	SpecialAIState = NewState;
+	SpecialAIStateTime = 0.0f;
+	if (NewState == ESpecialAIState::Stalk)
+	{
+		StalkDuration = ZombieRandomRange(StalkTimeMin, StalkTimeMax);
+		OrbitSign = ZombieRandomRange(0.0f, 1.0f) < 0.5f ? -1.0f : 1.0f;
+		OrbitFlipTimer = ZombieRandomRange(1.5f, 3.5f);
+	}
+	PathRepathTimer = 0.0f;
+}
+
+bool AZombieActor::IsTargetFacingMe(float MinDot) const
+{
+	if (!Target) return false;
+	FVector ToMe = GetActorLocation() - Target->GetActorLocation();
+	ToMe.Z = 0.0f;
+	if (ToMe.SizeSquared() <= 0.0001f) return true;
+	// 생존자는 시선(컨트롤 회전)대로 몸을 돌리므로 액터 앞 방향을 시선으로 쓴다
+	FVector Forward = Target->GetActorQuat().GetForwardVector();
+	Forward.Z = 0.0f;
+	if (Forward.SizeSquared() <= 0.0001f) return true;
+	return FVector::Dot(Forward.GetSafeNormal(), ToMe.GetSafeNormal()) >= MinDot;
+}
+
+void AZombieActor::MoveTowardLocation(const FVector& Goal, float DeltaTime)
+{
+	FVector Direction = Goal - GetActorLocation();
+	Direction.Z = 0.0f;
+	if (Direction.SizeSquared() <= 0.04f)
+	{
+		return;
+	}
+
+	bool bFollowingNavPath = false;
+	if (PathFollowingComponent)
+	{
+		PathRepathTimer -= DeltaTime;
+		if (PathRepathTimer <= 0.0f || PathFollowingComponent->GetMoveState() != ENavMoveState::Following)
+		{
+			PathRepathTimer = 0.25f;
+			const ENavPathStatus Status = PathFollowingComponent->RequestMoveTo(Goal);
+			bFollowingNavPath = (Status == ENavPathStatus::Success || Status == ENavPathStatus::PartialPath);
+		}
+		else
+		{
+			bFollowingNavPath = true;
+		}
+	}
+	if (!bFollowingNavPath)
+	{
+		AddMovementInput(Direction, 1.0f);
+	}
+}
+
+void AZombieActor::FaceMovementDirection(float DeltaTime)
+{
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	USceneComponent* Root = GetRootComponent();
+	if (!Movement || !Root) return;
+	FVector Velocity = GetVelocity();
+	Velocity.Z = 0.0f;
+	if (Velocity.SizeSquared() <= 0.01f) return;
+
+	const float DesiredYaw = FMath::RadiansToDegrees(std::atan2(Velocity.Y, Velocity.X));
+	const float CurrentYaw = GetActorRotation().Yaw;
+	float Delta = std::fmod(DesiredYaw - CurrentYaw + 540.0f, 360.0f) - 180.0f;
+	const float MaxStep = 540.0f * DeltaTime;
+	Delta = FMath::Clamp(Delta, -MaxStep, MaxStep);
+	Root->SetRelativeRotation(FRotator(0.0f, CurrentYaw + Delta, 0.0f));
+}
+
+void AZombieActor::UpdateSpecialAIMovement(float DeltaTime)
+{
+	SpecialAIStateTime += DeltaTime;
+
+	const FVector TargetLocation = Target->GetActorLocation();
+	FVector FromTarget = GetActorLocation() - TargetLocation;
+	FromTarget.Z = 0.0f;
+	const float Distance = FromTarget.Size();
+	const FVector AwayDir = Distance > 0.01f ? FromTarget / Distance : -GetActorQuat().GetForwardVector();
+
+	switch (SpecialAIState)
+	{
+	case ESpecialAIState::Stalk:
+	{
+		// 기회: 간볼 만큼 봤고, 능력이 준비됐고, 다른 특수 좀비가 이미 잡고 있지 않으며,
+		// 목표가 다른 곳을 보고 있거나 너무 오래 기다렸다. 목표가 먼저 바짝 붙어 오면 바로 맞선다
+		const bool bReady = IsSpecialAbilityReady() && !IsHeldByOtherSpecial(Target);
+		const bool bOpportunity = !IsTargetFacingMe(StalkOpportunityDot) || SpecialAIStateTime >= StalkGiveUpTime;
+		const bool bCornered = Distance < StalkMinRange * 0.5f;
+		if (bReady && ((SpecialAIStateTime >= StalkDuration && bOpportunity) || bCornered))
+		{
+			EnterSpecialAIState(ESpecialAIState::Engage);
+			break;
+		}
+
+		OrbitFlipTimer -= DeltaTime;
+		if (OrbitFlipTimer <= 0.0f)
+		{
+			OrbitSign = -OrbitSign;
+			OrbitFlipTimer = ZombieRandomRange(1.5f, 3.5f);
+		}
+
+		// 목표를 중심으로 원을 그리며 돈다. 너무 가까우면 바깥으로, 너무 멀면 안쪽으로 반지름을 맞춘다
+		const float DesiredRadius = FMath::Clamp(Distance, StalkMinRange, StalkMaxRange);
+		const FVector Goal = TargetLocation + RotateYaw(AwayDir, OrbitSign * 30.0f) * DesiredRadius;
+		MoveTowardLocation(Goal, DeltaTime);
+		FaceMovementDirection(DeltaTime);
+		break;
+	}
+	case ESpecialAIState::Engage:
+		if (SpecialAIStateTime >= EngageTimeout)
+		{
+			EnterSpecialAIState(ESpecialAIState::Retreat);
+			break;
+		}
+		FaceTargetHorizontal(TargetLocation);
+		if (Distance > AttackRadius)
+		{
+			MoveTowardLocation(TargetLocation, DeltaTime);
+		}
+		break;
+	case ESpecialAIState::Retreat:
+		if (SpecialAIStateTime >= RetreatTime)
+		{
+			EnterSpecialAIState(ESpecialAIState::Stalk);
+			break;
+		}
+		MoveTowardLocation(TargetLocation + AwayDir * (Distance + 4.0f), DeltaTime);
+		FaceMovementDirection(DeltaTime);
+		break;
 	}
 }
 
@@ -694,6 +863,12 @@ void AZombieActor::HandleStatusDamaged(int32 DamageAmount, int32 NewHealth, AAct
 	(void)DamageAmount;
 	(void)Instigator;
 	if (NewHealth <= 0) return;
+	// 간보다가 맞으면 도는 방향을 바꿔 피한다
+	if (bUseStalkAI && SpecialAIState == ESpecialAIState::Stalk)
+	{
+		OrbitSign = -OrbitSign;
+		OrbitFlipTimer = ZombieRandomRange(1.5f, 3.5f);
+	}
 	if (UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent() ? GetSkeletalMeshComponent()->GetAnimInstance() : nullptr))
 	{
 		Anim->RequestHit();

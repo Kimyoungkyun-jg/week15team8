@@ -15,6 +15,10 @@ AHunterZombie::AHunterZombie()
 {
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
+	// 간보기 AI: 덮치기 거리(3.5~14m) 안에서 간을 보다가 덮친다
+	bUseStalkAI = true;
+	StalkMinRange = 7.0f;
+	StalkMaxRange = 11.0f;
 	bUseBaseRightHandMelee = false;
 
 	if (StatusComponent) StatusComponent->InitializeHealth(12);
@@ -267,7 +271,7 @@ void AHunterZombie::TryPrimaryAttack(float DeltaTime)
 		return;
 	}
 
-	if (CanPounce())
+	if (CanCommitSpecialAbility() && CanPounce())
 	{
 		StartPounce();
 		return;

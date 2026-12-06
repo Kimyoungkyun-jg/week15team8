@@ -10,6 +10,10 @@ ASpitterZombie::ASpitterZombie()
 {
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
+	// 간보기 AI: 침 사거리(최대 18m) 안쪽 먼 곳에서 간을 보다가 침을 뱉는다
+	bUseStalkAI = true;
+	StalkMinRange = 9.0f;
+	StalkMaxRange = 14.0f;
 	bUseBaseRightHandMelee = false;
 
 	if (StatusComponent) StatusComponent->InitializeHealth(10);
@@ -117,7 +121,7 @@ void ASpitterZombie::TryPrimaryAttack(float DeltaTime)
 		return;
 	}
 
-	if (CanSpit())
+	if (CanCommitSpecialAbility() && CanSpit())
 	{
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
 		if (GetCharacterMovement()) GetCharacterMovement()->StopMovementImmediately();

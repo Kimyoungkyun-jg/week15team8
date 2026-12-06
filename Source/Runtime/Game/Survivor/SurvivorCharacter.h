@@ -144,6 +144,7 @@ public:
 	void ApplyStagger(float Duration) override;
 	// 특수 좀비에게 잡힌 동안은 충격(탱크 주먹·돌·차저 볼링)에 날아가지 않는다
 	void LaunchCharacter(const FVector& Direction, float Strength) override;
+	float GetJockeyRideNeckHeight() const override;
 	void SetRoundEndLocked(bool bLocked) { bRoundEndLocked = bLocked; }
 	// 맵 이동으로 넘어온 증강을 다시 적용한다 (서버). 클라이언트 표시는 폰이 생긴 뒤 조금 있다 보낸다
 	void RestoreAugments(const TArray<int32>& Augments);

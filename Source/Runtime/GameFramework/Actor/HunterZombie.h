@@ -29,6 +29,7 @@ public:
 	bool AlignsVictimMeshToSelf() const override { return true; }
 
 protected:
+	bool IsSpecialAbilityReady() const override { return PounceCooldownTimer <= 0.0f; }
 	void UpdateMovement(float DeltaTime) override;
 	void TryPrimaryAttack(float DeltaTime) override;
 	void OnAbilityNotify(const FString& NotifyName) override;
