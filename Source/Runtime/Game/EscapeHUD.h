@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameFramework/GameHUD.h"
+#include "Containers/Map.h"
 #include "UI/Image.h"
 #include <optional>
 #include "EscapeHUD.generated.h"
@@ -44,8 +45,9 @@ public:
 private:
 	void BuildDeveloperOverlay(UPanelWidget& Root, ASurvivorPlayerController& Controller);
 	void UpdateDeveloperOverlay(const ASurvivorCharacter& Survivor);
+	void SetDeathLayout(UPanelWidget& Root, bool bDead);
 
-	// 부활 대기·정조준 중에 화면 가장자리를 어둡게 한다. 0이면 원래 값으로 되돌린다
+	// 저체력·빈사·부활 대기·정조준 중에 화면 가장자리를 어둡게 한다. 0이면 원래 값으로 되돌린다
 	void SetHudVignette(float Intensity);
 
 	// 세이프룸 통계 화면 동안 로컬 카메라에 피사계 심도를 걸어 배경을 흐린다
@@ -57,5 +59,6 @@ private:
 	ASaferoomVolume* EndedSaferoom = nullptr;   // 레벨이 소유한다. 지역이 끝난 세이프룸
 	float StatsElapsed = 0.0f;
 	bool bStatsBlurApplied = false;
+	TMap<FString, int32> VisibilityBeforeDeath;
 	std::optional<float> VignetteBeforeHud;
 };

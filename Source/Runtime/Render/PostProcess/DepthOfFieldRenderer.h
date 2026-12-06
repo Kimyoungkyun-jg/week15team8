@@ -12,7 +12,7 @@ struct alignas(16) FDepthOfFieldData
 	float InvHeight;
 	float ProjectionA;
 	float ProjectionB;
-	float FocusDistanceMM;
+	float FocusDistance;
 	float FocalLengthMM;
 	float SensorHeightMM;
 	float ApertureFStop;
@@ -26,7 +26,8 @@ struct alignas(16) FDepthOfFieldData
 	float FarBlurScale;
 	float NearMaxRadiusPixels;
 	float FarMaxRadiusPixels;
-	float Padding[2];
+	float FocusRange;
+	float FocusFalloffDistance;
 };
 static_assert(sizeof(FDepthOfFieldData) == 80);
 

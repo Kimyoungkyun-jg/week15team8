@@ -256,4 +256,11 @@ private:
 	std::function<void(const FString&)> OnMontageNotify;
 
 	uint32 Generation = 0;
+
+	// APawn::UsesMeasuredLocomotionSpeed가 true인 Pawn용: 실제 이동 거리로 잰 수평 속도 (월드 단위/s, 스무딩됨)
+	FVector ComputeMeasuredVelocity(const APawn* Pawn, float DeltaSeconds);
+	FVector LastMeasuredLocation = FVector::ZeroVector;
+	FVector SmoothedMeasuredVelocity = FVector::ZeroVector;
+	bool bHasMeasuredLocation = false;
+	bool bScaleBlendSpacesBeyondRange = false;
 };

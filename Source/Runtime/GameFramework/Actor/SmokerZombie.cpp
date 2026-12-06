@@ -602,7 +602,7 @@ void ASmokerZombie::TryPrimaryAttack(float DeltaTime)
 		Diff.Z = 0.0f;
 		if (Diff.SizeSquared() <= AttackRadius * AttackRadius && AttackTimer <= 0.0f)
 		{
-			Target->TakeZombieDamage(1, this);
+			Target->TakeZombieMeleeDamage(1, this);
 			AttackTimer = AttackCooldown;
 			AZombieActor::TryPrimaryAttack(DeltaTime);
 		}

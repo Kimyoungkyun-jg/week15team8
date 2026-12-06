@@ -16,6 +16,19 @@ struct FAnimNode_BlendSpacePlayer : public FAnimNode_Base
 	float PlayRate = 1.0f;
 	float Phase = 0.0f;
 	bool bLooping = true;
+	// true면 X가 마지막 샘플보다 클 때 X / 마지막 샘플 값만큼 더 빨리 재생한다 (발 미끄러짐 방지)
+	bool bScalePlayRateBeyondRange = false;
+
+	float GetRangePlayRateScale() const
+	{
+		if (!bScalePlayRateBeyondRange || !BlendSpace || !std::isfinite(X))
+			return 1.0f;
+		const TArray<FBlendSample>& Samples = BlendSpace->GetSampleData();
+		if (Samples.IsEmpty())
+			return 1.0f;
+		const float MaxX = Samples[Samples.Num() - 1].SampleValue.X;
+		return (MaxX > 0.0f && X > MaxX) ? X / MaxX : 1.0f;
+	}
 
 	void Update(const FAnimationUpdateContext& Context) override
 	{
@@ -46,7 +59,7 @@ struct FAnimNode_BlendSpacePlayer : public FAnimNode_Base
 		}
 
 		const float PrevPhase = Phase;
-		const float DeltaPhase = Context.GetDeltaTime() * PlayRate / EffectiveLength;
+		const float DeltaPhase = Context.GetDeltaTime() * PlayRate * GetRangePlayRateScale() / EffectiveLength;
 
 		Phase += DeltaPhase;
 		if (!bLooping)
@@ -110,7 +123,7 @@ struct FAnimNode_BlendSpacePlayer : public FAnimNode_Base
 			SampleA.Animation->GetDataModel()->GetPlayLength(),
 			SampleB.Animation->GetDataModel()->GetPlayLength(),
 			Alpha);
-		return EffectiveLength > 0.0f ? (EffectiveLength / PlayRate) : 0.0f;
+		return EffectiveLength > 0.0f ? (EffectiveLength / (PlayRate * GetRangePlayRateScale())) : 0.0f;
 	}
 
 	bool GetNormalizedTime(float& OutTime) const override

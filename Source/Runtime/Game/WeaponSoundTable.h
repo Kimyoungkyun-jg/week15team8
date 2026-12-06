@@ -56,3 +56,6 @@ struct FShoveSounds
 	FWeaponSoundCue Hit;     // 좀비를 밀쳤을 때 둔탁한 소리
 };
 const FShoveSounds& GetShoveSounds();
+
+// 아이템 픽업을 주웠을 때 공통으로 내는 소리 (무기는 꺼내는 소리가 따로 함께 난다)
+const FWeaponSoundCue& GetPickupSound();

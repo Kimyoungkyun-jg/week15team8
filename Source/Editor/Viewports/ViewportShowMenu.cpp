@@ -35,6 +35,7 @@ void FViewportsPanel::DrawShowMenu()
         Settings.bShowCameraOverlay = Defaults.bShowCameraOverlay;
 		Settings.bShowNavigation = Defaults.bShowNavigation;
 		Settings.bShowNavigationPath = Defaults.bShowNavigationPath;
+		Settings.bShowZombieWavePaths = Defaults.bShowZombieWavePaths;
 		Settings.NavigationAgentSelection = Defaults.NavigationAgentSelection;
 		Settings.NavigationPresetId = {};
 		Settings.NavigationDrawMode = Defaults.NavigationDrawMode;
@@ -102,6 +103,7 @@ void FViewportsPanel::DrawShowMenu()
     {
         Flag(nullptr, "Show Navigation", Settings.bShowNavigation);
         Flag(nullptr, "Show Path", Settings.bShowNavigationPath);
+        Flag(nullptr, "Show Zombie Wave Paths", Settings.bShowZombieWavePaths);
 
         const auto* Navigation = World ? &World->GetNavigationSystem() : nullptr;
         FGuid DisplayPreset;

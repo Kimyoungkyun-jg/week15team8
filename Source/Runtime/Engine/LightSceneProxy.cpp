@@ -93,6 +93,7 @@ void FSpotLightSceneProxy::GetLightShaderParameters(FLightRenderParameters& Out)
 	Out.InnerConeCos = std::cos(FMath::DegreesToRadians(Inner));
 	Out.OuterConeCos = std::cos(FMath::DegreesToRadians(Outer));
 	Out.SourceSize = SpotLightComponent->GetSourceRadius();
+	Out.DistanceFalloffScale = SpotLightComponent->GetDistanceFalloffScale();
 }
 
 // ---------- 그림자 Initializer ----------

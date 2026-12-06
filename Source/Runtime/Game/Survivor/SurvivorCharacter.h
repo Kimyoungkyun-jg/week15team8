@@ -6,6 +6,7 @@
 #include "SurvivorCharacter.generated.h"
 
 class UCameraComponent;
+class USpotLightComponent;
 class UStaticMeshComponent;
 class USurvivorHealthComponent;
 class UStatComponent;
@@ -44,6 +45,7 @@ class ASurvivorCharacter : public ACharacter
 
 public:
 	ASurvivorCharacter();
+	void CalcCamera(float DeltaTime, FMinimalViewInfo& OutPOV) override;
 
 	// ---------------- 입력: SurvivorPlayerController가 호출 ----------------
 	void OnPrimary(bool bDown);        // 좌클릭: 발사·휘두르기 / 나에게 회복 아이템 사용
@@ -55,15 +57,20 @@ public:
 	void OnSelectSlot(int32 Index);    // 1~5 (0부터)
 	void OnWheel(int32 Direction);     // 휠: 다음·이전 슬롯
 	void OnLastSlot();                 // Q
+	void OnToggleFlashlight();         // F
 	void OnToggleDebugView();          // F5: 1인칭 → 3인칭 → 3인칭 Orbit 순환 전환
-	bool IsDebugOrbitCamera() const { return DebugViewMode == 2; }
+	bool IsOrbitCamera() const { return IsSurvivorDead() || DebugViewMode == 2; }
 	// 특수 좀비(Smoker·Hunter·Charger)에게 붙잡혀 있는가. 복제된 좀비 상태로 판정하므로 클라이언트에서도 맞다
 	bool IsPinnedBySpecialZombie() const;
 	class AZombieActor* FindSpecialHolder() const;   // 나를 붙잡고 있는 특수 좀비 (없으면 nullptr)
-	void AddDebugOrbitInput(float DeltaYaw, float DeltaPitch);
+	void AddOrbitInput(float DeltaYaw, float DeltaPitch);
 	void OnDebugToggleZombieFreeze();  // F6: 모든 좀비 이동·공격 정지 토글
 	void OnDebugSpawnZombie(UClass* ZombieClass = nullptr); // 조준한 곳에 좀비 한 마리 소환
 	void OnDebugCycleCharacter();      // C: 생존자 4인 메시 순환 전환 (애니메이션 공유 확인용)
+	// 콘솔 play debug mode: 무적 + 비행 토글. 비행 중 Q 상승, E 하강
+	void ToggleDebugMode();
+	bool IsDebugFly() const { return bDebugFly; }
+	void SetDebugFlyInput(float InUp) { DebugFlyInput = InUp; }
 
 	// 생존자 캐릭터 외형 교체 (0=Nick, 1=Coach, 2=Rochelle, 3=Ellis)
 	void SetSurvivorCharacterIndex(int32 Index);
@@ -95,8 +102,11 @@ public:
 	bool IsCrouching() const { return bCrouching; }
 	float GetCrouchBlend() const { return CrouchBlend; }
 	ELifeState GetLifeState() const;
+	bool IsLowHealth() const;
+	bool ShouldShowHealthEffects() const;
 	bool IsSurvivorDead() const override;
 	void TakeZombieDamage(int32 DamageAmount, AActor* DamageInstigator) override;
+	void TakeZombieMeleeDamage(int32 DamageAmount, AActor* DamageInstigator) override;
 
 	// 빈사 동료를 일으키는 상호작용. 빈사가 아니면 false
 	bool MakeReviveInteraction(ASurvivorCharacter* Reviver, FInteraction& OutInteraction);
@@ -141,7 +151,10 @@ public:
 	bool HasAugmentOffer() const { return AugmentOfferId != 0; }
 	// 증강 선택 중, 지역이 끝나 통계를 보는 중, 특수 좀비에게 붙잡힌 중, 차저에게 치여 넘어진 중이면
 	// 이동·시점·행동 입력을 막는다 (L4D2처럼 동료가 구해 주기 전에는 스스로 빠져나가지 못한다)
-	bool IsInputLocked() const { return HasAugmentOffer() || bRoundEndLocked || bHeldBySpecial || StaggerTimeLeft > 0.0f; }
+	bool IsInputLocked() const
+	{
+		return IsSurvivorDead() || HasAugmentOffer() || bRoundEndLocked || bHeldBySpecial || StaggerTimeLeft > 0.0f;
+	}
 	bool IsHeldBySpecial() const { return bHeldBySpecial; }
 	// 차저에게 치이는 등으로 잠깐 넘어져 조작하지 못한다 (서버)
 	void ApplyStagger(float Duration) override;
@@ -205,6 +218,7 @@ private:
 	void HandleRevived();
 	void HandleDied();       // 래그돌, 인벤토리·스탯 초기화, 부활 타이머 시작
 	void HandleDamaged(const FDamageInfo& Info);   // 상호작용 취소 판정 전달, 좀비 피격 감속·화면 흔들림
+	void ApplyZombieDamage(int32 DamageAmount, AActor* DamageInstigator, bool bMelee);
 	void HandleCurrentSlotChanged(ESlot Slot);     // 무기 메시·자세 교체, 재장전 취소
 	void ApplyHeldItem(EItemId Id);                // 손 소켓 무기(3인칭) + 1인칭 뷰모델 모양
 
@@ -219,9 +233,17 @@ private:
 	void ResetCrouch();
 	float GetEyeHeight() const;    // 캡슐 중심 기준 눈 높이 (서기·앉기·빈사)
 	void UpdateCameraLocation();   // 눈 높이 + F5 확인용 3인칭
+	float UpdateFirstPersonFocus(float DeltaTime, const FMinimalViewInfo& POV, const FVector& Forward);
+	void UpdateFlashlight(float DeltaTime, float HorizontalSpeed, const FRotator& AimRotation);
 	void UpdateAnimationVariables(float DeltaTime);
 
 	UCameraComponent* Camera = nullptr;           // 머리 위치. 1인칭
+	USpotLightComponent* Flashlight = nullptr;
+	bool bFlashlightOn = false;
+	float FlashlightSway = 0.0f;
+	float FlashlightPhase = 0.0f;
+	float NetworkFlashlightMoveSpeed = 0.0f;
+	float NetworkFlashlightPitch = 0.0f;
 	UStaticMeshComponent* WeaponMesh = nullptr;   // 손 소켓에 붙는 들고 있는 물건
 	USurvivorHealthComponent* Health = nullptr;
 	UStatComponent* Stats = nullptr;
@@ -260,6 +282,7 @@ private:
 	float CrouchStartBlend = 0.0f;
 	float CrouchTimeLeft = 0.0f;
 	int32 DebugViewMode = 0;   // F5: 0=1인칭, 1=3인칭, 2=3인칭 Orbit
+	float FirstPersonFocusDistance = 0.0f;
 	bool bPinnedView = false;  // 특수 좀비에게 붙잡혀 3인칭으로 본다 (로컬 표시 전용)
 	bool bHeldBySpecial = false;   // 이번 프레임에 특수 좀비가 붙잡고 있는지 (서버·클라이언트 모두 좀비 복제 상태로 계산)
 	float StaggerTimeLeft = 0.0f;  // 넘어져 조작하지 못하는 남은 시간 (서버)
@@ -271,9 +294,14 @@ private:
 	void UpdateSpecialHold();
 	float DebugOrbitYaw = 180.0f;
 	float DebugOrbitPitch = -10.0f;
+	FRotator DeathOrbitRotation;
 	float LastFallSpeed = 0.0f;   // 공중에 있는 동안의 아래 방향 속도 (낙하 피해용)
 	FVector RespawnLocation = FVector(0.0f, 0.0f, 0.0f);
 	FRotator RespawnRotation = FRotator(0.0f, 0.0f, 0.0f);
 	float RespawnTimeLeft = 0.0f;
 	float HitSlowTimeLeft = 0.0f;   // 좀비 피격 감속 남은 시간
+	bool bDebugFly = false;
+	float DebugFlyInput = 0.0f;   // 1 상승, -1 하강
+	float DebugSavedGravityScale = 1.0f;
+	float DebugSavedAirControl = 0.35f;
 };

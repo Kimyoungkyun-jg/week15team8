@@ -9,6 +9,8 @@
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/Actor/ZombieActor.h"
+#include <algorithm>
 #include <cmath>
 
 AZombieSpawnPoint::AZombieSpawnPoint()
@@ -18,6 +20,15 @@ AZombieSpawnPoint::AZombieSpawnPoint()
 	Box->BoxExtent = FVector(4.0f, 4.0f, 2.0f);
 	Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Box->bGenerateOverlapEvents = false;
+}
+
+AZombieWaveWaypoint::AZombieWaveWaypoint()
+{
+	UBoxComponent* Marker = CreateDefaultSubobject<UBoxComponent>("Marker");
+	SetRootComponent(Marker);
+	Marker->BoxExtent = FVector(0.35f, 0.35f, 0.8f);
+	Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Marker->bGenerateOverlapEvents = false;
 }
 
 bool AZombieSpawnPoint::TryActivate(const FVector& PlayerLocation)
@@ -31,9 +42,10 @@ bool AZombieSpawnPoint::TryActivate(const FVector& PlayerLocation)
 	return bActivated;
 }
 
-void AZombieSpawnPoint::RecordSpawn(bool bSpecial)
+void AZombieSpawnPoint::RecordSpawn(bool bSpecial, AZombieActor* Zombie)
 {
 	if (!CanSpawn()) return;
+	if (Zombie) SpawnedZombies.Add(Zombie);
 	++SpawnedCount;
 	if (bSpecial) ++SpecialSpawnedCount;
 	if (SpawnedCount >= MaxSpawnCount)
@@ -43,9 +55,33 @@ void AZombieSpawnPoint::RecordSpawn(bool bSpecial)
 	}
 }
 
+void AZombieSpawnPoint::TryRearm(const FVector& NearestPlayerLocation)
+{
+	if (!bRearmWhenClear || !bCleared) return;
+	if ((NearestPlayerLocation - GetActorLocation()).SizeSquared() <= ActivationRadius * ActivationRadius) return;
+	for (AZombieActor* Zombie : SpawnedZombies)
+		if (Zombie && Zombie->IsPooledActive() && !Zombie->IsDead()) return;
+	SpawnedZombies.Empty();
+	SpawnedCount = 0;
+	SpecialSpawnedCount = 0;
+	bActivated = false;
+	bCleared = false;
+	KRS_LOG(Info, "[ZombieSpawn] {} rearmed", GetName());
+}
+
 FVector AZombieSpawnPoint::GetSpawnExtent() const
 {
 	return Box ? Box->GetScaledBoxExtent() : FVector::ZeroVector;
+}
+
+FVector AZombieSpawnPoint::GetDropStartLocation() const
+{
+	FVector Start = MakeSpawnTransform(0.0f, 0.0f, 0.0f).Location;
+	const FVector TowardLanding(DropLandingOffset.X, DropLandingOffset.Y, 0.0f);
+	const FVector Extent = GetSpawnExtent();
+	const float Approach = std::max(0.0f, std::max(Extent.X, Extent.Y) - 0.5f);
+	Start += TowardLanding.GetSafeNormal() * std::min(Approach, TowardLanding.Length());
+	return Start;
 }
 
 FTransform AZombieSpawnPoint::MakeSpawnTransform(float OffsetX, float OffsetY, float Yaw) const

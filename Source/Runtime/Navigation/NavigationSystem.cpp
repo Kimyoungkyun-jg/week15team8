@@ -2441,7 +2441,7 @@ FPathFindingResult FNavigationSystem::FindPath(
 		return Result;
 
 	const float Horizontal = Bake->Agent.AgentRadius + 2.0f * Bake->Settings.CellSize;
-	const float Vertical = Bake->Agent.MaxStepHeight + 2.0f * Bake->Settings.CellHeight;
+	const float Vertical = Bake->Agent.AgentHeight + Bake->Agent.MaxStepHeight + 2.0f * Bake->Settings.CellHeight;
 	if (!std::isfinite(Horizontal) || !std::isfinite(Vertical))
 		return Result;
 

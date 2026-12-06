@@ -67,6 +67,8 @@ void FMinimalViewInfo::BlendViewInfo(const FMinimalViewInfo& Other, float Alpha)
 	DepthOfField.FarBlurScale = FMath::Lerp(DepthOfField.FarBlurScale, Other.DepthOfField.FarBlurScale, Alpha);
 	DepthOfField.NearMaxBlurRadius = FMath::Lerp(DepthOfField.NearMaxBlurRadius, Other.DepthOfField.NearMaxBlurRadius, Alpha);
 	DepthOfField.FarMaxBlurRadius = FMath::Lerp(DepthOfField.FarMaxBlurRadius, Other.DepthOfField.FarMaxBlurRadius, Alpha);
+	DepthOfField.FocusRange = FMath::Lerp(DepthOfField.FocusRange, Other.DepthOfField.FocusRange, Alpha);
+	DepthOfField.FocusFalloffDistance = FMath::Lerp(DepthOfField.FocusFalloffDistance, Other.DepthOfField.FocusFalloffDistance, Alpha);
 	if (Alpha >= 0.5f)
 	{
 		DepthOfField.bEnabled = Other.DepthOfField.bEnabled;

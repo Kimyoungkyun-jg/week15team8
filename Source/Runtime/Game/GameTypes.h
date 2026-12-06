@@ -119,6 +119,7 @@ struct FDamageInfo
 	float Amount = 0.0f;
 	EDamageSource Source = EDamageSource::Zombie;
 	AActor* Instigator = nullptr;
+	bool bZombieMelee = false;
 };
 
 // ---------------- 튜닝 값 ----------------
@@ -159,7 +160,12 @@ namespace GameTuning
 	// 좀비
 	inline float ZombieMaxHealth = 100.0f;     // 기획서: 좀비 체력 100 기준
 	inline float ZombieAttackDamage = 5.0f;    // 좀비 한 대 피해
-	inline float ZombieDetectionRadius = 100.0f;  // m. 이 안의 가장 가까운 생존자를 쫓는다
+	inline float ZombieDetectionRadius = 5.0f;   // m. 이 안의 생존자는 보지 않아도 알아챈다 (기척)
+	inline float ZombieSightRadius = 20.0f;      // m. 앞쪽 시야각 안에서 가리는 것 없이 보이면 알아챈다
+	inline float ZombieSightHalfAngleDeg = 60.0f; // 시야 반각 (정면 기준 좌우)
+	inline float ZombieGunNoiseRadius = 30.0f;   // m. 총소리가 이 안의 좀비를 쏜 사람에게 끌어온다
+	inline float ZombieAggroMemory = 5.0f;       // 초. 놓친 뒤에도 이만큼은 마지막 대상을 계속 쫓는다
+	inline float ZombieLoseRadius = 40.0f;       // m. 이보다 멀어지면 기억 중이어도 추적을 그만둔다
 	inline float ZombieAttackRadius = 1.2f;    // m
 	inline float ZombieChaseStopDistance = 0.9f;  // m. 이보다 가까우면 멈춘다 (공격 중에도 이 거리까지 따라간다)
 	inline float ZombieAttackCooldown = 1.5f;  // 초

@@ -59,7 +59,20 @@ FInventorySlot UInventoryComponent::Give(const FInventorySlot& Item, bool bFromI
 		Slot.Clip = std::min(Slot.Clip, Capacity);
 	}
 
-	if (Def.Slot == CurrentSlot)
+	if (Def.IsGun() || Def.IsMelee())
+	{
+		// 무기를 집으면 바로 든다. 같은 슬롯 교체여도 꺼내는 시간은 똑같이 준다
+		if (Def.Slot != CurrentSlot)
+		{
+			SetCurrent(Def.Slot);
+		}
+		else
+		{
+			SwitchTimeLeft = GameTuning::SlotSwitchTime;
+			if (OnCurrentChanged) OnCurrentChanged(CurrentSlot);
+		}
+	}
+	else if (Def.Slot == CurrentSlot)
 	{
 		if (OnCurrentChanged) OnCurrentChanged(CurrentSlot);
 	}

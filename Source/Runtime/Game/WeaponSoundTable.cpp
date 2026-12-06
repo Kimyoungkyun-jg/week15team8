@@ -160,3 +160,10 @@ const FShoveSounds& GetShoveSounds()
 	};
 	return Sounds;
 }
+
+const FWeaponSoundCue& GetPickupSound()
+{
+	// 애셋이 아직 없으면 LoadSound가 실패해 조용히 넘어간다
+	static const FWeaponSoundCue Cue{ .Paths = { "Sounds/Items/pickup.wav" }, .Volume = 0.8f };
+	return Cue;
+}

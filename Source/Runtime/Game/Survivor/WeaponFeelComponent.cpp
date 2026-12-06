@@ -13,6 +13,7 @@
 #include "Audio/SoundWave.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
+#include "Components/CharacterMovementComponent.h"
 #include "Components/ParticleSystemComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -1437,6 +1438,31 @@ void UWeaponFeelComponent::TickComponent(float DeltaTime)
 	TickPickupPoint(DeltaTime, bHandsBusy);
 	const UWorld* World = GetWorld();
 	const FVector Velocity = Survivor ? Survivor->GetVelocity() : FVector::ZeroVector;
+	const bool bNetClient = World && World->IsNetClient();
+	const float HorizontalSpeedSquared = bNetClient
+		? ReplicatedMoveSpeed * ReplicatedMoveSpeed
+		: Velocity.X * Velocity.X + Velocity.Y * Velocity.Y;
+	if (Survivor)
+	{
+		const UCharacterMovementComponent* Movement = Survivor->GetCharacterMovement();
+		const bool bIsGrounded = bNetClient ? !bReplicatedFalling : Movement && Movement->IsMovingOnGround();
+		TickFootsteps(*Survivor, bIsGrounded, std::sqrt(HorizontalSpeedSquared), DeltaTime);
+	}
+
+	const bool bSway = bFirstPerson && !bHandsBusy && DisplayedItem != EItemId::None &&
+		HorizontalSpeedSquared > HeldItemSwayMinSpeed * HeldItemSwayMinSpeed;
+	const float SwayBlendStep = DeltaTime * HeldItemSwayBlendSpeed;
+	if (bSway)
+	{
+		HeldItemSwayWeight = FMath::Min(1.0f, HeldItemSwayWeight + SwayBlendStep);
+		const float SwayRate = std::sqrt(HorizontalSpeedSquared) / HeldItemSwayReferenceSpeed;
+		HeldItemSwayTime = std::fmod(HeldItemSwayTime + DeltaTime * SwayRate, HeldItemSwayPeriod);
+	}
+	else
+	{
+		HeldItemSwayWeight = FMath::Max(0.0f, HeldItemSwayWeight - SwayBlendStep);
+		if (HeldItemSwayWeight == 0.0f) HeldItemSwayTime = 0.0f;
+	}
 	const float HorizontalSpeed = World && World->IsNetClient() ? ReplicatedMoveSpeed : FVector(Velocity.X, Velocity.Y, 0.0f).Size();
 	TickHeldItemMotion(DeltaTime, HorizontalSpeed, bHandsBusy);
 
@@ -1661,6 +1687,13 @@ void UWeaponFeelComponent::OnShoveHit(const FVector& Location)
 	PlayCueAt(GetShoveSounds().Hit, ESoundRange::Foley, Location);
 }
 
+void UWeaponFeelComponent::OnItemPickedUp(EItemId Id)
+{
+	if (ASurvivorCharacter* Survivor = GetSurvivor())
+		EscapeNetwork::EmitEffect(*Survivor, EEscapeEffect::Pickup, Id);
+	PlayCue(GetPickupSound(), ESoundRange::Foley);
+}
+
 void UWeaponFeelComponent::OnItemUsed(EItemId Id)
 {
 	if (Id != EItemId::Pills && Id != EItemId::Adrenaline) return;
@@ -1692,6 +1725,45 @@ bool UWeaponFeelComponent::IsLocallyViewed() const
 	ASurvivorCharacter* Survivor = GetSurvivor();
 	APlayerController* PC = Survivor ? Survivor->GetController() : nullptr;
 	return PC && PC->IsLocalController();
+}
+
+void UWeaponFeelComponent::TickFootsteps(const ASurvivorCharacter& Survivor, bool bIsGrounded, float Speed, float DeltaTime)
+{
+	if (!bIsGrounded || Survivor.GetLifeState() != ELifeState::Alive || Speed < 0.2f)
+	{
+		FootstepProgress = 0.5f;
+		return;
+	}
+
+	// 지상 이동 거리로 발소리 간격을 맞춘다. 앉아서 이동할 때는 보폭과 볼륨을 줄인다.
+	const bool bCrouching = Survivor.IsCrouching();
+	const float StepDistance = bCrouching ? 0.9f : 1.8f;
+	FootstepProgress += Speed * DeltaTime / StepDistance;
+	if (FootstepProgress < 1.0f) return;
+	FootstepProgress = std::fmod(FootstepProgress, 1.0f);
+
+	static const FWeaponSoundCue Footstep{
+		.Paths = {
+			"Sounds/Player/Footsteps/concrete1.wav", "Sounds/Player/Footsteps/concrete2.wav",
+			"Sounds/Player/Footsteps/concrete3.wav", "Sounds/Player/Footsteps/concrete4.wav",
+		},
+		.Volume = 0.48f,
+	};
+	FWeaponSoundCue Cue = Footstep;
+	if (bCrouching) Cue.Volume *= 0.6f;
+	PlayCue(Cue, ESoundRange::Foley);
+}
+
+void UWeaponFeelComponent::OnZombieMeleeHit()
+{
+	static const FWeaponSoundCue Hit{
+		.Paths = {
+			"Sounds/Zombies/Melee/hit_punch_01.wav", "Sounds/Zombies/Melee/hit_punch_02.wav",
+			"Sounds/Zombies/Melee/hit_punch_03.wav", "Sounds/Zombies/Melee/hit_punch_04.wav",
+		},
+		.Volume = 0.8f,
+	};
+	PlayCue(Hit, ESoundRange::Foley);
 }
 
 void UWeaponFeelComponent::PlayCue(const FWeaponSoundCue& Cue, ESoundRange Range, float PitchJitter)

@@ -358,7 +358,7 @@ void AChargerZombie::Tick(float DeltaTime)
 		if (PummelTimer >= 2.0f)
 		{
 			PummelTimer = 0.0f;
-			CarriedTarget->TakeZombieDamage(1, this);
+			CarriedTarget->TakeZombieMeleeDamage(1, this);
 			if (CarriedTarget->IsSurvivorDead())
 			{
 				ReleaseCarriedVictim();
@@ -398,7 +398,7 @@ void AChargerZombie::TryPrimaryAttack(float DeltaTime)
 	Diff.Z = 0.0f;
 	if (Diff.SizeSquared() <= AttackRadius * AttackRadius && AttackTimer <= 0.0f)
 	{
-		Target->TakeZombieDamage(2, this);
+		Target->TakeZombieMeleeDamage(2, this);
 		AttackTimer = AttackCooldown;
 		AZombieActor::TryPrimaryAttack(DeltaTime);
 	}
@@ -415,7 +415,7 @@ void AChargerZombie::OnAbilityNotify(const FString& NotifyName)
 	{
 		if (IsActorAliveInWorld(CarriedTarget) && !CarriedTarget->IsSurvivorDead())
 		{
-			CarriedTarget->TakeZombieDamage(2, this);
+			CarriedTarget->TakeZombieMeleeDamage(2, this);
 			if (CarriedTarget->IsSurvivorDead())
 			{
 				ReleaseCarriedVictim();
@@ -430,7 +430,7 @@ void AChargerZombie::OnAbilityNotify(const FString& NotifyName)
 		if (IsActorAliveInWorld(CarriedTarget) && !CarriedTarget->IsSurvivorDead())
 		{
 			PummelTimer = 0.0f;
-			CarriedTarget->TakeZombieDamage(1, this);
+			CarriedTarget->TakeZombieMeleeDamage(1, this);
 			if (CarriedTarget->IsSurvivorDead())
 			{
 				ReleaseCarriedVictim();

@@ -227,6 +227,13 @@ namespace LuaBindingsDetail
 
 	void RegisterEscapeAugments(sol::state& Lua)
 	{
+		Lua.set_function("IsEscapeHudPlayerDead", [](sol::this_environment Env)
+		{
+			const auto* Controller = GetEscapeHudController(Env);
+			const auto* Survivor = Controller ? Cast<ASurvivorCharacter>(Controller->GetPawn()) : nullptr;
+			return Survivor && Survivor->IsSurvivorDead();
+		});
+
 		Lua.set_function("GetEscapeAugmentState", [](sol::this_environment Env, sol::this_state State,
 			uint32 PreviousPawn, uint32 PreviousRevision) -> sol::object
 		{

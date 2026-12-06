@@ -4,7 +4,7 @@ cbuffer DepthOfFieldConstants : register(b0)
     float InvHeight;
     float ProjectionA;
     float ProjectionB;
-    float FocusDistanceMM;
+    float FocusDistance;
     float FocalLengthMM;
     float SensorHeightMM;
     float ApertureFStop;
@@ -18,7 +18,8 @@ cbuffer DepthOfFieldConstants : register(b0)
 	float FarBlurScale;
 	float NearMaxRadiusPixels;
 	float FarMaxRadiusPixels;
-	float2 Padding;
+	float FocusRange;
+	float FocusFalloffDistance;
 };
 
 struct DOFVSOutput
@@ -42,6 +43,16 @@ float DOFViewDepth(float DeviceZ)
 float DOFSignedCoC(float Z)
 {
     if (Z <= 0.0f) return 0.0f;
+
+    if (FocusFalloffDistance > 0.0f)
+    {
+        float FocusOffset = Z - FocusDistance;
+        float DistanceFromFocus = max(abs(FocusOffset) - FocusRange, 0.0f);
+        float BlurWeight = smoothstep(0.0f, FocusFalloffDistance, DistanceFromFocus);
+        return BlurWeight * (FocusOffset < 0.0f ? -NearMaxRadiusPixels : FarMaxRadiusPixels);
+    }
+
+    float FocusDistanceMM = FocusDistance > 0.0f ? max(FocusDistance * 10.0f, FocalLengthMM + 0.01f) : 0.0f;
     float LensRadius = 0.0f;
     if (FocusDistanceMM > FocalLengthMM)
     {

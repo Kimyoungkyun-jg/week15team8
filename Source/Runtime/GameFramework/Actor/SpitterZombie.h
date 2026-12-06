@@ -24,10 +24,12 @@ protected:
 	void OnAbilityNotify(const FString& NotifyName) override;
 	void ReleaseActiveAbilityEffects() override;
 	void ResetPooledAbilityState() override;
-	// L4D처럼 죽으면 몸이 터져 연기로 사라진다
-	bool UsesDeathBurst() const override { return true; }
+	// 죽으면 그 자리 바닥에 산성 웅덩이를 남긴다
+	void OnDeath(AActor* Killer) override;
 
 private:
+	void SpawnDeathAcidPool();
+
 	static constexpr int32 PhaseIdle = 0;
 	static constexpr int32 PhaseSpitting = 1;
 	static constexpr int32 PhaseMelee = 2;
@@ -43,4 +45,8 @@ private:
 	float SpitSpeed = 16.0f;
 	UPROPERTY(EditAnywhere)
 	float SpitCooldown = 7.0f;
+	UPROPERTY(EditAnywhere)
+	float DeathPoolRadius = 2.5f;
+	UPROPERTY(EditAnywhere)
+	float DeathPoolDuration = 6.0f;
 };

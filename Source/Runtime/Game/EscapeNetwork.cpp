@@ -6,6 +6,9 @@
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "Game/ItemTable.h"
+#include "Game/EscapeGameMode.h"
+#include "Game/ZombieCrowdPresenter.h"
+#include "Game/ZombieCrowdComponent.h"
 #include "Game/Survivor/SurvivorCharacter.h"
 #include "Game/Survivor/WeaponFeelComponent.h"
 #include "Game/World/PickupActor.h"
@@ -13,11 +16,125 @@
 #include "Network/ReplicationManager.h"
 #include "Network/LanNetDriver.h"
 #include <cmath>
+#include <algorithm>
 
 namespace
 {
-	enum class EEscapeStateKind : uint8 { Survivor, Pickup };
+	enum class EEscapeStateKind : uint8 { Survivor, Pickup, Crowd };
 	constexpr uint8 BonesPerPacket = 28;  // ENet 데이터그램 안에 포즈를 여러 조각으로 나눠 전송
+	constexpr uint16 CrowdSlotsPerPacket = 75;
+	constexpr uint16 CrowdSlotsPerTick = 300;
+	UWorld* CrowdClientWorld = nullptr;
+	AZombieCrowdPresenter* CrowdClientPresenter = nullptr;
+	TArray<FZombieCrowdInstance> CrowdClientSlots;
+	TArray<FVector> CrowdClientVelocities;
+	TArray<uint32> CrowdClientSequences;
+	TArray<uint8> CrowdClientVisible;
+	void Send(FLanNetDriver& Driver, ELanMessageType Type, const FLanPacketWriter& Payload, bool bReliable);
+
+	void SendCrowd(FLanNetDriver& Driver, const FZombieDataStore& Store)
+	{
+		static UWorld* LastWorld = nullptr;
+		static uint16 Cursor = 0;
+		static uint32 Sequence = 0;
+		static TArray<uint64> SentStates;
+		if (LastWorld != Driver.GetWorld())
+		{
+			LastWorld = Driver.GetWorld(); Cursor = 0; Sequence = 0;
+			SentStates.SetNum(FZombieDataStore::MaxAliveZombies);
+			for (uint64& State : SentStates) State = 0;
+		}
+		const TArray<FZombieData>& All = Store.GetAll();
+		if (All.IsEmpty()) return;
+		const auto SendRange = [&](uint16 Start, uint16 Count)
+		{
+			FLanPacketWriter Payload;
+			Payload.WriteUInt32(LanInvalidActorId);
+			Payload.WriteUInt8(static_cast<uint8>(EEscapeStateKind::Crowd));
+			Payload.WriteUInt32(++Sequence);
+			Payload.WriteUInt16(Start);
+			Payload.WriteUInt16(Count);
+			for (uint16 Index = Start; Index < Start + Count; ++Index)
+			{
+				const FZombieData& Zombie = All[Index];
+				const bool bVisible = Zombie.bAlive && Zombie.LOD != EZombieLOD::Combat;
+				SentStates[Index] = (static_cast<uint64>(Zombie.Handle.Generation) << 1) | (bVisible ? 1u : 0u);
+				Payload.WriteUInt32(Zombie.Handle.Generation);
+				Payload.WriteUInt8(bVisible ? 1 : 0);
+				if (bVisible)
+				{
+					Payload.WriteVector(Zombie.Position);
+					Payload.WriteVector(Zombie.Velocity);
+					const float Yaw = std::atan2(Zombie.Velocity.Y, Zombie.Velocity.X);
+					Payload.WriteUInt16(static_cast<uint16>(std::lround((Yaw + PI) * (65535.0f / (2.0f * PI)))));
+					Payload.WriteUInt8(static_cast<uint8>(std::clamp(Zombie.AnimationPhase, 0.0f, 1.0f) * 255.0f));
+				}
+			}
+			Send(Driver, ELanMessageType::EscapeState, Payload, false);
+		};
+		int32 DirtySent = 0;
+		for (uint16 Index = 0; Index < All.Num() && DirtySent < 16; ++Index)
+		{
+			const FZombieData& Zombie = All[Index];
+			const uint64 State = (static_cast<uint64>(Zombie.Handle.Generation) << 1) |
+				(Zombie.bAlive && Zombie.LOD != EZombieLOD::Combat ? 1u : 0u);
+			if (State == SentStates[Index]) continue;
+			SendRange(Index, 1);
+			++DirtySent;
+		}
+		const uint16 End = static_cast<uint16>(std::min<int32>(All.Num(), Cursor + CrowdSlotsPerTick));
+		while (Cursor < End)
+		{
+			const uint16 Count = std::min<uint16>(CrowdSlotsPerPacket, End - Cursor);
+			SendRange(Cursor, Count);
+			Cursor += Count;
+		}
+		if (Cursor >= All.Num()) Cursor = 0;
+	}
+
+	void ApplyCrowd(UWorld& World, FLanPacketReader& Reader)
+	{
+		uint32 Sequence = 0;
+		uint16 Start = 0, Count = 0;
+		if (!Reader.ReadUInt32(Sequence) || !Reader.ReadUInt16(Start) || !Reader.ReadUInt16(Count) ||
+			Count == 0 || Count > CrowdSlotsPerPacket || Start + Count > FZombieDataStore::MaxAliveZombies) return;
+		if (CrowdClientWorld != &World)
+		{
+			CrowdClientWorld = &World;
+			CrowdClientPresenter = nullptr;
+			CrowdClientSlots.SetNum(FZombieDataStore::MaxAliveZombies);
+			CrowdClientVelocities.SetNum(FZombieDataStore::MaxAliveZombies);
+			CrowdClientSequences.SetNum(FZombieDataStore::MaxAliveZombies);
+			CrowdClientVisible.SetNum(FZombieDataStore::MaxAliveZombies);
+			for (uint32& Value : CrowdClientSequences) Value = 0;
+			for (uint8& Value : CrowdClientVisible) Value = 0;
+		}
+		for (uint16 Index = Start; Index < Start + Count; ++Index)
+		{
+			uint32 Generation = 0;
+			uint8 Visible = 0;
+			if (!Reader.ReadUInt32(Generation) || !Reader.ReadUInt8(Visible) || Visible > 1) return;
+			FVector Position;
+			FVector Velocity;
+			uint16 Yaw = 0;
+			uint8 Phase = 0;
+			if (Visible && (!Reader.ReadVector(Position) || !Reader.ReadVector(Velocity) ||
+				!Reader.ReadUInt16(Yaw) || !Reader.ReadUInt8(Phase) ||
+				!std::isfinite(Position.X) || !std::isfinite(Position.Y) || !std::isfinite(Position.Z) ||
+				!std::isfinite(Velocity.X) || !std::isfinite(Velocity.Y) || !std::isfinite(Velocity.Z))) return;
+			if (Sequence <= CrowdClientSequences[Index]) continue;
+			CrowdClientSequences[Index] = Sequence;
+			CrowdClientVisible[Index] = Visible;
+			if (Visible)
+			{
+				CrowdClientSlots[Index] = { Position, static_cast<float>(Yaw) * (360.0f / 65535.0f) - 180.0f,
+					static_cast<float>(Phase) / 255.0f,
+					0.81f + static_cast<float>((Index * 17u) % 9u) * 0.01f };
+				CrowdClientVelocities[Index] = Velocity;
+			}
+		}
+		if (!Reader.IsAtEnd()) return;
+	}
 
 	void WriteSlot(FLanPacketWriter& Writer, const FInventorySlot& Slot)
 	{
@@ -230,6 +347,10 @@ namespace
 		case EEscapeEffect::ShoveHit: Feel->OnShoveHit(Location); break;
 		case EEscapeEffect::Shove: Feel->OnShove(); break;
 		case EEscapeEffect::UseItem: Feel->OnItemUsed(static_cast<EItemId>(Item)); break;
+		case EEscapeEffect::Pickup: Feel->OnItemPickedUp(static_cast<EItemId>(Item)); break;
+		case EEscapeEffect::ZombieMeleeHit:
+			Feel->OnZombieMeleeHit();
+			[[fallthrough]];
 		case EEscapeEffect::ZombieHit:
 			if (World.GetPlayerPawn() == &Survivor) Survivor.PlayZombieHitShake();
 			break;
@@ -266,12 +387,20 @@ namespace EscapeNetwork
 				}
 			}
 		}
+		if (auto* Mode = Cast<AEscapeGameMode>(World->GetGameMode()))
+			SendCrowd(Driver, Mode->GetWaveManager().GetZombieData());
 	}
 
 	void Receive(UWorld& World, ELanMessageType Type, FLanPacketReader& Reader)
 	{
 		uint32 ActorId = LanInvalidActorId;
 		if (!Reader.ReadUInt32(ActorId)) return;
+		if (Type == ELanMessageType::EscapeState && ActorId == LanInvalidActorId)
+		{
+			uint8 Kind = 0;
+			if (Reader.ReadUInt8(Kind) && Kind == static_cast<uint8>(EEscapeStateKind::Crowd)) ApplyCrowd(World, Reader);
+			return;
+		}
 		AActor* Actor = World.GetReplicationManager()->FindActorByNetId(ActorId);
 		if (!Actor) return;
 
@@ -336,6 +465,23 @@ namespace EscapeNetwork
 
 	void TickPresentation(UWorld& World, float DeltaTime)
 	{
+		if (CrowdClientWorld == &World && !CrowdClientVisible.IsEmpty())
+		{
+			if (!CrowdClientPresenter)
+				CrowdClientPresenter = Cast<AZombieCrowdPresenter>(World.SpawnActor(AZombieCrowdPresenter::StaticClass()));
+			if (CrowdClientPresenter)
+			{
+				TArray<FZombieCrowdInstance> Instances;
+				for (int32 Index = 0; Index < CrowdClientVisible.Num(); ++Index)
+					if (CrowdClientVisible[Index])
+					{
+						CrowdClientSlots[Index].Position += CrowdClientVelocities[Index] * std::clamp(DeltaTime, 0.0f, 0.05f);
+						CrowdClientSlots[Index].Phase = std::fmod(CrowdClientSlots[Index].Phase + DeltaTime * 1.5f, 1.0f);
+						Instances.Add(CrowdClientSlots[Index]);
+					}
+				CrowdClientPresenter->SetInstances(Instances);
+			}
+		}
 		for (ULevel* Level : World.GetLevels())
 		{
 			for (AActor* Actor : Level->GetActors())
