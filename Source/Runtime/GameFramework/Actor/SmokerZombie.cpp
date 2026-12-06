@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/SmokerZombie.h"
+#include "Components/ZombieVoiceComponent.h"
 #include "Asset/AssetManager.h"
 #include "Collision/HitResult.h"
 #include "Collision/Ray.h"
@@ -20,6 +21,7 @@ ASmokerZombie::ASmokerZombie()
 {
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
+	if (VoiceComponent) VoiceComponent->SetVoiceSet("Smoker");
 	// 간보기 AI: 혀가 닿는 거리(최대 18m) 안쪽 먼 곳에서 간을 보다가 시야가 트이면 혀를 쏜다
 	bUseStalkAI = true;
 	StalkMinRange = 10.0f;

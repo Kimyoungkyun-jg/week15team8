@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/JockeyZombie.h"
+#include "Components/ZombieVoiceComponent.h"
 #include "Collision/HitResult.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/CharacterMovementComponent.h"
@@ -32,6 +33,7 @@ AJockeyZombie::AJockeyZombie()
 {
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
+	if (VoiceComponent) VoiceComponent->SetVoiceSet("Jockey");
 	// 간보기 AI: 도약 거리(2.5~10m) 안에서 간을 보다가 뛰어오른다
 	bUseStalkAI = true;
 	StalkMinRange = 5.0f;

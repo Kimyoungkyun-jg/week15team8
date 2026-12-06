@@ -75,6 +75,7 @@
 #include "GameFramework/Actor/AcidSpitProjectile.h"
 #include "GameFramework/Actor/ChargerZombie.h"
 #include "GameFramework/Actor/HunterZombie.h"
+#include "Components/ZombieVoiceComponent.h"
 #include "GameFramework/Actor/JockeyZombie.h"
 #include "GameFramework/Actor/SmokerZombie.h"
 #include "GameFramework/Actor/SpitterZombie.h"
@@ -822,6 +823,53 @@ namespace
 					FString("Pelvis=") + (Pelvis >= 0 ? "Y" : "N")
 						+ " MaxSpeed=" + std::to_string(MaxSpeed)
 						+ " PelvisOffset=" + std::to_string(MinOffset) + "~" + std::to_string(MaxOffset));
+			});
+
+			// 자키 사망: 피직스 에셋이 있어 래그돌로 쓰러지는가 (없으면 사망 애니메이션 없이 선 채로 멈춘다)
+			RunSingleArena("JockeyRagdoll", [&](UWorld* World)
+			{
+				const FTransform JockeyXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				AJockeyZombie* Jockey = World->SpawnActor<AJockeyZombie>(NAME_None, &JockeyXform);
+				for (int32 Step = 0; Step < 10; ++Step) World->Tick(0.025f);
+				USkeletalMeshComponent* Mesh = Jockey->GetSkeletalMeshComponent();
+				const int32 Pelvis = Mesh ? Mesh->FindBoneIndex("bip_pelvis") : -1;
+				const auto PelvisZ = [&]() { return Mesh->GetBoneWorldMatrix(Pelvis).TransformPosition(FVector(0.0f, 0.0f, 0.0f)).Z; };
+				const float AlivePelvisZ = Pelvis >= 0 ? PelvisZ() : 0.0f;
+				const bool bArticulated = Mesh && Mesh->HasArticulatedBodies();
+				Jockey->ApplyDamage(999, nullptr);
+				for (int32 Step = 0; Step < 80; ++Step) World->Tick(0.025f);
+				const bool bRagdoll = Mesh && Mesh->IsRagdollActive();
+				const float DeadPelvisZ = Pelvis >= 0 ? PelvisZ() : 0.0f;
+				const bool bFell = Pelvis >= 0 && DeadPelvisZ < AlivePelvisZ - 0.15f;
+				RecordCheck("Single_JockeyRagdoll", Jockey->IsDead() && bArticulated && bRagdoll && bFell,
+					FString("Dead=") + (Jockey->IsDead() ? "Y" : "N")
+						+ " Bodies=" + (bArticulated ? "Y" : "N")
+						+ " Ragdoll=" + (bRagdoll ? "Y" : "N")
+						+ " PelvisZ=" + std::to_string(AlivePelvisZ) + "->" + std::to_string(DeadPelvisZ));
+			});
+
+			// 좀비 목소리: 종류별 폴더에서 소리를 찾고, 알아채면 사건 소리를 복제 값(VoiceCue)으로 남긴다
+			RunSingleArena("ZombieVoice", [&](UWorld* World)
+			{
+				const FTransform ZombieXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				const FTransform HunterXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 4.0f, 1.05f));
+				const FTransform SurvivorXform(FRotator(0.0f, 0.0f, 0.0f), FVector(-40.0f, 0.0f, 1.05f));
+				AZombieActor* Zombie = World->SpawnActor<AZombieActor>(NAME_None, &ZombieXform);
+				AHunterZombie* Hunter = World->SpawnActor<AHunterZombie>(NAME_None, &HunterXform);
+				ATestCharacter* Survivor = World->SpawnActor<ATestCharacter>(NAME_None, &SurvivorXform);
+				for (int32 Step = 0; Step < 4; ++Step) World->Tick(0.025f);
+				UZombieVoiceComponent* Voice = Zombie->GetVoiceComponent();
+				UZombieVoiceComponent* HunterVoice = Hunter->GetVoiceComponent();
+				const bool bSets = Voice && HunterVoice && Voice->GetVoiceSet() == "Common" && HunterVoice->GetVoiceSet() == "Hunter";
+				Zombie->AlertTo(Survivor);
+				const bool bCue = Zombie->GetVoiceCue() != 0;
+				const bool bCooldown = Voice && !Voice->Play(EZombieVoice::Alert);
+				const bool bHunterDeath = HunterVoice && HunterVoice->Play(EZombieVoice::Death);
+				RecordCheck("Single_ZombieVoice", bSets && bCue && bCooldown && bHunterDeath,
+					FString("Sets=") + (bSets ? "Y" : "N")
+						+ " Cue=" + std::to_string(Zombie->GetVoiceCue())
+						+ " Cooldown=" + (bCooldown ? "Y" : "N")
+						+ " HunterDeath=" + (bHunterDeath ? "Y" : "N"));
 			});
 
 			// 일반 좀비 감지 범위: 등 뒤 12m는 기척(15m)으로, 정면 30m는 시야(35m)로 알아채고, 등 뒤 25m는 알아채지 못한다
