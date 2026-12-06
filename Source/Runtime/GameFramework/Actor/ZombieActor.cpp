@@ -33,6 +33,11 @@ namespace
 	constexpr float ZombieCapsuleHalfHeight = 0.85f;
 	constexpr float ZombieMeshScale = 0.85f;
 	constexpr float CorpseLifetimeSeconds = 5.0f;
+
+	// 감지
+	constexpr float PerceptionInterval = 0.2f;     // 초. 시야 판정 주기
+	constexpr float EyeHeight = 0.6f;              // m. 캡슐 중심 기준 눈 높이
+	constexpr float HordeDetectionRadius = 100.0f; // m. 웨이브(호드) 좀비가 생존자를 찾는 범위
 }
 
 bool AZombieActor::bDebugFreezeAI = false;
@@ -152,6 +157,9 @@ void AZombieActor::ActivateFromPool(const FTransform& SpawnTransform)
 	AttackTimer = 0.0f;
 	StunTimeLeft = 0.0f;
 	PathRepathTimer = 0.0f;
+	AggroExpireTime = -1.0f;
+	NextPerceptionTime = 0.0f;
+	bHordeMode = false;
 	bAttackLanded = false;
 	SetAbilityState(0, nullptr);
 	ResetPooledAbilityState();
@@ -472,8 +480,20 @@ ACharacter* AZombieActor::FindTarget()
 		return nullptr;
 	}
 
+	const float Now = World->GetTimeSeconds();
+	const bool bTargetRemembered = IsValidTarget(Target) && Now < AggroExpireTime;
+	// 시야 레이캐스트는 PerceptionInterval마다 한다. 그 사이에는 쫓던 대상을 그대로 쫓는다
+	if (Now < NextPerceptionTime && (bTargetRemembered || !Target))
+	{
+		return bTargetRemembered ? Target : nullptr;
+	}
+	NextPerceptionTime = Now + PerceptionInterval;
+
+	const float ProximitySquared = DetectionRadius * DetectionRadius;
+	const float SightRadius = FMath::Max(GameTuning::ZombieSightRadius, DetectionRadius);
+	const float SightSquared = SightRadius * SightRadius;
 	ACharacter* BestTarget = nullptr;
-	float ClosestSquared = DetectionRadius * DetectionRadius;
+	float ClosestSquared = std::numeric_limits<float>::max();
 	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
 	{
 		ACharacter* Candidate = Cast<ACharacter>(Actor);
@@ -485,15 +505,99 @@ ACharacter* AZombieActor::FindTarget()
 		{
 			if (CandidateHealth->IsDead()) continue;   // 생존자: 빈사는 계속 노리고 사망은 무시한다
 		}
-		const FVector Difference = Candidate->GetActorLocation() - GetActorLocation();
-		const float DistanceSquared = Difference.SizeSquared();
-		if (DistanceSquared < ClosestSquared)
+		const float DistanceSquared = (Candidate->GetActorLocation() - GetActorLocation()).SizeSquared();
+		if (DistanceSquared >= ClosestSquared) continue;
+		// 가까우면 기척으로, 호드는 넓게, 그 밖은 눈에 보일 때만 알아챈다
+		const bool bPerceived = DistanceSquared <= ProximitySquared ||
+			(bHordeMode && DistanceSquared <= HordeDetectionRadius * HordeDetectionRadius) ||
+			(DistanceSquared <= SightSquared && CanSee(Candidate, SightSquared));
+		if (bPerceived)
 		{
 			ClosestSquared = DistanceSquared;
 			BestTarget = Candidate;
 		}
 	}
-	return BestTarget;
+	if (BestTarget)
+	{
+		AggroExpireTime = Now + GameTuning::ZombieAggroMemory;
+		return BestTarget;
+	}
+
+	// 지금은 못 알아채도 방금까지 쫓던(소리를 들었거나 맞은) 대상은 기억이 남는 동안 쫓는다
+	if (bTargetRemembered)
+	{
+		const float LoseRadius = FMath::Max(GameTuning::ZombieLoseRadius, SightRadius);
+		if ((Target->GetActorLocation() - GetActorLocation()).SizeSquared() <= LoseRadius * LoseRadius)
+		{
+			return Target;
+		}
+	}
+	return nullptr;
+}
+
+bool AZombieActor::CanSee(const ACharacter* Candidate, float SightRadiusSquared) const
+{
+	UWorld* World = GetWorld();
+	if (!World || !Candidate) return false;
+
+	const FVector Origin = GetActorLocation() + FVector(0.0f, 0.0f, EyeHeight);
+	const FVector Goal = Candidate->GetActorLocation() + FVector(0.0f, 0.0f, 0.35f);
+	const FVector Delta = Goal - Origin;
+	const float DistanceSquared = Delta.SizeSquared();
+	if (DistanceSquared > SightRadiusSquared) return false;
+	const float Distance = std::sqrt(DistanceSquared);
+	if (Distance <= SMALL_NUMBER) return true;
+
+	// 시야각: 수평면에서 정면(Yaw)과의 각도
+	const FVector Flat(Delta.X, Delta.Y, 0.0f);
+	const float FlatLength = Flat.Size();
+	if (FlatLength > SMALL_NUMBER)
+	{
+		const float YawRad = FMath::DegreesToRadians(GetActorRotation().Yaw);
+		const float CosToTarget = (std::cos(YawRad) * Flat.X + std::sin(YawRad) * Flat.Y) / FlatLength;
+		if (CosToTarget < std::cos(FMath::DegreesToRadians(GameTuning::ZombieSightHalfAngleDeg))) return false;
+	}
+
+	// 벽·지형에 가리면 못 본다. 다른 캐릭터(좀비 등)는 시야를 가리지 않는 것으로 친다
+	FHitResult Hit;
+	const FCollisionQueryParams Params(this);
+	if (World->RaycastSingle(FRay(Origin, Delta / Distance), Hit, Distance, ECollisionChannel::Visibility, Params))
+	{
+		AActor* HitOwner = Hit.HitComponent ? Hit.HitComponent->GetOwner() : nullptr;
+		if (HitOwner && HitOwner != Candidate && HitOwner != this && !Cast<ACharacter>(HitOwner))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+void AZombieActor::AlertTo(ACharacter* Source)
+{
+	UWorld* World = GetWorld();
+	if (!World || !HasServerAuthority() || IsDead() || !bPooledActive || !IsValidTarget(Source)) return;
+	const float Now = World->GetTimeSeconds();
+	// 이미 다른 대상을 쫓고 있으면 그 대상을 유지한다 (소리 한 번에 우르르 표적을 바꾸지 않게)
+	if (!IsValidTarget(Target) || Now >= AggroExpireTime || Target == Source)
+	{
+		Target = Source;
+	}
+	AggroExpireTime = Now + GameTuning::ZombieAggroMemory;
+}
+
+void AZombieActor::ReportNoise(UWorld* World, const FVector& Location, float Radius, ACharacter* Source)
+{
+	if (!World || !World->HasAuthority() || !World->GetPersistentLevel() || !IsValid(Source) || Radius <= 0.0f) return;
+	const float RadiusSquared = Radius * Radius;
+	for (AActor* Actor : World->GetPersistentLevel()->GetActors())
+	{
+		AZombieActor* Zombie = Cast<AZombieActor>(Actor);
+		if (!Zombie || Zombie->IsDead() || !Zombie->IsPooledActive()) continue;
+		if ((Zombie->GetActorLocation() - Location).SizeSquared() <= RadiusSquared)
+		{
+			Zombie->AlertTo(Source);
+		}
+	}
 }
 
 void AZombieActor::UpdateMovement(float DeltaTime)
@@ -692,8 +796,9 @@ void AZombieActor::ApplyDamage(int32 DamageAmount, AActor* DamageInstigator)
 void AZombieActor::HandleStatusDamaged(int32 DamageAmount, int32 NewHealth, AActor* Instigator)
 {
 	(void)DamageAmount;
-	(void)Instigator;
 	if (NewHealth <= 0) return;
+	// 맞으면 쏜 사람을 알아챈다
+	if (ACharacter* Attacker = Cast<ACharacter>(Instigator)) AlertTo(Attacker);
 	if (UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent() ? GetSkeletalMeshComponent()->GetAnimInstance() : nullptr))
 	{
 		Anim->RequestHit();

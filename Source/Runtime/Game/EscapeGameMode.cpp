@@ -280,7 +280,10 @@ AZombieActor* AEscapeGameMode::SpawnWaveZombie(AZombieSpawnPoint& Point)
 	std::uniform_real_distribution<float> Y(-Extent.Y, Extent.Y);
 	std::uniform_real_distribution<float> Yaw(-180.0f, 180.0f);
 	const FTransform SpawnTransform = Point.MakeSpawnTransform(X(SpawnRandom), Y(SpawnRandom), Yaw(SpawnRandom));
-	return AcquireZombie(0, SpawnTransform);
+	AZombieActor* Zombie = AcquireZombie(0, SpawnTransform);
+	// 웨이브는 호드: 시야·소리와 상관없이 생존자에게 달려든다
+	if (Zombie) Zombie->SetHordeMode(true);
+	return Zombie;
 }
 
 void AEscapeGameMode::SpawnZombiesAtPoint(AZombieSpawnPoint& Point)

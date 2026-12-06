@@ -36,6 +36,12 @@ public:
 	bool SetCombatTuning(float InDetectionRadius, float InAttackRadius,
 		float InAttackCooldown, float InWalkSpeed);
 	ACharacter* GetTarget() const { return Target; }
+	// 소리(총성 등): Location에서 Radius 안의 살아 있는 좀비가 Source를 쫓기 시작한다. 서버에서만 부른다
+	static void ReportNoise(UWorld* World, const FVector& Location, float Radius, ACharacter* Source);
+	// 소리를 듣거나 맞아서 Source를 알아챈다
+	void AlertTo(ACharacter* Source);
+	// 웨이브(호드) 좀비는 시야·소리와 상관없이 가까운 생존자에게 달려든다
+	void SetHordeMode(bool bInHorde) { bHordeMode = bInHorde; }
 	float GetBulletHitLaunchStrength() const { return BulletHitLaunchStrength; }
 	float GetRagdollBulletImpulseStrength() const { return RagdollBulletImpulseStrength; }
 	int32 GetAbilityPhase() const { return AbilityPhase; }
@@ -71,6 +77,8 @@ protected:
 
 	virtual bool IsValidTarget(ACharacter* Candidate) const;
 	virtual ACharacter* FindTarget();
+	// 정면 시야각 안이고 벽에 가리지 않았는가
+	bool CanSee(const ACharacter* Candidate, float SightRadiusSquared) const;
 	virtual void UpdateMovement(float DeltaTime);
 	virtual void TryPrimaryAttack(float DeltaTime);
 	virtual void OnDeath(AActor* Killer);
@@ -108,6 +116,9 @@ protected:
 	float AttackTimer = 0.0f;
 	float StunTimeLeft = 0.0f;
 	float PathRepathTimer = 0.0f;
+	float AggroExpireTime = -1.0f;      // 이 시각(World 초)까지는 Target을 보지 못해도 쫓는다
+	float NextPerceptionTime = 0.0f;    // 시야 레이캐스트는 매 프레임 하지 않는다
+	bool bHordeMode = false;
 	bool bUseBaseRightHandMelee = true;
 	bool bClientDeathPresentationApplied = false;
 	FString ZombieAnimBlueprintPath;
@@ -123,7 +134,7 @@ protected:
 	const AActor* PinnedTargetActor = nullptr;   // 비교 전용 (역참조하지 않는다). 네트워크 없는 단독 실행용
 
 	UPROPERTY(EditAnywhere)
-	float DetectionRadius = 12.0f;
+	float DetectionRadius = 5.0f;
 	UPROPERTY(EditAnywhere)
 	float AttackRadius = 2.0f;
 	UPROPERTY(EditAnywhere)

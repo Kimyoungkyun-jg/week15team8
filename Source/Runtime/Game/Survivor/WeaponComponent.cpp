@@ -387,6 +387,9 @@ void UWeaponComponent::FireGun(const FItemDef& Def, FInventorySlot& Slot)
 	// TODO 몽타주 Fire: UAL2에 총 클립이 없다 (SurvivorMontage 참고)
 	UWeaponFeelComponent* Feel = Survivor->GetWeaponFeel();
 	if (Feel) Feel->OnGunFired(Def);
+	// 총소리: 주변 좀비가 쏜 사람에게 몰려온다 (서버에서만)
+	if (World->HasAuthority())
+		AZombieActor::ReportNoise(World, Survivor->GetActorLocation(), GameTuning::ZombieGunNoiseRadius, Survivor);
 	const float Spread = GetSpreadDeg(Def);
 	const int32 Pellets = FMath::Max(1, Def.Pellets);
 	float Damage = Def.Damage;
