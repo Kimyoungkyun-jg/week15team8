@@ -33,7 +33,7 @@ AAcidPoolActor::AAcidPoolActor()
 	PoolLightComponent->SetRelativeLocation(FVector(0.0f, 0.0f, 0.45f));
 	PoolLightComponent->SetLightColor(FColor(75, 255, 45, 255));
 	PoolLightComponent->SetIntensity(1.6f);
-	PoolLightComponent->SetAttenuationRadius(5.8f);
+	PoolLightComponent->SetAttenuationRadius(2.0f);
 	UpdatePoolPresentation();
 }
 
@@ -90,7 +90,8 @@ void AAcidPoolActor::UpdatePoolPresentation()
 {
 	if (PoolParticleComponent)
 	{
-		const float ScaleRatio = FMath::Max(PoolRadius, 0.5f) / 3.2f;
+		// SpitterAcidPool.particle은 반지름 1m 기준으로 만들어져 있어 XY 스케일이 곧 반지름이다
+		const float ScaleRatio = FMath::Max(PoolRadius, 0.5f);
 		PoolParticleComponent->SetRelativeScale3D(FVector(ScaleRatio, ScaleRatio, 1.0f));
 		if (bPoolActive)
 		{
@@ -121,7 +122,7 @@ void AAcidPoolActor::UpdatePoolPresentation()
 	}
 	if (PoolLightComponent)
 	{
-		PoolLightComponent->SetAttenuationRadius(FMath::Max(PoolRadius, 0.5f) * 1.9f);
+		PoolLightComponent->SetAttenuationRadius(FMath::Max(PoolRadius, 0.5f) * 1.3f);
 		PoolLightComponent->SetVisibility(bPoolActive);
 		PoolLightComponent->SetHiddenInGame(!bPoolActive);
 	}
@@ -136,7 +137,7 @@ void AAcidPoolActor::UpdateLightPulse(float DeltaTime)
 	VisualElapsed += DeltaTime;
 	if (PoolLightComponent && bPoolActive)
 	{
-		const float Pulse = 1.55f + 0.35f * std::sin(VisualElapsed * 6.5f);
+		const float Pulse = 1.2f + 0.25f * std::sin(VisualElapsed * 6.5f);
 		PoolLightComponent->SetIntensity(Pulse);
 	}
 }
@@ -230,7 +231,8 @@ void AAcidPoolActor::Tick(float DeltaTime)
 
 		const FVector Delta = Candidate->GetActorLocation() - PoolLocation;
 		const float HorizDistSq = Delta.X * Delta.X + Delta.Y * Delta.Y;
-		const bool bInsidePool = (HorizDistSq <= RadiusSq) && (std::fabs(Delta.Z) <= 2.2f);
+		// 캡슐 중심은 발에서 약 1m 위다. 위층·계단 위 생존자까지 맞지 않도록 높이 허용치를 좁힌다
+		const bool bInsidePool = (HorizDistSq <= RadiusSq) && (std::fabs(Delta.Z) <= 1.4f);
 		if (bInsidePool)
 		{
 			Status->ApplyDamageOverTime(SourceId, DamagePerTick, DamageInterval, DamageInterval + 0.15f, ValidInstigator);

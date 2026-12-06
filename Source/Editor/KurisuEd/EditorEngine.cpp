@@ -69,6 +69,7 @@
 #include "Animation/AnimGraphInstance.h"
 #include "Components/CharacterMovementComponent.h"
 #include "Components/SurvivorStatusComponent.h"
+#include "Components/ParticleSystemComponent.h"
 #include "GameFramework/Actor/AcidPoolActor.h"
 #include "GameFramework/Actor/AcidSpitProjectile.h"
 #include "GameFramework/Actor/ChargerZombie.h"
@@ -623,19 +624,34 @@ namespace
 				bool bProjectileSeen = false;
 				bool bPoolSeen = false;
 				bool bPoolExpired = false;
+				bool bTrailActive = false;
+				int32 FlightSteps = 0;
+				float PoolOffset = -1.0f;
+				float PoolRadius = 0.0f;
 				for (int32 Step = 0; Step < 600; ++Step)
 				{
 					World->Tick(0.025f);
 					int32 ActivePools = 0;
 					for (AActor* Actor : World->GetPersistentLevel()->GetActors())
 					{
-						if (Cast<AAcidSpitProjectile>(Actor)) bProjectileSeen = true;
+						if (AAcidSpitProjectile* Proj = Cast<AAcidSpitProjectile>(Actor))
+						{
+							bProjectileSeen = true;
+							++FlightSteps;
+							if (Proj->GetTrailComponent() && Proj->GetTrailComponent()->IsActive()) bTrailActive = true;
+						}
 						if (AAcidPoolActor* Pool = Cast<AAcidPoolActor>(Actor))
 						{
 							if (Pool->IsPoolActive())
 							{
 								bPoolSeen = true;
 								++ActivePools;
+								if (PoolOffset < 0.0f)
+								{
+									const FVector D = Pool->GetActorLocation() - Survivor->GetActorLocation();
+									PoolOffset = std::sqrt(D.X * D.X + D.Y * D.Y);
+									PoolRadius = Pool->GetPoolRadius();
+								}
 							}
 						}
 					}
@@ -646,11 +662,19 @@ namespace
 					}
 				}
 				const bool bDamaged = Survivor->GetHealth() < InitialHp;
-				RecordCheck("Single_Spitter", bProjectileSeen && bPoolSeen && bDamaged && bPoolExpired,
+				// 침이 실제로 날아가 보일 시간(0.4초 이상) 동안 꼬리를 달고 비행하고, 대상 발밑(1m 이내)에 웅덩이를 남겨야 한다
+				const float FlightTime = FlightSteps * 0.025f;
+				const bool bFlightOk = FlightTime >= 0.4f && bTrailActive;
+				const bool bLandOk = PoolOffset >= 0.0f && PoolOffset <= 1.0f && PoolRadius <= 6.1f;
+				RecordCheck("Single_Spitter", bProjectileSeen && bPoolSeen && bDamaged && bPoolExpired && bFlightOk && bLandOk,
 					FString("Proj=") + (bProjectileSeen ? "Y" : "N")
 						+ " Pool=" + (bPoolSeen ? "Y" : "N")
 						+ " Damaged=" + (bDamaged ? "Y" : "N")
-						+ " Expired=" + (bPoolExpired ? "Y" : "N"));
+						+ " Expired=" + (bPoolExpired ? "Y" : "N")
+						+ " Flight=" + std::to_string(FlightTime)
+						+ " Trail=" + (bTrailActive ? "Y" : "N")
+						+ " LandOffset=" + std::to_string(PoolOffset)
+						+ " Radius=" + std::to_string(PoolRadius));
 			});
 
 			// Charger 돌진과 첫 대상 포획 및 주변 넉백과 처치 해제 검증
@@ -722,17 +746,40 @@ namespace
 				const FVector PreMeleeLoc = Survivor->GetActorLocation();
 				bool bMeleeHit = false;
 				bool bKnocked = false;
-				for (int32 Step = 0; Step < 200; ++Step)
+				// 근접 공격 중 골반이 캡슐 중심 근처에 있어야 한다. 깨진 클립(HulkMeleeN)은 골반을 바닥까지 내려 탱크를 눕혔다
+				// 앞서 던진 바위가 넉백을 대신 일으킬 수 있으므로 실제 근접 단계(PhaseMelee)에서만 측정한다
+				USkeletalMeshComponent* TankMesh = Tank->GetSkeletalMeshComponent();
+				const int32 TankPelvis = TankMesh ? TankMesh->FindBoneIndex("ValveBiped.Bip01_Pelvis") : -1;
+				float MinPelvisZ = 99.0f;
+				float IdlePelvisZ = 99.0f;
+				int32 MeleeSteps = 0;
+				for (int32 Step = 0; Step < 240; ++Step)
 				{
 					World->Tick(0.025f);
-					if (Survivor->GetHealth() < PreMeleeHp) bMeleeHit = true;
-					if ((Survivor->GetActorLocation() - PreMeleeLoc).Size() > 0.5f) bKnocked = true;
-					if (bMeleeHit && bKnocked) break;
+					const bool bInMelee = Tank->GetAbilityPhase() == 1;   // ATankZombie::PhaseMelee
+					if (TankPelvis >= 0)
+					{
+						const float PelvisZ = TankMesh->GetBoneWorldMatrix(TankPelvis).TransformPosition(FVector(0.0f, 0.0f, 0.0f)).Z - Tank->GetActorLocation().Z;
+						if (bInMelee) MinPelvisZ = FMath::Min(MinPelvisZ, PelvisZ);
+						else if (Tank->GetAbilityPhase() == 0) IdlePelvisZ = FMath::Min(IdlePelvisZ, PelvisZ);
+					}
+					if (bInMelee)
+					{
+						++MeleeSteps;
+						if (Survivor->GetHealth() < PreMeleeHp) bMeleeHit = true;
+						if ((Survivor->GetActorLocation() - PreMeleeLoc).Size() > 0.5f) bKnocked = true;
+					}
+					else if (MeleeSteps > 0 && bMeleeHit)
+					{
+						break;
+					}
 				}
+				const bool bUpright = TankPelvis >= 0 && MeleeSteps > 0 && MinPelvisZ > IdlePelvisZ - 0.35f;
 				Tank->ApplyDamage(999, Survivor);
 				World->Tick(0.025f);
-				RecordCheck("Single_Tank", bHighHp && bRockSpawned && bMeleeHit && bKnocked && Tank->IsDead(),
+				RecordCheck("Single_Tank", bHighHp && bRockSpawned && bMeleeHit && bKnocked && bUpright && Tank->IsDead(),
 					FString("HighHp=") + (bHighHp ? "Y" : "N")
+						+ " MeleePelvisZ=" + std::to_string(MinPelvisZ) + " IdlePelvisZ=" + std::to_string(IdlePelvisZ)
 						+ " Rock=" + (bRockSpawned ? "Y" : "N")
 						+ " Melee=" + (bMeleeHit ? "Y" : "N")
 						+ " Knockback=" + (bKnocked ? "Y" : "N")

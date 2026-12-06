@@ -11,6 +11,7 @@ class UCoopGameInstance : public UGameInstance
 	GENERATED_BODY()
 public:
 	void Shutdown() override;
+	bool LoadWorldScene(UWorld* World, const FString& MapPath) override;
 	void TickSession(float DeltaTime) override;
 	void OnWorldLoaded(const FString& MapPath) override;
 	void CreateLobby(uint16 Port = 7777);
@@ -19,6 +20,7 @@ public:
 	void LeaveLobby();
 	const FString& GetSessionStatus() const { return SessionStatus; }
 	uint16 GetSessionPort() const { return SessionPort; }
+	float GetMenuStreetTime() const { return MenuStreetTime; }
 	void SaveCharacterSelection(uint32 PlayerId, int32 CharacterIndex);
 	int32 GetCharacterSelection(uint32 PlayerId) const;
 	void ClearCharacterSelection(uint32 PlayerId);
@@ -35,6 +37,8 @@ public:
 	void ClearCampaignState();
 
 private:
+	void TravelToLobby(EWorldNetMode Mode);
+	void BeginLobbyConnection(const FString& Address, const char* Status);
 	enum class ESessionFlow { Menu, Searching, Hosting, Connecting, Lobby, Playing };
 	FLanSessionDiscovery Discovery;
 	ESessionFlow Flow = ESessionFlow::Menu;
@@ -47,4 +51,5 @@ private:
 	FSurvivorTravelState SavedTravelStates[4];
 	float SearchElapsed = 0.0f;
 	float ConnectElapsed = 0.0f;
+	float MenuStreetTime = 0.0f;
 };

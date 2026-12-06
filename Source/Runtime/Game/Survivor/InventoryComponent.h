@@ -22,7 +22,7 @@ public:
 	//       무기(총·근접)는 그 슬롯으로 바로 전환한다 (전환 시간 포함). 그 외 물건은 빈 손일 때만 든다
 	FInventorySlot Give(const FInventorySlot& Item, bool bFromInfinitePickup);
 
-	void FillAmmo();                       // 탄약 더미: 주무기 탄약을 최대치로
+	bool FillAmmo();                       // 주무기 예비 탄약을 최대치로 채우고 실제로 늘었으면 true
 	void AddAmmo(int32 Amount);            // 주무기 탄약 + Amount (최대치까지)
 
 	bool Select(ESlot Slot);               // 1~5번 키. 빈 슬롯이면 무시하고 false

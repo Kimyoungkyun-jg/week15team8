@@ -6,7 +6,6 @@
 #include "LobbyGameMode.generated.h"
 
 class ALobbyPawn;
-class ASkeletalMeshActor;
 class UParticleSystemComponent;
 
 UCLASS()
@@ -17,6 +16,7 @@ public:
 	AMenuFlickeringSpotLight();
 	void BeginPlay() override;
 	void Tick(float DeltaTime) override;
+	void TickClientPresentation(float DeltaTime);
 
 private:
 	UPROPERTY(EditAnywhere)
@@ -38,18 +38,10 @@ class AMainMenuGameMode : public AGameMode
 {
 	GENERATED_BODY()
 public:
-	AMainMenuGameMode();
-	void BeginPlay() override;
-	void Tick(float DeltaTime) override;
 	UClass* GetPlayerControllerClass() const override;
 	UClass* GetHUDClass() const override;
 	bool AllowsPlayerControllerInput() const override { return false; }
 	bool AllowsMouseCapture() const override { return false; }
-
-private:
-	TArray<ASkeletalMeshActor*> AlleyZombies;
-	float AlleyTime = 0.0f;
-	bool bAlleyWalkStarted = false;
 };
 
 UCLASS()

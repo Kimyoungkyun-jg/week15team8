@@ -251,7 +251,8 @@ void APickupActor::Take(ASurvivorCharacter* User)
 		break;
 	}
 	case EPickupType::Ammo:
-		if (Inventory) Inventory->FillAmmo();
+		if (GetWorld() && GetWorld()->HasAuthority() && Inventory && Inventory->FillAmmo())
+			User->ClientShowAmmoPickup();
 		break;
 	case EPickupType::Augment:
 		User->BeginAugmentOffer(*this);

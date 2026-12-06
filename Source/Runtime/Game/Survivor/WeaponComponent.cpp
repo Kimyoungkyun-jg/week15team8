@@ -26,6 +26,7 @@ namespace
 {
 	constexpr float GunTraceDistance = 200.0f;   // m. 거리 감소가 없으므로 충분히 길게
 	constexpr float AimFovScale = 0.35f;         // 정조준 시 FOV 배율 (테스트 후 조정)
+	constexpr float ReplicatedSpreadInterpSpeed = 18.0f;
 
 	FRandomStream& GetWeaponRandom()
 	{
@@ -640,14 +641,25 @@ void UWeaponComponent::ApplyPresentation(const FInventorySlot& InDownedPistol, b
 		}
 	}
 	ShotgunReloadShellCount = FMath::Clamp(InShotgunReloadShellCount, 0, GetItemDef(EItemId::Shotgun).MagSize);
+	const FInventorySlot* Slot = GetActiveWeaponSlot();
+	const EItemId Item = Slot ? Slot->Id : EItemId::None;
+	if (Item != PresentedSpreadItem || Spread < 0.0f || PresentedSpread < 0.0f)
+		PresentedSpread = Spread;
+	PresentedSpreadItem = Item;
 	ReplicatedSpread = Spread;
 	LastHitAge = HitAge;
 	LastHitText = HitText;
 }
 
+void UWeaponComponent::TickClientPresentation(float DeltaTime)
+{
+	// 서버가 보낸 탄퍼짐을 표시 목표로 삼아 패킷 사이에도 조준선이 움직이게 한다.
+	PresentedSpread = FMath::FInterpTo(PresentedSpread, ReplicatedSpread, DeltaTime, ReplicatedSpreadInterpSpeed);
+}
+
 float UWeaponComponent::GetCurrentSpreadDeg()
 {
-	if (GetWorld() && GetWorld()->IsNetClient()) return ReplicatedSpread;
+	if (GetWorld() && GetWorld()->IsNetClient()) return PresentedSpread;
 	FInventorySlot* Slot = GetActiveWeaponSlot();
 	if (!Slot) return -1.0f;
 	const FItemDef& Def = GetItemDef(Slot->Id);

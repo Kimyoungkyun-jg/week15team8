@@ -21,6 +21,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Math/MathUtility.h"
 #include "Network/LanProtocol.h"
+#include "Render/Texture2D.h"
 #include "UI/Button.h"
 #include "UI/Image.h"
 #include "UI/TextBlock.h"
@@ -43,6 +44,9 @@ namespace
 	constexpr float RespawnVignetteIntensity = 0.65f;
 	constexpr float DeathLetterboxHeight = 0.125f;
 	constexpr float AimVignetteIntensity = 1.2f;   // 정조준: 스코프처럼 가장자리를 강하게 어둡게 한다
+	constexpr float AmmoPickupHoldTime = 0.12f;
+	constexpr float AmmoPickupFlightTime = 0.46f;
+	constexpr float AmmoPickupDuration = AmmoPickupHoldTime + AmmoPickupFlightTime;
 
 	using EAction = ELanSurvivorAction;
 	struct FDeveloperChoice
@@ -506,12 +510,71 @@ namespace
 	}
 }
 
+void UAmmoPickupFlight::StartFlight()
+{
+	if (GetTexture()) FlightAges.Add(0.0f);
+}
+
+void UAmmoPickupFlight::Tick(float DeltaTime)
+{
+	for (int32 Index = FlightAges.Num() - 1; Index >= 0; --Index)
+	{
+		FlightAges[Index] += DeltaTime;
+		if (FlightAges[Index] >= AmmoPickupDuration) FlightAges.RemoveAt(Index);
+	}
+}
+
+void UAmmoPickupFlight::Paint(FUIDrawList& DrawList, float ParentOpacity) const
+{
+	UTexture2D* Icon = GetTexture();
+	const UPanelWidget* Root = GetParent();
+	if (!IsVisible() || !Root || !Icon || FlightAges.IsEmpty()) return;
+	const UPanelWidget* Ammo = FindChild<UPanelWidget>(*Root, "Ammo");
+	const UWidget* Target = Ammo && Ammo->IsVisible() ? Ammo->FindWidget("Reserve") : nullptr;
+	if (!Target)
+		if (const auto* Quickbar = FindChild<UPanelWidget>(*Root, "Quickbar")) Target = Quickbar->FindWidget("Slot1");
+	if (!Target) return;
+
+	// 레이아웃 계산이 끝난 픽셀 좌표로 중앙과 탄약 숫자의 위치를 읽는다.
+	const FUIRect& TargetRect = Target->GetCachedRect();
+	const FVector2 Start(CachedRect.X + CachedRect.W * 0.5f, CachedRect.Y + CachedRect.H * 0.5f);
+	const FVector2 End(TargetRect.X + TargetRect.W * 0.5f, TargetRect.Y + TargetRect.H * 0.5f);
+	const FVector2 Delta = End - Start;
+	const FVector2 Lift = Start + FVector2(Delta.X * 0.28f, -46.0f * CachedScale);
+	const FVector2 Approach = End - FVector2(Delta.X * 0.18f, Delta.Y * 0.28f);
+	const float IconAspect = static_cast<float>(Icon->GetWidth()) / static_cast<float>(Icon->GetHeight());
+	for (const float Age : FlightAges)
+	{
+		const float Progress = FMath::Clamp((Age - AmmoPickupHoldTime) / AmmoPickupFlightTime, 0.0f, 1.0f);
+		const float Ease = FMath::CubicInterp(0.0f, 0.0f, 1.0f, 0.0f, Progress);
+		const FVector2 Center = FMath::BezierInterp(Start, Lift, Approach, End, Ease);
+		const float Height = FMath::Lerp(220.0f, 22.0f, Ease) * CachedScale;
+		const float Width = Height * IconAspect;
+		const float Fade = FMath::Clamp((Progress - 0.84f) / 0.16f, 0.0f, 1.0f);
+		const float Opacity = (1.0f - Fade) * ParentOpacity * RenderOpacity;
+		// 원본 PNG의 투명 여백까지 포함한 텍스처에서 아이콘 자체의 중심을 맞춘다.
+		const FUIRect ImageRect{Center.X - Width * 0.497f, Center.Y - Height * 0.498f, Width, Height};
+		const float ShadowWidth = Width * 1.055f;
+		const float ShadowHeight = Height * 1.055f;
+		const FUIRect ShadowRect{Center.X - ShadowWidth * 0.497f,
+			Center.Y - ShadowHeight * 0.498f + Height * 0.02f, ShadowWidth, ShadowHeight};
+		DrawList.AddImage(ShadowRect, Icon, FLinearColor(0.025f, 0.035f, 0.045f, Opacity * 0.65f));
+		DrawList.AddImage(ImageRect, Icon, FLinearColor(1.0f, 1.0f, 1.0f, Opacity));
+	}
+}
+
 AEscapeHUD::AEscapeHUD()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	WidgetAssetPath = "UI/EscapeHUD.widget";
 	AugmentUI = CreateDefaultSubobject<UScriptComponent>("AugmentUI");
 	AugmentUI->SetScriptPath("Content/PowerUpSystem/PowerUpSystem.lua");
+}
+
+void AEscapeHUD::PlayAmmoPickup()
+{
+	if (UUserWidget* Widget = GetWidget())
+		if (auto* Flight = Widget->GetWidget<UAmmoPickupFlight>("AmmoPickupFlight")) Flight->StartFlight();
 }
 
 bool AEscapeHUD::ToggleControlsGuide()

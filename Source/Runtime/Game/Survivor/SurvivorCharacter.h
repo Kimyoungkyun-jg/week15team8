@@ -100,6 +100,7 @@ public:
 	// 빈사·사망·상호작용 중·슬롯 전환 중이면 false
 	bool CanAct() const;
 	bool IsCrouching() const { return bCrouching; }
+	float GetCrouchBlend() const { return CrouchBlend; }
 	ELifeState GetLifeState() const;
 	bool IsLowHealth() const;
 	bool ShouldShowHealthEffects() const;
@@ -134,6 +135,8 @@ public:
 	void TickClientPresentation(float DeltaTime);
 	void CaptureNetworkState(FEscapeSurvivorState& State);
 	void ApplyNetworkState(const FEscapeSurvivorState& State);
+	UFUNCTION(Client, Reliable)
+	void ClientShowAmmoPickup();
 	void PlayZombieHitShake();
 
 	bool HasAugment(EEscapeAugment Augment) const { return OwnedAugments.Contains(Augment); }
@@ -227,6 +230,9 @@ private:
 	void PlayHealMontage(const char* MontagePath);
 	void StopHealMontage();
 	void UpdateMovementSpeed();
+	void SetCrouchTarget(bool bDown);
+	void TickCrouchTransition(float DeltaTime);
+	void ResetCrouch();
 	float GetEyeHeight() const;    // 캡슐 중심 기준 눈 높이 (서기·앉기·빈사)
 	void UpdateCameraLocation();   // 눈 높이 + F5 확인용 3인칭
 	float UpdateFirstPersonFocus(float DeltaTime, const FMinimalViewInfo& POV, const FVector& Forward);
@@ -275,6 +281,9 @@ private:
 	uint32 NetworkAimInteractableId = 0;
 	EItemId PresentedItem = EItemId::None;
 	bool bCrouching = false;
+	float CrouchBlend = 0.0f;
+	float CrouchStartBlend = 0.0f;
+	float CrouchTimeLeft = 0.0f;
 	int32 DebugViewMode = 0;   // F5: 0=1인칭, 1=3인칭, 2=3인칭 Orbit
 	float FirstPersonFocusDistance = 0.0f;
 	bool bPinnedView = false;  // 특수 좀비에게 붙잡혀 3인칭으로 본다 (로컬 표시 전용)

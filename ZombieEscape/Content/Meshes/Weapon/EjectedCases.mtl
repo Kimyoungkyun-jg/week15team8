@@ -1,0 +1,19 @@
+newmtl Brass
+Kd 0.79 0.47 0.13
+Ks 0.75 0.57 0.30
+Ns 42
+
+newmtl Primer
+Kd 0.39 0.37 0.32
+Ks 0.55 0.54 0.48
+Ns 36
+
+newmtl RedHull
+Kd 0.68 0.055 0.038
+Ks 0.20 0.14 0.12
+Ns 24
+
+newmtl Interior
+Kd 0.085 0.062 0.042
+Ks 0.05 0.04 0.03
+Ns 18

@@ -4,6 +4,8 @@
 #include "Text/Font.h"
 #include "Text/Utf8.h"
 
+#include <cmath>
+
 void FUIDrawList::Reset()
 {
 	Vertices.Reset();
@@ -71,6 +73,49 @@ void FUIDrawList::AddMesh(const TArray<FUIVertex>& MeshVertices, const TArray<ui
 void FUIDrawList::AddRect(const FUIRect& Rect, const FLinearColor& Color)
 {
 	AddQuad(Rect.X, Rect.Y, Rect.X + Rect.W, Rect.Y + Rect.H, 0, 0, 0, 0, Color, EUIDrawMode::Solid, nullptr, 0.0f);
+}
+
+void FUIDrawList::AddRoundedRect(const FUIRect& Rect, float Radius, const FLinearColor& Color)
+{
+	if (Rect.W <= 0.0f || Rect.H <= 0.0f) return;
+	Radius = FMath::Min(Radius, FMath::Min(Rect.W, Rect.H) * 0.5f);
+	if (Radius <= 0.0f)
+	{
+		AddRect(Rect, Color);
+		return;
+	}
+
+	const float Left = Rect.X + Radius;
+	const float Right = Rect.X + Rect.W - Radius;
+	const float Top = Rect.Y + Radius;
+	const float Bottom = Rect.Y + Rect.H - Radius;
+	const FVector2 Corners[] = { { Right, Bottom }, { Left, Bottom }, { Left, Top }, { Right, Top } };
+	constexpr uint32 PointsPerCorner = 7;
+	constexpr uint32 PerimeterCount = 4 * PointsPerCorner;
+	static const auto Arc = []
+	{
+		std::array<FVector2, PerimeterCount> Points;
+		for (uint32 Index = 0; Index < PerimeterCount; ++Index)
+		{
+			const float QuarterTurn = static_cast<float>(Index / PointsPerCorner) +
+				static_cast<float>(Index % PointsPerCorner) / (PointsPerCorner - 1);
+			const float Angle = QuarterTurn * PI * 0.5f;
+			Points[Index] = FVector2(std::cos(Angle), std::sin(Angle));
+		}
+		return Points;
+	}();
+	FUIDrawBatch& Batch = GetBatch(EUIDrawMode::Solid, nullptr, 0.0f);
+	const uint32 Base = static_cast<uint32>(Vertices.Num());
+	Vertices.Add({ { Rect.X + Rect.W * 0.5f, Rect.Y + Rect.H * 0.5f }, {}, Color, 0.0f });
+	for (uint32 Index = 0; Index < PerimeterCount; ++Index)
+	{
+		const FVector2 Point = Corners[Index / PointsPerCorner] + Arc[Index] * Radius;
+		Vertices.Add({ Point, {}, Color, 0.0f });
+		Indices.Add(Base);
+		Indices.Add(Base + 1 + Index);
+		Indices.Add(Base + 1 + (Index + 1) % PerimeterCount);
+	}
+	Batch.IndexCount += PerimeterCount * 3;
 }
 
 void FUIDrawList::AddImage(const FUIRect& Rect, UTexture2D* Texture, const FLinearColor& Tint, float U0, float U1)

@@ -1,4 +1,5 @@
 #include "EnginePCH.h"
+#include "Game/EscapeHUD.h"
 #include "Game/EscapeNetwork.h"
 #include "Game/World/PickupActor.h"
 #include "Game/Survivor/SurvivorCharacter.h"
@@ -42,6 +43,7 @@ namespace
 	constexpr float StandEyeHeight = 0.65f;    // TODO 조정: 캐릭터 메시 눈 높이에 맞춘다
 	constexpr float CrouchEyeHeight = 0.15f;   // TODO 조정: 앉았을 때 카메라 높이 (캡슐은 그대로)
 	constexpr float DownedEyeHeight = -0.6f;   // TODO 조정: 누운 자세 카메라 높이
+	constexpr float CrouchTransitionDuration = 0.20f;
 	const FVector DebugThirdPersonOffset(-4.0f, 0.0f, 0.0f);   // F5 3인칭: 눈 높이에서 뒤로 4m
 	const FVector PinnedThirdPersonOffset(-3.0f, 0.0f, 0.8f);  // 붙잡혔을 때: 뒤로 3m, 위로 0.8m (L4D처럼 자기 몸이 보이게)
 	constexpr float DebugOrbitDistance = 3.0f;                 // F5 3인칭 Orbit: 캐릭터 중심으로부터 거리(m)
@@ -314,6 +316,7 @@ void ASurvivorCharacter::UpdateLocalPresentation(bool bLocalPlayer)
 
 void ASurvivorCharacter::TickClientPresentation(float DeltaTime)
 {
+	TickCrouchTransition(DeltaTime);
 	FRotator AimRotation(NetworkFlashlightPitch, GetActorRotation().Yaw, 0.0f);
 	if (const APlayerController* PC = GetController())
 	{
@@ -321,6 +324,7 @@ void ASurvivorCharacter::TickClientPresentation(float DeltaTime)
 		if (PC->IsLocalController()) AimRotation = PC->ControlRotation;
 	}
 	UpdateFlashlight(DeltaTime, NetworkFlashlightMoveSpeed, AimRotation);
+	Weapon->TickClientPresentation(DeltaTime);
 	WeaponFeel->TickClientPresentation(DeltaTime);
 }
 
@@ -395,6 +399,7 @@ void ASurvivorCharacter::Tick(float DeltaTime)
 	}
 
 	UpdateMovementSpeed();
+	TickCrouchTransition(DeltaTime);
 	UpdateCameraLocation();
 	const APlayerController* PC = GetController();
 	const FVector Velocity = GetVelocity();
@@ -565,15 +570,40 @@ void ASurvivorCharacter::OnReload()
 void ASurvivorCharacter::OnCrouch(bool bDown)
 {
 	if (bDown && !CanAct()) return;
+	SetCrouchTarget(bDown);
+}
+
+void ASurvivorCharacter::SetCrouchTarget(bool bDown)
+{
 	if (bDown == bCrouching) return;
-
 	bCrouching = bDown;
-	if (bCrouching)
-		Stats->AddModifier(EStatSource::Crouch, EStat::Spread, GameTuning::CrouchSpreadBonus);
-	else
-		Stats->RemoveSource(EStatSource::Crouch);
+	CrouchStartBlend = CrouchBlend;
+	CrouchTimeLeft = CrouchTransitionDuration;
+}
 
-	UpdateCameraLocation();
+void ASurvivorCharacter::TickCrouchTransition(float DeltaTime)
+{
+	if (CrouchTimeLeft <= 0.0f || DeltaTime <= 0.0f) return;
+	CrouchTimeLeft = FMath::Max(0.0f, CrouchTimeLeft - DeltaTime);
+	const float Progress = 1.0f - CrouchTimeLeft / CrouchTransitionDuration;
+	const float Target = bCrouching ? 1.0f : 0.0f;
+	// 양 끝의 기울기가 0인 곡선으로 눈높이와 사격 보너스를 함께 바꾼다.
+	CrouchBlend = FMath::CubicInterp(CrouchStartBlend, 0.0f, Target, 0.0f, Progress);
+	if (const UWorld* World = GetWorld(); World && World->HasAuthority())
+	{
+		if (CrouchBlend > 0.0f)
+			Stats->AddModifier(EStatSource::Crouch, EStat::Spread, GameTuning::CrouchSpreadBonus * CrouchBlend);
+		else
+			Stats->RemoveSource(EStatSource::Crouch);
+	}
+}
+
+void ASurvivorCharacter::ResetCrouch()
+{
+	bCrouching = false;
+	CrouchBlend = 0.0f;
+	CrouchTimeLeft = 0.0f;
+	Stats->RemoveSource(EStatSource::Crouch);
 }
 
 void ASurvivorCharacter::OnToggleDebugView()
@@ -658,7 +688,7 @@ void ASurvivorCharacter::OnDebugSpawnZombie(UClass* ZombieClass)
 float ASurvivorCharacter::GetEyeHeight() const
 {
 	if (GetLifeState() == ELifeState::Downed) return DownedEyeHeight;
-	return bCrouching ? CrouchEyeHeight : StandEyeHeight;
+	return FMath::Lerp(StandEyeHeight, CrouchEyeHeight, CrouchBlend);
 }
 
 void ASurvivorCharacter::RecordZombieKill(bool bSpecial, bool bMelee)
@@ -1075,7 +1105,7 @@ void ASurvivorCharacter::Respawn(const FVector& Location, const FRotator& Rotati
 	AmmoSupplyElapsed = 0.0f;
 	RespawnTimeLeft = 0.0f;
 	HitSlowTimeLeft = 0.0f;
-	bCrouching = false;
+	ResetCrouch();
 
 	Interaction->Cancel();
 	Weapon->SetTrigger(false);
@@ -1100,11 +1130,7 @@ void ASurvivorCharacter::HandleDowned()
 	Interaction->Cancel();
 	Weapon->SetTrigger(false);
 	Weapon->SetAiming(false);
-	if (bCrouching)
-	{
-		bCrouching = false;
-		Stats->RemoveSource(EStatSource::Crouch);
-	}
+	ResetCrouch();
 
 	const FInventorySlot& Secondary = Inventory->GetSlot(ESlot::Secondary);
 	if (Secondary.IsEmpty() || GetItemDef(Secondary.Id).IsMelee())
@@ -1133,7 +1159,7 @@ void ASurvivorCharacter::HandleDied()
 	Weapon->SetTrigger(false);
 	Weapon->SetAiming(false);
 	Weapon->SetDownedPistol(false);
-	bCrouching = false;
+	ResetCrouch();
 	LastFallSpeed = 0.0f;
 
 	StartRagdoll();
@@ -1212,6 +1238,13 @@ void ASurvivorCharacter::ApplyHeldItem(EItemId Id)
 	WeaponFeel->SetHeldItem(Id);
 }
 
+void ASurvivorCharacter::ClientShowAmmoPickup_Implementation()
+{
+	const APlayerController* PC = GetController();
+	if (PC && PC->IsLocalController())
+		if (auto* HUD = Cast<AEscapeHUD>(PC->GetHUD())) HUD->PlayAmmoPickup();
+}
+
 void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 {
 	for (int32 Index = 0; Index < static_cast<int32>(ESlot::Count); ++Index)
@@ -1264,7 +1297,10 @@ void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 		State.ShotgunReloadShellCount, State.Spread, State.HitAge, State.HitText);
 	WeaponFeel->SetReplicatedMovement(State.MoveSpeed, (State.Flags & FEscapeSurvivorState::Falling) != 0);
 	Interaction->ApplyPresentation(State.InteractionProgress, State.InteractionText);
-	bCrouching = (State.Flags & FEscapeSurvivorState::Crouching) != 0;
+	if (State.Life == ELifeState::Alive)
+		SetCrouchTarget((State.Flags & FEscapeSurvivorState::Crouching) != 0);
+	else
+		ResetCrouch();
 	bFlashlightOn = (State.Flags & FEscapeSurvivorState::FlashlightOn) != 0;
 	NetworkFlashlightMoveSpeed = State.MoveSpeed;
 	NetworkFlashlightPitch = -State.AimPitch;

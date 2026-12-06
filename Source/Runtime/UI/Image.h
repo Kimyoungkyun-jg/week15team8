@@ -29,6 +29,9 @@ public:
 	UPROPERTY(EditAnywhere)
 	bool bPreserveAspectRatio = false;
 
+protected:
+	UTexture2D* GetTexture() const { return Texture; }
+
 private:
 	void ResolveTexture();
 

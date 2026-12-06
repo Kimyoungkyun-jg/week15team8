@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Animation/BonePose.h"
 #include "Components/ActorComponent.h"
 #include "Game/GameTypes.h"
 #include "Game/MeleeCombo.h"
@@ -13,7 +14,6 @@ class USkeletalMesh;
 class USkeletalMeshComponent;
 class USceneComponent;
 class UStaticMeshComponent;
-struct FCompactPose;
 struct FAnimatedViewModelAssets;
 struct FMeleeViewModelAssets;
 struct FItemDef;
@@ -64,6 +64,17 @@ public:
 	void SetInteractionFocus(bool bAvailable) { bHasInteractionFocus = bAvailable; }
 
 private:
+	struct FActionPoseBlend
+	{
+		void Begin(float Seconds);
+		float GetWeight(float Elapsed) const;
+		void Apply(FCompactPose& Pose, float Weight);
+
+		FCompactPose LastPose;
+		FCompactPose SourcePose;
+		float Duration = 0.0f;
+	};
+
 	struct FAnimatedViewModel
 	{
 		USkeletalMeshComponent* Mesh = nullptr;
@@ -71,6 +82,7 @@ private:
 		UAnimSequence* Fire = nullptr;
 		UAnimSequence* Reload = nullptr;
 		UAnimSequence* Shove = nullptr;
+		FCompactPose ReadyPose;
 		TArray<int32> ShoveBones;
 		FVector ReadyBarrelBase = FVector::ZeroVector;
 		FVector ReadyBarrelDirection = FVector::ZeroVector;
@@ -81,6 +93,7 @@ private:
 		USkeletalMeshComponent* Mesh = nullptr;
 		const FMeleeViewModelAssets* Assets = nullptr;
 		UAnimSequence* Clips[static_cast<uint8>(EMeleeMove::Count)]{};
+		FCompactPose ReadyPose;
 		bool bLoadAttempted = false;
 	};
 
@@ -92,7 +105,10 @@ private:
 	void InitializeAnimatedViewModel(FAnimatedViewModel& Model, const FAnimatedViewModelAssets& Assets);
 	void InitializeMeleeViewModel(FMeleeViewModel& Model, const FMeleeViewModelAssets& Assets);
 	void UpdateViewModelVisibility();
+	void ResetViewModelPose();
 	void UpdateAnimatedPose(FAnimatedViewModel& Model, float DeltaTime, bool bReloading, float ReloadProgress);
+	float GetMeleeMoveTimeLeft() const;
+	float GetMeleeStrikeProgress(float TimeLeft, float Recovery) const;
 	void UpdateMeleePose(float TimeLeft);
 	void InitializePickupArms();
 	void TickPickupPoint(float DeltaTime, bool bHandsBusy);
@@ -100,7 +116,9 @@ private:
 	void UpdatePickupArms();
 	void UpdateViewModelTransform();
 	void UpdateFirstPersonFieldOfView();   // 카메라 FOV가 바뀌어도 1인칭 뷰모델은 고정 FOV로 보이게 한다
+	void TickHeldItemMotion(float DeltaTime, float Speed, bool bHandsBusy);
 	FVector GetHeldItemSwayOffset() const;
+	void EjectCase(EItemId Item);
 	void PlayPooled(TArray<UParticleSystemComponent*>& Pool, int32& NextIndex, const FVector& Location);
 
 	// 소리 재생. 내가 조종하는 생존자면 2D, 다른 생존자면 그 위치에서 거리 감쇠
@@ -128,6 +146,9 @@ private:
 	float MeleeMoveEndTime = 0.0f;
 	float MeleeStrikeDuration = 0.0f;
 	FAnimatedViewModel* ActiveViewModel = nullptr;
+	FActionPoseBlend ActionPoseBlend;
+	float GunPoseBlendElapsed = 0.0f;
+	float ViewModelPoseBlendWeight = 0.0f;
 	const UAnimSequence* ViewModelPoseSequence = nullptr;
 	float ViewModelPoseTime = 0.0f;
 	float ViewModelPoseShoveTime = 0.0f;
@@ -140,6 +161,7 @@ private:
 	float PickupPointProgress = 0.0f;
 	float ViewModelFireTimeLeft = 0.0f;
 	UParticleSystemComponent* Muzzle = nullptr;    // 카메라에 붙는 총구 화염
+	UParticleSystemComponent* EjectedCases = nullptr;
 	UAudioComponent* ItemAudio = nullptr;          // 회복 키트 붕대 소리처럼 중간에 끊어야 하는 긴 소리
 	TArray<UParticleSystemComponent*> SparkPool;
 	TArray<UParticleSystemComponent*> BloodPool;
@@ -153,6 +175,11 @@ private:
 	bool bViewModelHasMesh = false;          // 실제 무기 StaticMesh 사용 여부 (false면 임시 큐브)
 	float HeldItemSwayTime = 0.0f;
 	float HeldItemSwayWeight = 0.0f;
+	FRotator PreviousViewRotation = FRotator(0.0f, 0.0f, 0.0f);
+	FVector ViewTurnOffset = FVector::ZeroVector;
+	float IdleMotionTime = 0.0f;
+	float IdleMotionWeight = 0.0f;
+	bool bHasPreviousViewRotation = false;
 	float ShotSwayPauseTime = 0.0f;
 	float ReplicatedMoveSpeed = 0.0f;
 	bool bReplicatedFalling = false;
@@ -165,6 +192,7 @@ private:
 
 	float ShoveTime = 0.0f;                  // 밀치기 모션 남은 시간
 	float ReloadBlend = 0.0f;                // 재장전 자세 부드러운 진입·복귀 가중치 (0~1)
+	float StaticReloadProgress = 0.0f;
 	float MedkitBlend = 0.0f;                // 체력 회복 키트 사용 자세 가중치 (0~1)
 	float MedkitAnimTime = 0.0f;             // 체력 회복 키트 사용 중 누적 시간
 
@@ -173,7 +201,7 @@ private:
 
 	float RecoilDebt = 0.0f;                 // 반동으로 올라간 시점 중 아직 되돌리지 않은 각도 (도)
 	float TimeSinceShot = 0.0f;
-	bool bShotgunPumpSoundPending = false;
+	bool bShotgunPumpPending = false;
 
 	// 소리 상태 (TickSounds)
 	float FootstepProgress = 0.5f;           // 이동을 시작하면 반 걸음 뒤에 첫 발소리를 낸다
