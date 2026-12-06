@@ -455,7 +455,7 @@ void AEscapeGameMode::StartOutroSequence(AHeliFinaleRadio& Radio)
 		if (Level)
 			for (AActor* Actor : Level->GetActors())
 				if (auto* Sequence = Cast<ALevelSequenceActor>(Actor);
-					Sequence && Sequence->GetName() == "L4DCity2Outro")
+					Sequence && Sequence->GetName() == AHeliFinaleRadio::OutroActorName)
 					Outro = Sequence;
 	if (Outro && Outro->LevelSequenceAsset != Radio.EscapeSequence)
 		KRS_LOG(Warning, "[Finale] outro actor asset differs from radio setting: {} / {}",

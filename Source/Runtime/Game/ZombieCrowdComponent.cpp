@@ -20,6 +20,7 @@
 namespace
 {
 	constexpr int32 CrowdPoseCount = 8;
+	constexpr int32 CrowdMeshCount = CrowdPoseCount * CommonZombieAppearance::MeshCount;
 	constexpr int32 CrowdBatchCount = CrowdPoseCount * CommonZombieAppearance::Count;
 	UStaticMesh* BuildCrowdMesh(USkeletalMesh* Source, int32 Appearance, int32 PoseIndex)
 	{
@@ -121,7 +122,9 @@ namespace
 			}
 			for (int32 Group = 0; Group < CrowdBatchCount; ++Group)
 			{
-				UStaticMesh* Mesh = Meshes.IsValidIndex(Group) ? Meshes[Group] : nullptr;
+				const int32 Appearance = Group / CrowdPoseCount;
+				const int32 MeshGroup = CommonZombieAppearance::GetMeshIndex(Appearance) * CrowdPoseCount + Group % CrowdPoseCount;
+				UStaticMesh* Mesh = Meshes.IsValidIndex(MeshGroup) ? Meshes[MeshGroup] : nullptr;
 				if (!Mesh || !Mesh->GetVertexBuffer() || !Mesh->GetIndexBuffer() || Scratch[Group].IsEmpty()) continue;
 				if (!InstanceBuffers[Group] || Capacities[Group] < Scratch[Group].Num())
 				{
@@ -135,7 +138,9 @@ namespace
 				VertexFactories[Group].Init(Mesh->GetVertexBuffer(), Mesh->GetIndexBuffer(), InstanceBuffers[Group].get());
 				for (const FStaticMeshSection& Section : Mesh->GetMeshData().Sections)
 				{
-					UMaterialInterface* Material = Mesh->GetMaterial(Section.MaterialSlotIndex);
+					UMaterialInterface* Material = Appearance == CommonZombieAppearance::CompassAppearance
+						? Component->GetCompassShirtMaterial(Section.MaterialSlotIndex) : nullptr;
+					if (!Material) Material = Mesh->GetMaterial(Section.MaterialSlotIndex);
 					if (!Material || Section.IndexCount == 0) continue;
 					FMeshBatch& Batch = Collector.AddMeshDefaulted();
 					Batch.VertexFactory = &VertexFactories[Group];
@@ -169,8 +174,8 @@ void UZombieCrowdComponent::BeginPlay()
 	Super::BeginPlay();
 	USkeletalMesh* Base = UAssetManager::GetAssetByPath<USkeletalMesh>(CommonZombieAppearance::MeshPaths[0]);
 	if (!Base) Base = UAssetManager::GetAssetByPath<USkeletalMesh>("Models/Zombie/SK_Zombie Idle_mixamorig_Hips.fbx.bin");
-	CrowdMeshes.Reserve(CrowdBatchCount);
-	for (int32 Appearance = 0; Appearance < CommonZombieAppearance::Count; ++Appearance)
+	CrowdMeshes.Reserve(CrowdMeshCount);
+	for (int32 Appearance = 0; Appearance < CommonZombieAppearance::MeshCount; ++Appearance)
 	{
 		USkeletalMesh* Source = Appearance == 0 ? Base :
 			UAssetManager::GetAssetByPath<USkeletalMesh>(CommonZombieAppearance::MeshPaths[Appearance]);
@@ -178,10 +183,13 @@ void UZombieCrowdComponent::BeginPlay()
 		for (int32 Pose = 0; Pose < CrowdPoseCount; ++Pose)
 			CrowdMeshes.Add(BuildCrowdMesh(Source ? Source : Base, Appearance, Pose));
 	}
+	const auto Shirt = CommonZombieAppearance::GetCompassShirt(Base);
+	CompassShirtSlot = Shirt.Slot;
+	CompassShirtMaterial = Shirt.Material;
 	// 군중 메시 생성 실패 확인용
 	int32 ValidMeshCount = 0;
 	for (UStaticMesh* Mesh : CrowdMeshes) if (Mesh) ++ValidMeshCount;
-	KRS_LOG(Info, "[ZombieCrowd] meshes built {}/{}", ValidMeshCount, CrowdBatchCount);
+	KRS_LOG(Info, "[ZombieCrowd] meshes built {}/{}", ValidMeshCount, CrowdMeshCount);
 	SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	MarkRenderStateDirty();
 }

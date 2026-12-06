@@ -3,11 +3,13 @@
 #include "Game/EscapeGameMode.h"
 #include "Game/Lobby/LobbyGameMode.h"
 #include "Game/Survivor/SurvivorCharacter.h"
+#include "Game/World/HeliFinaleRadio.h"
 #include "Engine/Engine.h"
 #include "Engine/GameplayStatics.h"
 #include "Engine/World.h"
 #include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
+#include "LevelSequence/LevelSequenceActor.h"
 #include "Network/LanNetDriver.h"
 #include <iterator>
 #include <utility>
@@ -264,7 +266,10 @@ void UCoopGameInstance::OnClientWorldReady(uint32 PlayerId, const FString& MapId
 
 void UCoopGameInstance::OnSequencePlayed(ALevelSequenceActor* Actor)
 {
-	(void)Actor;
+	if (Actor && Actor->GetName() == AHeliFinaleRadio::OutroActorName && Actor->GetSequencePlayer())
+		if (UWorld* World = Actor->GetWorld())
+			if (AHeliFinaleRadio* Radio = AHeliFinaleRadio::Find(*World)) Radio->PlayEndingMusic();
+
 	if (bIntroPending)
 	{
 		bIntroStartDispatched = true;

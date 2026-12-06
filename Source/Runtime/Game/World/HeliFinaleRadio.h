@@ -3,6 +3,7 @@
 #include "Game/World/InteractableActor.h"
 #include "HeliFinaleRadio.generated.h"
 
+class UAudioComponent;
 class UStaticMeshComponent;
 class ASaferoomVolume;
 class ULevelSequence;
@@ -50,12 +51,14 @@ public:
 	int32 GetPhase() const { return Phase; }
 	ASaferoomVolume* GetEscapeZone() const { return FindEscapeZone(); }
 	void BeginEscape();
+	void PlayEndingMusic();
 	// 컷씬 중이면 HUD를 숨긴다
 	bool IsCinematic() const { return Phase >= EHeliFinalePhase::Escaping; }
 	// 화면 위쪽 목표 문구 (없으면 빈 문자열)
 	FString GetObjectiveText(const ASurvivorCharacter* LocalSurvivor) const;
 
 	static AHeliFinaleRadio* Find(const UWorld& World);
+	static constexpr const char* OutroActorName = "L4DCity2Outro";
 
 	// 광장 (모여야 무전기를 쓸 수 있다). 박스 중심과 반 크기 (m)
 	UPROPERTY(EditAnywhere)
@@ -99,6 +102,8 @@ public:
 	// 탈출 컷씬 시퀀스 (카메라 컷). 마지막 프레임에서 멈춘 채 통계 화면을 띄운다
 	UPROPERTY(EditAnywhere)
 	FString EscapeSequence = "Sequences/L4DCity2_HeliEscape.sequence";
+	UPROPERTY(EditAnywhere)
+	FString EndingMusicPath;
 	// 시퀀스를 못 읽었을 때 쓰는 길이 (초)
 	UPROPERTY(EditAnywhere)
 	float FallbackArriveDuration = 8.0f;
@@ -115,6 +120,7 @@ public:
 
 	// 크레딧이 나온 지 Elapsed초일 때의 불투명도 (0~1)
 	float GetCreditsOpacity(float Elapsed) const;
+	float GetEscapedOpacity(float CreditsElapsed) const;
 
 	// 개발자 모드 (서버): 버티기 남은 시간을 Seconds로 맞춘다. 무전 전이면 바로 무전을 시작한다
 	bool DebugSetHoldoutSecondsLeft(float Seconds);
@@ -137,6 +143,8 @@ private:
 	void SetSurvivorsCinematic(bool bCinematic);
 
 	UStaticMeshComponent* RadioMesh = nullptr;
+	UAudioComponent* EndingMusic = nullptr;
+	float EndingMusicStartTime = -1.0f;
 
 	UPROPERTY(Replicated)
 	int32 Phase = EHeliFinalePhase::Idle;
