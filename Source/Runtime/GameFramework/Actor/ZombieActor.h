@@ -38,6 +38,7 @@ public:
 	int32 GetHealth() const;
 	bool IsDead() const;
 	bool CanLeaveCombatLOD() const;
+	bool UsesMeasuredLocomotionSpeed() const override { return true; }
 	bool IsPooledActive() const { return bPooledActive; }
 	void SetPoolManaged(bool bManaged) { bPoolManaged = bManaged; }
 	void ActivateFromPool(const FTransform& SpawnTransform);
