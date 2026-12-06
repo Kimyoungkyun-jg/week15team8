@@ -245,7 +245,17 @@ private:
 	void ApplyGameTuning();
 	void ApplySpecialGameTuning();
 	void OnRightHandOverlap(UPrimitiveComponent* Self, AActor* OtherActor, UPrimitiveComponent* OtherComponent);
+	bool CanClimbOverZombies() const;
+	bool UpdateZombieClimb(float DeltaTime, const FVector& TargetDirection, float HorizontalDistance, float StopDistance);
+	void StartZombieClimb();
+	void StopZombieClimb();
 	uint32 AppliedTuningVersion = 0;
 	bool bAttackLanded = false;
 	float CorpseLifeRemaining = -1.0f;
+	bool bClimbingZombies = false;
+	float ClimbBlockedTime = 0.0f;
+	float SavedClimbGravityScale = 1.0f;
+	float SavedClimbAirControl = 0.35f;
+	FVector LastClimbCheckLocation = FVector::ZeroVector;
+	bool bHasClimbCheckLocation = false;
 };

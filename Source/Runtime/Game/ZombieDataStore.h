@@ -27,7 +27,7 @@ struct FZombieData
 	FZombieHandle Handle;
 	FVector Position = FVector::ZeroVector;
 	FVector Velocity = FVector::ZeroVector;
-	FVector FacingDirection = FVector::ForwardVector;
+	FVector FacingDirection = ForwardVector;
 	int32 Health = 0;
 	float MoveSpeed = 0.0f;
 	uint32 TargetPlayerId = 0;

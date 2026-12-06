@@ -52,7 +52,7 @@ void FZombieCrowdMovement::Tick(FZombieDataStore& Zombies, const FZombieSplineSy
 		if (!Splines.Evaluate(Zombie->PathId, std::min(Distance + 2.5f, PathLength), Goal, Forward)) continue;
 		Forward.Z = 0.0f;
 		Forward = Forward.GetSafeNormal();
-		if (Forward.SizeSquared() < 0.001f) Forward = FVector::ForwardVector;
+		if (Forward.SizeSquared() < 0.001f) Forward = ForwardVector;
 		const FVector SplineRight(-Forward.Y, Forward.X, 0.0f);
 		const FVector LaneGoal = Goal + SplineRight * Zombie->LaneOffset;
 		FVector ToGoal = LaneGoal - Zombie->Position;

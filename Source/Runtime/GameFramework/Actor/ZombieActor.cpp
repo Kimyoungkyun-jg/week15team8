@@ -21,6 +21,7 @@
 #include "Game/GameTypes.h"
 #include "Game/GameTuningLua.h"
 #include "Game/Survivor/HealthComponent.h"
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <random>
@@ -67,6 +68,57 @@ namespace
 	constexpr float PerceptionInterval = 0.2f;     // 초. 시야 판정 주기
 	constexpr float EyeHeight = 0.6f;              // m. 캡슐 중심 기준 눈 높이
 	constexpr float HordeDetectionRadius = 100.0f; // m. 웨이브(호드) 좀비가 생존자를 찾는 범위
+
+	// 좀비 밟고 오르기 설정
+	constexpr float ZombieClimbLayerStep = 1.15f;
+	constexpr float ZombieClimbMaxHeight = 3.60f;
+	constexpr float ZombieClimbUpSpeed = 4.2f;
+	constexpr float ZombieClimbDownSpeed = 5.5f;
+	constexpr float ZombieClimbHorizSpeedScale = 0.55f;
+	constexpr float ZombieClimbTriggerDelay = 0.25f;
+	constexpr float ZombieClimbBlockedSpeedRatio = 0.30f;
+	constexpr float ZombieClimbBlockerSlowRatio = 0.45f;
+	constexpr float ZombieClimbNeighborRadiusSq = 1.35f * 1.35f;
+	constexpr float ZombieClimbBlockerAheadMin = 0.08f;
+	constexpr float ZombieClimbBlockerAheadMax = 1.15f;
+	constexpr float ZombieClimbBlockerSideSqMax = 0.65f * 0.65f;
+	constexpr float ZombieClimbProgressMargin = 0.12f;
+	constexpr float ZombieClimbSupportRadius = 0.90f;
+	constexpr float ZombieClimbSameLayerHeight = 0.75f;
+	constexpr float ZombieClimbSameLayerGap = 0.55f;
+
+	const TArray<AZombieActor*>& GetActiveCombatZombies(UWorld* World)
+	{
+		static UWorld* CachedWorld = nullptr;
+		static float CachedTime = -1.0f;
+		static int32 CachedActorCount = -1;
+		static TArray<AZombieActor*> CachedZombies;
+		if (!World || !World->GetPersistentLevel())
+		{
+			CachedZombies.Reset();
+			return CachedZombies;
+		}
+		const TArray<AActor*>& Actors = World->GetPersistentLevel()->GetActors();
+		const float Now = World->GetTimeSeconds();
+		if (CachedWorld == World && CachedTime == Now && CachedActorCount == Actors.Num())
+		{
+			return CachedZombies;
+		}
+		CachedWorld = World;
+		CachedTime = Now;
+		CachedActorCount = Actors.Num();
+		CachedZombies.Reset();
+		for (AActor* Actor : Actors)
+		{
+			AZombieActor* Zombie = Cast<AZombieActor>(Actor);
+			if (!Zombie || Zombie->IsDead() || !Zombie->IsPooledActive() || World->IsPendingDestroy(Zombie))
+			{
+				continue;
+			}
+			CachedZombies.Add(Zombie);
+		}
+		return CachedZombies;
+	}
 }
 
 bool AZombieActor::bDebugFreezeAI = false;
@@ -194,7 +246,7 @@ bool AZombieActor::IsDead() const
 
 bool AZombieActor::CanLeaveCombatLOD() const
 {
-	if (IsDead() || IsStunned() || AbilityPhase != 0) return false;
+	if (IsDead() || IsStunned() || AbilityPhase != 0 || bClimbingZombies) return false;
 	const USkeletalMeshComponent* Mesh = GetSkeletalMeshComponent();
 	const UAnimGraphInstance* Anim = Mesh ? Cast<UAnimGraphInstance>(Mesh->GetAnimInstance()) : nullptr;
 	return !Anim || !Anim->IsStateActiveOrPending(FName("Attack"));
@@ -203,6 +255,7 @@ bool AZombieActor::CanLeaveCombatLOD() const
 void AZombieActor::DeactivateToPool()
 {
 	if (!HasServerAuthority() || !bPoolManaged || !bPooledActive) return;
+	StopZombieClimb();
 	ReleaseActiveAbilityEffects();
 	SetAbilityState(0, nullptr);
 	if (PathFollowingComponent) PathFollowingComponent->CancelMove();
@@ -235,6 +288,7 @@ void AZombieActor::ActivateFromPool(const FTransform& SpawnTransform)
 	NextPerceptionTime = 0.0f;
 	bHordeMode = false;
 	bAttackLanded = false;
+	StopZombieClimb();
 	SetAbilityState(0, nullptr);
 	EnterSpecialAIState(ESpecialAIState::Stalk);
 	ResetPooledAbilityState();
@@ -440,6 +494,7 @@ void AZombieActor::ApplySpecialGameTuning()
 
 void AZombieActor::EndPlay()
 {
+	StopZombieClimb();
 	ReleaseActiveAbilityEffects();
 	if (PathFollowingComponent)
 	{
@@ -752,6 +807,220 @@ void AZombieActor::ReportNoise(UWorld* World, const FVector& Location, float Rad
 	}
 }
 
+bool AZombieActor::CanClimbOverZombies() const
+{
+	return !bUseStalkAI && GetSpecialTuningName() == nullptr;
+}
+
+void AZombieActor::StartZombieClimb()
+{
+	if (bClimbingZombies) return;
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	if (!Movement) return;
+	bClimbingZombies = true;
+	SavedClimbGravityScale = Movement->GravityScale;
+	SavedClimbAirControl = Movement->AirControl;
+	if (CapsuleComponent)
+	{
+		CapsuleComponent->SetCollisionResponseToChannel(ECollisionChannel::Pawn, ECollisionResponse::Ignore);
+	}
+	if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+	Movement->SetMovementMode(ECharacterMovementMode::Falling);
+	Movement->GravityScale = 0.0f;
+	Movement->AirControl = 0.0f;
+}
+
+void AZombieActor::StopZombieClimb()
+{
+	ClimbBlockedTime = 0.0f;
+	bHasClimbCheckLocation = false;
+	if (!bClimbingZombies) return;
+	bClimbingZombies = false;
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->GravityScale = SavedClimbGravityScale;
+		Movement->AirControl = SavedClimbAirControl;
+	}
+	if (CapsuleComponent && bPooledActive && !IsDead())
+	{
+		CapsuleComponent->SetCollisionResponseToChannel(ECollisionChannel::Pawn, ECollisionResponse::Block);
+	}
+}
+
+bool AZombieActor::UpdateZombieClimb(float DeltaTime, const FVector& TargetDirection,
+	float HorizontalDistance, float StopDistance)
+{
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	UWorld* World = GetWorld();
+	if (!CanClimbOverZombies() || !Target || !Movement || !World || Movement->IsLaunchActive())
+	{
+		StopZombieClimb();
+		return false;
+	}
+
+	const TArray<AZombieActor*>& ActiveZombies = GetActiveCombatZombies(World);
+	const FVector MyPos = GetActorLocation();
+	const FVector TargetPos = Target->GetActorLocation();
+	const float WalkSpeed = Movement->MaxWalkSpeed * CmToWorld;
+	float ActualForwardSpeed = WalkSpeed;
+	if (bHasClimbCheckLocation && DeltaTime > SMALL_NUMBER && TargetDirection.SizeSquared() > 0.001f)
+	{
+		const FVector Moved = MyPos - LastClimbCheckLocation;
+		ActualForwardSpeed = (Moved.X * TargetDirection.X + Moved.Y * TargetDirection.Y) / DeltaTime;
+	}
+	LastClimbCheckLocation = MyPos;
+	bHasClimbCheckLocation = true;
+
+	bool bHasFrontBlocker = false;
+	bool bHasStoppedFrontBlocker = false;
+	bool bHasUnderfootSupport = false;
+	float SupportBaseZ = -std::numeric_limits<float>::infinity();
+	FVector SameLayerPush = FVector::ZeroVector;
+
+	for (AZombieActor* Other : ActiveZombies)
+	{
+		if (!Other || Other == this || Other->IsDead() || !Other->IsPooledActive()) continue;
+		const FVector OtherPos = Other->GetActorLocation();
+		const FVector Offset = OtherPos - MyPos;
+		const float HorizSq = Offset.X * Offset.X + Offset.Y * Offset.Y;
+		if (HorizSq > ZombieClimbNeighborRadiusSq) continue;
+		const float HorizDist = std::sqrt(HorizSq);
+		const float DeltaZ = Offset.Z;
+
+		// 같은 층 좀비 간 겹침 완화
+		if (std::fabs(DeltaZ) < ZombieClimbSameLayerHeight && HorizDist < ZombieClimbSameLayerGap)
+		{
+			FVector Away(-Offset.X, -Offset.Y, 0.0f);
+			if (HorizDist < 0.001f)
+			{
+				Away = FVector(this < Other ? -1.0f : 1.0f, 0.0f, 0.0f);
+				SameLayerPush += Away;
+			}
+			else
+			{
+				SameLayerPush += Away * ((ZombieClimbSameLayerGap - HorizDist) / HorizDist);
+			}
+		}
+
+		// 목표에 더 가까운 전방 좀비만 막힘으로 판정
+		if (TargetDirection.SizeSquared() > 0.001f)
+		{
+			const float Ahead = Offset.X * TargetDirection.X + Offset.Y * TargetDirection.Y;
+			const float SideSq = std::max(0.0f, HorizSq - Ahead * Ahead);
+			const FVector OtherToTarget(TargetPos.X - OtherPos.X, TargetPos.Y - OtherPos.Y, 0.0f);
+			const float OtherDistToTarget = OtherToTarget.Size();
+			if (Ahead > ZombieClimbBlockerAheadMin && Ahead < ZombieClimbBlockerAheadMax &&
+				SideSq < ZombieClimbBlockerSideSqMax &&
+				OtherDistToTarget < HorizontalDistance - ZombieClimbProgressMargin &&
+				DeltaZ >= -0.55f && DeltaZ <= 1.35f)
+			{
+				bHasFrontBlocker = true;
+				const FVector OtherVel = Other->GetVelocity();
+				const float OtherForwardSpeed = OtherVel.X * TargetDirection.X + OtherVel.Y * TargetDirection.Y;
+				if (OtherForwardSpeed < WalkSpeed * ZombieClimbBlockerSlowRatio || Other->bClimbingZombies)
+				{
+					bHasStoppedFrontBlocker = true;
+				}
+				SupportBaseZ = std::max(SupportBaseZ, OtherPos.Z);
+			}
+		}
+
+		// 아래층 지지 좀비 판정
+		if (HorizDist < ZombieClimbSupportRadius && DeltaZ <= -0.25f && DeltaZ >= -1.50f)
+		{
+			bHasUnderfootSupport = true;
+			SupportBaseZ = std::max(SupportBaseZ, OtherPos.Z);
+		}
+	}
+
+	if (!bClimbingZombies)
+	{
+		// 실제로 막혀 전진 속도가 크게 떨어졌을 때만 등반 시작
+		if (bHasStoppedFrontBlocker && HorizontalDistance > StopDistance &&
+			ActualForwardSpeed < WalkSpeed * ZombieClimbBlockedSpeedRatio)
+		{
+			ClimbBlockedTime += DeltaTime;
+			if (ClimbBlockedTime >= ZombieClimbTriggerDelay)
+			{
+				StartZombieClimb();
+			}
+		}
+		else
+		{
+			ClimbBlockedTime = std::max(0.0f, ClimbBlockedTime - DeltaTime * 3.0f);
+		}
+		if (!bClimbingZombies) return false;
+	}
+
+	FCollisionQueryParams GroundParams(this);
+	GroundParams.IgnoredActorClass = ACharacter::StaticClass();
+	FHitResult GroundHit;
+	const bool bFoundGround = World->RaycastSingle(
+		FRay(MyPos, FVector(0.0f, 0.0f, -1.0f)),
+		GroundHit,
+		ZombieClimbMaxHeight + 3.0f,
+		ECollisionChannel::Pawn,
+		GroundParams);
+	if (!bFoundGround)
+	{
+		Movement->GravityScale = SavedClimbGravityScale;
+		Movement->AirControl = SavedClimbAirControl;
+		if (Movement->IsMovingOnGround())
+		{
+			StopZombieClimb();
+			return false;
+		}
+		return true;
+	}
+
+	const float GroundCenterZ = GroundHit.ImpactPoint.Z + ZombieCapsuleHalfHeight;
+	const float MaxStackZ = GroundCenterZ + ZombieClimbMaxHeight;
+	const bool bReachedTargetColumn = HorizontalDistance <= StopDistance && TargetPos.Z <= MyPos.Z + 0.6f;
+	const bool bSupported = (bHasFrontBlocker || bHasUnderfootSupport) && !bReachedTargetColumn;
+
+	if (bSupported)
+	{
+		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+		Movement->SetMovementMode(ECharacterMovementMode::Falling);
+		Movement->GravityScale = 0.0f;
+		Movement->AirControl = 0.0f;
+		const float DesiredZ = std::clamp(SupportBaseZ + ZombieClimbLayerStep, GroundCenterZ, MaxStackZ);
+		const float ErrorZ = DesiredZ - MyPos.Z;
+		const float VelZ = FMath::Clamp(ErrorZ * 6.0f, -ZombieClimbDownSpeed, ZombieClimbUpSpeed);
+		if (HorizontalDistance <= StopDistance)
+		{
+			const FVector HoldPush = SameLayerPush.GetClampedToMaxSize(1.0f) * (WalkSpeed * 0.25f);
+			Movement->Velocity = FVector(HoldPush.X, HoldPush.Y, VelZ);
+		}
+		else
+		{
+			FVector MoveDir = TargetDirection + SameLayerPush * 0.65f;
+			MoveDir.Z = 0.0f;
+			MoveDir = MoveDir.GetSafeNormal();
+			const bool bRisingSteeply = ErrorZ > 0.65f && MyPos.Z < MaxStackZ - 0.2f;
+			const float SpeedScale = bRisingSteeply ? 0.30f : ZombieClimbHorizSpeedScale;
+			Movement->Velocity = FVector(MoveDir.X * WalkSpeed * SpeedScale,
+				MoveDir.Y * WalkSpeed * SpeedScale, VelZ);
+		}
+		return true;
+	}
+
+	// 지지 상실 시 중력 낙하 후 착지하면 복귀
+	Movement->GravityScale = SavedClimbGravityScale;
+	Movement->AirControl = SavedClimbAirControl;
+	if (Movement->IsMovingOnGround())
+	{
+		StopZombieClimb();
+		return false;
+	}
+	if (bReachedTargetColumn)
+	{
+		Movement->Velocity.X *= 0.25f;
+		Movement->Velocity.Y *= 0.25f;
+	}
+	return true;
+}
+
 void AZombieActor::UpdateMovement(float DeltaTime)
 {
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
@@ -762,6 +1031,7 @@ void AZombieActor::UpdateMovement(float DeltaTime)
 
 	if (!Target || (StatusComponent && !StatusComponent->CanChase()))
 	{
+		StopZombieClimb();
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
 		if (Movement->IsMovingOnGround() && !Movement->IsLaunchActive()) Movement->StopMovementImmediately();
 		return;
@@ -769,21 +1039,32 @@ void AZombieActor::UpdateMovement(float DeltaTime)
 
 	if (bUseStalkAI && !bDebugSkipStalk)
 	{
+		StopZombieClimb();
 		UpdateSpecialAIMovement(DeltaTime);
 		return;
 	}
 
 	FVector Direction = Target->GetActorLocation() - GetActorLocation();
 	Direction.Z = 0.0f;
-	if (Direction.SizeSquared() <= 0.0001f)
+	const float HorizontalDistance = Direction.Size();
+	const FVector TargetDirection = HorizontalDistance > 0.01f ? Direction / HorizontalDistance : FVector::ZeroVector;
+	if (HorizontalDistance > 0.01f)
+	{
+		FaceTargetHorizontal(Target->GetActorLocation());
+	}
+
+	const float StopDistance = UsesEscapeGameTuning() ? GameTuning::ZombieChaseStopDistance : AttackRadius;
+	if (UpdateZombieClimb(DeltaTime, TargetDirection, HorizontalDistance, StopDistance))
 	{
 		return;
 	}
 
-	FaceTargetHorizontal(Target->GetActorLocation());
+	if (HorizontalDistance <= 0.01f)
+	{
+		return;
+	}
 
-	const float StopDistance = UsesEscapeGameTuning() ? GameTuning::ZombieChaseStopDistance : AttackRadius;
-	if (Direction.SizeSquared() <= StopDistance * StopDistance)
+	if (HorizontalDistance <= StopDistance)
 	{
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
 		if (Movement->IsMovingOnGround() && !Movement->IsLaunchActive()) Movement->StopMovementImmediately();
@@ -1134,6 +1415,7 @@ void AZombieActor::Tick(float DeltaTime)
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	if (IsStunned() || bDebugFreezeAI)
 	{
+		StopZombieClimb();
 		StunTimeLeft = FMath::Max(0.0f, StunTimeLeft - DeltaTime);
 		if (RightHandHitCapsule) RightHandHitCapsule->bGenerateOverlapEvents = false;
 		if (bDebugFreezeAI)
@@ -1152,6 +1434,7 @@ void AZombieActor::Tick(float DeltaTime)
 		(!UsesEscapeGameTuning() && Anim->IsStateActiveOrPending(AttackStateName)));
 	if (!Target || bStopForAnimation)
 	{
+		StopZombieClimb();
 		if (PathFollowingComponent) PathFollowingComponent->CancelMove();
 		if (Movement && Movement->IsMovingOnGround() && !Movement->IsLaunchActive()) Movement->StopMovementImmediately();
 		return;
@@ -1293,6 +1576,7 @@ void AZombieActor::OnRep_VoiceCue()
 void AZombieActor::OnDeath(AActor* Killer)
 {
 	(void)Killer;
+	StopZombieClimb();
 	CorpseLifeRemaining = CorpseLifetimeSeconds;
 	ReleaseActiveAbilityEffects();
 	SetAbilityState(0, nullptr);
@@ -1325,6 +1609,7 @@ void AZombieActor::OnRep_AbilityState()
 void AZombieActor::Stun(float Seconds, const FVector& Push)
 {
 	if (!HasServerAuthority() || IsDead() || !std::isfinite(Seconds) || Seconds <= 0.0f) return;
+	StopZombieClimb();
 	StunTimeLeft = FMath::Max(StunTimeLeft, Seconds);
 	if (RightHandHitCapsule) RightHandHitCapsule->bGenerateOverlapEvents = false;
 	// 경로 이동을 먼저 취소해 새로 적용할 밀치기 속도가 사라지지 않게 한다.
