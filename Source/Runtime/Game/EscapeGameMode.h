@@ -34,11 +34,11 @@ public:
 	// 지역 끝: 생존자를 멈추고 Room으로 모든 화면에 통계를 띄운 뒤 Room->NextMapPath로 보낸다
 	void BeginRoundEnd(class ASaferoomVolume* Room);
 	bool IsRoundEnding() const { return EndingSaferoom != nullptr; }
+	// 맵을 옮기기 직전에 생존자별 증강·체력·인벤토리를 GameInstance에 저장한다 (개발자 모드 맵 이동도 쓴다)
+	void SaveSurvivorsForTravel();
 
 private:
 	void ApplyPlayerSettings(APlayerController* Player);
-	// 맵을 옮기기 직전에 생존자별 증강·체력·인벤토리를 GameInstance에 저장한다
-	void SaveSurvivorsForTravel();
 	void UpdateZombieSpawnPoints();
 	// 끝 세이프룸 도착 판정과 다음 맵 이동 (UE: AGameMode::EndMatch → ServerTravel)
 	void UpdateSaferoom(float DeltaTime);
