@@ -1,5 +1,6 @@
 #include "EnginePCH.h"
 #include "Game/World/ZombieSpawnVolume.h"
+#include "Game/GameTuningLua.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "Collision/CollisionQueryParams.h"
 #include "Collision/HitResult.h"
@@ -31,7 +32,10 @@ void AZombieSpawnVolume::BeginPlay()
 {
 	Super::BeginPlay();
 	UWorld* World = GetWorld();
-	if (!World || !World->IsGameWorld() || !World->HasAuthority() || ZombieCount <= 0) return;
+	if (!World || !World->IsGameWorld() || !World->HasAuthority()) return;
+	GameTuningLua::Update();
+	GameTuningLua::ApplyToSpawnVolume(*this);
+	if (ZombieCount <= 0) return;
 
 	const FVector Center = Box->GetWorldLocation();
 	const FVector Extent = Box->GetScaledBoxExtent();

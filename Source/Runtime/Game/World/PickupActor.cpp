@@ -8,6 +8,8 @@
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Asset/AssetManager.h"
+#include "Collision/HitResult.h"
+#include "Collision/Ray.h"
 #include "Engine/World.h"
 #include "Render/Mesh.h"
 
@@ -96,6 +98,18 @@ void APickupActor::BeginPlay()
 	}
 	Type = EPickupType::Item;
 	SetItem(MakeFullSlot(Id));
+	if (PickupKey == "Shotgun" && GetWorld() && GetWorld()->HasAuthority()) SnapToGround();
+}
+
+void APickupActor::SnapToGround()
+{
+	if (!GetWorld() || !MeshComponent || !MeshComponent->GetStaticMesh()) return;
+	FHitResult Hit;
+	const FVector Position = GetActorLocation();
+	if (!GetWorld()->RaycastSingle(FRay(Position + FVector(0.0f, 0.0f, 0.25f), FVector(0.0f, 0.0f, -1.0f)),
+		Hit, 50.0f, ECollisionChannel::WorldStatic, FCollisionQueryParams(this))) return;
+	const float MeshBottom = MeshComponent->GetStaticMesh()->GetMeshData().AABB.Min.Z * MeshComponent->GetWorldScale3D().Z;
+	MeshComponent->SetWorldLocation(FVector(Position.X, Position.Y, Hit.ImpactPoint.Z - MeshBottom + 0.01f), false);
 }
 
 void APickupActor::UpdateInteractBoxBounds()
@@ -167,6 +181,7 @@ APickupActor* APickupActor::SpawnDropped(UWorld* World, const FVector& Location,
 	Pickup->Type = EPickupType::Item;
 	Pickup->bInfinite = false;
 	Pickup->SetItem(InItem);
+	Pickup->SnapToGround();
 	return Pickup;
 }
 
@@ -174,6 +189,17 @@ void APickupActor::SetItem(const FInventorySlot& InItem)
 {
 	Item = InItem;
 	if (!MeshComponent) return;
+	if (Type == EPickupType::Ammo)
+	{
+		if (UStaticMesh* Mesh = UAssetManager::GetAssetByPath<UStaticMesh>(AmmoPileMeshPath))
+		{
+			MeshComponent->SetStaticMesh(Mesh);
+			MeshComponent->SetRelativeScale3D(FVector(1.0f, 1.0f, 1.0f));
+			UpdateInteractBoxBounds();
+		}
+		else KRS_LOG(Error, "APickupActor: failed to load mesh {}", AmmoPileMeshPath);
+		return;
+	}
 
 	const char* MeshPath = GetItemDef(Item.Id).MeshPath;
 	if (!MeshPath || MeshPath[0] == '\0')

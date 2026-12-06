@@ -23,7 +23,7 @@ Tuning = {
     FallDamagePerSpeed = 10,
 
     -- 좀비
-    ZombieMaxHealth = 100,
+    ZombieMaxHealth = 30,
     ZombieAttackDamage = 5,
     ZombieDetectionRadius = 15,     -- 이 안의 생존자는 보지 않아도 알아챈다 (기척)
     ZombieSightRadius = 35,         -- 앞쪽 시야각 안에서 가리는 것 없이 보이면 알아챈다
@@ -84,4 +84,28 @@ Items = {
     Medkit     = { Heal = 70, UseTime = 5 },
     Pills      = { TempHeal = 80, UseTime = 0 },
     Adrenaline = { TempHeal = 30, UseTime = 0 },
+}
+
+-- 씬별 좀비 웨이브 트리거 설정 (AZombieWaveTrigger).
+-- 바깥 키는 씬 이름(확장자 제외, 대소문자 무시), 안쪽 키는 액터 이름 또는 WaveId.
+-- 항목: WaveId, TotalZombies, SpawnPerSecond, Radius(m), SmokerCount, HunterCount, SpitterCount, ChargerCount, TankCount, JockeyCount
+ZombieTriggers = {
+	L4DCity = {
+		WaveTrigger_CityHorde = { WaveId = "CityHorde", TotalZombies = 50, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 1, HunterCount = 1, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
+		WaveTrigger_Wave2     = { WaveId = "Wave2",     TotalZombies = 50, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
+		WaveTrigger_Wave2_1   = { WaveId = "Wave3",     TotalZombies = 50, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
+	},
+	L4DCity2 = {
+		AZombieWaveTrigger_0 = { WaveId = "Finale", TotalZombies = 1000, SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 3, HunterCount = 3, SpitterCount = 5, ChargerCount = 5, TankCount = 10, JockeyCount = 3 },
+		AZombieWaveTrigger_1 = { WaveId = "Wave1",  TotalZombies = 100,  SpawnPerSecond = 100.0, Radius = 18.0, SmokerCount = 0, HunterCount = 0, SpitterCount = 0, ChargerCount = 0, TankCount = 0, JockeyCount = 0 },
+	},
+}
+
+-- 씬별 좀비 스폰 볼륨 설정 (AZombieSpawnVolume).
+-- 바깥 키는 씬 이름(확장자 제외, 대소문자 무시), 안쪽 키는 액터 이름.
+-- 항목: ZombieCount, MinSpacing(m)
+ZombieSpawnVolumes = {
+	CombatTest = {
+		AZombieSpawnVolume_0 = { ZombieCount = 200, MinSpacing = 0.8 },
+	},
 }

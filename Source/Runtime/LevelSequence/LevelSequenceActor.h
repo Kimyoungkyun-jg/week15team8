@@ -21,6 +21,7 @@ public:
 
 	void BeginPlay() override;
 	void Tick(float DeltaTime) override;
+	void TickReplicatedPresentation(float DeltaTime) override;
 	void EndPlay() override;
 
 	// 시퀀스를 불러와 플레이어를 만든다 (BeginPlay에서 자동, CreateLevelSequencePlayer에서 직접)

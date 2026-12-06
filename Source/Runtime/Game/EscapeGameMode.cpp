@@ -302,8 +302,12 @@ void AEscapeGameMode::Tick(float DeltaTime)
 		{
 			if (!Level) continue;
 			for (AActor* Actor : Level->GetActors())
-				if (auto* Survivor = Cast<ASurvivorCharacter>(Actor))
+			{
+				if (ASurvivorCharacter* Survivor = Cast<ASurvivorCharacter>(Actor))
 					Survivor->SetBaseMoveSpeeds(GameTuning::MoveSpeed, GameTuning::CrouchMoveSpeed);
+				else if (AZombieWaveTrigger* Trigger = Cast<AZombieWaveTrigger>(Actor))
+					if (!Trigger->IsActivated()) GameTuningLua::ApplyToWaveTrigger(*Trigger);
+			}
 		}
 	}
 	UpdateZombieSpawnPoints();

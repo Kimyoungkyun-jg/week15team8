@@ -17,6 +17,12 @@ ALevelSequenceActor::ALevelSequenceActor()
 
 ALevelSequenceActor::~ALevelSequenceActor()
 {
+	// 클라이언트는 BeginPlay 없이 파괴될 수 있어 전역 오버레이를 함께 정리한다
+	if (SequencePlayer)
+	{
+		GCameraOverlayDebug = FCameraOverlayDebug{};
+		SequencePlayer->DiscardStateAndStop();
+	}
 	ReleasePlayer();
 }
 
@@ -72,6 +78,8 @@ void ALevelSequenceActor::MulticastStop_Implementation()
 {
 	bFinishedPending = false;
 	if (SequencePlayer) SequencePlayer->Stop();
+	// 섹션 완료 모드가 KeepState여도 복구 옵션이 켜져 있으면 전역 오버레이를 초기화한다
+	if (bRestoreState) GCameraOverlayDebug = FCameraOverlayDebug{};
 	if (UGameInstance* Instance = UGameplayStatics::GetGameInstance(GetWorld()))
 	{
 		Instance->OnSequenceStopped(this);
@@ -126,6 +134,13 @@ void ALevelSequenceActor::Tick(float DeltaTime)
 	}
 }
 
+void ALevelSequenceActor::TickReplicatedPresentation(float DeltaTime)
+{
+	Super::TickReplicatedPresentation(DeltaTime);
+	// 클라이언트 월드에서도 복제된 시퀀스 재생을 진행한다
+	if (SequencePlayer) SequencePlayer->Update(DeltaTime);
+}
+
 void ALevelSequenceActor::EndPlay()
 {
 	// 월드가 정리되는 중이라 다른 액터가 먼저 지워졌을 수 있다. 되돌리지 않고 버린다
@@ -135,6 +150,7 @@ void ALevelSequenceActor::EndPlay()
 	{
 		GCameraOverlayDebug = FCameraOverlayDebug{};
 		SequencePlayer->DiscardStateAndStop();
+		ReleasePlayer();
 	}
 	Super::EndPlay();
 }
