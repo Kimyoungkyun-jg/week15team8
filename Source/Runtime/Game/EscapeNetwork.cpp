@@ -192,7 +192,7 @@ namespace
 		Payload.WriteFloat(State.HitAge);
 		Payload.WriteFloat(State.MoveSpeed);
 		Payload.WriteFloat(State.AimPitch);
-		Payload.WriteUInt32(State.AimPickupId);
+		Payload.WriteUInt32(State.AimInteractableId);
 		Payload.WriteString(State.HitText);
 		Payload.WriteString(State.InteractionText);
 		Send(Driver, ELanMessageType::EscapeState, Payload);
@@ -222,7 +222,7 @@ namespace
 			if (!Reader.ReadFloat(*Value) || !std::isfinite(*Value)) return false;
 		}
 
-		return Reader.ReadUInt32(State.AimPickupId) && Reader.ReadString(State.HitText) &&
+		return Reader.ReadUInt32(State.AimInteractableId) && Reader.ReadString(State.HitText) &&
 			Reader.ReadString(State.InteractionText) && Reader.IsAtEnd();
 	}
 
@@ -316,14 +316,26 @@ namespace
 	void ApplyEffect(UWorld& World, FLanPacketReader& Reader, ASurvivorCharacter& Survivor)
 	{
 		uint8 Effect = 0;
+		if (!Reader.ReadUInt8(Effect) || Effect >= static_cast<uint8>(EEscapeEffect::Count)) return;
+		UWeaponFeelComponent* Feel = Survivor.GetWeaponFeel();
+		if (Effect == static_cast<uint8>(EEscapeEffect::MeleeComboMove))
+		{
+			uint8 ItemId = 0;
+			uint8 Move = 0;
+			float Duration = 0.0f;
+			if (!Reader.ReadUInt8(ItemId) || !Reader.ReadUInt8(Move) || !Reader.ReadFloat(Duration) ||
+				!std::isfinite(Duration) || Duration <= 0.0f || !Reader.IsAtEnd()) return;
+			const EItemId Item = static_cast<EItemId>(ItemId);
+			const EMeleeMove MeleeMove = static_cast<EMeleeMove>(Move);
+			if (MeleeCombo::SupportsMove(Item, MeleeMove)) Feel->OnMeleeComboMove(Item, MeleeMove, Duration);
+			return;
+		}
 		uint8 Item = 0;
 		FVector Location;
-		if (!Reader.ReadUInt8(Effect) || Effect >= static_cast<uint8>(EEscapeEffect::Count) ||
-			!Reader.ReadUInt8(Item) || Item >= static_cast<uint8>(EItemId::Count) ||
+		if (!Reader.ReadUInt8(Item) || Item >= static_cast<uint8>(EItemId::Count) ||
 			!Reader.ReadVector(Location) || !Reader.IsAtEnd())
 			return;
 
-		UWeaponFeelComponent* Feel = Survivor.GetWeaponFeel();
 		switch (static_cast<EEscapeEffect>(Effect))
 		{
 		case EEscapeEffect::Gunshot: Feel->OnGunFired(GetItemDef(static_cast<EItemId>(Item))); break;
@@ -413,19 +425,37 @@ namespace EscapeNetwork
 		}
 	}
 
-	void EmitEffect(const ASurvivorCharacter& Survivor, EEscapeEffect Effect, EItemId Item, const FVector& Location)
+	static FLanNetDriver* GetEffectDriver(const ASurvivorCharacter& Survivor)
 	{
 		const UWorld* World = Survivor.GetWorld();
-		if (!World || !World->IsNetServer() || !GEngine || Survivor.GetNetActorId() == LanInvalidActorId) return;
+		if (!World || !World->IsNetServer() || !GEngine || Survivor.GetNetActorId() == LanInvalidActorId) return nullptr;
 		const FWorldContext* Context = GEngine->GetWorldContextFromWorld(World);
 		FLanNetDriver* Driver = Context && Context->OwningGameInstance ? Context->OwningGameInstance->GetNetDriver() : nullptr;
-		if (!Driver || Driver->GetConnectionCount() == 0) return;
+		return Driver && Driver->GetConnectionCount() > 0 ? Driver : nullptr;
+	}
 
+	void EmitEffect(const ASurvivorCharacter& Survivor, EEscapeEffect Effect, EItemId Item, const FVector& Location)
+	{
+		FLanNetDriver* Driver = GetEffectDriver(Survivor);
+		if (!Driver) return;
 		FLanPacketWriter Payload;
 		Payload.WriteUInt32(Survivor.GetNetActorId());
 		Payload.WriteUInt8(static_cast<uint8>(Effect));
 		Payload.WriteUInt8(static_cast<uint8>(Item));
 		Payload.WriteVector(Location);
+		Send(*Driver, ELanMessageType::EscapeEffect, Payload, true);
+	}
+
+	void EmitMeleeComboMove(const ASurvivorCharacter& Survivor, EItemId Item, EMeleeMove Move, float Duration)
+	{
+		FLanNetDriver* Driver = GetEffectDriver(Survivor);
+		if (!Driver) return;
+		FLanPacketWriter Payload;
+		Payload.WriteUInt32(Survivor.GetNetActorId());
+		Payload.WriteUInt8(static_cast<uint8>(EEscapeEffect::MeleeComboMove));
+		Payload.WriteUInt8(static_cast<uint8>(Item));
+		Payload.WriteUInt8(static_cast<uint8>(Move));
+		Payload.WriteFloat(Duration);
 		Send(*Driver, ELanMessageType::EscapeEffect, Payload, true);
 	}
 

@@ -28,6 +28,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Actor/ZombieActor.h"
 #include "Input/KeyCode.h"
+#include "Network/ReplicationManager.h"
 #include "Render/Mesh.h"
 #include "Render/SkeletalMesh.h"
 #include "Render/Material.h"
@@ -771,6 +772,26 @@ AActor* ASurvivorCharacter::TraceInteractTarget(float MaxDistance) const
 	return nullptr;
 }
 
+const AInteractableActor* ASurvivorCharacter::FindAvailableInteractable() const
+{
+	const UWorld* World = GetWorld();
+	if (!World || World->IsPaused() || !CanAct()) return nullptr;
+
+	if (World->IsNetClient())
+	{
+		const FReplicationManager* Replication = World->GetReplicationManager();
+		if (!Replication) return nullptr;
+		// 문 거리와 점유 상태는 서버에서 이미 확인했다.
+		const auto* Target = Cast<AInteractableActor>(Replication->FindActorByNetId(NetworkAimInteractableId));
+		if (!Target || World->IsPendingDestroy(Target)) return nullptr;
+		if (const auto* Pickup = Cast<APickupActor>(Target); Pickup && !Pickup->CanInteract(*this)) return nullptr;
+		return Target;
+	}
+
+	const auto* Target = Cast<AInteractableActor>(TraceInteractTarget(GameTuning::InteractTraceDistance));
+	return Target && !World->IsPendingDestroy(Target) && Target->CanInteract(*this) ? Target : nullptr;
+}
+
 void ASurvivorCharacter::Jump()
 {
 	if (!CanJump()) return;
@@ -967,6 +988,7 @@ void ASurvivorCharacter::PlayZombieHitShake()
 void ASurvivorCharacter::HandleCurrentSlotChanged(ESlot Slot)
 {
 	Weapon->CancelReload();
+	Weapon->CancelMeleeAttack();
 	Weapon->SetAiming(false);
 	Weapon->SetTrigger(false);   // 연사 중 전환 시 다음 무기가 바로 발사되지 않게
 
@@ -1028,9 +1050,8 @@ void ASurvivorCharacter::CaptureNetworkState(FEscapeSurvivorState& State)
 	if (Health->IsBeingRevived()) State.Flags |= FEscapeSurvivorState::BeingRevived;
 	if (GetController() && !GetController()->IsLocalController())
 	{
-		const auto* Pickup = Cast<APickupActor>(TraceInteractTarget(GameTuning::InteractTraceDistance));
-		if (Pickup && !Pickup->IsTakenBy(this) && (Pickup->Type != EPickupType::Augment || CanStartAugmentOffer()))
-			State.AimPickupId = Pickup->GetNetActorId();
+		if (const AInteractableActor* Target = FindAvailableInteractable())
+			State.AimInteractableId = Target->GetNetActorId();
 	}
 }
 
@@ -1046,7 +1067,7 @@ void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 	Interaction->ApplyPresentation(State.InteractionProgress, State.InteractionText);
 	bCrouching = (State.Flags & FEscapeSurvivorState::Crouching) != 0;
 	RespawnTimeLeft = State.RespawnTime;
-	NetworkAimPickupId = State.AimPickupId;
+	NetworkAimInteractableId = State.AimInteractableId;
 	AZombieActor::bDebugFreezeAI = (State.Flags & FEscapeSurvivorState::ZombieFrozen) != 0;
 	if (!(State.Flags & FEscapeSurvivorState::Ragdoll)) GetSkeletalMeshComponent()->ClearReplicatedRagdollPose();
 
@@ -1062,6 +1083,44 @@ void ASurvivorCharacter::ApplyNetworkState(const FEscapeSurvivorState& State)
 		Anim->SetBool("bDowned", State.Life == ELifeState::Downed);
 		Anim->SetBool("bDead", State.Life == ELifeState::Dead);
 	}
+}
+
+// ---------------- 맵 이동 ----------------
+
+FSurvivorTravelState ASurvivorCharacter::MakeTravelState() const
+{
+	FSurvivorTravelState State;
+	// 죽은 생존자는 L4D처럼 다음 맵에서 기본 상태(체력 가득, 권총)로 다시 시작한다
+	if (GetLifeState() == ELifeState::Dead || !Health || !Inventory) return State;
+
+	State.bValid = true;
+	if (GetLifeState() == ELifeState::Downed)
+	{
+		// 빈사로 도착했으면 일으켜 준 것과 같은 체력으로 시작한다
+		State.Health = GameTuning::ReviveHealth;
+		State.TempHealth = GameTuning::ReviveTempHealth;
+	}
+	else
+	{
+		State.Health = Health->GetHealth();
+		State.TempHealth = Health->GetTempHealth();
+	}
+	for (int32 Index = 0; Index < static_cast<int32>(ESlot::Count); ++Index)
+		State.Slots[Index] = Inventory->GetSlot(static_cast<ESlot>(Index));
+	State.CurrentSlot = Inventory->GetCurrentSlot();
+	return State;
+}
+
+void ASurvivorCharacter::RestoreTravelState(const FSurvivorTravelState& State)
+{
+	if (!State.bValid || !GetWorld() || !GetWorld()->HasAuthority()) return;
+	Health->RestoreForTravel(State.Health, State.TempHealth);
+	// 권총은 기본 장비라 빈 보조 슬롯으로 넘어오지 않는다. 혹시 비었으면 권총을 채운다
+	FInventorySlot Slots[static_cast<int32>(ESlot::Count)];
+	for (int32 Index = 0; Index < static_cast<int32>(ESlot::Count); ++Index) Slots[Index] = State.Slots[Index];
+	if (Slots[static_cast<int32>(ESlot::Secondary)].IsEmpty())
+		Slots[static_cast<int32>(ESlot::Secondary)] = MakeFullSlot(EItemId::Pistol);
+	Inventory->RestoreSlots(Slots, State.CurrentSlot);
 }
 
 // ---------------- 회복 아이템 ----------------
@@ -1094,7 +1153,9 @@ void ASurvivorCharacter::UseHealItemOnSelf()
 	Info.Text = "치료 중";
 	Info.Duration = Def.UseTime;
 	Info.bCancelOnZombieHit = true;
-	PlayAnimMontage(SurvivorMontage::UseItem);
+	const bool bTimedHeal = Def.UseTime > 0.0f;
+	if (!bTimedHeal) PlayAnimMontage(SurvivorMontage::UseItem);
+	else Info.OnCancel = [this]() { StopHealMontage(); };
 	const EItemId ItemId = Def.Id;
 	const EItemKind Kind = Def.Kind;
 	const float HealAmount = Def.Heal;
@@ -1124,6 +1185,7 @@ void ASurvivorCharacter::UseHealItemOnSelf()
 		Inventory->ConsumeCurrent();
 	};
 	Interaction->Begin(Info, KeyLButton);
+	if (bTimedHeal && Interaction->IsBusy()) PlayHealMontage(SurvivorMontage::HealSelf);
 }
 
 bool ASurvivorCharacter::UseHealItemOnTarget(ASurvivorCharacter* Target)
@@ -1140,10 +1202,10 @@ bool ASurvivorCharacter::UseHealItemOnTarget(ASurvivorCharacter* Target)
 		if (!CanBenefitFromHeal(Target->GetHealth(), Def.Kind)) return false;
 		FInteraction Info;
 		Info.Target = Target;
-		Info.Text = "치료 중";
+		Info.Text = "동료 치료 중";   // EscapeHUD가 이 문구로 치료받는 쪽을 찾는다
 		Info.Duration = Def.UseTime;
 		Info.bCancelOnZombieHit = true;
-		PlayAnimMontage(SurvivorMontage::UseItem);
+		Info.OnCancel = [this]() { StopHealMontage(); };
 		const float HealAmount = Def.Heal;
 		Info.OnComplete = [this, Target, HealAmount]()
 		{
@@ -1154,6 +1216,7 @@ bool ASurvivorCharacter::UseHealItemOnTarget(ASurvivorCharacter* Target)
 			Inventory->ConsumeCurrent();
 		};
 		Interaction->Begin(Info, KeyRButton);
+		if (Interaction->IsBusy()) PlayHealMontage(SurvivorMontage::HealFriend);
 		return true;
 	}
 
@@ -1163,6 +1226,21 @@ bool ASurvivorCharacter::UseHealItemOnTarget(ASurvivorCharacter* Target)
 	TargetInventory->Give(Item, false);
 	Inventory->ConsumeCurrent();
 	return true;
+}
+
+void ASurvivorCharacter::PlayHealMontage(const char* MontagePath)
+{
+	// 클립 길이(자신 5.6초, 동료 7초)를 실제 치료 시간(아드레날린이면 절반)에 맞춘다
+	const float ClipLength = PlayAnimMontage(MontagePath);
+	const float Required = Interaction->GetRequiredTime();
+	if (ClipLength > 0.0f && Required > 0.0f)
+		PlayAnimMontage(MontagePath, ClipLength / Required);
+}
+
+void ASurvivorCharacter::StopHealMontage()
+{
+	if (auto* Anim = Cast<UAnimGraphInstance>(GetSkeletalMeshComponent() ? GetSkeletalMeshComponent()->GetAnimInstance() : nullptr))
+		Anim->StopMontage("UpperBody");
 }
 
 // ---------------- 매 프레임 ----------------

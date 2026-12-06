@@ -43,5 +43,6 @@ private:
 	bool bPreviousFreeCursorInput = false;
 	ECursorMode PreviousAugmentCursorMode = ECursorMode::Free;
 
+	bool bControlsGuideOpen = false;
 	bool bFreezeKeyDown = false;   // F6은 Super로 넘기지 않으므로 눌림 상태를 따로 기억한다
 };

@@ -19,6 +19,7 @@ public:
 	void BeginPlay() override;
 	void Tick(float DeltaTime) override;
 
+	bool CanInteract(const ASurvivorCharacter& User) const override;
 	bool GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction) override;
 
 	bool IsOpen() const { return bOpen; }
@@ -46,6 +47,10 @@ private:
 	// 예전 Lua 문 이름 규칙(SafeDoor<번호>_c<닫힌 Yaw>_o<열린 Yaw>_s<0|1>)에서 설정을 읽는다
 	bool ParseLegacyName();
 	void ApplyYaw(float Yaw);
+	// 완전히 닫혔을 때만 Pawn을 막는다. 도는 중·열린 문은 Pawn을 통과시킨다.
+	// 회전이 순간이동이라 문짝이 캡슐을 밀어내지 못하고 파고들어 끼이기 때문이다
+	void UpdatePawnBlocking();
+	bool bBlockingPawns = true;
 
 	// 씬의 AStaticMeshActor와 같은 이름("UStaticMeshComponent")이라 기존 문 데이터(메시·충돌)를 그대로 받는다
 	UStaticMeshComponent* DoorMesh = nullptr;

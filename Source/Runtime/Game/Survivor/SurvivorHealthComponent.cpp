@@ -169,6 +169,14 @@ void USurvivorHealthComponent::Kill()
 	Die();
 }
 
+void USurvivorHealthComponent::RestoreForTravel(float InHealth, float InTempHealth)
+{
+	ResetForRespawn();
+	const float Max = GetMaxHealth();
+	Health = std::clamp(InHealth, 1.0f, Max);
+	TempHealth = std::clamp(InTempHealth, 0.0f, Max - Health);
+}
+
 void USurvivorHealthComponent::ResetForRespawn()
 {
 	Health = GetMaxHealth();

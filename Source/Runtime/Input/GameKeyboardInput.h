@@ -14,13 +14,22 @@ void DispatchGameKeyboardInput(TReceiver&& Receive)
 		EKeyCode::C, EKeyCode::R, EKeyCode::K, EKeyCode::L,
 		EKeyCode::Control,
 		EKeyCode::Num1, EKeyCode::Num2, EKeyCode::Num3, EKeyCode::Num4, EKeyCode::Num5,
-		EKeyCode::F5, EKeyCode::F6, EKeyCode::F7   // ZombieEscape 디버그: 3인칭 전환, 좀비 정지, 좀비 소환
+		EKeyCode::F5, EKeyCode::F6, EKeyCode::F7,  // ZombieEscape 디버그: 3인칭 전환, 좀비 정지, 좀비 소환
+		// UI 텍스트 박스 편집 키. 글자는 WM_CHAR로 들어오지만 지우기·확정은 키 이벤트로만 온다
+		EKeyCode::Backspace, EKeyCode::Enter
 	};
 	for (EKeyCode Key : Keys)
 	{
 		if (FInputSystem::IsKeyPressed(Key)) Receive(static_cast<int32>(Key), true);
 		if (FInputSystem::IsKeyReleased(Key)) Receive(static_cast<int32>(Key), false);
 	}
+
+	// 안내는 프레임 사이에 눌렀다 놓는 짧은 Tab 입력에도 토글한다.
+	constexpr EKeyCode Tab = EKeyCode::Tab;
+	const bool bTabPressed = FInputSystem::WasKeyPressedThisFrame(Tab);
+	if (bTabPressed) Receive(static_cast<int32>(Tab), true);
+	if (FInputSystem::IsKeyReleased(Tab) || (bTabPressed && !FInputSystem::IsKeyDown(Tab)))
+		Receive(static_cast<int32>(Tab), false);
 }
 
 // 게임에 넘기는 마우스 버튼과 그 키 코드. PIE와 독립 실행이 같은 목록을 쓴다.

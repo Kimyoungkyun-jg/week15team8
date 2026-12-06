@@ -2,15 +2,19 @@
 
 #include "Components/ActorComponent.h"
 #include "Game/GameTypes.h"
+#include "Game/MeleeCombo.h"
 #include "WeaponFeelComponent.generated.h"
 
 class ASurvivorCharacter;
 class UAnimSequence;
 class UAudioComponent;
 class UParticleSystemComponent;
+class USkeletalMesh;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
+struct FCompactPose;
 struct FAnimatedViewModelAssets;
+struct FMeleeViewModelAssets;
 struct FItemDef;
 struct FWeaponSoundCue;
 
@@ -44,11 +48,13 @@ public:
 	void OnGunFired(const FItemDef& Def);  // 총구 화염, 총소리, 반동
 	void OnBulletImpact(const FVector& Location, bool bFlesh);   // 맞은 자리 효과 (좀비·생존자 = 피)
 	void OnMeleeSwing(EItemId Id);         // 뷰모델 휘두르기 흔들림, 휘두르는 소리
+	void OnMeleeComboMove(EItemId Item, EMeleeMove Move, float Duration);
 	void OnMeleeHit(EItemId Id, const FVector& Location);   // 근접무기가 몸을 맞힌 소리
 	void OnDryFire(EItemId Id);            // 탄약이 하나도 없을 때 방아쇠 소리
 	void OnShove();                        // 우클릭 밀치기 뷰모델 모션 (재장전 위에 겹쳐 재생), 휘두르는 소리
 	void OnShoveHit(const FVector& Location);   // 밀치기에 좀비가 맞은 소리
 	void OnItemUsed(EItemId Id);           // 진통제·아드레날린 즉시 사용 뷰모델 모션
+	void SetInteractionFocus(bool bAvailable) { bHasInteractionFocus = bAvailable; }
 
 private:
 	struct FAnimatedViewModel
@@ -61,14 +67,27 @@ private:
 		FVector MuzzleOffset = FVector::ZeroVector;
 		bool bLoadAttempted = false;
 	};
+	struct FMeleeViewModel
+	{
+		USkeletalMeshComponent* Mesh = nullptr;
+		UAnimSequence* Clips[static_cast<uint8>(EMeleeMove::Count)]{};
+		bool bLoadAttempted = false;
+	};
 
 	ASurvivorCharacter* GetSurvivor() const;
 	void ApplyViewModelMesh(EItemId Id);   // 실제 뷰모델에 표시할 메시 교체
 	void ShowHeldItem();
 	void TickWeaponSwap(float DeltaTime);
+	USkeletalMeshComponent* CreateSkeletalViewModel(USkeletalMesh* Mesh, const char* ComponentName);
 	void InitializeAnimatedViewModel(FAnimatedViewModel& Model, const FAnimatedViewModelAssets& Assets);
+	void InitializeMeleeViewModel(FMeleeViewModel& Model, const FMeleeViewModelAssets& Assets);
 	void UpdateViewModelVisibility();
 	void UpdateAnimatedPose(FAnimatedViewModel& Model, float DeltaTime, bool bReloading, float ReloadProgress);
+	void UpdateMeleePose(float TimeLeft);
+	void InitializePickupArms();
+	void TickPickupPoint(float DeltaTime, bool bHandsBusy);
+	void BlendPickupPoint(FCompactPose& Pose, USkeletalMeshComponent& Mesh) const;
+	void UpdatePickupArms();
 	void UpdateViewModelTransform();
 	void ResetHeldItemSway();
 	FVector GetHeldItemSwayOffset() const;
@@ -87,10 +106,24 @@ private:
 	FAnimatedViewModel AssaultRifleViewModel;
 	FAnimatedViewModel ShotgunViewModel;
 	FAnimatedViewModel SniperViewModel;
+	FMeleeViewModel KatanaViewModel;
+	FMeleeViewModel MacheteViewModel;
+	FMeleeViewModel AxeViewModel;
+	FMeleeViewModel* ActiveMeleeViewModel = nullptr;
+	EItemId AnimatedMeleeItem = EItemId::None;
+	EMeleeMove MeleeMove = EMeleeMove::Slash1;
+	float MeleeMoveEndTime = 0.0f;
+	float MeleeStrikeDuration = 0.0f;
 	FAnimatedViewModel* ActiveViewModel = nullptr;
 	const UAnimSequence* ViewModelPoseSequence = nullptr;
 	float ViewModelPoseTime = 0.0f;
 	float ViewModelPoseShoveTime = 0.0f;
+	bool bViewModelPosePointing = false;
+	USkeletalMeshComponent* PickupArms = nullptr;
+	UAnimSequence* PickupPointSequence = nullptr;
+	bool bPickupAssetsAttempted = false;
+	bool bHasInteractionFocus = false;
+	float PickupPointProgress = 0.0f;
 	float ViewModelFireTimeLeft = 0.0f;
 	UParticleSystemComponent* Muzzle = nullptr;    // 카메라에 붙는 총구 화염
 	UAudioComponent* ItemAudio = nullptr;          // 회복 키트 붕대 소리처럼 중간에 끊어야 하는 긴 소리
@@ -113,6 +146,7 @@ private:
 	float KickPitch = 0.0f;                  // 뷰모델이 들린 각도 (도)
 	float SwingTime = 0.0f;                  // 근접 휘두르기 남은 시간
 	bool bSwingLeftToRight = false;          // 근접 휘두르기 좌↔우 교차 방향
+	EItemId SwingWeapon = EItemId::None;     // 휘두르는 무기 (무기마다 궤적이 다르다)
 
 	float ShoveTime = 0.0f;                  // 밀치기 모션 남은 시간
 	float ReloadBlend = 0.0f;                // 재장전 자세 부드러운 진입·복귀 가중치 (0~1)

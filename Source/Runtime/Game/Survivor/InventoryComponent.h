@@ -31,6 +31,8 @@ public:
 	void ApplyPresentation(const FInventorySlot (&InSlots)[static_cast<int32>(ESlot::Count)],
 		ESlot Slot, bool bSwitching);
 	void Clear();                          // 사망
+	// 맵 이동: 슬롯을 통째로 바꾸고 들고 있던 슬롯을 든다 (비었으면 보조 무기)
+	void RestoreSlots(const FInventorySlot (&InSlots)[static_cast<int32>(ESlot::Count)], ESlot InCurrent);
 
 	FInventorySlot& GetSlot(ESlot Slot);
 	const FInventorySlot& GetSlot(ESlot Slot) const;

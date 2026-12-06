@@ -1,6 +1,8 @@
 #include "EnginePCH.h"
 #include "GameFramework/Actor/HunterZombie.h"
+#include "Animation/AnimGraphInstance.h"
 #include "Collision/HitResult.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/CharacterMovementComponent.h"
 #include "Components/PathFollowingComponent.h"
 #include "Components/SurvivorStatusComponent.h"
@@ -212,18 +214,33 @@ void AHunterZombie::Tick(float DeltaTime)
 				BeginPin(Victim);
 				return;
 			}
+			HoldPounceAirPose();
 		}
 		if (PounceAirElapsed > 2.5f)
 		{
 			SetAbilityState(PhaseIdle, nullptr);
 			bPounceLaunched = false;
 			PounceCooldownTimer = PounceCooldown;
+			StopAbilityMontage(0.2f);   // 멈춰 둔 공중 자세를 푼다
 		}
 	}
 	else if (AbilityPhase == PhasePinning)
 	{
 		UpdatePinDamage(DeltaTime);
 	}
+}
+
+void AHunterZombie::HoldPounceAirPose()
+{
+	// 도약 클립(0.33초)은 몸을 뻗는 자세로 끝난다. 끝나서 걷기 자세로 돌아가지 않도록
+	// 끝 직전에 멈춰 착지(Landed → Hunter_Land)나 덮치기(Hunter_Pummel)가 바꿀 때까지 유지한다.
+	// 멈춤 상태는 몽타주 복제(MontagePaused)로 클라이언트에도 간다
+	USkeletalMeshComponent* MeshComponent = GetSkeletalMeshComponent();
+	UAnimGraphInstance* Anim = Cast<UAnimGraphInstance>(MeshComponent ? MeshComponent->GetAnimInstance() : nullptr);
+	if (!Anim || !Anim->IsPlayingMontage() || Anim->IsMontagePaused()) return;
+	const float Length = Anim->GetMontageLength();
+	if (Length > 0.0f && Anim->GetMontagePosition() >= Length * 0.9f)
+		Anim->SetMontagePosition(Length * 0.95f, true);
 }
 
 void AHunterZombie::UpdateMovement(float DeltaTime)

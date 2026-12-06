@@ -52,6 +52,16 @@ void ASaferoomDoorActor::BeginPlay()
 	bOpen = bStartOpen;
 	CurrentYaw = bOpen ? OpenYaw : ClosedYaw;
 	ApplyYaw(CurrentYaw);
+	UpdatePawnBlocking();
+}
+
+void ASaferoomDoorActor::UpdatePawnBlocking()
+{
+	const bool bShouldBlock = !bOpen && CurrentYaw == ClosedYaw;
+	if (!DoorMesh || bShouldBlock == bBlockingPawns) return;
+	bBlockingPawns = bShouldBlock;
+	DoorMesh->SetCollisionResponseToChannel(ECollisionChannel::Pawn,
+		bShouldBlock ? ECollisionResponse::Block : ECollisionResponse::Ignore);
 }
 
 void ASaferoomDoorActor::ApplyYaw(float Yaw)
@@ -69,6 +79,7 @@ void ASaferoomDoorActor::SetOpen(bool bInOpen)
 	UWorld* World = GetWorld();
 	if (!World || !World->HasAuthority()) return;
 	bOpen = bInOpen;
+	UpdatePawnBlocking();   // 열기 시작하는 순간 바로 통과시킨다
 }
 
 void ASaferoomDoorActor::Tick(float DeltaTime)
@@ -86,17 +97,21 @@ void ASaferoomDoorActor::Tick(float DeltaTime)
 	if (std::fabs(Diff) <= Step) CurrentYaw = TargetYaw;
 	else CurrentYaw += (Diff > 0.0f ? Step : -Step);
 	ApplyYaw(CurrentYaw);
+	UpdatePawnBlocking();   // 다 닫힌 순간 다시 막는다
+}
+
+bool ASaferoomDoorActor::CanInteract(const ASurvivorCharacter& User) const
+{
+	// 문 가운데(경첩에서 0.7m)에서 2.2m 안에 있어야 쓸 수 있다
+	const float Radians = FMath::DegreesToRadians(ClosedYaw);
+	const FVector Center = GetActorLocation() + FVector(std::cos(Radians) * 0.7f, std::sin(Radians) * 0.7f, 0.0f);
+	const FVector Offset = User.GetActorLocation() - Center;
+	return !IsInUse() && Offset.SizeSquared() <= 2.2f * 2.2f && std::fabs(Offset.Z) <= 2.5f;
 }
 
 bool ASaferoomDoorActor::GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction)
 {
-	if (!User) return false;
-
-	// 문 가운데(경첩에서 0.7m)에서 2.2m 안에 있어야 쓸 수 있다
-	const float Radians = FMath::DegreesToRadians(ClosedYaw);
-	const FVector Center = GetActorLocation() + FVector(std::cos(Radians) * 0.7f, std::sin(Radians) * 0.7f, 0.0f);
-	const FVector Offset = User->GetActorLocation() - Center;
-	if (Offset.SizeSquared() > 2.2f * 2.2f || std::fabs(Offset.Z) > 2.5f) return false;
+	if (!User || !CanInteract(*User)) return false;
 
 	OutInteraction.Text = bOpen ? "문 닫기" : "문 열기";
 	OutInteraction.Duration = 0.0f;

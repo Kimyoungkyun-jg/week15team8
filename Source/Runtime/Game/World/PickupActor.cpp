@@ -86,21 +86,31 @@ void APickupActor::BeginPlay()
 	SetItem(MakeFullSlot(Id));
 }
 
+bool APickupActor::CanInteract(const ASurvivorCharacter& User) const
+{
+	if (IsInUse()) return false;
+	switch (Type)
+	{
+	case EPickupType::Item: return !Item.IsEmpty();
+	case EPickupType::Ammo: return true;
+	case EPickupType::Augment: return !IsTakenBy(&User) && User.CanStartAugmentOffer();
+	}
+	return false;
+}
+
 bool APickupActor::GetInteraction(ASurvivorCharacter* User, FInteraction& OutInteraction)
 {
-	if (!User) return false;
+	if (!User || !CanInteract(*User)) return false;
 
 	switch (Type)
 	{
 	case EPickupType::Item:
-		if (Item.IsEmpty()) return false;
 		OutInteraction.Text = FString(GetItemDef(Item.Id).Name) + " 줍기";
 		break;
 	case EPickupType::Ammo:
 		OutInteraction.Text = "탄약 보충";
 		break;
 	case EPickupType::Augment:
-		if (IsTakenBy(User) || !User->CanStartAugmentOffer()) return false;
 		OutInteraction.Text = "증강 선택";
 		break;
 	}

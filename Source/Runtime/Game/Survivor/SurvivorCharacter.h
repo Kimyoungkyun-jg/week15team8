@@ -13,6 +13,7 @@ class UInventoryComponent;
 class UWeaponComponent;
 class UInteractionComponent;
 class UWeaponFeelComponent;
+class AInteractableActor;
 class APickupActor;
 struct FInteraction;
 struct FEscapeSurvivorState;
@@ -31,6 +32,8 @@ namespace SurvivorMontage
 	constexpr const char* Shove = "Animations/Survivor/Shove.animmontage";
 	constexpr const char* Swing = "Animations/Survivor/Swing.animmontage";
 	constexpr const char* UseItem = "Animations/Survivor/UseItem.animmontage";
+	constexpr const char* HealSelf = "Animations/Survivor/HealSelf.animmontage";     // 키트로 자신 치료
+	constexpr const char* HealFriend = "Animations/Survivor/HealFriend.animmontage"; // 키트로 동료 치료 (치료하는 쪽)
 	// TODO Fire, Reload: UAL2에 총 클립이 없다. 총 애니메이션 애셋이 오면 추가한다
 }
 
@@ -89,6 +92,7 @@ public:
 	ASurvivorCharacter* TraceSurvivor(float MaxDistance) const;
 	// 크로스헤어가 보는 액터 (픽업·물체·생존자). 없으면 nullptr
 	AActor* TraceInteractTarget(float MaxDistance) const;
+	const AInteractableActor* FindAvailableInteractable() const;
 	// 빈사·사망·상호작용 중·슬롯 전환 중이면 false
 	bool CanAct() const;
 	bool IsCrouching() const { return bCrouching; }
@@ -124,7 +128,6 @@ public:
 	void CaptureNetworkState(FEscapeSurvivorState& State);
 	void ApplyNetworkState(const FEscapeSurvivorState& State);
 	void PlayZombieHitShake();
-	uint32 GetNetworkAimPickupId() const { return NetworkAimPickupId; }
 
 	bool HasAugment(EEscapeAugment Augment) const { return OwnedAugments.Contains(Augment); }
 	bool CanSelfRevive() const;
@@ -138,6 +141,9 @@ public:
 	void SetRoundEndLocked(bool bLocked) { bRoundEndLocked = bLocked; }
 	// 맵 이동으로 넘어온 증강을 다시 적용한다 (서버). 클라이언트 표시는 폰이 생긴 뒤 조금 있다 보낸다
 	void RestoreAugments(const TArray<int32>& Augments);
+	// 맵 이동 때 넘길 체력·인벤토리. 서버만 쓴다. RestoreAugments 뒤에 불러야 최대 체력 증강이 반영된다
+	FSurvivorTravelState MakeTravelState() const;
+	void RestoreTravelState(const FSurvivorTravelState& State);
 	int32 GetAugmentOfferId() const { return AugmentOfferId; }
 	uint32 GetAugmentRevision() const { return AugmentRevision; }
 	int32 GetAugmentRerollFlags() const { return AugmentRerollFlags; }
@@ -195,6 +201,9 @@ private:
 
 	void UseHealItemOnSelf();
 	bool UseHealItemOnTarget(ASurvivorCharacter* Target);   // 키트: 치료, 진통제·아드레날린: 건네주기
+	// 키트 치료 동작을 상호작용 시간에 맞춰 재생한다. 서버에서 재생한 몽타주는 다른 사람에게 복제된다
+	void PlayHealMontage(const char* MontagePath);
+	void StopHealMontage();
 	void UpdateMovementSpeed();
 	float GetEyeHeight() const;    // 캡슐 중심 기준 눈 높이 (서기·앉기·빈사)
 	void UpdateCameraLocation();   // 눈 높이 + F5 확인용 3인칭
@@ -232,7 +241,7 @@ private:
 	UPROPERTY(Replicated)
 	float ReplicatedMaxWalkSpeed = 200.0f;
 
-	uint32 NetworkAimPickupId = 0;
+	uint32 NetworkAimInteractableId = 0;
 	EItemId PresentedItem = EItemId::None;
 	bool bCrouching = false;
 	int32 DebugViewMode = 0;   // F5: 0=1인칭, 1=3인칭, 2=3인칭 Orbit

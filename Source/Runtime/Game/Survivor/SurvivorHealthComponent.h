@@ -39,6 +39,7 @@ public:
 	// 디버그: 켜면 모든 피해를 무시한다
 	void SetGodMode(bool bValue) { bGodMode = bValue; }
 	bool IsGodMode() const { return bGodMode; }
+	void RestoreForTravel(float InHealth, float InTempHealth);   // 이전 맵의 체력으로 Alive 시작 (최대치로 자른다)
 
 	ELifeState GetState() const { return State; }
 	bool IsDowned() const { return State == ELifeState::Downed; }

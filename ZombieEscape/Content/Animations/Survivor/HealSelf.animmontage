@@ -1,0 +1,10 @@
+{
+  "Version": 1,
+  "Sequence": "FBX/Survivor_Nick/Survivor_Nick_HealSelf.anim.bin",
+  "Slot": "UpperBody",
+  "PlayRate": 1.0,
+  "BlendInTime": 0.15,
+  "BlendOutTime": 0.2,
+  "Loop": false,
+  "PreviewMesh": "FBX/Survivor_Nick/Survivor_Nick.fbx.bin"
+}

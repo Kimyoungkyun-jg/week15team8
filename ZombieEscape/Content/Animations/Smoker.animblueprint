@@ -4,7 +4,7 @@
   "PreviewMeshPath": "FBX/Smoker_All/Smoker_All.fbx.bin",
   "RootMotionMode": 2,
   "RootGraphId": 1,
-  "NextId": 54,
+  "NextId": 59,
   "Variables": [
     {
       "Name": "GroundSpeed",
@@ -100,12 +100,12 @@
           }
         },
         {
-          "Id": 5,
-          "Type": 0,
-          "Name": "Output Pose",
-          "InputPosePinId": 6,
+          "Id": 54,
+          "Type": 10,
+          "Name": "Montage Slot (Full Body)",
+          "InputPosePinId": 55,
           "SecondInputPosePinId": -1,
-          "OutputPosePinId": -1,
+          "OutputPosePinId": 56,
           "TransitionInputPinId": -1,
           "TransitionOutputPinId": -1,
           "SequencePath": "",
@@ -133,13 +133,55 @@
             "Variable": "Direction",
             "Constant": 0.0
           }
+        },
+        {
+          "Id": 5,
+          "Type": 0,
+          "Name": "Output Pose",
+          "InputPosePinId": 6,
+          "SecondInputPosePinId": -1,
+          "OutputPosePinId": -1,
+          "TransitionInputPinId": -1,
+          "TransitionOutputPinId": -1,
+          "SequencePath": "",
+          "BlendSpacePath": "",
+          "AimOffsetPath": "",
+          "SlotName": "UpperBody",
+          "StartBoneName": "ValveBiped.Bip01_Spine",
+          "bLooping": true,
+          "bResetOnEntry": true,
+          "bMeshSpaceRotationBlend": true,
+          "bSyncByNormalizedTime": false,
+          "PlayRate": 1.0,
+          "ChildGraphId": -1,
+          "Position": {
+            "X": 700.0,
+            "Y": 120.0
+          },
+          "FloatInput": {
+            "bUseVariable": false,
+            "Variable": "GroundSpeed",
+            "Constant": 0.0
+          },
+          "SecondFloatInput": {
+            "bUseVariable": false,
+            "Variable": "Direction",
+            "Constant": 0.0
+          }
         }
       ],
       "Links": [
         {
-          "Id": 7,
+          "Id": 57,
           "FromNodeId": 3,
           "FromPinId": 4,
+          "ToNodeId": 54,
+          "ToPinId": 55
+        },
+        {
+          "Id": 58,
+          "FromNodeId": 54,
+          "FromPinId": 56,
           "ToNodeId": 5,
           "ToPinId": 6
         }
