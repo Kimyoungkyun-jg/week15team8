@@ -59,13 +59,18 @@ void ASpitterZombie::Spit()
 	}
 
 	const FVector MouthOrigin = GetActorLocation() + GetActorQuat().GetForwardVector() * 1.05f + FVector(0.0f, 0.0f, 0.70f);
-	FVector AimDirection = GetActorQuat().GetForwardVector();
+	FVector LaunchVelocity = GetActorQuat().GetForwardVector() * SpitHorizontalSpeed;
 	if (IsValidTarget(Target))
 	{
+		// 비행 시간을 거리에 비례해 정하고 그 시간에 대상 캡슐 중심에 닿는 속도를 역산한다
+		// 수평 속도 = 수평 거리 / T, 수직 속도 = (높이차 + g*T^2/2) / T
+		// 침이 눈에 보이는 포물선을 그리며 날아가 대상 발밑에 떨어진다
 		const FVector ToTarget = Target->GetActorLocation() - MouthOrigin;
-		const float Dist = ToTarget.Size();
-		const FVector ArcTarget = Target->GetActorLocation() + FVector(0.0f, 0.0f, FMath::Clamp(Dist * 0.18f, 0.4f, 3.0f));
-		AimDirection = (ArcTarget - MouthOrigin).GetSafeNormal();
+		const FVector Horizontal(ToTarget.X, ToTarget.Y, 0.0f);
+		const float G = 9.81f * SpitGravityScale;
+		const float FlightTime = FMath::Clamp(Horizontal.Size() / SpitHorizontalSpeed, SpitMinFlightTime, SpitMaxFlightTime);
+		LaunchVelocity = Horizontal / FlightTime;
+		LaunchVelocity.Z = (ToTarget.Z + 0.5f * G * FlightTime * FlightTime) / FlightTime;
 	}
 
 	FTransform SpawnTransform(FRotator::Identitiy, MouthOrigin, FVector::OneVector);
@@ -74,7 +79,7 @@ void ASpitterZombie::Spit()
 	if (Projectile)
 	{
 		World->FinishSpawningActor(Projectile);
-		Projectile->LaunchProjectile(MouthOrigin, AimDirection, SpitSpeed, 0.85f, this);
+		Projectile->LaunchProjectile(MouthOrigin, LaunchVelocity.GetSafeNormal(), LaunchVelocity.Size(), SpitGravityScale, this);
 	}
 	SpitCooldownTimer = SpitCooldown;
 }

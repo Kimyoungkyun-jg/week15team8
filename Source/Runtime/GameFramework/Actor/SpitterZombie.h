@@ -42,7 +42,13 @@ private:
 	UPROPERTY(EditAnywhere)
 	float SpitMaxRange = 18.0f;
 	UPROPERTY(EditAnywhere)
-	float SpitSpeed = 16.0f;
+	float SpitHorizontalSpeed = 10.0f;   // 비행 시간 = 수평 거리 / 이 값 (아래 범위로 자른다)
+	UPROPERTY(EditAnywhere)
+	float SpitMinFlightTime = 0.55f;
+	UPROPERTY(EditAnywhere)
+	float SpitMaxFlightTime = 1.1f;
+	UPROPERTY(EditAnywhere)
+	float SpitGravityScale = 1.0f;
 	UPROPERTY(EditAnywhere)
 	float SpitCooldown = 7.0f;
 	UPROPERTY(EditAnywhere)
