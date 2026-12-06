@@ -28,7 +28,7 @@ void DispatchGameKeyboardInput(TReceiver&& Receive)
 	if (FInputSystem::WasKeyPressedThisFrame(EKeyCode::Tilde))
 		Receive(static_cast<int32>(EKeyCode::Tilde), true);
 
-	constexpr EKeyCode ToggleKeys[] = { EKeyCode::Tab, EKeyCode::F };
+	constexpr EKeyCode ToggleKeys[] = { EKeyCode::Tab, EKeyCode::F, EKeyCode::F1 };
 	for (EKeyCode Key : ToggleKeys)
 	{
 		const bool bPressed = FInputSystem::WasKeyPressedThisFrame(Key);

@@ -56,6 +56,12 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 			bAugmentMenuOpen, UsesFreeCursorInput(), IsInputAllowed(), Survivor && Survivor->HasAugmentOffer(),
 			Survivor && Survivor->IsInputLocked(), World && World->IsPaused());
 	}
+	// 증강 목록은 누르는 동안만 보인다. 놓기는 증강 선택 창이 열려 있어도 받아야 목록이 켜진 채로 남지 않는다
+	if (Key == KeyOf(EKeyCode::Tab))
+	{
+		bAugmentListOpen = bDown && !bAugmentMenuOpen && !bControlsGuideOpen && !bDeveloperOverlayOpen;
+		return;
+	}
 	if (bAugmentMenuOpen) return;
 	if (const ASurvivorCharacter* Survivor = GetSurvivor(); bDown && Survivor && Survivor->IsSurvivorDead()) return;
 
@@ -66,10 +72,11 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 	}
 	if (bDeveloperOverlayOpen) return;
 
-	if (Key == KeyOf(EKeyCode::Tab))
+	if (Key == KeyOf(EKeyCode::F1))
 	{
 		if (bDown)
 		{
+			bAugmentListOpen = false;
 			AEscapeHUD* EscapeHUD = Cast<AEscapeHUD>(GetHUD());
 			bControlsGuideOpen = EscapeHUD && EscapeHUD->ToggleControlsGuide();
 			if (bControlsGuideOpen) ClearInputState();
@@ -191,6 +198,7 @@ void ASurvivorPlayerController::ClearInputState()
 		QueueAction(EAction::CrouchOff);
 
 	bFlashlightKeyDown = false;
+	bAugmentListOpen = false;
 	bFreezeKeyDown = false;
 	Super::ClearInputState();
 }

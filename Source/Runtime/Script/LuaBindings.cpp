@@ -16,6 +16,7 @@
 #include "UI/UserWidget.h"
 #include "UI/Button.h"
 #include "UI/TextBlock.h"
+#include "UI/Image.h"
 #include "Asset/AssetManager.h"
 #include "Audio/SoundWave.h"
 #include "GameFramework/PlayerController.h"
@@ -191,6 +192,8 @@ namespace LuaBindingsDetail
 			"RemoveFromViewport", [](const FLuaWidgetRef& R) { DerefWidget<UUserWidget>(R).RemoveFromViewport(); },
 			"Destroy", [](const FLuaWidgetRef& R) { DerefWidget<UUserWidget>(R).Destroy(); },
 			"SetText", [](const FLuaWidgetRef& R, const std::string& T) { DerefWidget<UTextBlock>(R).SetText(T); },
+			// UE의 UImage::SetBrushFromTexture에 대응한다. 경로는 위젯 파일의 TexturePath와 같은 형식이다
+			"SetTexture", [](const FLuaWidgetRef& R, const std::string& Path) { DerefWidget<UImage>(R).SetTexturePath(Path); },
 			"BindClick", [](sol::this_environment Env, const FLuaWidgetRef& R, sol::protected_function Fn)
 			{
 				AActor* Owner = OwnerFromEnv(Env);
@@ -285,6 +288,12 @@ namespace LuaBindingsDetail
 			else if (Action == "cancel") Request = EEscapeAugmentAction::Cancel;
 			else return;
 			Survivor->ServerAugmentAction(OfferId, static_cast<int32>(Request), Slot, ExpectedCard);
+		});
+
+		Lua.set_function("IsEscapeAugmentListOpen", [](sol::this_environment Env)
+		{
+			const auto* Controller = GetEscapeHudController(Env);
+			return Controller && Controller->IsAugmentListOpen();
 		});
 
 		Lua.set_function("SetEscapeAugmentMenuOpen", [](sol::this_environment Env, bool bOpen)

@@ -1,0 +1,6739 @@
+{
+  "Version": 2,
+  "ParentClass": "UUserWidget",
+  "DesignSize": {
+    "X": 1920,
+    "Y": 1080
+  },
+  "Root": {
+    "Class": "UCanvasPanel",
+    "Properties": {
+      "WidgetName": "Root",
+      "Anchors": {
+        "X": 0,
+        "Y": 0,
+        "Z": 1,
+        "W": 1
+      },
+      "Offsets": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0,
+        "W": 0
+      },
+      "Visibility": 3
+    },
+    "Children": [
+      {
+        "Class": "UImage",
+        "Properties": {
+          "WidgetName": "ListBackdrop",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 1,
+            "W": 1
+          },
+          "Offsets": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Visibility": 3,
+          "ColorAndOpacity": {
+            "R": 0.02,
+            "G": 0.03,
+            "B": 0.05,
+            "A": 0.96
+          },
+          "TexturePath": "Content/PowerUpSystem/Motion/SelectionVignette.png"
+        }
+      },
+      {
+        "Class": "UTextBlock",
+        "Properties": {
+          "WidgetName": "ListTitle",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 1,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 0,
+            "Y": 22,
+            "Z": 0,
+            "W": 70
+          },
+          "Visibility": 3,
+          "Text": "획득한 증강",
+          "FontSize": 60,
+          "ColorAndOpacity": {
+            "R": 1,
+            "G": 1,
+            "B": 1,
+            "A": 1
+          },
+          "Justification": 1,
+          "bAutoSize": false,
+          "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+        }
+      },
+      {
+        "Class": "UTextBlock",
+        "Properties": {
+          "WidgetName": "ListEmpty",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 1,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 0,
+            "Y": 500,
+            "Z": 0,
+            "W": 50
+          },
+          "Visibility": 3,
+          "Text": "아직 획득한 증강이 없습니다.",
+          "FontSize": 36,
+          "ColorAndOpacity": {
+            "R": 0.75,
+            "G": 0.75,
+            "B": 0.75,
+            "A": 1
+          },
+          "Justification": 1,
+          "bAutoSize": false,
+          "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+        }
+      },
+      {
+        "Class": "UTextBlock",
+        "Properties": {
+          "WidgetName": "ListMore",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 1,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 0,
+            "Y": 1040,
+            "Z": 0,
+            "W": 30
+          },
+          "Visibility": 3,
+          "Text": "",
+          "FontSize": 24,
+          "ColorAndOpacity": {
+            "R": 0.75,
+            "G": 0.75,
+            "B": 0.75,
+            "A": 1
+          },
+          "Justification": 1,
+          "bAutoSize": false,
+          "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+        }
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry1",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 119,
+            "Y": 108,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry1Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry1Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry1Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry1Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry1Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry1Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry1Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry1Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry1Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry1Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry2",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 361,
+            "Y": 108,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry2Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry2Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry2Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry2Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry2Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry2Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry2Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry2Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry2Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry2Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry3",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 603,
+            "Y": 108,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry3Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry3Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry3Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry3Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry3Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry3Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry3Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry3Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry3Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry3Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry4",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 845,
+            "Y": 108,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry4Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry4Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry4Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry4Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry4Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry4Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry4Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry4Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry4Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry4Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry5",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 1087,
+            "Y": 108,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry5Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry5Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry5Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry5Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry5Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry5Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry5Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry5Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry5Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry5Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry6",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 1329,
+            "Y": 108,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry6Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry6Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry6Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry6Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry6Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry6Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry6Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry6Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry6Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry6Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry7",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 1571,
+            "Y": 108,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry7Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry7Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry7Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry7Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry7Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry7Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry7Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry7Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry7Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry7Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry8",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 119,
+            "Y": 420,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry8Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry8Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry8Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry8Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry8Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry8Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry8Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry8Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry8Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry8Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry9",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 361,
+            "Y": 420,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry9Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry9Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry9Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry9Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry9Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry9Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry9Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry9Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry9Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry9Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry10",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 603,
+            "Y": 420,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry10Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry10Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry10Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry10Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry10Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry10Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry10Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry10Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry10Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry10Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry11",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 845,
+            "Y": 420,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry11Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry11Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry11Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry11Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry11Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry11Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry11Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry11Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry11Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry11Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry12",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 1087,
+            "Y": 420,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry12Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry12Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry12Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry12Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry12Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry12Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry12Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry12Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry12Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry12Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry13",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 1329,
+            "Y": 420,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry13Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry13Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry13Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry13Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry13Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry13Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry13Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry13Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry13Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry13Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry14",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 1571,
+            "Y": 420,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry14Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry14Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry14Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry14Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry14Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry14Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry14Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry14Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry14Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry14Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry15",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 119,
+            "Y": 732,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry15Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry15Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry15Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry15Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry15Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry15Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry15Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry15Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry15Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry15Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry16",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 361,
+            "Y": 732,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry16Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry16Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry16Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry16Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry16Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry16Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry16Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry16Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry16Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry16Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry17",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 603,
+            "Y": 732,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry17Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry17Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry17Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry17Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry17Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry17Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry17Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry17Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry17Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry17Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry18",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 845,
+            "Y": 732,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry18Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry18Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry18Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry18Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry18Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry18Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry18Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry18Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry18Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry18Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry19",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 1087,
+            "Y": 732,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry19Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry19Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry19Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry19Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry19Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry19Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry19Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry19Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry19Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry19Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry20",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 1329,
+            "Y": 732,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry20Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry20Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry20Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry20Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry20Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry20Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry20Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry20Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry20Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry20Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      },
+      {
+        "Class": "UCanvasPanel",
+        "Properties": {
+          "WidgetName": "Entry21",
+          "Anchors": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0,
+            "W": 0
+          },
+          "Offsets": {
+            "X": 1571,
+            "Y": 732,
+            "Z": 230,
+            "W": 300
+          },
+          "Visibility": 2
+        },
+        "Children": [
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry21Face",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 1
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "W": 0
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "TexturePath": "Content/PowerUpSystem/PowerUpFront.png"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry21Category",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 24,
+                "Z": 14,
+                "W": 18
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 16,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry21Name_enhancement",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.745,
+                "B": 0.333,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry21Name_soul_sync",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 12,
+                "Y": 44,
+                "Z": 12,
+                "W": 28
+              },
+              "Visibility": 1,
+              "Text": "",
+              "FontSize": 23,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 0.376,
+                "B": 0.345,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UImage",
+            "Properties": {
+              "WidgetName": "Entry21Icon",
+              "Anchors": {
+                "X": 0.5,
+                "Y": 0,
+                "Z": 0.5,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 0,
+                "Y": 132,
+                "Z": 104,
+                "W": 104
+              },
+              "Visibility": 3,
+              "ColorAndOpacity": {
+                "R": 1,
+                "G": 1,
+                "B": 1,
+                "A": 1
+              },
+              "AlignmentX": 0.5,
+              "AlignmentY": 0.5
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry21Line1",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 188,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry21Line2",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 205,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry21Line3",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 222,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry21Line4",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 239,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          },
+          {
+            "Class": "UTextBlock",
+            "Properties": {
+              "WidgetName": "Entry21Line5",
+              "Anchors": {
+                "X": 0,
+                "Y": 0,
+                "Z": 1,
+                "W": 0
+              },
+              "Offsets": {
+                "X": 14,
+                "Y": 256,
+                "Z": 14,
+                "W": 17
+              },
+              "Visibility": 3,
+              "Text": "",
+              "FontSize": 15,
+              "ColorAndOpacity": {
+                "R": 0.92,
+                "G": 0.92,
+                "B": 0.92,
+                "A": 1
+              },
+              "Justification": 1,
+              "bAutoSize": false,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
