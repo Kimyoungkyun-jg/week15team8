@@ -11,8 +11,7 @@ void FUIDrawList::Reset()
 	Batches.Reset();
 }
 
-void FUIDrawList::AddQuad(float L, float T, float R, float B, float U0, float V0, float U1, float V1,
-	const FLinearColor& Color, EUIDrawMode Mode, UTexture2D* Texture, float PxRange)
+FUIDrawBatch& FUIDrawList::GetBatch(EUIDrawMode Mode, UTexture2D* Texture, float PxRange)
 {
 	// 단색 사각형은 텍스처를 읽지 않으므로 현재 배치에 그대로 붙인다.
 	FUIDrawBatch* Batch = Batches.IsEmpty() ? nullptr : &Batches.Last();
@@ -33,7 +32,13 @@ void FUIDrawList::AddQuad(float L, float T, float R, float B, float U0, float V0
 		Batches.Add({ Mode == EUIDrawMode::Solid ? nullptr : Texture, PxRange, static_cast<uint32>(Indices.Num()), 0 });
 		Batch = &Batches.Last();
 	}
+	return *Batch;
+}
 
+void FUIDrawList::AddQuad(float L, float T, float R, float B, float U0, float V0, float U1, float V1,
+	const FLinearColor& Color, EUIDrawMode Mode, UTexture2D* Texture, float PxRange)
+{
+	FUIDrawBatch& Batch = GetBatch(Mode, Texture, PxRange);
 	const uint32 Base = static_cast<uint32>(Vertices.Num());
 	const float M = static_cast<float>(Mode);
 	Vertices.Add({ FVector2(L, T), FVector2(U0, V0), Color, M });
@@ -43,7 +48,24 @@ void FUIDrawList::AddQuad(float L, float T, float R, float B, float U0, float V0
 
 	Indices.Add(Base + 0); Indices.Add(Base + 1); Indices.Add(Base + 2);
 	Indices.Add(Base + 0); Indices.Add(Base + 2); Indices.Add(Base + 3);
-	Batch->IndexCount += 6;
+	Batch.IndexCount += 6;
+}
+
+void FUIDrawList::AddMesh(const TArray<FUIVertex>& MeshVertices, const TArray<uint32>& MeshIndices,
+	UTexture2D* Texture)
+{
+	if (MeshIndices.IsEmpty()) return;
+	const EUIDrawMode Mode = Texture ? EUIDrawMode::Texture : EUIDrawMode::Solid;
+	FUIDrawBatch& Batch = GetBatch(Mode, Texture, 0.0f);
+	const uint32 Base = static_cast<uint32>(Vertices.Num());
+	for (FUIVertex Vertex : MeshVertices)
+	{
+		Vertex.Mode = static_cast<float>(Mode);
+		Vertices.Add(Vertex);
+	}
+	for (uint32 Index : MeshIndices)
+		Indices.Add(Base + Index);
+	Batch.IndexCount += static_cast<uint32>(MeshIndices.Num());
 }
 
 void FUIDrawList::AddRect(const FUIRect& Rect, const FLinearColor& Color)

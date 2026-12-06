@@ -13,6 +13,10 @@ AChargerZombie::AChargerZombie()
 {
 	SetReplicates(true);
 	DisableDefaultCombatTuningScript();
+	// 간보기 AI: 돌진 거리(4~16m) 안 먼 곳에서 간을 보다가 돌진한다
+	bUseStalkAI = true;
+	StalkMinRange = 9.0f;
+	StalkMaxRange = 13.0f;
 	bUseBaseRightHandMelee = false;
 
 	if (StatusComponent) StatusComponent->InitializeHealth(20);
@@ -384,7 +388,7 @@ void AChargerZombie::TryPrimaryAttack(float DeltaTime)
 		return;
 	}
 
-	if (CanCharge())
+	if (CanCommitSpecialAbility() && CanCharge())
 	{
 		StartCharge();
 		return;

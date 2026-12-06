@@ -28,6 +28,8 @@ public:
 	void BowlSurvivor(ACharacter* Survivor);
 
 protected:
+	bool IsSpecialAbilityReady() const override { return ChargeCooldownTimer <= 0.0f; }
+	void GetSpecialAbilityRange(float& OutMin, float& OutMax) const override { OutMin = ChargeMinRange; OutMax = ChargeMaxRange; }
 	void UpdateMovement(float DeltaTime) override;
 	void TryPrimaryAttack(float DeltaTime) override;
 	void OnAbilityNotify(const FString& NotifyName) override;

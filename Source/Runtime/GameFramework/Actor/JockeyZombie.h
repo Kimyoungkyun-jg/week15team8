@@ -28,6 +28,7 @@ public:
 
 protected:
 	bool IsSpecialAbilityReady() const override { return LeapCooldownTimer <= 0.0f; }
+	void GetSpecialAbilityRange(float& OutMin, float& OutMax) const override { OutMin = LeapMinRange; OutMax = LeapMaxRange; }
 	void UpdateMovement(float DeltaTime) override;
 	void TryPrimaryAttack(float DeltaTime) override;
 	void OnAbilityNotify(const FString& NotifyName) override;

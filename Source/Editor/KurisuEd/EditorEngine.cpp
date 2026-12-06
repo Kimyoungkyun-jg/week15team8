@@ -556,12 +556,32 @@ namespace
 					if (bEverLocked && CurDist < InitialDist - 0.5f) bPulledCloser = true;
 					if (bEverLocked && bPulledCloser && Survivor->GetHealth() < InitialHp) break;
 				}
+				// 혀가 실제로 그려지고 혀끝이 붙잡힌 생존자 몸에 닿는가
+				FVector TongueTip;
+				const bool bTongueShown = Smoker->GetTongueVisualTip(TongueTip);
+				// 혀끝은 생존자 가슴 뼈에 붙는다(뼈가 없으면 캡슐 중심 위 0.25m). 몸통 캡슐 안이면 닿은 것으로 본다
+				const float TipError = bTongueShown ? (TongueTip - Survivor->GetActorLocation()).Size() : -1.0f;
+				const bool bTongueReaches = bTongueShown && TipError < 1.0f;
+				// 바로 앞까지 끌고 오면 조르기(AbilityPhase 6)로 넘어가는가. 혀 클립 루트 모션 때문에 스모커가 뜨지 않는가
+				bool bChoked = false;
+				float MaxSmokerZ = Smoker->GetActorLocation().Z;
+				for (int32 Step = 0; Step < 160 && !bChoked; ++Step)
+				{
+					World->Tick(0.025f);
+					MaxSmokerZ = FMath::Max(MaxSmokerZ, Smoker->GetActorLocation().Z);
+					if (Smoker->GetAbilityPhase() == 6) bChoked = true;
+				}
+				const bool bGrounded = MaxSmokerZ < 1.2f;
 				const bool bDamaged = Survivor->GetHealth() < InitialHp;
 				Smoker->ApplyDamage(999, Survivor);
 				World->Tick(0.025f);
 				const bool bReleasedOnDeath = !Survivor->IsControlLocked() && Smoker->IsDead();
-				RecordCheck("Single_Smoker", bEverLocked && bPulledCloser && bDamaged && bReleasedOnDeath,
+				RecordCheck("Single_Smoker", bEverLocked && bPulledCloser && bDamaged && bReleasedOnDeath && bTongueReaches && bChoked && bGrounded,
 					FString("Locked=") + (bEverLocked ? "Y" : "N")
+						+ " Choke=" + (bChoked ? "Y" : "N")
+						+ " MaxZ=" + std::to_string(MaxSmokerZ)
+						+ " TongueShown=" + (bTongueShown ? "Y" : "N")
+						+ " TipError=" + std::to_string(TipError)
 						+ " Pulled=" + (bPulledCloser ? "Y" : "N")
 						+ " Damaged=" + (bDamaged ? "Y" : "N")
 						+ " Released=" + (bReleasedOnDeath ? "Y" : "N"));
@@ -719,6 +739,43 @@ namespace
 						+ " Dead=" + (Tank->IsDead() ? "Y" : "N"));
 			});
 
+			// 자키 달리기: 걷기·달리기 클립의 골반 전진이 루트 모션으로 빠져, 메시가 캡슐 앞으로 달려 나갔다 되돌아오지 않는가
+			RunSingleArena("JockeyRun", [&](UWorld* World)
+			{
+				AZombieActor::bDebugSkipStalk = false;
+				const FTransform JockeyXform(FRotator(0.0f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 1.05f));
+				const FTransform SurvivorXform(FRotator(0.0f, 0.0f, 0.0f), FVector(18.0f, 0.0f, 1.05f));
+				AJockeyZombie* Jockey = World->SpawnActor<AJockeyZombie>(NAME_None, &JockeyXform);
+				ATestCharacter* Survivor = World->SpawnActor<ATestCharacter>(NAME_None, &SurvivorXform);
+				(void)Survivor;
+				USkeletalMeshComponent* Mesh = Jockey->GetSkeletalMeshComponent();
+				const int32 Pelvis = Mesh ? Mesh->FindBoneIndex("bip_pelvis") : -1;
+				// 골반은 원래 캡슐 중심에서 조금 떨어져 있으므로(정지 자세에서도) 크기 자체가 아니라 달리는 동안의 흔들림 폭을 본다
+				float MinOffset = 1.0e9f;
+				float MaxOffset = 0.0f;
+				float MaxSpeed = 0.0f;
+				for (int32 Step = 0; Step < 80 && Jockey->GetAbilityPhase() == 0; ++Step)
+				{
+					World->Tick(0.025f);
+					FVector Vel = Jockey->GetVelocity(); Vel.Z = 0.0f;
+					MaxSpeed = FMath::Max(MaxSpeed, Vel.Size());
+					if (Pelvis >= 0 && Step > 10)
+					{
+						FVector Offset = Mesh->GetBoneWorldMatrix(Pelvis).TransformPosition(FVector(0.0f, 0.0f, 0.0f)) - Jockey->GetActorLocation();
+						Offset.Z = 0.0f;
+						MinOffset = FMath::Min(MinOffset, Offset.Size());
+						MaxOffset = FMath::Max(MaxOffset, Offset.Size());
+					}
+				}
+				AZombieActor::bDebugSkipStalk = true;
+				const float OffsetSwing = MaxOffset - MinOffset;
+				const bool bOk = Pelvis >= 0 && MaxSpeed > 1.0f && OffsetSwing < 0.3f;
+				RecordCheck("Single_JockeyRun", bOk,
+					FString("Pelvis=") + (Pelvis >= 0 ? "Y" : "N")
+						+ " MaxSpeed=" + std::to_string(MaxSpeed)
+						+ " PelvisOffset=" + std::to_string(MinOffset) + "~" + std::to_string(MaxOffset));
+			});
+
 			// 특수 감염자 간보기: 목표가 이쪽을 보는 동안에는 덤비지 않고 거리를 두다가, 등을 돌리면 덮친다
 			RunSingleArena("SpecialStalk", [&](UWorld* World)
 			{
@@ -868,7 +925,7 @@ namespace
 			for (int32 Step = 0; Step < 140; ++Step)
 			{
 				PumpNetStep(nullptr, nullptr);
-				if (ServerDriver && ServerDriver->GetConnectionCount() >= 2 && ServerSmoker->GetAbilityPhase() == 3)
+				if (ServerDriver && ServerDriver->GetConnectionCount() >= 2 && (ServerSmoker->GetAbilityPhase() == 3 || ServerSmoker->GetAbilityPhase() == 6))
 				{
 					// 상태 복제 전송을 위해 몇 프레임 더 진행한다
 					for (int32 Extra = 0; Extra < 15; ++Extra) PumpNetStep(nullptr, nullptr);
@@ -892,7 +949,7 @@ namespace
 			const bool bSmokerPhaseRep = ClientASmoker && ClientASmoker->GetAbilityPhase() == ServerSmoker->GetAbilityPhase()
 				&& ClientASmoker->GetPinnedTargetNetActorId() == ServerSmoker->GetPinnedTargetNetActorId()
 				&& ClientASmoker->GetPinnedTargetNetActorId() > 0
-				&& ServerSmoker->GetAbilityPhase() == 3;
+				&& (ServerSmoker->GetAbilityPhase() == 3 || ServerSmoker->GetAbilityPhase() == 6);
 			const bool bHunterDeadRep = ClientAHunter && ClientAHunter->IsDead();
 			const bool bPoolRep = ClientAPool && ClientAPool->IsPoolActive() && ClientAPool->GetPoolRadius() > 3.0f;
 

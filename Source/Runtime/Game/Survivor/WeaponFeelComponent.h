@@ -67,16 +67,19 @@ private:
 	struct FAnimatedViewModel
 	{
 		USkeletalMeshComponent* Mesh = nullptr;
+		const FAnimatedViewModelAssets* Assets = nullptr;
 		UAnimSequence* Fire = nullptr;
 		UAnimSequence* Reload = nullptr;
 		UAnimSequence* Shove = nullptr;
 		TArray<int32> ShoveBones;
-		FVector MuzzleOffset = FVector::ZeroVector;
+		FVector ReadyBarrelBase = FVector::ZeroVector;
+		FVector ReadyBarrelDirection = FVector::ZeroVector;
 		bool bLoadAttempted = false;
 	};
 	struct FMeleeViewModel
 	{
 		USkeletalMeshComponent* Mesh = nullptr;
+		const FMeleeViewModelAssets* Assets = nullptr;
 		UAnimSequence* Clips[static_cast<uint8>(EMeleeMove::Count)]{};
 		bool bLoadAttempted = false;
 	};
@@ -97,7 +100,6 @@ private:
 	void UpdatePickupArms();
 	void UpdateViewModelTransform();
 	void UpdateFirstPersonFieldOfView();   // 카메라 FOV가 바뀌어도 1인칭 뷰모델은 고정 FOV로 보이게 한다
-	void ResetHeldItemSway();
 	FVector GetHeldItemSwayOffset() const;
 	void PlayPooled(TArray<UParticleSystemComponent*>& Pool, int32& NextIndex, const FVector& Location);
 
@@ -129,6 +131,7 @@ private:
 	const UAnimSequence* ViewModelPoseSequence = nullptr;
 	float ViewModelPoseTime = 0.0f;
 	float ViewModelPoseShoveTime = 0.0f;
+	FVector ViewModelPoseSway = FVector::ZeroVector;
 	bool bViewModelPosePointing = false;
 	USkeletalMeshComponent* PickupArms = nullptr;
 	UAnimSequence* PickupPointSequence = nullptr;

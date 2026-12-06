@@ -769,6 +769,13 @@ void AZombieActor::FaceMovementDirection(float DeltaTime)
 	Root->SetRelativeRotation(FRotator(0.0f, CurrentYaw + Delta, 0.0f));
 }
 
+void AZombieActor::StopSpecialAIMovement()
+{
+	if (PathFollowingComponent) PathFollowingComponent->CancelMove();
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	if (Movement && Movement->IsMovingOnGround() && !Movement->IsLaunchActive()) Movement->StopMovementImmediately();
+}
+
 void AZombieActor::UpdateSpecialAIMovement(float DeltaTime)
 {
 	SpecialAIStateTime += DeltaTime;
@@ -778,17 +785,26 @@ void AZombieActor::UpdateSpecialAIMovement(float DeltaTime)
 	FromTarget.Z = 0.0f;
 	const float Distance = FromTarget.Size();
 	const FVector AwayDir = Distance > 0.01f ? FromTarget / Distance : -GetActorQuat().GetForwardVector();
+	float AbilityMin = 0.0f;
+	float AbilityMax = AttackRadius;
+	GetSpecialAbilityRange(AbilityMin, AbilityMax);
 
+	// 특수 감염자는 목표에게 걸어 들어가지 않는다. 멀리서 간을 보다가 능력 사거리 안에서 능력으로만 덤비고,
+	// 목표가 다가오면 물러나 다시 거리를 벌린다
 	switch (SpecialAIState)
 	{
 	case ESpecialAIState::Stalk:
 	{
-		// 기회: 간볼 만큼 봤고, 능력이 준비됐고, 다른 특수 좀비가 이미 잡고 있지 않으며,
-		// 목표가 다른 곳을 보고 있거나 너무 오래 기다렸다. 목표가 먼저 바짝 붙어 오면 바로 맞선다
 		const bool bReady = IsSpecialAbilityReady() && !IsHeldByOtherSpecial(Target);
 		const bool bOpportunity = !IsTargetFacingMe(StalkOpportunityDot) || SpecialAIStateTime >= StalkGiveUpTime;
-		const bool bCornered = Distance < StalkMinRange * 0.5f;
-		if (bReady && ((SpecialAIStateTime >= StalkDuration && bOpportunity) || bCornered))
+		const bool bInAbilityRange = Distance >= AbilityMin && Distance <= AbilityMax;
+		// 목표가 간보기 거리 안쪽 깊숙이 들어왔다: 능력을 쓸 수 있으면 바로 쓰고, 아니면 물러난다
+		if (Distance < StalkMinRange * 0.6f)
+		{
+			EnterSpecialAIState(bReady && bInAbilityRange ? ESpecialAIState::Engage : ESpecialAIState::Retreat);
+			break;
+		}
+		if (bReady && SpecialAIStateTime >= StalkDuration && bOpportunity)
 		{
 			EnterSpecialAIState(ESpecialAIState::Engage);
 			break;
@@ -809,26 +825,41 @@ void AZombieActor::UpdateSpecialAIMovement(float DeltaTime)
 		break;
 	}
 	case ESpecialAIState::Engage:
-		if (SpecialAIStateTime >= EngageTimeout)
+		if (SpecialAIStateTime >= EngageTimeout || !IsSpecialAbilityReady() || Distance < AbilityMin)
 		{
+			// 사거리보다 가까워졌거나 시간 안에 못 썼다: 덤비지 말고 물러나 다시 간을 본다
 			EnterSpecialAIState(ESpecialAIState::Retreat);
 			break;
 		}
 		FaceTargetHorizontal(TargetLocation);
-		if (Distance > AttackRadius)
+		if (Distance > AbilityMax * 0.9f)
 		{
-			MoveTowardLocation(TargetLocation, DeltaTime);
+			// 사거리 끝까지만 다가간다
+			MoveTowardLocation(TargetLocation + AwayDir * (AbilityMax * 0.8f), DeltaTime);
+		}
+		else if (SpecialAIStateTime > 1.0f && Distance > AbilityMin + 2.0f)
+		{
+			// 사거리 안인데 능력이 안 나간다(시야가 막혔다 등): 조금만 좁혀 본다
+			MoveTowardLocation(TargetLocation + AwayDir * (AbilityMin + 1.5f), DeltaTime);
+		}
+		else
+		{
+			StopSpecialAIMovement();
 		}
 		break;
 	case ESpecialAIState::Retreat:
-		if (SpecialAIStateTime >= RetreatTime)
+	{
+		const bool bFarEnough = Distance >= StalkMinRange;
+		if ((SpecialAIStateTime >= RetreatTime && bFarEnough) || SpecialAIStateTime >= RetreatMaxTime)
 		{
 			EnterSpecialAIState(ESpecialAIState::Stalk);
 			break;
 		}
-		MoveTowardLocation(TargetLocation + AwayDir * (Distance + 4.0f), DeltaTime);
+		// 목표 반대쪽으로 비스듬히 물러난다 (곧장 뒤로만 가면 쫓아오는 생존자와 일직선이 된다)
+		MoveTowardLocation(TargetLocation + RotateYaw(AwayDir, OrbitSign * 20.0f) * (Distance + 5.0f), DeltaTime);
 		FaceMovementDirection(DeltaTime);
 		break;
+	}
 	}
 }
 
