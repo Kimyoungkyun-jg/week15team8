@@ -40,7 +40,6 @@ namespace
 	};
 	constexpr const char* WeaponSocket = "ValveBiped.weapon_bone";
 	constexpr float PortraitHeight = 0.36f;
-	constexpr const char* MenuFontPath = "PowerUpSystem/Fonts/DoHyeon.json";
 
 	struct FAlleyPatrol
 	{
@@ -225,7 +224,7 @@ void ALobbyCharacterPreview::Hide()
 
 void UMainMenuCredits::OnLoaded()
 {
-	Font = UAssetManager::GetAssetByPath<UFont>(MenuFontPath);
+	Font = UAssetManager::GetDefaultFont();
 	AwardIcon = AwardIconPath.empty() ? nullptr : UAssetManager::Get().LoadTexture(AwardIconPath);
 }
 

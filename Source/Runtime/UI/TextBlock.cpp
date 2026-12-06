@@ -12,7 +12,7 @@ UTextBlock::UTextBlock()
 
 void UTextBlock::ResolveFont()
 {
-	Font = UAssetManager::GetAssetByPath<UFont>(FontPath);
+	Font = FontPath.empty() ? UAssetManager::GetDefaultFont() : UAssetManager::GetAssetByPath<UFont>(FontPath);
 }
 
 void UTextBlock::PostEditChangeProperty(const FProperty& Property)

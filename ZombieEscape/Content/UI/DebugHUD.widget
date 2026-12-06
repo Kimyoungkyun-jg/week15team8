@@ -83,7 +83,6 @@
           "ZOrder": 0,
           "bAutoSize": false,
           "Text": "",
-          "FontPath": "Engine/Fonts/Pretendard.json",
           "FontSize": 26,
           "ColorAndOpacity": {
             "R": 1.0,
@@ -117,7 +116,6 @@
           "ZOrder": 0,
           "bAutoSize": false,
           "Text": "",
-          "FontPath": "Engine/Fonts/Pretendard.json",
           "FontSize": 26,
           "ColorAndOpacity": {
             "R": 1.0,
@@ -151,7 +149,6 @@
           "ZOrder": 0,
           "bAutoSize": false,
           "Text": "",
-          "FontPath": "Engine/Fonts/Pretendard.json",
           "FontSize": 26,
           "ColorAndOpacity": {
             "R": 1.0,
@@ -185,7 +182,6 @@
           "ZOrder": 0,
           "bAutoSize": false,
           "Text": "",
-          "FontPath": "Engine/Fonts/Pretendard.json",
           "FontSize": 26,
           "ColorAndOpacity": {
             "R": 1.0,
@@ -219,7 +215,6 @@
           "ZOrder": 0,
           "bAutoSize": false,
           "Text": "",
-          "FontPath": "Engine/Fonts/Pretendard.json",
           "FontSize": 26,
           "ColorAndOpacity": {
             "R": 1.0,
@@ -253,7 +248,6 @@
           "ZOrder": 0,
           "bAutoSize": false,
           "Text": "",
-          "FontPath": "Engine/Fonts/Pretendard.json",
           "FontSize": 26,
           "ColorAndOpacity": {
             "R": 1.0,
@@ -442,7 +436,6 @@
           "ZOrder": 1,
           "bAutoSize": false,
           "Text": "",
-          "FontPath": "Engine/Fonts/Pretendard.json",
           "FontSize": 24,
           "ColorAndOpacity": {
             "R": 1.0,

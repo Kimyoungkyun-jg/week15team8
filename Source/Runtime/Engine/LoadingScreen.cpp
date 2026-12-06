@@ -51,7 +51,7 @@ void FLoadingScreen::Draw(FTexture2D* Target, FUIRenderer& UIRenderer)
 	const float ScreenW = static_cast<float>(Width);
 	const float ScreenH = static_cast<float>(Height);
 	DrawList.AddRect({ 0.0f, 0.0f, ScreenW, ScreenH }, FLinearColor(0.0f, 0.0f, 0.0f, 0.55f));
-	if (UFont* Font = UAssetManager::GetAssetByPath<UFont>("Engine/Fonts/Pretendard.json"))
+	if (UFont* Font = UAssetManager::GetDefaultFont())
 		DrawList.AddText({ 0.0f, ScreenH * 0.78f, ScreenW, ScreenH * 0.1f },
 			"로딩 중...", *Font, 36.0f * ScreenH / 1080.0f,
 			FLinearColor(0.94f, 0.96f, 0.96f, 1.0f), 1);

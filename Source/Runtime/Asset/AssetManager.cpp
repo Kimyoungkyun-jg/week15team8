@@ -5,6 +5,7 @@
 #include "Render/MaterialInstance.h"
 #include "Render/StockingMaterial.h"
 #include "Serialization/JsonArchive.h"
+#include "Core/ConfigFile.h"
 #include <fstream>
 #include <set>
 
@@ -175,6 +176,12 @@ UAssetManager& UAssetManager::Get()
 	return *Instance;
 }
 
+UFont* UAssetManager::GetDefaultFont(const FString& FallbackPath)
+{
+	if (UFont* Font = Get().ProjectDefaultFont) return Font;
+	return GetAssetByPath<UFont>(FallbackPath);
+}
+
 void UAssetManager::Init(const FAssetLoadProgress& OnProgress)
 {
 	{
@@ -190,6 +197,14 @@ void UAssetManager::Init(const FAssetLoadProgress& OnProgress)
 		// 엔진 콘텐츠는 엔진 폴더에 있고 키는 "Engine/..."이다.
 		Get().ScanAssets(FPaths::EngineResourcesDir(), OnProgress, FPaths::EngineContentPrefix);
 	}
+	Get().ProjectDefaultFont = nullptr;
+	FConfigFile ProjectConfig;
+	if (FPaths::HasProject() && ProjectConfig.Load(FPaths::ToUtf8(FPaths::ProjectDir() / "Config/DefaultGame.ini")))
+	{
+		const FString FontPath = ProjectConfig.GetString("UI", "DefaultFont", "");
+		if (!FontPath.empty()) Get().ProjectDefaultFont = GetAssetByPath<UFont>(FontPath);
+	}
+
 	FLoadStageTimer DefaultsTimer{ "Init/Defaults after scan" };
 	Get().CreateDefaultMeshes();
 	Get().CreateBillboardMaterial();
@@ -569,6 +584,7 @@ void UAssetManager::CreateEditorArrowMaterial() {
 
 void UAssetManager::Shutdown()
 {
+	Get().ProjectDefaultFont = nullptr;
 	Get().PhysicsAssetMap.Empty();
 	Get().AssetMap.Empty();
 	Get().SoundMap.Empty();

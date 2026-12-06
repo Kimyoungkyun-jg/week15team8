@@ -7,7 +7,7 @@ UEditableTextBox::UEditableTextBox() { ResolveFont(); }
 
 void UEditableTextBox::ResolveFont()
 {
-	Font = UAssetManager::GetAssetByPath<UFont>(FontPath);
+	Font = FontPath.empty() ? UAssetManager::GetDefaultFont() : UAssetManager::GetAssetByPath<UFont>(FontPath);
 }
 
 void UEditableTextBox::OnLoaded() { ResolveFont(); }

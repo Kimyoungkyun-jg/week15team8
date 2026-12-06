@@ -22,6 +22,7 @@ enum class EAssetType
 };
 
 class UStaticMesh;
+class UFont;
 class UMaterialInterface;
 class USoundWave;
 class UAnimSequence;
@@ -49,6 +50,7 @@ public:
 	static UAssetManager& Get();
 	static void Init(const FAssetLoadProgress& OnProgress = nullptr);
 	static void Shutdown();
+	static UFont* GetDefaultFont(const FString& FallbackPath = "Engine/Fonts/Pretendard.json");
 
 	// KeyPrefix가 있으면 키와 경로를 KeyPrefix + 상대 경로로 등록한다 (엔진 콘텐츠의 "Engine/").
 	void ScanAssets(const fs::path& AssetRoot, const FAssetLoadProgress& OnProgress, const FString& KeyPrefix = {});
@@ -119,6 +121,7 @@ public:
 
 private:
 	URenderAsset* FindOrLoadAsset(const FString& Path);
+	UFont* ProjectDefaultFont = nullptr;
 
 	// 키는 Assets 기준 상대 경로. 로드 가능한 파일의 키 -> 실제 파일 경로
 	TMap<FString, FString> AssetPathMap;
