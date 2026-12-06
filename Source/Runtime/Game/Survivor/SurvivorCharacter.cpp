@@ -408,6 +408,7 @@ void ASurvivorCharacter::UpdateLocalPresentation(bool bLocalPlayer)
 void ASurvivorCharacter::TickClientPresentation(float DeltaTime)
 {
 	TickCrouchTransition(DeltaTime);
+	UpdateSpecialHold();
 	FRotator AimRotation(NetworkFlashlightPitch, GetActorRotation().Yaw, 0.0f);
 	if (const APlayerController* PC = GetController())
 	{

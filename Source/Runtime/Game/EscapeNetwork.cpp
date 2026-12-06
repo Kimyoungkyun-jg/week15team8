@@ -250,7 +250,7 @@ namespace
 
 		Pickup.Type = static_cast<EPickupType>(Type);
 		Pickup.bInfinite = Infinite != 0;
-		if (Pickup.Item.Id != Slot.Id) Pickup.SetItem(Slot);
+		if (Pickup.Item.Id != Slot.Id || Pickup.Type == EPickupType::Ammo) Pickup.SetItem(Slot);
 		else Pickup.Item = Slot;
 	}
 
@@ -470,7 +470,7 @@ namespace EscapeNetwork
 		if (CrowdClientWorld == &World && !CrowdClientVisible.IsEmpty())
 		{
 			if (!CrowdClientPresenter)
-				CrowdClientPresenter = Cast<AZombieCrowdPresenter>(World.SpawnActor(AZombieCrowdPresenter::StaticClass()));
+				CrowdClientPresenter = Cast<AZombieCrowdPresenter>(World.SpawnClientPresentationActor(AZombieCrowdPresenter::StaticClass()));
 			if (CrowdClientPresenter)
 			{
 				TArray<FZombieCrowdInstance> Instances;

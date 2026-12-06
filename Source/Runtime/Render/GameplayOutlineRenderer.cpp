@@ -56,14 +56,6 @@ namespace
 		{
 			if (Instance->IsIntroPending()) return true;
 		}
-		if (GEngine)
-		{
-			if (FWorldContext* Context = GEngine->GetWorldContextFromWorld(&World))
-			{
-				if (Context->GameViewport && Context->GameViewport->GetCameraComponent())
-					return true;
-			}
-		}
 		for (ULevel* Level : World.GetLevels())
 		{
 			if (!Level) continue;

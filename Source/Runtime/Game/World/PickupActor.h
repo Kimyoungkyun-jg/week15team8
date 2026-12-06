@@ -56,6 +56,7 @@ public:
 
 private:
 	void UpdateInteractBoxBounds();
+	void SnapToGround();
 	void Take(ASurvivorCharacter* User);
 
 	UStaticMeshComponent* MeshComponent = nullptr;
