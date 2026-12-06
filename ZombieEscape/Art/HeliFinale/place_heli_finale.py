@@ -37,9 +37,11 @@ def body(enabled, object_type, block=True):
 
 # ---- 무전기: 석상 받침 동쪽 계단(높이 0.95) 위, 정면이 동쪽(+X) ----
 radio_mesh = {"Class": "UStaticMeshComponent", "DefaultSubobjectName": "UStaticMeshComponent",
-    "Name": "UStaticMeshComponent", "OverrideMaterials": [], "Parent": "DefaultSceneRoot",
+    "Name": "UStaticMeshComponent",
+    "OverrideMaterials": [{}, {"Asset": "Materials/Props/M_MilitaryRadio.material"}],
+    "Parent": "DefaultSceneRoot",
     "Properties": {"AttachSocketName": "", "BodyInstance": body("QueryAndPhysics", "WorldStatic"),
-        "StaticMesh": "Meshes/Props/FieldRadio.obj", "Transform": xform((0.0, 0.0, 0.0), scale=1.3),
+        "StaticMesh": "Meshes/Props/MilitaryRadio/MilitaryRadio.obj", "Transform": xform((0.0, 0.0, 0.0), scale=1.0),
         "bAutoActivate": True, "bCanEverAffectNavigation": False, "bCastShadow": True,
         "bGenerateOverlapEvents": True, "bHiddenInGame": False, "bReceiveShadow": True,
         "bReceivesDecals": True, "bUseComplexAsSimpleCollision": False, "bVisible": True}}

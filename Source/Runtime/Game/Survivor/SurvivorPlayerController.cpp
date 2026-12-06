@@ -57,13 +57,13 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 			Survivor && Survivor->IsInputLocked(), World && World->IsPaused());
 	}
 	if (bAugmentMenuOpen) return;
-	if (const ASurvivorCharacter* Survivor = GetSurvivor(); bDown && Survivor && Survivor->IsSurvivorDead()) return;
-
+	// 개발자 모드는 죽어 있어도 연다 (치트 패널의 즉시 부활)
 	if (Key == KeyOf(EKeyCode::Tilde))
 	{
 		if (bDown && !bControlsGuideOpen) SetDeveloperOverlayOpen(!bDeveloperOverlayOpen);
 		return;
 	}
+	if (const ASurvivorCharacter* Survivor = GetSurvivor(); bDown && Survivor && Survivor->IsSurvivorDead()) return;
 	if (bDeveloperOverlayOpen) return;
 
 	if (Key == KeyOf(EKeyCode::Tab))
@@ -308,6 +308,8 @@ void ASurvivorPlayerController::HandleAction(EAction Action)
 	case EAction::TravelL4DCity: Survivor->OnDebugTravel("L4DCity"); return;
 	case EAction::TravelL4DCity2: Survivor->OnDebugTravel("L4DCity2"); return;
 	case EAction::SetFinaleRadioTenSeconds: Survivor->OnDebugSetFinaleRadioSeconds(10.0f); return;
+	case EAction::CheatHeal: Survivor->OnDebugHeal(); return;
+	case EAction::CheatRevive: Survivor->OnDebugRevive(); return;
 	default: break;
 	}
 

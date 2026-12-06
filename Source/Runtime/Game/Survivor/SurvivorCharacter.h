@@ -72,6 +72,8 @@ public:
 	void OnDebugGiveWeapon(EItemId Item);            // 무기를 꽉 찬 상태로 지급. 같은 슬롯 무기는 발밑에 떨군다
 	void OnDebugTravel(const FString& MapPath);      // 증강·인벤토리를 저장하고 모두 함께 맵을 옮긴다
 	void OnDebugSetFinaleRadioSeconds(float Seconds); // 헬기 피날레 무전 남은 시간 지정
+	void OnDebugHeal();                              // 체력을 최대로 채운다 (임시 체력은 넘친 만큼 깎인다)
+	void OnDebugRevive();                            // 빈사면 바로 일으키고, 사망이면 부활 지점에서 바로 부활
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastDebugTravel(FString MapPath);
 	// 콘솔 play debug mode: 무적 + 비행 토글. 비행 중 Q 상승, E 하강

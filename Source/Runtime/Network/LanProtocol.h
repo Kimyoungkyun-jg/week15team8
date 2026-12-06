@@ -168,6 +168,9 @@ enum class ELanSurvivorAction : uint8
 	TravelL4DCity,
 	TravelL4DCity2,
 	SetFinaleRadioTenSeconds,
+	// 개발자 모드 치트: 체력 최대 회복, 빈사·사망에서 즉시 부활
+	CheatHeal,
+	CheatRevive,
 	Count
 };
 inline constexpr int32 LanMaxSurvivorActions = 32;

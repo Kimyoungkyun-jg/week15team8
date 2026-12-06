@@ -1,0 +1,14 @@
+# Military field radio materials for Kurisu engine
+newmtl M_MilitaryRadio
+Kd 1.0 1.0 1.0
+specular_factor 0.35
+shininess 36
+map_Kd MilitaryRadio_Color.png
+map_bump MilitaryRadio_Normal.png
+
+newmtl M_MilitaryRadioGlass
+Kd 1.0 1.0 1.0
+d 0.14
+specular_factor 0.8
+shininess 96
+map_Kd MilitaryRadio_Glass.png
