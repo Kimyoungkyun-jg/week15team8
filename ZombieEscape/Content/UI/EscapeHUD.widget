@@ -1801,7 +1801,7 @@
         "Properties": {
           "WidgetName": "ControlsGuideHint",
           "Anchors": { "X": 1, "Y": 0, "Z": 1, "W": 0 },
-          "Offsets": { "X": -32, "Y": 84, "Z": 176, "W": 40 },
+          "Offsets": { "X": -32, "Y": 84, "Z": 300, "W": 40 },
           "AlignmentX": 1,
           "Visibility": 3
         },
@@ -1824,7 +1824,7 @@
               "Anchors": { "X": 0, "Y": 0, "Z": 1, "W": 1 },
               "Offsets": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
               "Visibility": 3,
-              "Text": "Tab  조작 방법",
+              "Text": "F1 조작 방법   Tab 증강",
               "FontSize": 21,
               "ColorAndOpacity": { "R": 0.96, "G": 0.95, "B": 0.89, "A": 1 },
               "Justification": 1

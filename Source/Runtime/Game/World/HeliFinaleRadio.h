@@ -110,7 +110,11 @@ public:
 	// 크레딧이 나온 지 Elapsed초일 때의 불투명도 (0~1)
 	float GetCreditsOpacity(float Elapsed) const;
 
+	// 개발자 모드 (서버): 버티기 남은 시간을 Seconds로 맞춘다. 무전 전이면 바로 무전을 시작한다
+	bool DebugSetHoldoutSecondsLeft(float Seconds);
+
 private:
+	void StartHoldout();
 	void TickServer(float DeltaTime);
 	void SetPhase(int32 NewPhase);
 	void ApplyPhasePresentation(int32 NewPhase);

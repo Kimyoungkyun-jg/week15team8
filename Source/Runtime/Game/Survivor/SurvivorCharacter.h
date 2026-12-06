@@ -67,6 +67,13 @@ public:
 	void OnDebugToggleZombieFreeze();  // F6: 모든 좀비 이동·공격 정지 토글
 	void OnDebugSpawnZombie(UClass* ZombieClass = nullptr); // 조준한 곳에 좀비 한 마리 소환
 	void OnDebugCycleCharacter();      // C: 생존자 4인 메시 순환 전환 (애니메이션 공유 확인용)
+	// 개발자 모드 (서버)
+	void OnDebugKillTargetingSpecials();             // 나를 노리거나 붙잡은 특수 좀비를 죽인다
+	void OnDebugGiveWeapon(EItemId Item);            // 무기를 꽉 찬 상태로 지급. 같은 슬롯 무기는 발밑에 떨군다
+	void OnDebugTravel(const FString& MapPath);      // 증강·인벤토리를 저장하고 모두 함께 맵을 옮긴다
+	void OnDebugSetFinaleRadioSeconds(float Seconds); // 헬기 피날레 무전 남은 시간 지정
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastDebugTravel(FString MapPath);
 	// 콘솔 play debug mode: 무적 + 비행 토글. 비행 중 Q 상승, E 하강
 	void ToggleDebugMode();
 	bool IsDebugFly() const { return bDebugFly; }

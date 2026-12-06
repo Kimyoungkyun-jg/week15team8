@@ -56,6 +56,12 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 			bAugmentMenuOpen, UsesFreeCursorInput(), IsInputAllowed(), Survivor && Survivor->HasAugmentOffer(),
 			Survivor && Survivor->IsInputLocked(), World && World->IsPaused());
 	}
+	// 증강 목록은 누르는 동안만 보인다. 놓기는 증강 선택 창이 열려 있어도 받아야 목록이 켜진 채로 남지 않는다
+	if (Key == KeyOf(EKeyCode::Tab))
+	{
+		bAugmentListOpen = bDown && !bAugmentMenuOpen && !bControlsGuideOpen && !bDeveloperOverlayOpen;
+		return;
+	}
 	if (bAugmentMenuOpen) return;
 	if (const ASurvivorCharacter* Survivor = GetSurvivor(); bDown && Survivor && Survivor->IsSurvivorDead()) return;
 
@@ -66,10 +72,11 @@ void ASurvivorPlayerController::InputKey(int32 Key, bool bDown)
 	}
 	if (bDeveloperOverlayOpen) return;
 
-	if (Key == KeyOf(EKeyCode::Tab))
+	if (Key == KeyOf(EKeyCode::F1))
 	{
 		if (bDown)
 		{
+			bAugmentListOpen = false;
 			AEscapeHUD* EscapeHUD = Cast<AEscapeHUD>(GetHUD());
 			bControlsGuideOpen = EscapeHUD && EscapeHUD->ToggleControlsGuide();
 			if (bControlsGuideOpen) ClearInputState();
@@ -191,6 +198,7 @@ void ASurvivorPlayerController::ClearInputState()
 		QueueAction(EAction::CrouchOff);
 
 	bFlashlightKeyDown = false;
+	bAugmentListOpen = false;
 	bFreezeKeyDown = false;
 	Super::ClearInputState();
 }
@@ -292,6 +300,22 @@ void ASurvivorPlayerController::HandleAction(EAction Action)
 	case EAction::InteractOff: Survivor->OnInteract(false); return;
 	case EAction::CrouchOff: Survivor->OnCrouch(false); return;
 	case EAction::JumpOff: Survivor->StopJumping(); return;
+	default: break;
+	}
+
+	// 개발자 모드 명령은 붙잡혀 입력이 막힌 동안에도 받는다 (붙잡은 특수 좀비 제거 등)
+	if (Action >= EAction::GiveWeaponFirst && Action <= EAction::GiveWeaponLast)
+	{
+		const int32 Item = static_cast<int32>(EItemId::Pistol) + static_cast<int32>(Action) - static_cast<int32>(EAction::GiveWeaponFirst);
+		Survivor->OnDebugGiveWeapon(static_cast<EItemId>(Item));
+		return;
+	}
+	switch (Action)
+	{
+	case EAction::KillTargetingSpecials: Survivor->OnDebugKillTargetingSpecials(); return;
+	case EAction::TravelL4DCity: Survivor->OnDebugTravel("L4DCity"); return;
+	case EAction::TravelL4DCity2: Survivor->OnDebugTravel("L4DCity2"); return;
+	case EAction::SetFinaleRadioTenSeconds: Survivor->OnDebugSetFinaleRadioSeconds(10.0f); return;
 	default: break;
 	}
 

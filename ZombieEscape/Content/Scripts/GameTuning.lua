@@ -25,12 +25,12 @@ Tuning = {
     -- 좀비
     ZombieMaxHealth = 100,
     ZombieAttackDamage = 5,
-    ZombieDetectionRadius = 5,      -- 이 안의 생존자는 보지 않아도 알아챈다 (기척)
-    ZombieSightRadius = 20,         -- 앞쪽 시야각 안에서 가리는 것 없이 보이면 알아챈다
-    ZombieSightHalfAngleDeg = 60,   -- 시야 반각
-    ZombieGunNoiseRadius = 30,      -- 총소리가 이 안의 좀비를 쏜 사람에게 끌어온다
+    ZombieDetectionRadius = 15,     -- 이 안의 생존자는 보지 않아도 알아챈다 (기척)
+    ZombieSightRadius = 35,         -- 앞쪽 시야각 안에서 가리는 것 없이 보이면 알아챈다
+    ZombieSightHalfAngleDeg = 75,   -- 시야 반각
+    ZombieGunNoiseRadius = 40,      -- 총소리가 이 안의 좀비를 쏜 사람에게 끌어온다
     ZombieAggroMemory = 5,          -- 놓친 뒤에도 이만큼(초)은 마지막 대상을 쫓는다
-    ZombieLoseRadius = 40,          -- 이보다 멀어지면 추적을 그만둔다
+    ZombieLoseRadius = 50,          -- 이보다 멀어지면 추적을 그만둔다
     ZombieAttackRadius = 1.2,
     ZombieChaseStopDistance = 0.9,  -- 이보다 가까우면 멈춘다 (공격 중에도 이 거리까지 따라간다)
     ZombieAttackCooldown = 1.5,
