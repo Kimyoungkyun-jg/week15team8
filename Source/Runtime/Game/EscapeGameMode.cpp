@@ -13,6 +13,7 @@
 #include "Game/World/HeliFinaleRadio.h"
 #include "Game/World/ZombieWaveTrigger.h"
 #include "Game/ZombieCrowdPresenter.h"
+#include "Components/CapsuleComponent.h"
 #include "LevelSequence/LevelSequenceActor.h"
 #include "Game/CommonZombieAppearance.h"
 #include "GameFramework/Actor/ZombieActor.h"
@@ -178,9 +179,21 @@ void AEscapeGameMode::RestartPlayer(APlayerController* NewPlayer)
 {
 	Super::RestartPlayer(NewPlayer);
 	ApplyPlayerSettings(NewPlayer);
-	if (auto* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
-		if (auto* Survivor = Cast<ASurvivorCharacter>(NewPlayer ? NewPlayer->GetPawn() : nullptr))
+	if (UCoopGameInstance* Instance = Cast<UCoopGameInstance>(UGameplayStatics::GetGameInstance(GetWorld())))
+		if (ASurvivorCharacter* Survivor = Cast<ASurvivorCharacter>(NewPlayer ? NewPlayer->GetPawn() : nullptr))
 			Survivor->SetIntroLocked(Instance->IsIntroPending());
+	// 이미 체크포인트에 도달한 상태라면 새로 스폰된 플레이어에도 반영
+	if (ActiveCheckpoint)
+	{
+		if (ASurvivorCharacter* Survivor = Cast<ASurvivorCharacter>(NewPlayer ? NewPlayer->GetPawn() : nullptr))
+		{
+			const UCapsuleComponent* Capsule = Survivor->GetCapsuleComponent();
+			const float HalfHeight = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 0.88f;
+			const FVector Location = ActiveCheckpoint->GetCheckpointRespawnLocation(NextCheckpointRespawnSlot++, HalfHeight);
+			const FRotator Rotation(0.0f, ActiveCheckpoint->GetActorRotation().Yaw, 0.0f);
+			Survivor->SetRespawnPoint(Location, Rotation);
+		}
+	}
 }
 
 ALevelSequenceActor* AEscapeGameMode::FindIntroSequenceActor() const
@@ -418,15 +431,55 @@ void AEscapeGameMode::UpdateSaferoom(float DeltaTime)
 	}
 
 	TArray<ASaferoomVolume*> EndRooms;
+	TArray<ASaferoomVolume*> CheckpointRooms;
 	TArray<ASurvivorCharacter*> Survivors;
+	TArray<ASurvivorCharacter*> AllSurvivors;
 	TArray<ASaferoomDoorActor*> Doors;
 	for (AActor* Actor : Level->GetActors())
 	{
-		if (auto* Room = Cast<ASaferoomVolume>(Actor)) { if (Room->bEndSaferoom) EndRooms.Add(Room); }
-		else if (auto* Survivor = Cast<ASurvivorCharacter>(Actor)) { if (Survivor->GetLifeState() != ELifeState::Dead) Survivors.Add(Survivor); }
-		else if (auto* Door = Cast<ASaferoomDoorActor>(Actor)) Doors.Add(Door);
+		if (ASaferoomVolume* Room = Cast<ASaferoomVolume>(Actor))
+		{
+			if (Room->bEndSaferoom) EndRooms.Add(Room);
+			else if (Room->bCheckpointSaferoom && !Room->IsCheckpointActivated()) CheckpointRooms.Add(Room);
+		}
+		else if (ASurvivorCharacter* Survivor = Cast<ASurvivorCharacter>(Actor))
+		{
+			AllSurvivors.Add(Survivor);
+			if (Survivor->GetLifeState() != ELifeState::Dead) Survivors.Add(Survivor);
+		}
+		else if (ASaferoomDoorActor* Door = Cast<ASaferoomDoorActor>(Actor)) Doors.Add(Door);
 	}
 	if (Survivors.IsEmpty()) return;
+
+	// 살아 있는 생존자 전원이 체크포인트 쉘터에 입장하면 부활 지점 갱신
+	for (ASaferoomVolume* Room : CheckpointRooms)
+	{
+		bool bAllInside = true;
+		for (ASurvivorCharacter* Survivor : Survivors)
+			if (!Room->IsInside(Survivor->GetActorLocation())) { bAllInside = false; break; }
+		if (!bAllInside) continue;
+
+		if (Room->bRequireDoorsClosedForCheckpoint)
+		{
+			bool bDoorsClosed = true;
+			for (ASaferoomDoorActor* Door : Doors)
+				if (Room->IsNear(Door->GetActorLocation(), 1.5f) && Door->IsOpen()) { bDoorsClosed = false; break; }
+			if (!bDoorsClosed) continue;
+		}
+
+		Room->MarkCheckpointActivated();
+		ActiveCheckpoint = Room;
+		NextCheckpointRespawnSlot = 0;
+		const FRotator CheckpointRotation(0.0f, Room->GetActorRotation().Yaw, 0.0f);
+		for (ASurvivorCharacter* Survivor : AllSurvivors)
+		{
+			const UCapsuleComponent* Capsule = Survivor->GetCapsuleComponent();
+			const float HalfHeight = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 0.88f;
+			const FVector RespawnPos = Room->GetCheckpointRespawnLocation(NextCheckpointRespawnSlot++, HalfHeight);
+			Survivor->SetRespawnPoint(RespawnPos, CheckpointRotation);
+		}
+		KRS_LOG(Info, "[Saferoom] Checkpoint activated in {} for {} survivors", Room->GetName(), AllSurvivors.Num());
+	}
 
 	for (ASaferoomVolume* Room : EndRooms)
 	{

@@ -164338,6 +164338,62 @@
                     "RootComponentName": "DefaultSceneRoot"
                 },
                 {
+                    "Class": "ASaferoomVolume",
+                    "Components": [
+                        {
+                            "Class": "USceneComponent",
+                            "DefaultSubobjectName": "DefaultSceneRoot",
+                            "Name": "DefaultSceneRoot",
+                            "Parent": "",
+                            "Properties": {
+                                "AttachSocketName": "",
+                                "Transform": {
+                                    "Location": {
+                                        "X": 114.0,
+                                        "Y": 138.5,
+                                        "Z": 1.5
+                                    },
+                                    "Rotation": {
+                                        "W": 0.7071067690849304,
+                                        "X": 0.0,
+                                        "Y": 0.0,
+                                        "Z": 0.7071067690849304
+                                    },
+                                    "Scale": {
+                                        "X": 1.0,
+                                        "Y": 1.0,
+                                        "Z": 1.0
+                                    }
+                                },
+                                "bAutoActivate": true,
+                                "bHiddenInGame": false,
+                                "bReplicates": false,
+                                "bVisible": true
+                            }
+                        }
+                    ],
+                    "Name": "SaferoomCheckpoint_Mid",
+                    "ParentActor": "",
+                    "ParentComponent": "",
+                    "Properties": {
+                        "BoxExtent": {
+                            "X": 5.7,
+                            "Y": 4.3,
+                            "Z": 2.0
+                        },
+                        "NextMapPath": "",
+                        "ScriptPath": "",
+                        "bActorEnableCollision": false,
+                        "bCampaignFinale": false,
+                        "bCheckpointSaferoom": true,
+                        "bEndSaferoom": false,
+                        "bReplicates": true,
+                        "bRequireDoorsClosedForCheckpoint": false,
+                        "bRoundEnded": false
+                    },
+                    "RootComponentName": "DefaultSceneRoot"
+                },
+                {
                     "Class": "ARecastNavMesh",
                     "Components": [
                         {

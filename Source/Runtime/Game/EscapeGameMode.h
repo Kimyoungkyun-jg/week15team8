@@ -56,6 +56,8 @@ private:
 	int32 WaveSampleFrames = 0;
 	uint32 AppliedTuningVersion = 0;
 	class ASaferoomVolume* EndingSaferoom = nullptr;   // 레벨이 소유한다. 지역이 끝난 세이프룸
+	class ASaferoomVolume* ActiveCheckpoint = nullptr;   // 마지막으로 도달한 체크포인트 쉘터
+	int32 NextCheckpointRespawnSlot = 0;
 	float RoundEndElapsed = 0.0f;
 	bool bTravelSent = false;
 	bool bIntroStarted = false;
