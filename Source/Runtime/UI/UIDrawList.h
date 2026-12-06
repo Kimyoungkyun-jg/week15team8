@@ -40,6 +40,7 @@ public:
 	void Reset();
 
 	void AddRect(const FUIRect& Rect, const FLinearColor& Color);
+	void AddRoundedRect(const FUIRect& Rect, float Radius, const FLinearColor& Color);
 	void AddImage(const FUIRect& Rect, UTexture2D* Texture, const FLinearColor& Tint,
 		float U0 = 0.0f, float U1 = 1.0f);
 	void AddMesh(const TArray<FUIVertex>& MeshVertices, const TArray<uint32>& MeshIndices,

@@ -21,7 +21,7 @@ public:
 	//   - 아니면 해당 슬롯에 넣고, 원래 있던 물건을 돌려준다.
 	FInventorySlot Give(const FInventorySlot& Item, bool bFromInfinitePickup);
 
-	void FillAmmo();                       // 탄약 더미: 주무기 탄약을 최대치로
+	bool FillAmmo();                       // 주무기 예비 탄약을 최대치로 채우고 실제로 늘었으면 true
 	void AddAmmo(int32 Amount);            // 주무기 탄약 + Amount (최대치까지)
 
 	bool Select(ESlot Slot);               // 1~5번 키. 빈 슬롯이면 무시하고 false

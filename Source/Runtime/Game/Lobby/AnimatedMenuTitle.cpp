@@ -10,6 +10,7 @@ namespace
 {
 	constexpr float ArtWidth = 2172.0f;
 	constexpr float ArtHeight = 724.0f;
+	constexpr float ExitDoorCenterX = 1070.5f; // Center of the doorway in the source texture.
 
 	// The boundaries run through the dark space between individual letters in the source art.
 	struct FLetterRow
@@ -241,7 +242,7 @@ void UAnimatedMenuTitle::Paint(FUIDrawList& DrawList, float ParentOpacity) const
 	const float Scale = FMath::Min(CachedRect.W / ArtWidth, CachedRect.H / ArtHeight);
 	if (Scale <= 0.0f) return;
 	const float Opacity = ParentOpacity * RenderOpacity;
-	const FVector2 Origin(CachedRect.X + (CachedRect.W - ArtWidth * Scale) * 0.5f, CachedRect.Y);
+	const FVector2 Origin(CachedRect.X + CachedRect.W * 0.5f - ExitDoorCenterX * Scale, CachedRect.Y);
 	const FLinearColor Tint(1.0f, 1.0f, 1.0f, Opacity);
 
 	float LetterOffset[std::size(Letters)];

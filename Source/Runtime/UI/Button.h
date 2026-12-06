@@ -16,6 +16,7 @@ public:
 	std::function<void()> OnClicked;
 
 	virtual void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+	FVector2 GetDesiredSize() const override;
 	// 라벨이 클릭을 가져가지 않도록 패널의 히트 테스트 대신 자기 영역만 본다.
 	virtual UWidget* HitTest(float X, float Y) override { return UWidget::HitTest(X, Y); }
 
@@ -34,6 +35,15 @@ public:
 	FLinearColor HoveredColor = FLinearColor(0.20f, 0.25f, 0.32f, 0.95f);
 	UPROPERTY(EditAnywhere)
 	FLinearColor PressedColor = FLinearColor(0.85f, 0.55f, 0.10f, 1.00f);
+
+	UPROPERTY(EditAnywhere)
+	float CornerRadius = 0.0f;
+
+	UPROPERTY(EditAnywhere)
+	float ContentPaddingX = 0.0f;
+
+	UPROPERTY(EditAnywhere)
+	float ContentPaddingY = 0.0f;
 
 private:
 	bool bHovered = false;

@@ -1,0 +1,352 @@
+{
+  "Version": 1,
+  "Properties": {},
+  "Emitters": [
+    {
+      "Properties": {
+        "EmitterName": "BrassCase"
+      },
+      "LODLevels": [
+        {
+          "Properties": {
+            "bEnabled": true
+          },
+          "RequiredModule": {
+            "Properties": {
+              "bEnabled": true,
+              "bUseLocalSpace": false,
+              "MaxActiveParticles": 64
+            }
+          },
+          "SpawnModule": {
+            "Properties": {
+              "Rate": {
+                "Mode": "Constant",
+                "Constant": 0.0
+              },
+              "BurstList": [],
+              "bEnabled": true
+            }
+          },
+          "TypeDataModule": {
+            "Class": "UParticleModuleTypeDataMesh",
+            "Data": {
+              "Properties": {
+                "bEnabled": true,
+                "Mesh": "Meshes/Weapon/BrassCase.obj",
+                "RollPitchYaw": {
+                  "Mode": "Uniform",
+                  "MinValue": {
+                    "X": -35,
+                    "Y": -50,
+                    "Z": 0
+                  },
+                  "MaxValue": {
+                    "X": 35,
+                    "Y": 50,
+                    "Z": 360
+                  },
+                  "bLockAxes": false
+                },
+                "bCastShadows": false,
+                "bOverrideMaterial": false
+              }
+            }
+          },
+          "Modules": [
+            {
+              "Class": "UParticleModuleLifetime",
+              "Data": {
+                "Properties": {
+                  "bEnabled": true,
+                  "Lifetime": {
+                    "Mode": "Constant",
+                    "Constant": 1.25
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UParticleModuleSize",
+              "Data": {
+                "Properties": {
+                  "bEnabled": true,
+                  "StartSize": {
+                    "Mode": "Constant",
+                    "Constant": {
+                      "X": 1.0,
+                      "Y": 1.0,
+                      "Z": 1.0
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UParticleModuleColor",
+              "Data": {
+                "Properties": {
+                  "bEnabled": true,
+                  "StartColor": {
+                    "Mode": "Constant",
+                    "Constant": {
+                      "X": 1.0,
+                      "Y": 1.0,
+                      "Z": 1.0
+                    }
+                  },
+                  "StartAlpha": {
+                    "Mode": "Constant",
+                    "Constant": 1.0
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UParticleModuleAcceleration",
+              "Data": {
+                "Properties": {
+                  "bEnabled": true,
+                  "Acceleration": {
+                    "Mode": "Constant",
+                    "Constant": {
+                      "X": 0,
+                      "Y": 0,
+                      "Z": -9.81
+                    }
+                  },
+                  "bAlwaysInWorldSpace": true
+                }
+              }
+            },
+            {
+              "Class": "UParticleModuleMeshRotationRate",
+              "Data": {
+                "Properties": {
+                  "bEnabled": true,
+                  "StartRotationRate": {
+                    "Mode": "Uniform",
+                    "MinValue": {
+                      "X": 150,
+                      "Y": -780,
+                      "Z": 200
+                    },
+                    "MaxValue": {
+                      "X": 310,
+                      "Y": -510,
+                      "Z": 380
+                    },
+                    "bLockAxes": false
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UParticleModuleCollision",
+              "Data": {
+                "Properties": {
+                  "bEnabled": true,
+                  "Restitution": {
+                    "Mode": "Constant",
+                    "Constant": 0.29
+                  },
+                  "Friction": {
+                    "Mode": "Constant",
+                    "Constant": 0.45
+                  },
+                  "RotationDamping": {
+                    "Mode": "Constant",
+                    "Constant": 0.6
+                  },
+                  "DelayAmount": {
+                    "Mode": "Constant",
+                    "Constant": 0.05
+                  },
+                  "MaxCollisions": 2,
+                  "CompletionOption": "FreezeMovement",
+                  "RadiusScale": 0.007,
+                  "MinBounceSpeed": 0.4,
+                  "SurfaceOffset": 0.003,
+                  "bIgnoreSourceActor": true
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Properties": {
+        "EmitterName": "ShotgunShell"
+      },
+      "LODLevels": [
+        {
+          "Properties": {
+            "bEnabled": true
+          },
+          "RequiredModule": {
+            "Properties": {
+              "bEnabled": true,
+              "bUseLocalSpace": false,
+              "MaxActiveParticles": 16
+            }
+          },
+          "SpawnModule": {
+            "Properties": {
+              "Rate": {
+                "Mode": "Constant",
+                "Constant": 0.0
+              },
+              "BurstList": [],
+              "bEnabled": true
+            }
+          },
+          "TypeDataModule": {
+            "Class": "UParticleModuleTypeDataMesh",
+            "Data": {
+              "Properties": {
+                "bEnabled": true,
+                "Mesh": "Meshes/Weapon/ShotgunShell.obj",
+                "RollPitchYaw": {
+                  "Mode": "Uniform",
+                  "MinValue": {
+                    "X": -35,
+                    "Y": -50,
+                    "Z": 0
+                  },
+                  "MaxValue": {
+                    "X": 35,
+                    "Y": 50,
+                    "Z": 360
+                  },
+                  "bLockAxes": false
+                },
+                "bCastShadows": false,
+                "bOverrideMaterial": false
+              }
+            }
+          },
+          "Modules": [
+            {
+              "Class": "UParticleModuleLifetime",
+              "Data": {
+                "Properties": {
+                  "bEnabled": true,
+                  "Lifetime": {
+                    "Mode": "Constant",
+                    "Constant": 1.55
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UParticleModuleSize",
+              "Data": {
+                "Properties": {
+                  "bEnabled": true,
+                  "StartSize": {
+                    "Mode": "Constant",
+                    "Constant": {
+                      "X": 1.0,
+                      "Y": 1.0,
+                      "Z": 1.0
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UParticleModuleColor",
+              "Data": {
+                "Properties": {
+                  "bEnabled": true,
+                  "StartColor": {
+                    "Mode": "Constant",
+                    "Constant": {
+                      "X": 1.0,
+                      "Y": 1.0,
+                      "Z": 1.0
+                    }
+                  },
+                  "StartAlpha": {
+                    "Mode": "Constant",
+                    "Constant": 1.0
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UParticleModuleAcceleration",
+              "Data": {
+                "Properties": {
+                  "bEnabled": true,
+                  "Acceleration": {
+                    "Mode": "Constant",
+                    "Constant": {
+                      "X": 0,
+                      "Y": 0,
+                      "Z": -9.81
+                    }
+                  },
+                  "bAlwaysInWorldSpace": true
+                }
+              }
+            },
+            {
+              "Class": "UParticleModuleMeshRotationRate",
+              "Data": {
+                "Properties": {
+                  "bEnabled": true,
+                  "StartRotationRate": {
+                    "Mode": "Uniform",
+                    "MinValue": {
+                      "X": 100,
+                      "Y": -510,
+                      "Z": 145
+                    },
+                    "MaxValue": {
+                      "X": 250,
+                      "Y": -330,
+                      "Z": 270
+                    },
+                    "bLockAxes": false
+                  }
+                }
+              }
+            },
+            {
+              "Class": "UParticleModuleCollision",
+              "Data": {
+                "Properties": {
+                  "bEnabled": true,
+                  "Restitution": {
+                    "Mode": "Constant",
+                    "Constant": 0.29
+                  },
+                  "Friction": {
+                    "Mode": "Constant",
+                    "Constant": 0.45
+                  },
+                  "RotationDamping": {
+                    "Mode": "Constant",
+                    "Constant": 0.6
+                  },
+                  "DelayAmount": {
+                    "Mode": "Constant",
+                    "Constant": 0.05
+                  },
+                  "MaxCollisions": 2,
+                  "CompletionOption": "FreezeMovement",
+                  "RadiusScale": 0.011,
+                  "MinBounceSpeed": 0.4,
+                  "SurfaceOffset": 0.003,
+                  "bIgnoreSourceActor": true
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

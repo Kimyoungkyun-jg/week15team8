@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameFramework/GameHUD.h"
+#include "UI/Image.h"
 #include <optional>
 #include "EscapeHUD.generated.h"
 
@@ -10,6 +11,20 @@ class ASaferoomVolume;
 class ASurvivorCharacter;
 class ASurvivorPlayerController;
 class UPanelWidget;
+
+UCLASS()
+class UAmmoPickupFlight : public UImage
+{
+	GENERATED_BODY()
+
+public:
+	void StartFlight();
+	void Tick(float DeltaTime) override;
+	void Paint(FUIDrawList& DrawList, float ParentOpacity) const override;
+
+private:
+	TArray<float> FlightAges;
+};
 
 // Content/UI/EscapeHUD.widget에 로컬 생존자와 팀원의 플레이 상태를 표시한다.
 UCLASS()
@@ -21,6 +36,7 @@ public:
 	AEscapeHUD();
 	virtual void Tick(float DeltaTime) override;
 	virtual void EndPlay() override;
+	void PlayAmmoPickup();
 	bool ToggleControlsGuide();
 	bool SetDeveloperOverlayVisible(bool bVisible);
 	bool ShowsPickupBounds() const { return bShowPickupBounds; }

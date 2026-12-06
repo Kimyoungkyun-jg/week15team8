@@ -30,36 +30,6 @@
     },
     "Children": [
       {
-        "Class": "UImage",
-        "Properties": {
-          "WidgetName": "MenuBackdrop",
-          "Anchors": {
-            "X": 0,
-            "Y": 1,
-            "Z": 0,
-            "W": 1
-          },
-          "Offsets": {
-            "X": 52,
-            "Y": -289,
-            "Z": 480,
-            "W": 257
-          },
-          "AlignmentX": 0.0,
-          "AlignmentY": 0.0,
-          "bAutoSize": false,
-          "ZOrder": 0,
-          "Visibility": 3,
-          "RenderOpacity": 1.0,
-          "ColorAndOpacity": {
-            "R": 0.018,
-            "G": 0.025,
-            "B": 0.029,
-            "A": 0.78
-          }
-        }
-      },
-      {
         "Class": "UAnimatedMenuTitle",
         "Properties": {
           "WidgetName": "Title",
@@ -75,12 +45,12 @@
             "Z": 40,
             "W": 418
           },
-          "AlignmentX": 0.0,
-          "AlignmentY": 0.0,
+          "AlignmentX": 0,
+          "AlignmentY": 0,
           "bAutoSize": false,
           "ZOrder": 0,
           "Visibility": 3,
-          "RenderOpacity": 1.0
+          "RenderOpacity": 1
         }
       },
       {
@@ -88,41 +58,41 @@
         "Properties": {
           "WidgetName": "CreateButton",
           "Anchors": {
-            "X": 0,
-            "Y": 1,
-            "Z": 0,
-            "W": 1
+            "X": 0.5,
+            "Y": 0.68,
+            "Z": 0.5,
+            "W": 0.68
           },
           "Offsets": {
-            "X": 76,
-            "Y": -269,
-            "Z": 432,
-            "W": 57
+            "X": 0,
+            "Y": -16,
+            "Z": 0,
+            "W": 0
           },
-          "AlignmentX": 0.0,
-          "AlignmentY": 0.0,
-          "bAutoSize": false,
-          "ZOrder": 0,
-          "Visibility": 0,
-          "RenderOpacity": 1.0,
+          "AlignmentX": 0.5,
           "NormalColor": {
-            "R": 0.273,
-            "G": 0.16,
-            "B": 0.109,
-            "A": 0.98
+            "R": 0,
+            "G": 0,
+            "B": 0,
+            "A": 0
           },
           "HoveredColor": {
-            "R": 0.401,
-            "G": 0.249,
-            "B": 0.145,
-            "A": 1
+            "R": 0.3,
+            "G": 0.3,
+            "B": 0.3,
+            "A": 0.96
           },
           "PressedColor": {
-            "R": 0.195,
-            "G": 0.115,
-            "B": 0.079,
+            "R": 0.16,
+            "G": 0.16,
+            "B": 0.16,
             "A": 1
-          }
+          },
+          "AlignmentY": 1,
+          "bAutoSize": true,
+          "CornerRadius": 12,
+          "ContentPaddingX": 15,
+          "ContentPaddingY": 8
         },
         "Children": [
           {
@@ -141,19 +111,15 @@
                 "Z": 0,
                 "W": 0
               },
-              "AlignmentX": 0.0,
-              "AlignmentY": 0.0,
               "bAutoSize": false,
-              "ZOrder": 0,
               "Visibility": 3,
-              "RenderOpacity": 1.0,
               "Text": "세션 만들기",
-              "FontPath": "Engine/Fonts/Pretendard.json",
-              "FontSize": 24,
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json",
+              "FontSize": 40,
               "ColorAndOpacity": {
-                "R": 0.96,
-                "G": 0.96,
-                "B": 0.94,
+                "R": 1,
+                "G": 1,
+                "B": 1,
                 "A": 1
               },
               "Justification": 1
@@ -166,41 +132,41 @@
         "Properties": {
           "WidgetName": "FindButton",
           "Anchors": {
-            "X": 0,
-            "Y": 1,
-            "Z": 0,
-            "W": 1
+            "X": 0.5,
+            "Y": 0.68,
+            "Z": 0.5,
+            "W": 0.68
           },
           "Offsets": {
-            "X": 76,
-            "Y": -200,
-            "Z": 432,
-            "W": 57
+            "X": 0,
+            "Y": 16,
+            "Z": 0,
+            "W": 0
           },
-          "AlignmentX": 0.0,
-          "AlignmentY": 0.0,
-          "bAutoSize": false,
-          "ZOrder": 0,
-          "Visibility": 0,
-          "RenderOpacity": 1.0,
+          "AlignmentX": 0.5,
           "NormalColor": {
-            "R": 0.08,
-            "G": 0.116,
-            "B": 0.127,
-            "A": 0.96
+            "R": 0,
+            "G": 0,
+            "B": 0,
+            "A": 0
           },
           "HoveredColor": {
-            "R": 0.144,
-            "G": 0.234,
-            "B": 0.25,
-            "A": 1
+            "R": 0.3,
+            "G": 0.3,
+            "B": 0.3,
+            "A": 0.96
           },
           "PressedColor": {
-            "R": 0.307,
-            "G": 0.195,
-            "B": 0.132,
+            "R": 0.16,
+            "G": 0.16,
+            "B": 0.16,
             "A": 1
-          }
+          },
+          "AlignmentY": 0,
+          "bAutoSize": true,
+          "CornerRadius": 12,
+          "ContentPaddingX": 15,
+          "ContentPaddingY": 8
         },
         "Children": [
           {
@@ -219,19 +185,15 @@
                 "Z": 0,
                 "W": 0
               },
-              "AlignmentX": 0.0,
-              "AlignmentY": 0.0,
               "bAutoSize": false,
-              "ZOrder": 0,
               "Visibility": 3,
-              "RenderOpacity": 1.0,
-              "Text": "세션 찾기",
-              "FontPath": "Engine/Fonts/Pretendard.json",
-              "FontSize": 24,
+              "Text": "세션 참가",
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json",
+              "FontSize": 40,
               "ColorAndOpacity": {
-                "R": 0.96,
-                "G": 0.96,
-                "B": 0.94,
+                "R": 1,
+                "G": 1,
+                "B": 1,
                 "A": 1
               },
               "Justification": 1
@@ -244,26 +206,26 @@
         "Properties": {
           "WidgetName": "PortBox",
           "Anchors": {
-            "X": 0,
-            "Y": 1,
-            "Z": 0,
-            "W": 1
+            "X": 0.5,
+            "Y": 0.68,
+            "Z": 0.5,
+            "W": 0.68
           },
           "Offsets": {
-            "X": 76,
-            "Y": -129,
-            "Z": 280,
-            "W": 48
+            "X": -285,
+            "Y": 102,
+            "Z": 420,
+            "W": 44
           },
-          "AlignmentX": 0.0,
-          "AlignmentY": 0.0,
+          "AlignmentX": 0,
+          "AlignmentY": 0,
           "bAutoSize": false,
           "ZOrder": 0,
           "Visibility": 0,
-          "RenderOpacity": 1.0,
+          "RenderOpacity": 1,
           "Text": "",
           "Placeholder": "포트 또는 IP[:포트]",
-          "FontPath": "Engine/Fonts/Pretendard.json",
+          "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json",
           "MaxCharacters": 21,
           "bDigitsOnly": false
         }
@@ -273,39 +235,39 @@
         "Properties": {
           "WidgetName": "ConnectButton",
           "Anchors": {
-            "X": 0,
-            "Y": 1,
-            "Z": 0,
-            "W": 1
+            "X": 0.5,
+            "Y": 0.68,
+            "Z": 0.5,
+            "W": 0.68
           },
           "Offsets": {
-            "X": 368,
-            "Y": -129,
-            "Z": 140,
-            "W": 48
+            "X": 151,
+            "Y": 102,
+            "Z": 134,
+            "W": 44
           },
-          "AlignmentX": 0.0,
-          "AlignmentY": 0.0,
+          "AlignmentX": 0,
+          "AlignmentY": 0,
           "bAutoSize": false,
           "ZOrder": 0,
           "Visibility": 0,
-          "RenderOpacity": 1.0,
+          "RenderOpacity": 1,
           "NormalColor": {
-            "R": 0.08,
-            "G": 0.116,
-            "B": 0.127,
-            "A": 0.96
+            "R": 0.263,
+            "G": 0.114,
+            "B": 0.129,
+            "A": 1
           },
           "HoveredColor": {
-            "R": 0.144,
-            "G": 0.234,
-            "B": 0.25,
+            "R": 0.404,
+            "G": 0.149,
+            "B": 0.18,
             "A": 1
           },
           "PressedColor": {
-            "R": 0.307,
-            "G": 0.195,
-            "B": 0.132,
+            "R": 0.604,
+            "G": 0.188,
+            "B": 0.231,
             "A": 1
           }
         },
@@ -326,14 +288,14 @@
                 "Z": 0,
                 "W": 0
               },
-              "AlignmentX": 0.0,
-              "AlignmentY": 0.0,
+              "AlignmentX": 0,
+              "AlignmentY": 0,
               "bAutoSize": false,
               "ZOrder": 0,
               "Visibility": 3,
-              "RenderOpacity": 1.0,
+              "RenderOpacity": 1,
               "Text": "접속",
-              "FontPath": "Engine/Fonts/Pretendard.json",
+              "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json",
               "FontSize": 24,
               "ColorAndOpacity": {
                 "R": 0.96,
@@ -351,33 +313,59 @@
         "Properties": {
           "WidgetName": "StatusText",
           "Anchors": {
-            "X": 0,
-            "Y": 1,
-            "Z": 0,
-            "W": 1
+            "X": 0.5,
+            "Y": 0.68,
+            "Z": 0.5,
+            "W": 0.68
           },
           "Offsets": {
-            "X": 76,
-            "Y": -68,
-            "Z": 432,
-            "W": 24
+            "X": 0,
+            "Y": 153,
+            "Z": 570,
+            "W": 30
           },
-          "AlignmentX": 0.0,
-          "AlignmentY": 0.0,
+          "AlignmentX": 0.5,
+          "AlignmentY": 0,
           "bAutoSize": false,
           "ZOrder": 0,
           "Visibility": 3,
-          "RenderOpacity": 1.0,
+          "RenderOpacity": 1,
           "Text": "",
-          "FontPath": "Engine/Fonts/Pretendard.json",
-          "FontSize": 17,
+          "FontPath": "Content/PowerUpSystem/Fonts/DoHyeon.json",
+          "FontSize": 19,
           "ColorAndOpacity": {
             "R": 0.85,
             "G": 0.88,
             "B": 0.88,
             "A": 1
           },
-          "Justification": 0
+          "Justification": 1
+        }
+      },
+      {
+        "Class": "UMainMenuCredits",
+        "Properties": {
+          "WidgetName": "TeamCredits",
+          "Anchors": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1,
+            "W": 1
+          },
+          "Offsets": {
+            "X": -42,
+            "Y": -33,
+            "Z": 238,
+            "W": 168
+          },
+          "AlignmentX": 1,
+          "AlignmentY": 1,
+          "Visibility": 3,
+          "Lines": [
+            "Krafton",
+            "GameTechLab 4TH",
+            "Week15 Team8"
+          ]
         }
       }
     ]
