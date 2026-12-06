@@ -946,13 +946,21 @@ void AEscapeHUD::Tick(float DeltaTime)
 	SetText(*Root, "FinaleObjective", FinaleRadio ? FinaleRadio->GetObjectiveText(Survivor) : FString());
 	if (FinaleRadio && FinaleRadio->IsCinematic())
 	{
-		// 탈출 컷씬이 끝나면 검은 화면에 크레딧을 한 번 페이드 인/아웃한다
+		// 이름이 완전히 표시된 뒤 크레딧 유지 구간에서 탈출 이미지를 나타낸다.
 		const bool bCredits = FinaleRadio->GetPhase() == EHeliFinalePhase::Credits;
 		if (bCredits)
 		{
 			CreditsElapsed += DeltaTime;
-			if (UWidget* Credits = FindChild<UWidget>(*Root, "FinaleCredits"))
+			if (UPanelWidget* Credits = FindChild<UPanelWidget>(*Root, "FinaleCredits"))
+			{
 				Credits->RenderOpacity = FinaleRadio->GetCreditsOpacity(CreditsElapsed);
+				if (UImage* Escaped = FindChild<UImage>(*Credits, "CreditsEscaped"))
+				{
+					const float FadeStart = FinaleRadio->CreditsFadeIn + FinaleRadio->CreditsHold * 0.1f;
+					const float FadeDuration = FMath::Max(FinaleRadio->CreditsHold * 0.3f, SMALL_NUMBER);
+					Escaped->RenderOpacity = FMath::Clamp((CreditsElapsed - FadeStart) / FadeDuration, 0.0f, 1.0f);
+				}
+			}
 			for (UWidget* Child : Root->GetChildren())
 				SetShown(*Child, Child->WidgetName == "FinaleCredits");
 			return;
