@@ -36,6 +36,9 @@ public:
 	void SetBeingRevived(bool bValue);   // 일으키는 동안 빈사 체력이 줄지 않는다
 	void Kill();                         // 사망 트리거
 	void ResetForRespawn();              // 부활: 체력 최대, 임시 0, Alive
+	// 디버그: 켜면 모든 피해를 무시한다
+	void SetGodMode(bool bValue) { bGodMode = bValue; }
+	bool IsGodMode() const { return bGodMode; }
 
 	ELifeState GetState() const { return State; }
 	bool IsDowned() const { return State == ELifeState::Downed; }
@@ -67,4 +70,5 @@ private:
 	float TempHealth = 0.0f;
 	float DownedHealth = 0.0f;
 	bool bBeingRevived = false;
+	bool bGodMode = false;
 };

@@ -38,11 +38,25 @@ uint32 FZombieSplineSystem::AddNavPath(const FNavigationSystem& Navigation, cons
 	const FPathFindingResult Result = Navigation.FindPath(Query);
 	if (Result.Status != ENavPathStatus::Success || !Result.ProjectedStart || !Result.ProjectedGoal)
 		return 0;
+	// 경량 좀비 위치는 액터 캡슐 중심 기준이다. NavMesh의 발밑 좌표를 같은 기준으로 올린다.
+	constexpr float CapsuleHalfHeight = 0.85f;
+	const FVector CenterOffset(0.0f, 0.0f, CapsuleHalfHeight);
 	TArray<FVector> Corners;
-	Corners.Add(*Result.ProjectedStart);
-	for (const FVector& Corner : Result.Corners) Corners.Add(Corner);
-	Corners.Add(*Result.ProjectedGoal);
+	Corners.Add(*Result.ProjectedStart + CenterOffset);
+	for (const FVector& Corner : Result.Corners) Corners.Add(Corner + CenterOffset);
+	Corners.Add(*Result.ProjectedGoal + CenterOffset);
 	return AddPath(Corners);
+}
+
+bool FZombieSplineSystem::ReplaceNavPath(uint32 PathId, const FNavigationSystem& Navigation,
+	const FVector& Start, const FVector& Goal)
+{
+	if (PathId == 0 || PathId > static_cast<uint32>(Paths.Num())) return false;
+	const uint32 NewId = AddNavPath(Navigation, Start, Goal);
+	if (NewId == 0) return false;
+	Paths[PathId - 1] = std::move(Paths.Last());
+	Paths.Pop();
+	return true;
 }
 
 bool FZombieSplineSystem::Evaluate(uint32 PathId, float Distance, FVector& OutPosition, FVector& OutDirection) const
@@ -50,9 +64,9 @@ bool FZombieSplineSystem::Evaluate(uint32 PathId, float Distance, FVector& OutPo
 	if (PathId == 0 || PathId > static_cast<uint32>(Paths.Num()) || !std::isfinite(Distance)) return false;
 	const FPath& Path = Paths[PathId - 1];
 	const float Clamped = std::clamp(Distance, 0.0f, Path.CumulativeDistance.Last());
-	int32 Segment = 1;
-	while (Segment + 1 < Path.CumulativeDistance.Num() && Path.CumulativeDistance[Segment] < Clamped)
-		++Segment;
+	const int32 Segment = static_cast<int32>(std::lower_bound(
+		Path.CumulativeDistance.begin() + 1, Path.CumulativeDistance.end(), Clamped) -
+		Path.CumulativeDistance.begin());
 	const float Start = Path.CumulativeDistance[Segment - 1];
 	const float Length = Path.CumulativeDistance[Segment] - Start;
 	OutDirection = (Path.Corners[Segment] - Path.Corners[Segment - 1]) / Length;
@@ -66,18 +80,45 @@ float FZombieSplineSystem::GetLength(uint32 PathId) const
 		? Paths[PathId - 1].CumulativeDistance.Last() : 0.0f;
 }
 
+bool FZombieSplineSystem::FindClosestDistance(uint32 PathId, const FVector& Position,
+	float MaxOffset, float& OutDistance) const
+{
+	if (PathId == 0 || PathId > static_cast<uint32>(Paths.Num()) || MaxOffset < 0.0f) return false;
+	const FPath& Path = Paths[PathId - 1];
+	float BestSquared = MaxOffset * MaxOffset;
+	bool bFound = false;
+	for (int32 Index = 1; Index < Path.Corners.Num(); ++Index)
+	{
+		const FVector Segment = Path.Corners[Index] - Path.Corners[Index - 1];
+		const float LengthSquared = Segment.SizeSquared();
+		if (LengthSquared <= 0.0f) continue;
+		const float T = std::clamp((Position - Path.Corners[Index - 1]).Dot(Segment) / LengthSquared, 0.0f, 1.0f);
+		const FVector Projected = Path.Corners[Index - 1] + Segment * T;
+		const float DistanceSquared = (Position - Projected).SizeSquared();
+		if (DistanceSquared > BestSquared) continue;
+		BestSquared = DistanceSquared;
+		OutDistance = Path.CumulativeDistance[Index - 1] +
+			(Path.CumulativeDistance[Index] - Path.CumulativeDistance[Index - 1]) * T;
+		bFound = true;
+	}
+	return bFound;
+}
+
 void FZombieSplineSystem::Advance(FZombieDataStore& Zombies, float DeltaTime) const
 {
 	if (!std::isfinite(DeltaTime) || DeltaTime <= 0.0f) return;
 	for (const FZombieData& Snapshot : Zombies.GetAll())
 	{
-		if (!Snapshot.bAlive || Snapshot.LOD != EZombieLOD::Spline || Snapshot.PathId == 0) continue;
+		if (!Snapshot.bAlive || Snapshot.LOD != EZombieLOD::Spline || Snapshot.PathId == 0 ||
+			Snapshot.StunRemaining > 0.0f) continue;
 		FZombieData* Zombie = Zombies.Find(Snapshot.Handle);
 		if (!Zombie) continue;
 		const float NextDistance = std::min(GetLength(Zombie->PathId),
 			Zombie->DistanceAlongPath + Zombie->MoveSpeed * DeltaTime);
 		FVector Direction;
 		if (!Evaluate(Zombie->PathId, NextDistance, Zombie->Position, Direction)) continue;
+		const FVector Right(-Direction.Y, Direction.X, 0.0f);
+		Zombie->Position += Right.GetSafeNormal() * Zombie->LaneOffset;
 		Zombie->Velocity = NextDistance < GetLength(Zombie->PathId)
 			? Direction * Zombie->MoveSpeed : FVector::ZeroVector;
 		Zombie->DistanceAlongPath = NextDistance;

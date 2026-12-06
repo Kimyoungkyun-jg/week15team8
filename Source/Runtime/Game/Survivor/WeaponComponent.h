@@ -6,6 +6,7 @@
 
 class ASurvivorCharacter;
 struct FItemDef;
+struct FZombieHandle;
 
 // 들고 있는 무기로 하는 행동: 발사, 근접 공격, 재장전, 밀치기, 정조준.
 // 회복 아이템 사용은 InteractionComponent가 맡는다.
@@ -57,6 +58,7 @@ private:
 
 	// 피해를 적용하고 이번 타격으로 좀비를 처치했으면 true.
 	bool DealDamage(AActor* Target, float Amount);
+	bool DealCrowdDamage(FZombieHandle Handle, float Amount, bool bMelee);
 
 	bool bTriggerDown = false;
 	bool bAiming = false;

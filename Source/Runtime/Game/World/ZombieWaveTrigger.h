@@ -12,15 +12,16 @@ class AZombieWaveTrigger : public AActor
 	GENERATED_BODY()
 public:
 	AZombieWaveTrigger();
-	bool TryActivate(const FVector& PlayerLocation);
+	bool IsPlayerInside(const FVector& PlayerLocation) const;
+	void MarkActivated();
 	bool IsActivated() const { return bActivated; }
 
 	UPROPERTY(EditAnywhere)
 	FString WaveId;
 	UPROPERTY(EditAnywhere)
-	int32 TotalZombies = 30;
+	int32 TotalZombies = 5000;
 	UPROPERTY(EditAnywhere)
-	float SpawnPerSecond = 5.0f;
+	float SpawnPerSecond = 100.0f;
 
 private:
 	USphereComponent* TriggerSphere = nullptr;

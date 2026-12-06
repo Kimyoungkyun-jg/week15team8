@@ -4,6 +4,7 @@
 #include "Containers/Array.h"
 #include "Math/Transform.h"
 #include "Game/ZombieWaveManager.h"
+#include "Game/ZombieLODManager.h"
 #include "EscapeGameMode.generated.h"
 
 // 탈출 게임 모드. 씬의 GameModeClassName을 "AEscapeGameMode"로 두면
@@ -23,6 +24,8 @@ public:
 	virtual UClass* GetHUDClass() const override;
 	void RestartPlayer(APlayerController* NewPlayer) override;
 	void Tick(float DeltaTime) override;
+	FZombieWaveManager& GetWaveManager() { return WaveManager; }
+	const FZombieWaveManager& GetWaveManager() const { return WaveManager; }
 	virtual void Logout(APlayerController* Exiting) override;
 
 private:
@@ -31,10 +34,14 @@ private:
 	// 끝 세이프룸 도착 판정과 다음 맵 이동 (UE: AGameMode::EndMatch → ServerTravel)
 	void UpdateSaferoom(float DeltaTime);
 	void SpawnZombiesAtPoint(class AZombieSpawnPoint& Point);
-	class AZombieActor* SpawnWaveZombie(class AZombieSpawnPoint& Point);
 	class AZombieActor* AcquireZombie(int32 Type, const FTransform& SpawnTransform);
 	TArray<class AZombieActor*> ZombiePools[6];
+	class AZombieCrowdPresenter* CrowdPresenter = nullptr;
 	FZombieWaveManager WaveManager;
+	FZombieLODManager ZombieLODManager;
+	float WaveSampleTime = 0.0f;
+	float WaveMaxFrameTime = 0.0f;
+	int32 WaveSampleFrames = 0;
 	uint32 AppliedTuningVersion = 0;
 	class ASaferoomVolume* EndingSaferoom = nullptr;   // 레벨이 소유한다. 지역이 끝난 세이프룸
 	float RoundEndElapsed = 0.0f;
